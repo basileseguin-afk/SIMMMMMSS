@@ -91,3 +91,53 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 .co-entete>.co-attente{margin-left:auto;max-width:640px}
 .co-attente p{margin:0;flex:1 1 240px;color:var(--ds-texte-2)}
 .co-attente b{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
+
+/* La fiche d'une commande (évolution 28 d) : la page prend la forme de « Services et équipes » — la liste à gauche,
+ * resserrée (la compagnie, la classe, ce qu'elle vaut le jour affiché), la fiche à droite ; chacune défile seule. */
+.co-cadre.avec-fiche{grid-template-columns:minmax(280px,330px) minmax(0,1fr)}
+.co-table.compacte td,.co-table.compacte tbody th{padding:5px 8px}
+.co-table.compacte thead th{padding:8px}
+.co-table tr[data-co-commande]{cursor:pointer}
+.co-table tr[data-co-commande]:hover>td{background:var(--ds-survol)}
+.co-table tr[data-co-commande]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+/* La commande choisie : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.co-table tr.choisie>td{background:var(--ds-accent-pale)}
+.co-table tr.choisie>td:first-of-type{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.co-fiche{min-height:0;overflow:auto;padding:12px 16px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1);
+  font-size:var(--ds-t-14)}
+.cf{display:flex;flex-direction:column;gap:10px}
+.cf-titre{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort)}
+.cf-titre:focus{outline:none}
+.cf-titre:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
+.cf-jour{margin:0;color:var(--ds-texte-2)}
+.cf-chemin,.cf-gestes{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.cf-chemin label,.cf-gestes label{display:inline-flex;align-items:center;gap:8px}
+.cf-chemin label{font-weight:var(--ds-g-moyen)}
+#mu-commandes .cf select{width:auto;max-width:300px;min-height:30px}
+.cf-note{color:var(--ds-texte-3)}
+.cf small{font-size:var(--ds-t-13)}
+.cf-table{width:100%;border-collapse:collapse}
+.cf-table th,.cf-table td{padding:5px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ds-bordure)}
+.cf-table thead th{font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.cf-table tbody th{font-weight:var(--ds-g-moyen)}
+.cf-table .cf-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cf-temps{min-width:150px}
+/* Une étape « à compléter » : les mots de « Contrôles », la couleur de ce qui attend, un trait à gauche. */
+.cf-trou>th{box-shadow:inset 3px 0 0 var(--ds-attente-texte)}
+.cf-afaire{color:var(--ds-attente-texte)}
+/* Saisi, repris, calculé (règle 14) : le temps à elle, au fond du saisi, en gras ; celui de toutes les compagnies de sa
+ * classe, au fond de carte, en italique gris ; « Sur la journée », du texte. */
+#view-ateliers #mu-commandes input.cf-saisi{width:76px;min-height:30px;padding:3px 8px;border:1px solid var(--ds-saisi-bord);border-radius:8px;
+  background:var(--ds-saisi-fond);color:var(--ds-texte-1);font:inherit;font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums}
+.cf-repris{display:inline-block;min-width:60px;padding:3px 8px;border:1px solid var(--ds-bordure);border-radius:8px;background:var(--ds-surface-1);
+  color:var(--ds-texte-2);font-style:italic;font-variant-numeric:tabular-nums}
+/* Les liens de la fiche : l'encre du texte, un trait fin ; l'accent au survol et au focus (règle 13). */
+.cf-lien{color:var(--ds-lien);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--ds-bordure-forte)}
+.cf-lien:is(:hover,:focus-visible){color:var(--ds-accent-texte);text-decoration-color:currentColor}
+.cf-lien:focus-visible{outline:none;box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
+.cf-total{margin:0;color:var(--ds-texte-2)}
+.cf-total b{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+
+@media (max-width:900px){
+  .co-cadre.avec-fiche{grid-template-columns:minmax(0,1fr)}
+}

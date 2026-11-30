@@ -1289,6 +1289,50 @@ function departCompagnie(nom,o){
     :(o.plonge?'ses départs reviennent à la plonge.':'rien ne revient à la plonge.');
   return gesteSurLaListe(etat,null,n+' : '+quoi);
 }
+/* La fiche d'une commande (évolution 28 d, commande-fiche.js) : ses valeurs viennent du récap des temps ; ses gestes
+ * sont ceux de « Chemins » (le chemin, l'équipe d'une étape) et « Copier d'une autre commande ». */
+/** Les commandes du récap : celles de la journée, puis celles de la liste qui n'ont aucun vol le jour affiché (zéro vol). */
+function classesDuRecap(){
+  const at=Sim.ateliers,P=MoteurProduction,jour=(at&&at.classes)||[];
+  if(!at||!at.compagnies)return jour;
+  const ont=new Set(jour.map(c=>c.id)),plus=[];
+  for(const c of at.compagnies)for(const cab of P.CABINES){
+    const id=P.idClasse(c.nom,cab);
+    if((c.classes||[]).includes(cab)&&!ont.has(id))plus.push({id,cie:c.nom,cabine:cab,vols:[],pax:0});
+  }
+  return jour.concat(plus);
+}
+/** Le récap des temps des commandes de la liste : le calcul du tableau de tous les temps (`recapManMinutes`), le même contexte. */
+function recapDeLaListe(){
+  const rg=Sim.reglages;if(!rg||!rg.contexteRecap||!window.OrlyEchanges||!Sim.ateliers)return null;
+  const classes=classesDuRecap();
+  return OrlyEchanges.recapManMinutes({...rg.contexteRecap(),classes,routes:MoteurProduction.routesDesClasses(classes,Sim.ateliers.state)});
+}
+/** Le chemin d'une commande, choisi dans sa fiche : le geste et la phrase de « Chemins » (« Qui suit ce chemin »). */
+function cheminDeLaCommande(cmd,pid){
+  const at=Sim.ateliers,PC=window.OrlyParcours;
+  if(!at||!PC||lectureSeule)return 'Paramétrage verrouillé.';
+  const q=(at.state.parcours||[]).find(x=>x.id===pid),avec=q&&!q.type?PC.commandeDu(at.state,q.id):null;
+  at.changer(()=>{PC.choisirChemin(at.state,cmd,pid);},
+    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' suit de nouveau le chemin de sa classe.')
+    +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
+  return '';
+}
+/** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
+function equipeDeLaCommande(service,cmd,v){
+  if(!Sim.unite||!Sim.unite.choisirEquipe||lectureSeule)return 'Paramétrage verrouillé.';
+  Sim.unite.choisirEquipe(service,cmd,v);
+  return '';
+}
+/** « Copier d'une autre commande » : son chemin, ses équipes à chaque étape, ses temps par vol (les temps d'abord). */
+function copierUneCommande(source,cible){
+  const at=Sim.ateliers,rg=Sim.reglages,CF=window.OrlyCommandeFiche,P=MoteurProduction;
+  if(!at||!rg||!CF||lectureSeule)return 'Paramétrage verrouillé.';
+  const r=CF.copier({etat:at.state,bareme:rg.etat.bareme,complet:rg.baremeComplet(),detail:rg.etat.detail},source,cible);
+  if(JSON.stringify([r.bareme,r.detail])!==JSON.stringify([rg.etat.bareme,rg.etat.detail]))rg.changer(()=>{rg.etat.bareme=r.bareme;rg.etat.detail=r.detail;},'');
+  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' prend le chemin, les équipes et les temps par vol de '+P.libelleClasse(source)+'.');
+  return '';
+}
 function initCommandes(){
   if(!window.OrlyCommandesPage||!OrlyCommandesPage.PageCommandes||!Sim.ateliers||!window.OrlyCompagniesGestes)return;
   const at=()=>Sim.ateliers,PC=window.OrlyParcours,nomDuChemin=p=>(p?{id:p.id,nom:p.nom}:null);
@@ -1313,8 +1357,19 @@ function initCommandes(){
     type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o)),
     // « Part en camion », « Revient à la plonge » (évolution 27 b). « Part en camion » se lit dans la liste des compagnies
     // que le handling ne charge pas, la même que la ligne « Compagnies sans chargement » du handling (évolution 28 c).
-    depart:(n,o)=>unGeste(()=>departCompagnie(n,o)), sansChargement:()=>at().sansChargement()
+    depart:(n,o)=>unGeste(()=>departCompagnie(n,o)), sansChargement:()=>at().sansChargement(),
+    // La fiche d'une commande (évolution 28 d) : ses valeurs, ses gestes (chacun un seul pas), où mènent ses liens.
+    recap:recapDeLaListe, constantes:()=>at().constantes(), fournisseurs:()=>(Sim.unite&&Sim.unite.optionsFournisseurs?Sim.unite.optionsFournisseurs():null),
+    chemin:(id,pid)=>unGeste(()=>cheminDeLaCommande(id,pid)), equipe:(s,id,v)=>unGeste(()=>equipeDeLaCommande(s,id,v)),
+    copier:(source,cible)=>unGeste(()=>copierUneCommande(source,cible)),
+    ouvrirEquipe:id=>{const a=(at().state.ateliers||[]).find(x=>x.id===id);if(a)ouvrirEquipe(a);},
+    voirChemin:id=>{const p=PC?PC.fluxDe(at().state,id):null;if(p&&Sim.unite&&Sim.unite.ouvrirFlux)Sim.unite.ouvrirFlux(p.id);},
+    voirFournisseurs:()=>{if(Sim.unite&&Sim.unite.ouvrirFournisseurs)Sim.unite.ouvrirFournisseurs();},
+    comparer:()=>allerPage('mu-services','tous')
   });
+  // Le temps par vol d'une étape, dans la fiche d'une commande : le champ du tableau de tous les temps, écouté comme lui.
+  const box=document.getElementById('mu-commandes');
+  if(box&&Sim.reglages)Sim.reglages.ecouter(box);
 }
 function initUnite(){
   if(!window.OrlyUnite||!Sim.ateliers)return;

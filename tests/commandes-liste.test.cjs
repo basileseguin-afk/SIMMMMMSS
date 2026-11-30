@@ -43,9 +43,9 @@ test('avec une liste : toutes ses classes, chacune avec ce qu’elle vaut le jou
 test('la page avec une liste : la colonne « Ce jour » ; sans liste, les colonnes d’avant', () => {
   const avec = CP.html({ groupes: vue(JOUR2), panneau: null, jour: true });
   assert.match(avec, /<th scope="col">Classe<\/th><th scope="col">Ce jour<\/th><th scope="col">Chemin<\/th><th scope="col">État<\/th>/);
-  assert.match(avec, /<tr data-co-commande="EST\/YC">.*?<td class="co-jour sans">aucun vol ce jour<\/td>/);
-  assert.match(avec, /<tr data-co-commande="NORD\/BC">.*?<td class="co-jour">4 vols<\/td>/);
-  assert.match(avec, /<tr data-co-commande="CANTINE\/YC">.*?<td class="co-jour">fixe<\/td>/);
+  assert.match(avec, /<tr data-co-commande="EST\/YC"[^>]*>.*?<td class="co-jour sans">aucun vol ce jour<\/td>/);
+  assert.match(avec, /<tr data-co-commande="NORD\/BC"[^>]*>.*?<td class="co-jour">4 vols<\/td>/);
+  assert.match(avec, /<tr data-co-commande="CANTINE\/YC"[^>]*>.*?<td class="co-jour">fixe<\/td>/);
   assert.equal(avec.includes('co-fixe"'), false, 'le mot « fixe » est dans « Ce jour », plus à côté de la classe');
   assert.match(avec, /<span class="co-compte">5 commandes · 3 compagnies<\/span>/);
   const sans = CP.html({ groupes: CP.groupes({ liste: null, classes: JOUR2, avis: [], cheminDe: () => null }), panneau: null });

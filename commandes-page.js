@@ -205,13 +205,22 @@
   /** La cellule « Ce jour » (évolution 28 a) : ce que la commande vaut le jour affiché ; rien sans liste. */
   const celluleDuJour = (x, jour) => (jour ? `<td class="co-jour${x.jour === SANS_VOL ? ' sans' : ''}">${esc(x.jour || '—')}</td>` : '');
 
-  function rangees(g, ouverte, jour) {
+
+  /**
+   * Les rangées d'une compagnie. `f` (évolution 28 d) : `choisie`, la commande dont la fiche est ouverte ; `compacte`, la
+   * liste à côté de la fiche — la compagnie, la classe et ce qu'elle vaut le jour affiché, sans son chemin ni son état.
+   */
+  function rangees(g, ouverte, jour, f = {}) {
     const n = Math.max(1, g.commandes.length), choisie = g.nom === ouverte;
     const tete = `<th scope="rowgroup" rowspan="${n}" class="co-tete-cie"><button type="button" class="co-cie" data-co-ouvrir="${esc(g.nom)}" aria-pressed="${choisie}"`
       + ` title="Régler ${esc(g.nom)}"><span class="co-nom">${esc(g.nom)}</span></button></th>`;
-    const ligne = (x, i) => `<tr data-co-commande="${esc(x.id)}">${i ? '' : tete}<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span></td>${celluleDuJour(x, jour)}`
-      + `<td class="co-chemin">${esc(x.chemin || '—')}</td><td class="co-etat${x.etat.manque ? ' manque' : ''}">${esc(x.etat.texte)}</td></tr>`;
-    const lignes = g.commandes.length ? g.commandes.map(ligne).join('') : `<tr>${tete}<td colspan="${jour ? 4 : 3}" class="co-vide">aucune classe</td></tr>`;
+    const suite = x => (f.compacte ? '' : `<td class="co-chemin">${esc(x.chemin || '—')}</td><td class="co-etat${x.etat.manque ? ' manque' : ''}">${esc(x.etat.texte)}</td>`);
+    // Une rangée ouvre la fiche de sa commande (évolution 28 d) : au clic, ou au clavier (Tab, puis Entrée).
+    const ligne = (x, i) => `<tr data-co-commande="${esc(x.id)}" tabindex="0" title="Ouvrir la fiche de ${esc(P().libelleClasse(x.id))}"`
+      + `${x.id === f.choisie ? ' class="choisie" aria-current="true"' : ''}>${i ? '' : tete}`
+      + `<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span></td>${celluleDuJour(x, jour)}${suite(x)}</tr>`;
+    const vide = (f.compacte ? 1 : 3) + (jour ? 1 : 0);
+    const lignes = g.commandes.length ? g.commandes.map(ligne).join('') : `<tr>${tete}<td colspan="${vide}" class="co-vide">aucune classe</td></tr>`;
     return `<tbody class="co-groupe${choisie ? ' choisie' : ''}" data-co-compagnie="${esc(g.nom)}">${lignes}</tbody>`;
   }
 
@@ -317,23 +326,27 @@
   /**
    * La page entière.
    * @param {{groupes:object[], panneau:object|null, prevues?:object[], verrou?:boolean, apercu?:string, teintes?:string,
-   *          noms?:string[], compagnie?:object, attente?:object, jour?:boolean}} o  attente : le message qui attend
-   *          l'import (évolution 27 d), à la place de « + Ajouter une compagnie » ; jour : la colonne « Ce jour »
-   *          (évolution 28 a, avec une liste)
+   *          noms?:string[], compagnie?:object, attente?:object, jour?:boolean, fiche?:string, choisie?:string}} o
+   *          attente : le message qui attend l'import (évolution 27 d), à la place de « + Ajouter une compagnie » ; jour :
+   *          la colonne « Ce jour » (évolution 28 a, avec une liste) ; fiche : la fiche d'une commande, à droite de la
+   *          liste (évolution 28 d), quand aucun panneau n'est ouvert ; choisie : sa commande
    */
   function html(o) {
     const gs = o.groupes || [], n = gs.reduce((k, g) => k + g.commandes.length, 0), pan = o.panneau, ajout = pan && pan.genre === 'ajout';
     const ouverte = pan && pan.genre === 'compagnie' ? pan.nom : null, jour = !!o.jour;
+    // La fiche d'une commande (évolution 28 d) : la page prend la forme de « Services et équipes », la liste à gauche.
+    const fiche = !pan && o.fiche ? `<section class="co-fiche" aria-label="La fiche de la commande">${o.fiche}</section>` : '';
+    const f = { compacte: !!fiche, choisie: fiche ? o.choisie : null };
     const table = gs.length || (o.prevues || []).length
-      ? `<table class="co-table"><caption class="sr-only">Les commandes, par compagnie</caption>
-          <thead><tr><th scope="col">Compagnie</th><th scope="col">Classe</th>${jour ? '<th scope="col">Ce jour</th>' : ''}<th scope="col">Chemin</th><th scope="col">État</th></tr></thead>
-          ${rangeesPrevues(o.prevues || [], jour)}${gs.map(g => rangees(g, ouverte, jour)).join('')}</table>`
+      ? `<table class="co-table${f.compacte ? ' compacte' : ''}"><caption class="sr-only">Les commandes, par compagnie</caption>
+          <thead><tr><th scope="col">Compagnie</th><th scope="col">Classe</th>${jour ? '<th scope="col">Ce jour</th>' : ''}${f.compacte ? '' : '<th scope="col">Chemin</th><th scope="col">État</th>'}</tr></thead>
+          ${rangeesPrevues(o.prevues || [], jour)}${gs.map(g => rangees(g, ouverte, jour, f)).join('')}</table>`
       : '<p class="co-aucune">Aucune compagnie pour l’instant.</p>';
-    const panneau = ajout && !o.attente ? panneauAjout(pan, o) : ouverte && o.compagnie ? panneauCompagnie({ ...o.compagnie, refus: pan.refus }, o) : '';
+    const panneau = (ajout && !o.attente ? panneauAjout(pan, o) : ouverte && o.compagnie ? panneauCompagnie({ ...o.compagnie, refus: pan.refus }, o) : '') || fiche;
     // Le message de « Contrôles » à la place de l'ajout (évolution 27 d) ; dans un panneau ouvert, il y est déjà.
     const action = o.attente ? (ouverte && o.compagnie ? '' : attente(o.attente))
       : `<button type="button" class="btn${ajout ? '' : ' btn-play'} co-ajouter" data-co-action="ouvrir-ajout"${o.verrou ? ' disabled' : ''} aria-pressed="${!!ajout}">+ Ajouter une compagnie</button>`;
-    return `<div class="co-cadre${panneau ? ' avec-panneau' : ''}"><div class="co-principal">
+    return `<div class="co-cadre${fiche ? ' avec-fiche' : panneau ? ' avec-panneau' : ''}"><div class="co-principal">
         <div class="co-entete"><span class="co-compte">${esc(compte(n, gs.length))}</span>
           ${action}</div>
         <div class="co-liste">${table}</div></div>${panneau}</div>`;
@@ -348,10 +361,31 @@
     return (noms || []).slice().sort((a, b) => n(b) - n(a) || (a > b) - (a < b))[0] || '';
   }
 
-  const api = { compte, etatDe, etatDesReglages, etapesSansEquipe, valeurDuJour, groupes, prevues, action, bilan, html, modeleParDefaut };
+  const api = { compte, etatDe, etatDesReglages, etapesSansEquipe, equipesPossibles, valeurDuJour, groupes, prevues, action, bilan, html, modeleParDefaut };
   if (NODE) { module.exports = api; return; }
 
   const d = root.document;
+
+  /** Le champ qu'avait le clavier, retrouvé après un nouveau dessin : les attributs `data-…` qui le désignent. */
+  function cleDuChamp(actif) {
+    if (!actif) return null;
+    const x = actif.dataset, q = v => CSS.escape(v);
+    if (x.coChamp) return '[data-co-champ="' + x.coChamp + '"]' + (actif.type === 'radio' || actif.type === 'checkbox' ? '[value="' + actif.value + '"]' : '');
+    if (x.coAction) return '[data-co-action="' + x.coAction + '"]';
+    if (x.coOuvrir) return '[data-co-ouvrir="' + q(x.coOuvrir) + '"]';
+    if (x.coFixe) return '[data-co-fixe="' + x.coFixe + '"][data-co-fixe-champ="' + x.coFixeChamp + '"]';
+    if (x.coClasse) return '[data-co-classe="' + x.coClasse + '"]';
+    if (x.coDepart) return '[data-co-depart="' + x.coDepart + '"]';
+    if (x.paTeinte) return '[data-pa-teinte="' + x.paTeinte + '"]';
+    // La fiche d'une commande (évolution 28 d) : la rangée qui l'ouvre, ses listes, ses gestes, ses champs.
+    if (actif.matches('tr[data-co-commande]')) return 'tr[data-co-commande="' + q(x.coCommande) + '"]';
+    if (x.rgChamp) return '[data-rg-champ="' + x.rgChamp + '"]' + ['service', 'classe', 'cie', 'atelier'].filter(k => x[k]).map(k => '[data-' + k + '="' + q(x[k]) + '"]').join('');
+    if (x.cfChemin !== undefined) return '[data-cf-chemin]';
+    if (x.cfChoisir) return '[data-cf-choisir="' + q(x.cfChoisir) + '"]';
+    if (x.cfModele !== undefined) return '[data-cf-modele]';
+    if (x.cfAction) return '[data-cf-action="' + x.cfAction + '"]';
+    return null;
+  }
 
   /**
    * La page. L'adaptateur (sim.js) :
@@ -365,11 +399,17 @@
    *   ajouter(brouillon), renommer(ancien, neuf), retirer(nom), classe(nom, cabine, dedans), couleur(nom, rang),
    *   type(nom, fixe), fixe(nom, cabine, { quantite | heure | jour, coche }) :
    *                            les gestes — une phrase d'erreur quand le geste est refusé, sinon rien.
+   *   La fiche d'une commande (évolution 28 d) :
+   *   recap()                — le récap des temps des commandes de la liste (`OrlyEchanges.recapManMinutes`) ;
+   *   fournisseurs()         — les options des fournisseurs (fournisseurs.js), ou rien ;
+   *   chemin(id, pid), equipe(service, id, equipe), copier(source, cible) : ses gestes ;
+   *   ouvrirEquipe(id, service), voirChemin(id), voirFournisseurs(), comparer(id) : où mènent ses liens.
    */
   class PageCommandes {
     constructor(a) {
       this.a = a;
       this.panneau = null;     // { genre: 'ajout', nom, fixe, cabines, mode, modele, refus } | { genre: 'compagnie', nom, refus }
+      this.fiche = null;       // { id, modifier: [services], modele } : la fiche d'une commande (évolution 28 d)
       this.lier();
     }
 
@@ -408,22 +448,48 @@
           o.teintes = root.OrlyPastilles && root.OrlyPastilles.teintesHTML ? root.OrlyPastilles.teintesHTML(g.nom, this.verrouille()) : '';
         }
       }
+      // La fiche d'une commande (évolution 28 d), quand aucun panneau n'est ouvert ; une commande partie de la liste la ferme.
+      if (this.fiche && !this.panneau) {
+        const ids = gs.flatMap(g => g.commandes.map(x => x.id));
+        if (!ids.includes(this.fiche.id)) this.fiche = null;
+        else { o.fiche = this.ficheHTML(this.fiche, liste, ids); o.choisie = this.fiche.id; }
+      }
       return o;
+    }
+
+    /**
+     * La fiche d'une commande (évolution 28 d) : son modèle (commande-fiche.js), lu dans l'unité, dans ce que la commande
+     * vaut le jour affiché et dans le récap des temps — les mêmes valeurs que le tableau de tous les temps.
+     */
+    ficheHTML(f, liste, ids) {
+      const CF = root.OrlyCommandeFiche, a = this.a, etat = a.etat ? a.etat() : null;
+      if (!CF || !etat) return '';
+      const id = f.id, i = id.lastIndexOf('/'), cie = id.slice(0, i), cab = id.slice(i + 1);
+      const r = a.recap ? a.recap() : null, l = (liste || []).find(c => c.nom === cie);
+      const m = CF.modele({ etat, id, classe: (a.classes() || []).find(c => c.id === id) || null,
+        fixe: l && l.fixe && a.fixeDe ? a.fixeDe(cie, cab) : null,
+        ligne: r ? r.lignes.find(x => x.classe.id === id) : null, ligneCie: r ? (r.lignesCie || []).find(x => x.compagnie === cie) : null,
+        noms: a.nomsDesServices ? a.nomsDesServices() : {}, fournisseurs: a.fournisseurs ? a.fournisseurs() : null,
+        trous: etapesSansEquipe(etat, id), commandes: ids, constantes: a.constantes ? a.constantes() : [] });
+      const verrou = this.verrouille(), sel = PC().selectChemin(etat, { id, cabine: cab }, 'data-cf-chemin');
+      return CF.html(m, { verrou, modifier: f.modifier, selectChemin: verrou ? sel.replace('<select ', '<select disabled ') : sel,
+        copiables: ids.filter(x => x !== id).map(x => ({ id: x, libelle: P().libelleClasse(x) })), modele: f.modele,
+        retirer: !!liste && !this.attente() });
     }
 
     /** Dessine la page ; le clavier reste où il était (le même champ, au même endroit du texte). */
     rendre() {
       const box = this.hote(); if (!box) return;
       const actif = box.contains(d.activeElement) ? d.activeElement : null;
-      const cle = actif && (actif.dataset.coChamp ? '[data-co-champ="' + actif.dataset.coChamp + '"]' + (actif.type === 'radio' || actif.type === 'checkbox' ? '[value="' + actif.value + '"]' : '')
-        : actif.dataset.coAction ? '[data-co-action="' + actif.dataset.coAction + '"]' : actif.dataset.coOuvrir ? '[data-co-ouvrir="' + CSS.escape(actif.dataset.coOuvrir) + '"]'
-          : actif.dataset.coFixe ? '[data-co-fixe="' + actif.dataset.coFixe + '"][data-co-fixe-champ="' + actif.dataset.coFixeChamp + '"]'
-          : actif.dataset.coClasse ? '[data-co-classe="' + actif.dataset.coClasse + '"]' : actif.dataset.coDepart ? '[data-co-depart="' + actif.dataset.coDepart + '"]'
-          : actif.dataset.paTeinte ? '[data-pa-teinte="' + actif.dataset.paTeinte + '"]' : null);
+      const cle = cleDuChamp(actif);
+      // La fiche défile dans sa colonne : redessinée (un champ validé, un recalcul), elle reste où elle était.
+      const avant = box.querySelector('.co-fiche'), haut = avant ? [avant.dataset.cle, avant.scrollTop] : null;
       const sel = actif && typeof actif.selectionStart === 'number' ? [actif.selectionStart, actif.selectionEnd] : null;
       const html1 = html(this.donnees());
       if (html1 === this.dessine && box.firstElementChild) return;
       box.innerHTML = this.dessine = html1;
+      const apres = box.querySelector('.co-fiche');
+      if (apres) { apres.dataset.cle = this.fiche ? this.fiche.id : ''; if (haut && haut[0] === apres.dataset.cle) apres.scrollTop = haut[1]; }
       const ici = cle && box.querySelector(cle);
       if (ici) { ici.focus({ preventScroll: true }); if (sel && typeof ici.setSelectionRange === 'function') try { ici.setSelectionRange(sel[0], sel[1]); } catch (e) { /* champ sans sélection */ } }
     }
@@ -433,6 +499,7 @@
       if (this.verrouille()) return;
       const noms = this.noms(), cabines = (o.cabines || []).length ? o.cabines.slice() : ['YC'];
       // Une unité sans liste, sur le programme d'exemple : l'ajout ferait la liste ; le message le dit (évolution 27 d).
+      this.fiche = null;
       if (this.attente()) { this.panneau = null; this.rendre(); const b = this.hote().querySelector('.co-attente [data-page]'); if (b) b.focus(); return; }
       this.panneau = { genre: 'ajout', nom: String(o.nom || ''), fixe: false, cabines, mode: noms.length ? 'modele' : 'zero',
         modele: modeleParDefaut(noms, nom => (this.a.classesDe(nom) || []).length) };
@@ -443,7 +510,8 @@
     /** Ouvre le panneau d'une compagnie ; un second clic le ferme, sauf `rester` (on y vient de « Contrôles »). */
     ouvrirCompagnie(nom, rester) {
       if (this.panneau && this.panneau.genre === 'compagnie' && this.panneau.nom === nom && !rester) return this.fermer(nom);
-      this.panneau = { genre: 'compagnie', nom };
+      // Le panneau prend la place de la fiche ouverte (règle 7 : jamais un panneau dans un panneau).
+      this.panneau = { genre: 'compagnie', nom }; this.fiche = null;
       this.rendre();
       const g = this.hote().querySelector('[data-co-compagnie="' + CSS.escape(nom) + '"]'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'nearest' });
       const t = this.hote().querySelector('[data-co-champ="renommer"]'); if (t) t.focus({ preventScroll: true });
@@ -453,6 +521,67 @@
       this.panneau = null; this.rendre();
       const b = ajout ? this.hote().querySelector('[data-co-action="ouvrir-ajout"]') : nom ? this.hote().querySelector('[data-co-ouvrir="' + CSS.escape(nom) + '"]') : null;
       if (b) b.focus({ preventScroll: true });
+    }
+
+    /**
+     * La fiche d'une commande, à droite de la liste (évolution 28 d) : le panneau ouvert se ferme ; le clavier va sur son
+     * titre, la rangée reste en vue.
+     */
+    ouvrirFiche(id) {
+      if (!id) return;
+      // Un nom déjà tapé dans « Ajouter » : la fiche n'ouvre pas, le brouillon reste (on le valide ou on l'annule).
+      const b = this.panneau;
+      if (b && b.genre === 'ajout' && String(b.nom || '').trim()) {
+        const c = this.hote().querySelector('[data-co-champ="nom"]'); if (c) c.focus();
+        return;
+      }
+      this.panneau = null; this.fiche = { id, modifier: [], modele: this.fiche ? this.fiche.modele : undefined };
+      this.rendre();
+      const box = this.hote(); if (!box) return;
+      const r = box.querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+      const t = box.querySelector('.co-fiche .cf-titre');
+      if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+    }
+    /** Referme la fiche : la liste entière revient ; le clavier, sur la rangée de la commande. */
+    fermerFiche() {
+      const id = this.fiche && this.fiche.id; this.fiche = null; this.rendre();
+      const l = id && this.hote().querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (l) l.focus({ preventScroll: true });
+    }
+
+    /** Un lien ou un geste de la fiche : ouvrir une équipe, le chemin, les fournisseurs ; modifier, copier, retirer, comparer. */
+    gesteFiche(el) {
+      const f = this.fiche, x = el.dataset; if (!f) return;
+      if (x.cfEquipe) return void (this.a.ouvrirEquipe && this.a.ouvrirEquipe(x.cfEquipe, x.service));
+      if (x.cfVoirChemin !== undefined) return void (this.a.voirChemin && this.a.voirChemin(f.id));
+      if (x.cfFournisseurs !== undefined) return void (this.a.voirFournisseurs && this.a.voirFournisseurs());
+      if (x.cfAction === 'comparer') return void (this.a.comparer && this.a.comparer(f.id));
+      if (el.disabled || this.verrouille()) return;
+      if (x.cfModifier) {
+        // « modifier » : son temps par vol, à elle, part de celui de toutes les compagnies de sa classe.
+        if (!f.modifier.includes(x.cfModifier)) f.modifier = [...f.modifier, x.cfModifier];
+        this.rendre();
+        const c = this.hote().querySelector('.co-fiche input[data-rg-champ="recap"][data-service="' + CSS.escape(x.cfModifier) + '"]');
+        if (c) { c.focus(); if (c.select) c.select(); }
+        return;
+      }
+      if (x.cfAction === 'copier') {
+        const s = this.hote().querySelector('.co-fiche [data-cf-modele]'); if (!s || !s.value || !this.a.copier) return;
+        const refus = this.a.copier(s.value, f.id);
+        f.modifier = []; this.rendre();
+        const C = root.OrlyChamps, s2 = this.hote().querySelector('.co-fiche [data-cf-modele]');
+        if (refus && s2 && C && C.refuser) C.refuser(s2, refus);
+        return;
+      }
+      if (x.cfAction === 'retirer') {
+        // « Retirer » : le geste du panneau de la compagnie, qui ôte sa classe de la liste.
+        const i = f.id.lastIndexOf('/'), cie = f.id.slice(0, i);
+        const refus = this.a.classe(cie, f.id.slice(i + 1), false);
+        if (!refus) this.fiche = null;
+        this.rendre();
+        const C = root.OrlyChamps, r = refus && this.hote().querySelector('.co-fiche [data-cf-action="retirer"]');
+        if (r && C && C.refuser) { C.refuser(r, refus); return r.focus({ preventScroll: true }); }
+        const b = this.hote().querySelector('[data-co-ouvrir="' + CSS.escape(cie) + '"]'); if (b) b.focus({ preventScroll: true });
+      }
     }
 
     /**
@@ -521,6 +650,11 @@
         if (!dans(e)) return;
         const o = e.target.closest('[data-co-ouvrir]');
         if (o) return this.ouvrirCompagnie(o.dataset.coOuvrir);
+        // La fiche d'une commande (évolution 28 d) : un clic sur sa rangée ; ses liens et ses gestes.
+        const cf = e.target.closest('.co-fiche [data-cf-equipe], .co-fiche [data-cf-voir-chemin], .co-fiche [data-cf-fournisseurs], .co-fiche [data-cf-modifier], .co-fiche [data-cf-action]');
+        if (cf) { if (cf.tagName === 'A') e.preventDefault(); return this.gesteFiche(cf); }
+        const rang = e.target.closest('tr[data-co-commande]');
+        if (rang && !e.target.closest('a,button,input,select,label')) return this.ouvrirFiche(rang.dataset.coCommande);
         const t = e.target.closest('[data-pa-teinte]'), p = this.panneau;
         if (t && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.couleur(p.nom, +t.dataset.paTeinte); return this.rendre(); }
         const b = e.target.closest('[data-co-action]'); if (!b || b.disabled) return;
@@ -538,6 +672,19 @@
         if (!dans(e)) return;
         const el = e.target, p = this.panneau;
         if (el.dataset.coChamp === 'renommer') return this.renommer(el);
+        // La fiche d'une commande (évolution 28 d) : son chemin, l'équipe d'une étape « à compléter », le modèle à copier.
+        const f = this.fiche;
+        if (f && el.dataset.cfChemin !== undefined && !this.verrouille()) { this.a.chemin(f.id, el.value); return this.rendre(); }
+        if (f && el.dataset.cfChoisir && el.value && !this.verrouille()) {
+          // L'équipe choisie : le choix devient son lien ; le clavier y va (ou sur la rangée de l'étape).
+          const svc = el.dataset.cfChoisir;
+          this.a.equipe(svc, f.id, el.value); this.rendre();
+          const h = this.hote(), q = CSS.escape(svc);
+          const l = h.querySelector('.co-fiche [data-cf-equipe][data-service="' + q + '"]') || h.querySelector('.co-fiche [data-cf-choisir="' + q + '"]');
+          if (l) l.focus({ preventScroll: true });
+          return;
+        }
+        if (f && el.dataset.cfModele !== undefined) { f.modele = el.value; return; }
         if (el.dataset.coClasse && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.classe(p.nom, el.dataset.coClasse, el.checked); return this.rendre(); }
         if (el.dataset.coChamp === 'type-cie' && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.type(p.nom, el.value === 'fixe'); return this.rendre(); }
         // « Part en camion », « Revient à la plonge » (évolution 27 b).
@@ -558,6 +705,9 @@
       d.addEventListener('keydown', e => {
         if (!dans(e)) return;
         if (e.key === 'Escape' && this.panneau) { e.preventDefault(); e.stopPropagation(); return this.fermer(); }
+        // Échap dans un champ de la fiche ne la ferme pas : la valeur tapée n'est pas perdue.
+        if (e.key === 'Escape' && this.fiche && !e.target.matches('input, select, textarea')) { e.preventDefault(); e.stopPropagation(); return this.fermerFiche(); }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-co-commande]')) { e.preventDefault(); return this.ouvrirFiche(e.target.dataset.coCommande); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'nom') { e.preventDefault(); return this.valider(); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'renommer') { e.preventDefault(); return this.renommer(e.target); }
         if (root.OrlyPastilles && root.OrlyPastilles.clavierTeintes) root.OrlyPastilles.clavierTeintes(e);

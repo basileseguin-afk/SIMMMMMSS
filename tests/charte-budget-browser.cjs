@@ -1,6 +1,6 @@
 /* Évolution 26 (a) — la charte de l'interface tenue par des tests : le budget d'une page (règle 8 de
  * docs/CHARTE_INTERFACE.md), mesuré sur l'unité fictive et un programme daté fictif de trois jours, à 1 366 × 768, sur
- * chaque page du menu, l'accueil, la fiche d'un service et celle d'une équipe.
+ * chaque page du menu, l'accueil, la fiche d'un service, celle d'une équipe et celle d'une commande (évolution 28 d).
  *
  * Cinq mesures par écran, dans la page (hors du menu et de la barre du haut), sur ce qui se voit à l'écran (un élément
  * caché, ou plus bas dans une zone qui défile, ne compte pas) :
@@ -29,8 +29,8 @@ const FICHIER_DETTE=path.join(__dirname,'charte-dette.json');
  *  qui n'est pas une page du menu). */
 const BUDGET={mots:150,phrases:1,deplier:0,boutons:12,colonnes:7};
 const EXCEPTIONS={'j-chiffres':{colonnes:8}};
-/** Les pages créées par l'évolution 26 : aucune dette. */
-const NEUVES=['mu-commandes'];
+/** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d) : aucune dette. */
+const NEUVES=['mu-commandes','fiche-commande'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */
@@ -123,6 +123,11 @@ const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
   const equipe=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.type==='manuel'&&a.service==='prepa').id);
   await nav.equipe(page,equipe);await page.waitForTimeout(300);
   await lire('fiche-equipe');
+  // La fiche d'une commande (évolution 28 d), comme elle s'ouvre : un clic sur sa rangée, dans « Commandes ».
+  await nav.aller(page,'mu-commandes');await page.waitForTimeout(300);
+  await page.locator('#mu-commandes tr[data-co-commande="NORD/BC"] td').last().click();await page.waitForTimeout(400);
+  assert.equal(await page.locator('#mu-commandes .cf[data-cf="NORD/BC"]').count(),1,'la fiche d’une commande s’ouvre');
+  await lire('fiche-commande');
   // L'accueil : la marque, en haut du menu.
   await page.locator('#btn-accueil').click();await page.waitForTimeout(400);
   await lire('accueil','#view-accueil');
@@ -155,7 +160,7 @@ const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
   if(!reecrire)assert.deepEqual(baisse.map(b=>b.id+' — '+b.k+' : '+b.a+' → '+b.n),[],'un écart a baissé : réécrire la dette à la baisse (node tests/charte-budget-browser.cjs --reecrire)');
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   const n=Object.keys(releve).length,dans=Object.values(ecarts).filter(e=>!Object.keys(e).length).length;
-  console.log('charte-budget-browser : ok — '+n+' écrans mesurés à 1 366 × 768 (les pages du menu, la fiche d’un service, celle d’une équipe, l’accueil) ; '
+  console.log('charte-budget-browser : ok — '+n+' écrans mesurés à 1 366 × 768 (les pages du menu, la fiche d’un service, celle d’une équipe, celle d’une commande, l’accueil) ; '
     +dans+' tiennent le budget de la règle 8, les autres ne dépassent pas leur dette.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
