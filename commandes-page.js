@@ -403,7 +403,8 @@
           const classes = this.a.classesDe(g.nom), fixe = g.fixe && this.a.fixeDe;
           const l = (liste || []).find(x => x.nom === g.nom) || {};
           o.compagnie = { nom: g.nom, classes, fixe: fixe ? Object.fromEntries(classes.map(cab => [cab, this.a.fixeDe(g.nom, cab)])) : null,
-            ...(fixe && l.camion === false ? { camion: false } : {}), ...(fixe && l.plonge === false ? { plonge: false } : {}) };
+            // « Part en camion » se lit dans la liste des compagnies que le handling ne charge pas (évolution 28 c).
+            ...(fixe && this.a.sansChargement && this.a.sansChargement().includes(g.nom) ? { camion: false } : {}), ...(fixe && l.plonge === false ? { plonge: false } : {}) };
           o.teintes = root.OrlyPastilles && root.OrlyPastilles.teintesHTML ? root.OrlyPastilles.teintesHTML(g.nom, this.verrouille()) : '';
         }
       }

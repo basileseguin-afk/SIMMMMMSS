@@ -3,7 +3,8 @@
  * ses départs fixes ne passent ni au handling ni au camion (une cantine sur place) ; leur préparation ne change pas.
  * Décochée, « Revient à la plonge » : ils ne ramènent rien à la plonge. Les départs fixes portent ces réglages depuis la
  * préparation des vols (compagnies.js) ; le moteur les lit. Les deux cochées : le résultat de d5d2883, relevé par
- * tests/depart-par-compagnie-fictif.cjs sur ce commit. Unité, vols, compagnies et équipes fictifs. */
+ * tests/depart-par-compagnie-fictif.cjs sur ce commit. Évolution 28 (c) : « Part en camion » se range dans
+ * `sansChargement` (tests/camion-sans-chargement.test.cjs). Unité, vols, compagnies et équipes fictifs. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const A = require('../ateliers.js');
@@ -82,10 +83,12 @@ test('les deux cases décochées : ni handling, ni camion, rien à la plonge ; s
   }
 });
 
-test('les deux cases s’enregistrent dans la liste ; l’aller-retour de la sauvegarde les garde ; une sauvegarde d’avant les a cochées', () => {
+test('les deux cases s’enregistrent ; l’aller-retour de la sauvegarde les garde ; une sauvegarde d’avant les a cochées', () => {
+  // Évolution 28 (c) : « Part en camion » décochée se range dans `sansChargement`, plus dans la liste.
   const avec = etatDe(H.cantine({ camion: false, plonge: false }));
   assert.deepEqual(avec.compagnies.find(c => c.nom === 'CANTINE'), { nom: 'CANTINE', classes: ['YC'], fixe: { YC: { quantite: 80, jours: [1, 2, 3, 4, 5], heure: '11:30' } },
-    camion: false, plonge: false });
+    plonge: false });
+  assert.deepEqual(avec.sansChargement, ['CANTINE']);
   assert.deepEqual(A.valider(json(avec)), avec, 'l’aller-retour garde les deux cases');
   // Une sauvegarde d'avant : rien d'écrit, les deux cochées ; ses départs fixes, tels qu'avant.
   const avant = etatDe(H.cantine());
@@ -99,14 +102,15 @@ test('les deux cases s’enregistrent dans la liste ; l’aller-retour de la sau
   assert.deepEqual(C.lire([{ nom: 'NORD', classes: ['YC'], camion: false }]), [{ nom: 'NORD', classes: ['YC'] }]);
 });
 
-test('les gestes : décocher écrit `false`, recocher l’efface ; « Avec des vols » retire les deux cases', () => {
+test('les gestes : décocher écrit `false` (« Part en camion » : `sansChargement`), recocher l’efface ; « Avec des vols » retire les deux cases', () => {
   const e0 = etatDe(H.cantine()), cie = e => e.compagnies.find(c => c.nom === 'CANTINE');
   const e1 = G.reglerDepart(e0, [], 'cantine', { camion: false });
-  assert.equal(cie(e1).camion, false);
+  assert.deepEqual([cie(e1).camion, e1.sansChargement], [undefined, ['CANTINE']], 'évolution 28 (c) : dans `sansChargement`');
   assert.equal('plonge' in cie(e1), false);
   const e2 = G.reglerDepart(e1, [], 'CANTINE', { plonge: false, camion: true });
-  assert.deepEqual([cie(e2).camion, cie(e2).plonge], [undefined, false]);
+  assert.deepEqual([cie(e2).camion, cie(e2).plonge, e2.sansChargement], [undefined, false, undefined]);
   assert.equal(e0.compagnies.find(c => c.nom === 'CANTINE').camion, undefined, 'rien n’est modifié en place');
+  assert.equal(e0.sansChargement, undefined);
   assert.throws(() => G.reglerDepart(e0, [], 'NORD', { camion: false }), /NORD n’a pas de commandes fixes/);
   assert.throws(() => G.reglerDepart(e0, [], 'CANTINE', { camion: 'non' }), /se cochent ou se décochent/);
   const vols = G.typeDeCommandes(e2, [], 'CANTINE', false);

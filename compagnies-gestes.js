@@ -27,7 +27,9 @@
  *  Une compagnie « Fixe, sans vol » (partie d) : ses commandes fixes, classe
  *  par classe — une quantité par jour, ses jours, son heure de départ ; et,
  *  pour la compagnie, « Part en camion » et « Revient à la plonge »
- *  (évolution 27 b), cochées au départ.
+ *  (évolution 27 b), cochées au départ. « Part en camion » décochée : la
+ *  compagnie est dans la liste des compagnies que le handling ne charge pas
+ *  (`sansChargement`), un seul réglage (évolution 28 c).
  *
  *  Après chaque geste, les classes retirées et ajoutées d'avant suivent la
  *  liste (`aligner`) : le code d'avant, qui ne lit pas la liste, lit les mêmes
@@ -228,29 +230,46 @@
 
   /**
    * Une compagnie « Avec des vols » (`fixe` faux) ou « Fixe, sans vol ». Ses réglages fixes restent tant qu'elle l'est ;
-   * repassée « Avec des vols », ils partent, avec ses deux cases (« Annuler » les rend).
+   * repassée « Avec des vols », ils partent, avec ses deux cases (« Annuler » les rend). « Part en camion » décochée
+   * (évolution 28 c) : la compagnie quitte la liste des compagnies que le handling ne charge pas si un handling la charge,
+   * comme à la relecture d'une sauvegarde ; sinon elle y reste (ses vols, sans chargement, c'est voulu).
    */
   function typeDeCommandes(etat, vols, nomBrut, fixe) {
-    const n = nom(nomBrut);
-    return { ...etat, compagnies: listeDe(etat, vols).map(c => {
+    const n = nom(nomBrut), liste = listeDe(etat, vols), avant = liste.find(c => c.nom === n);
+    const out = { ...etat, compagnies: liste.map(c => {
       if (c.nom !== n || !!c.fixe === !!fixe) return c;
       const { fixe: _, camion: _c, plonge: _p, ...reste } = c;
       return fixe ? { ...reste, fixe: {} } : reste;
     }) };
+    const sans = Array.isArray(etat.sansChargement) ? etat.sansChargement : [];
+    if (fixe || !avant || !avant.fixe || !sans.includes(n) || !chargeeParUnHandling(etat, n)) return out;
+    const reste = sans.filter(x => x !== n);
+    if (reste.length) out.sansChargement = reste; else delete out.sansChargement;
+    return out;
+  }
+  /** Un handling de l'unité charge-t-il la compagnie `n` ? Sa liste de compagnies vide : il les charge toutes. */
+  function chargeeParUnHandling(etat, n) {
+    return (etat.ateliers || []).some(a => a && a.type === 'handling' && (!(a.compagnies || []).length || a.compagnies.map(nom).includes(n)));
   }
 
   /**
    * « Part en camion » (`{ camion }`) et « Revient à la plonge » (`{ plonge }`) d'une compagnie « Fixe, sans vol »
-   * (évolution 27 b). Cochée, la case ne s'écrit pas (une valeur absente vaut « cochée ») ; décochée, `false`.
+   * (évolution 27 b). « Revient à la plonge » : cochée, la case ne s'écrit pas (une valeur absente vaut « cochée ») ;
+   * décochée, `false`. « Part en camion » se range dans la liste des compagnies que le handling ne charge pas
+   * (`sansChargement`), un seul réglage (évolution 28 c) : décochée, la compagnie y entre ; cochée, elle en sort.
    */
   function reglerDepart(etat, vols, nomBrut, o) {
     const n = nom(nomBrut), liste = listeDe(etat, vols), c = liste.find(x => x.nom === n);
     if (!c || !c.fixe) throw new Error(n + ' n’a pas de commandes fixes : choisissez d’abord « Fixe, sans vol ».');
     const cases = Object.keys(o || {}).filter(k => k === 'camion' || k === 'plonge');
     if (!cases.length || cases.some(k => typeof o[k] !== 'boolean')) throw new Error('« Part en camion » et « Revient à la plonge » se cochent ou se décochent.');
-    const neuf = { ...c };
-    for (const k of cases) { if (o[k]) delete neuf[k]; else neuf[k] = false; }
-    return { ...etat, compagnies: liste.map(x => (x.nom === n ? neuf : x)) };
+    const { camion: _c, ...neuf } = c;
+    if (cases.includes('plonge')) { if (o.plonge) delete neuf.plonge; else neuf.plonge = false; }
+    const out = { ...etat, compagnies: liste.map(x => (x.nom === n ? neuf : x)) };
+    if (!cases.includes('camion')) return out;
+    const sans = (Array.isArray(etat.sansChargement) ? etat.sansChargement : []).filter(x => x !== n).concat(o.camion ? [] : [n]).sort();
+    if (sans.length) out.sansChargement = sans; else delete out.sansChargement;
+    return out;
   }
 
   /** La commande fixe d'une classe, telle que le calcul la lit : celle de la compagnie, ou celle de départ. */

@@ -11,9 +11,10 @@
  *  Une compagnie créée « comme une autre » dont le modèle n'a pas une classe
  *  porte cette classe dans `aCompleter` (partie c). Une compagnie aux
  *  commandes fixes, sans vol, porte `fixe` : { BC: { quantite, jours, heure } }
- *  (partie d), et, décochées seulement, ses deux cases « Part en camion »
- *  (`camion: false`) et « Revient à la plonge » (`plonge: false`) (évolution
- *  27 b) : une valeur absente vaut « cochée ».
+ *  (partie d), et, décochée seulement, sa case « Revient à la plonge »
+ *  (`plonge: false`) (évolution 27 b) : une valeur absente vaut « cochée ».
+ *  « Part en camion » décochée se range dans la liste des compagnies que le
+ *  handling ne charge pas (`sansChargement`), un seul réglage (évolution 28 c).
  *
  *  Sans liste (une unité d'avant), rien ne change : les commandes viennent du
  *  programme de vols, moins les classes retirées, plus les classes ajoutées à
@@ -114,6 +115,9 @@
    * Les deux cases d'une compagnie « Fixe, sans vol » (évolution 27 b) : « Part en camion » (`camion`) et « Revient à la
    * plonge » (`plonge`). Cochées au départ : une valeur absente vaut « cochée », et seule une case décochée s'écrit
    * (`false`). Une autre valeur refuse la liste en disant quoi corriger.
+   * « Part en camion » ne s'écrit plus dans la liste (évolution 28 c) : décochée, la compagnie est dans la liste des
+   * compagnies que le handling ne charge pas (`sansChargement`), un seul réglage. Une sauvegarde d'avant qui porte
+   * `camion: false` est lue en y mettant la compagnie (`camionsDecoches`) ; le champ n'est plus gardé.
    */
   const CASES_DU_DEPART = { camion: 'Part en camion', plonge: 'Revient à la plonge' };
   function lireDepart(c, nom) {
@@ -121,10 +125,20 @@
     for (const [k, libelle] of Object.entries(CASES_DU_DEPART)) {
       if (c[k] === undefined || c[k] === true) continue;
       if (c[k] !== false) throw new Error(nom + ' : « ' + libelle + ' » est cochée ou non (true ou false).');
-      out[k] = false;
+      if (k !== 'camion') out[k] = false;
     }
     return out;
   }
+  /**
+   * Les compagnies « Fixe, sans vol » d'une liste brute (une sauvegarde d'avant l'évolution 28 c) dont « Part en camion »
+   * est décochée (`camion: false`) : elles vont dans `sansChargement`. @returns {string[]} leurs noms
+   */
+  function camionsDecoches(brut) {
+    return (Array.isArray(brut) ? brut : []).filter(c => c && c.fixe && typeof c.fixe === 'object' && !Array.isArray(c.fixe) && c.camion === false)
+      .map(c => normaliser(c.nom)).filter(Boolean);
+  }
+  /** Les compagnies que le handling ne charge pas, d'un état : un ensemble de noms. */
+  const sansCamionDe = etat => new Set((etat && Array.isArray(etat.sansChargement) ? etat.sansChargement : []).map(normaliser));
 
   /** Les commandes d'une liste : « NORD/BC »… */
   const idsDeLaListe = liste => new Set((liste || []).flatMap(c => c.classes.map(cab => P().idClasse(c.nom, cab))));
@@ -276,9 +290,10 @@
   }
   /**
    * Les départs d'une compagnie aux commandes fixes, un jour (`date` ; null pour un programme sans date, où la commande
-   * existe si elle a au moins un jour coché) : sa quantité, à son heure, les jours cochés seulement (évolution 28 b).
+   * existe si elle a au moins un jour coché) : sa quantité, à son heure, les jours cochés seulement. `sansCamion` : les
+   * compagnies que le handling ne charge pas (`sansChargement`) — « Part en camion » décochée (évolution 28 c).
    */
-  function departsFixes(c, date) {
+  function departsFixes(c, date, sansCamion) {
     const parHeure = new Map();
     for (const cab of c.classes) {
       const f = (c.fixe || {})[cab] || { quantite: 0, jours: JOURS, heure: HEURE_FIXE };
@@ -290,8 +305,9 @@
     return heures.map(h => {
       const pax = parHeure.get(h), v = { id: c.nom + '-FIXE' + (heures.length > 1 ? '-' + h.replace(':', '') : ''), cie: c.nom, sens: 'DEP', avion: '', std: enMinutes(h), sta: null };
       for (const cab of P().CABINES) v[CHAMP_PAX[cab]] = pax[cab] || 0;
-      // « Part en camion », « Revient à la plonge » décochés (évolution 27 b) : le moteur les lit sur le départ.
-      if (c.camion === false) v.camion = false;
+      // « Part en camion », « Revient à la plonge » décochés (évolution 27 b) : le moteur les lit sur le départ. « Part en
+      // camion » se lit dans `sansChargement`, le seul endroit où il est rangé (évolution 28 c).
+      if (sansCamion && sansCamion.has(c.nom)) v.camion = false;
       if (c.plonge === false) v.plonge = false;
       return date ? { ...v, date } : v;
     });
@@ -354,7 +370,8 @@
     const noms = new Set(fixes.map(c => c.nom));
     const gardes = vols.filter(v => !(v && v.sens === 'DEP' && noms.has(normaliser(v.cie))));
     // Les jours sont ceux du programme entier : ses lignes, celles des compagnies fixes comprises, disent sa période.
-    const fin = joursDuProgramme(vols).flatMap(date => fixes.flatMap(c => departsFixes(c, date)));
+    const sansCamion = sansCamionDe(etat);
+    const fin = joursDuProgramme(vols).flatMap(date => fixes.flatMap(c => departsFixes(c, date, sansCamion)));
     if (gardes.length === vols.length && !fin.length) return vols;
     return [...gardes, ...fin];
   }
@@ -389,6 +406,8 @@
     if (!brut || typeof brut !== 'object' || brut.compagnies === undefined) return { sauvegarde, vols };
     const etat = { ...brut, compagnies: lire(brut.compagnies) };
     if (!etat.compagnies) return { sauvegarde, vols };
+    // « Part en camion » décochée : dans `sansChargement` ; une sauvegarde d'avant le dit encore dans la liste (évolution 28 c).
+    etat.sansChargement = [...(Array.isArray(brut.sansChargement) ? brut.sansChargement : []).map(normaliser), ...camionsDecoches(brut.compagnies)];
     // L'état tel que la page le tient : ses retirées sans double, ses ajoutées nommées en majuscules.
     etat.exclues = [...new Set((Array.isArray(brut.exclues) ? brut.exclues : []).map(String))];
     etat.ajoutees = (Array.isArray(brut.ajoutees) ? brut.ajoutees : []).map(x => ({ cie: normaliser(x && x.cie), cabine: x && x.cabine }));
@@ -401,7 +420,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

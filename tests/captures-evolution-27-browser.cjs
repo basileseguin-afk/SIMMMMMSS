@@ -98,7 +98,8 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await nav.aller(page,'mu-commandes');await attendre(300);
     await page.locator(`${M} [data-co-ouvrir="CANTINE"]`).click();await attendre(300);
     await page.locator(`${M} [data-co-depart="camion"]`).click();await attendre(800);
-    assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies.find(c=>c.nom==='CANTINE').camion),false,V+'la case décochée s’écrit');
+    // La case décochée s'écrit dans `sansChargement` (évolution 28 c).
+    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.sansChargement()),['CANTINE'],V+'la case décochée s’écrit');
     assert.deepEqual(await page.locator(`${M} [data-co-depart]`).evaluateAll(xs=>xs.map(x=>[x.closest('label').textContent.trim(),x.checked])),
       [['Part en camion',false],['Revient à la plonge',true]],V+'les deux cases');
     await page.locator(`${M} fieldset.co-depart`).scrollIntoViewIfNeeded();await attendre(200);

@@ -1311,8 +1311,9 @@ function initCommandes(){
     // Les commandes fixes (évolution 26 d).
     fixeDe:(nom,cab)=>OrlyCompagniesGestes.fixeDe((at().compagnies||[]).find(c=>c.nom===nom),cab),
     type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o)),
-    // « Part en camion », « Revient à la plonge » (évolution 27 b).
-    depart:(n,o)=>unGeste(()=>departCompagnie(n,o))
+    // « Part en camion », « Revient à la plonge » (évolution 27 b). « Part en camion » se lit dans la liste des compagnies
+    // que le handling ne charge pas, la même que la ligne « Compagnies sans chargement » du handling (évolution 28 c).
+    depart:(n,o)=>unGeste(()=>departCompagnie(n,o)), sansChargement:()=>at().sansChargement()
   });
 }
 function initUnite(){
