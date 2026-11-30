@@ -364,6 +364,18 @@
   }
 
   /**
+   * Les départs des commandes fixes d'un programme préparé (évolution 27 c) : chaque départ d'une compagnie « Fixe, sans
+   * vol » de la liste — `preparerVols` a remplacé ses lignes par ses commandes fixes. Le nombre de vols affiché ne les
+   * compte pas ; une page qui liste les départs leur garde leur ligne, avec le mot « fixe ». Rend leurs identifiants ;
+   * sans liste, ou sans compagnie fixe, aucun.
+   */
+  function idsDesDepartsFixes(vols, liste) {
+    const fixes = new Set((Array.isArray(liste) ? liste : []).filter(c => c && c.fixe).map(c => normaliser(c.nom)));
+    if (!fixes.size) return new Set();
+    return new Set((vols || []).filter(v => v && (v.sens || 'DEP') === 'DEP' && fixes.has(normaliser(v.cie))).map(v => String(v.id)));
+  }
+
+  /**
    * Une sauvegarde complète et ses vols, prêts pour le moteur (les outils) : sans liste, les mêmes objets ; avec une
    * liste, les vols préparés et l'état des équipes qui en porte la traduction (`etatEffectif`). La liste elle-même
    * reste dans l'état : le moteur ne la lit pas.
@@ -385,7 +397,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

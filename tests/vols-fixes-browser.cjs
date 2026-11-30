@@ -1,0 +1,102 @@
+/* Évolution 27 (c) — dans la page (v1), à 1 366 × 768 : le nombre de vols affiché ne compte pas les départs des commandes
+ * fixes. Sur l'unité fictive, avec une compagnie « Fixe, sans vol » (CANTINE, que le handling charge) et un programme daté
+ * fictif de deux jours :
+ *   1. la Synthèse : « Vols chargés à l'heure » et le nombre de départs de la courbe sont ceux des vols seuls ;
+ *   2. « Programme des vols » : le compte ne les compte pas, chacun garde sa ligne, avec le mot « fixe » ;
+ *   3. « Vols », l'accueil, l'étape des vols, la Période et « Comparer » comptent les vols seuls.
+ * Sans commande fixe, le texte lu de ces pages est celui de d5d2883 : son empreinte, relevée par `textes` sur ce commit,
+ * avec la même unité et les mêmes vols. Unité, vols, compagnies et équipes fictifs. */
+const assert=require('node:assert/strict'),path=require('node:path'),crypto=require('node:crypto');
+const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),H=require('./depart-par-compagnie-fictif.cjs');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const CSV=F.volsDatesCsv(2,'2031-03-03');
+const D5D2883='b134d019175b65213a582c03a61ec16b964caa31e0386eaf719ebc79a00f110d';
+const empreinte=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+
+/** Le texte lu des pages qui montrent un nombre de vols : la Synthèse (et sa courbe), « Programme des vols », « Vols »,
+ *  l'accueil, les points de « Contrôles », le choix du jour de la Période. */
+async function textes(page){
+  const lire=sel=>page.evaluate(s=>[...document.querySelectorAll(s)].map(e=>e.innerText.replace(/\s+/g,' ').trim()),sel);
+  const o={};
+  await nav.aller(page,'j-chiffres');await page.waitForTimeout(500);
+  o.synthese=await lire('#bilan-journee .sy-tete, #bilan-journee .sy-cartes');
+  o.courbe=await page.evaluate(()=>{const s=document.querySelector('#bilan-journee .sy-courbe-svg');return s&&s.getAttribute('aria-label');});
+  await nav.aller(page,'v-programme');await page.waitForTimeout(300);
+  o.programme=[...await lire('#source-count, #vp-compte'),...await lire('#vp-tableau tbody tr')];
+  await nav.aller(page,'v-departs');await page.waitForTimeout(400);
+  o.vols=await lire('#vols-comptes, #vols-handling > p:first-child, #vols-frise .vf-comptes, #flight-rows tr');
+  await nav.accueil(page);await page.waitForTimeout(300);
+  o.accueil=await lire('#view-accueil');
+  o.controles=await page.evaluate(()=>Sim.problemes.liste.map(p=>p.titre+' | '+(p.detail||'')));
+  o.periode=await page.evaluate(()=>[...document.querySelectorAll('#periode-jour option')].map(x=>x.textContent));
+  return o;
+}
+
+async function ouvrir(browser,url,sauvegarde){
+  const page=await browser.newPage({viewport:{width:1366,height:768}}),erreurs=[];
+  page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
+  const site=await F.charger(page,nav,url,{sauvegarde,csv:CSV,pageId:'j-chiffres'});
+  await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.ateliers.resultat.ok);await page.waitForTimeout(400);
+  return {page,erreurs,site};
+}
+
+async function principal(){
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
+ const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+ try{
+  /* ---- sans commande fixe : le texte lu de d5d2883 --------------------------------------------------------------- */
+  {
+    const {page,erreurs,site}=await ouvrir(browser,URL_V1,H.tousPartent());
+    const t=await textes(page);
+    assert.ok(t.synthese.join(' ').includes('Vols chargés à l’heure')&&t.programme.length>10&&t.periode.length===2,'les pages se lisent : '+JSON.stringify(t).slice(0,300));
+    assert.equal(empreinte(t),D5D2883,'le texte lu des pages, celui de d5d2883');
+    assert.deepEqual(erreurs,[]);site.effacer();await page.close();
+  }
+
+  /* ---- avec une commande fixe que le handling charge ------------------------------------------------------------- */
+  const {page,erreurs,site}=await ouvrir(browser,URL_V1,H.cantine());
+  const r=await page.evaluate(()=>({vols:Sim.ateliers.resultat.vols.map(v=>({id:v.id,aHeure:!!v.aHeure,charge:v.fin!=null})),
+    departs:Sim.ateliers.args.vols.filter(v=>(v.sens||'DEP')==='DEP').map(v=>v.id)}));
+  const seuls=r.vols.filter(v=>v.id!=='CANTINE-FIXE');
+  assert.equal(r.vols.length,seuls.length+1,'le handling charge CANTINE-FIXE');
+  assert.ok(r.departs.includes('CANTINE-FIXE'));
+  const nDeparts=r.departs.length-1;
+  const t=await textes(page);
+  // 1. La Synthèse.
+  const synthese=t.synthese.join(' ');
+  assert.ok(synthese.includes('Vols chargés à l’heure '+seuls.filter(v=>v.aHeure).length+' sur '+seuls.length),'« Vols chargés à l’heure » : les vols seuls — '+synthese);
+  assert.deepEqual([...synthese.matchAll(/Vols chargés à l’heure \d+ sur (\d+)/g)].map(m=>+m[1]),[seuls.length],'pas le nombre avec le départ fixe');
+  assert.match(t.courbe,new RegExp(' ; '+nDeparts+' départs\\.$'),'la courbe : les départs des vols seuls');
+  // 2. « Programme des vols ».
+  assert.equal(t.programme[0].split(' · ').slice(0,1)[0],nDeparts+' départs','le compte de la source');
+  assert.match(t.programme[0],/ · 1 départ fixe/);
+  assert.match(t.programme[1],new RegExp('^'+nDeparts+' départs · 1 départ fixe'),'le compte du tableau');
+  const ligne=t.programme.slice(2).filter(l=>/CANTINE-FIXE/.test(l));
+  assert.equal(ligne.length,1,'le départ fixe garde sa ligne');
+  assert.match(ligne[0],/CANTINE-FIXE fixe/,'avec le mot « fixe »');
+  assert.equal(t.programme.length-2,nDeparts+1,'une ligne par départ');
+  // 3. « Vols », l'accueil, l'étape des vols, la Période, « Comparer ».
+  const deVols=debut=>t.vols.find(l=>l.startsWith(debut))||'';
+  // Une commande fixe n'a pas d'avion : elle compte parmi les « Commandes sans avion », comme dans la Synthèse.
+  assert.equal(deVols('Vols chargés à l’heure'),'Vols chargés à l’heure '+seuls.filter(v=>v.aHeure).length+' sur '+seuls.length+' Commandes sans avion 1','« Vols » : les mêmes comptes que la Synthèse');
+  assert.match(synthese,/Commandes sans avion 1/);
+  assert.match(deVols('Handling'),new RegExp(' à l’heure sur '+seuls.length+'\\.'),'le handling : les vols seuls — '+deVols('Handling'));
+  const n=t.vols.find(l=>/ à l’heure .* en retard .* sans équipe$/.test(l)).match(/\d+/g).map(Number);
+  assert.equal(n.reduce((a,b)=>a+b,0),seuls.length,'les compteurs de la frise : les vols seuls');
+  assert.equal(t.vols.filter(l=>/^11:30 CANTINE-FIXE CANTINE · \d+ classes? · fixe /.test(l)).length,1,'« Vols » : sa ligne, avec le mot « fixe »');
+  assert.match(t.accueil.join(' '),new RegExp('\\b'+nDeparts+' départs · les vôtres'),'l’accueil');
+  assert.match(await page.evaluate(()=>Sim.unite.etapes().find(e=>e.id==='vols').texte),new RegExp('^'+nDeparts+' départs · '),'l’étape des vols (« Contrôles »)');
+  const p=await page.evaluate(()=>Sim.periode.description()&&Sim.periode.description().parJour.map(j=>j.departs));
+  assert.deepEqual(t.periode.map(x=>+x.match(/— (\d+) départ/)[1]),p.map(n=>n-1),'la Période : chaque jour, sans son départ fixe');
+  await nav.aller(page,'j-comparer');await page.locator('#snap-a').click();await page.waitForTimeout(400);
+  const comparer=await page.evaluate(()=>[...document.querySelectorAll('#compare tr')].map(tr=>tr.innerText.replace(/\s+/g,' ').trim()).find(l=>/^Vols chargés à l’heure/.test(l)));
+  assert.match(comparer,new RegExp(' '+seuls.filter(v=>v.aHeure).length+' / '+seuls.length+' · '),'« Comparer » : les vols seuls — '+comparer);
+  assert.deepEqual(erreurs,[],'aucune erreur de page');
+  site.effacer();
+  console.log('vols-fixes-browser : ok — la Synthèse, « Programme des vols », « Vols », l’accueil et la Période comptent les vols seuls ; un départ fixe garde sa ligne, avec le mot « fixe » ; sans commande fixe, le texte lu des pages est celui de d5d2883');
+ }finally{await browser.close();}
+}
+
+module.exports={textes,ouvrir,CSV};
+if(require.main===module)principal().catch(e=>{console.error(e);process.exit(1);});
