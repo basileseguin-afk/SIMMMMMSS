@@ -231,7 +231,9 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
     }
   }
   await attendre(600);passe=false;
-  assert.ok(clics>=100,'la passe a cliqué '+clics+' boutons');
+  // Évolution 29 (c) : le Planning n'a plus ses boutons pour plier ses services (« Tout déplier », « Tout replier », un par
+  // service) : la passe en clique moins qu'avant (100 au moins).
+  assert.ok(clics>=80,'la passe a cliqué '+clics+' boutons');
   assert.equal(await page.evaluate(()=>document.body.dataset.lecture),'seule','la lecture seule ne s’arrête que par son interrupteur');
   assert.equal(REGLER.includes(await sous()),false,'aucun clic n’a ouvert une page de « Régler »');
   assert.equal(await donnees(),avant,'aucun réglage n’a changé : les mêmes données, à l’octet près');

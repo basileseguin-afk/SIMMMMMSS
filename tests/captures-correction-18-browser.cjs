@@ -7,8 +7,9 @@
  *     avec ses deux nouvelles colonnes, « Personnes sans travail » et
  *     « Attente d'un arrivage » ;
  *   — le planning des équipes (l'unité fictive de 15 services et 50 équipes,
- *     tests/unite-15-services.cjs) : replié, toute l'unité sur un écran ; un
- *     service déplié ; en plein écran.
+ *     tests/unite-15-services.cjs) : à l'ouverture, toutes les équipes sous
+ *     leur service, la grille qui défile dans son cadre (évolution 29 c : plus
+ *     rien à déplier) ; le montage et ses équipes ; en plein écran.
  * Chaque capture est vérifiée (sa taille, ce qu'elle doit montrer, la page qui
  * tient sur la largeur) et gardée hors du dépôt : dans $ORY_CAPTURES s'il est
  * donné, sinon dans un dossier temporaire, dit à la fin. Chaque étape attend
@@ -116,21 +117,23 @@ const OUVERTURE={de:'05:00',a:'23:00'};
       const stable=window.__pgCle===cle;window.__pgCle=cle;return stable;},null,{polling:100});
     await pose();
 
-    // 4. Replié : toute l'unité sur un écran.
+    // 4. À l'ouverture : toutes les équipes sous leur service ; la grille défile dans son cadre, la fenêtre non (évolution 29 c).
     let p=await planning();
     assert.equal(p.groupes.filter(x=>!x.sansLot).length,15,V+'15 lignes de service');
-    assert.ok(p.groupes.every(x=>x.replie&&x.vu),V+'toutes repliées, toutes à l’écran : '+JSON.stringify(p.groupes.filter(x=>!x.vu)));
-    assert.ok(p.part>=0.6&&p.defile===0,V+'le planning fait '+Math.round(p.part*100)+' % de la hauteur, sans défilement');
-    await capturer('planning-replie');
+    assert.ok(p.groupes.every(x=>!x.replie&&x.lignes>0),V+'rien n’est replié, chaque service a ses équipes');
+    assert.ok(p.groupes[0].vu,V+'la première ligne de service à l’écran');
+    assert.ok(p.part>=0.6&&p.defile>0,V+'le planning fait '+Math.round(p.part*100)+' % de la hauteur ; la grille défile dans son cadre');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),V+'la fenêtre ne défile pas');
+    await capturer('planning-ouverture');
 
-    // 5. Un service déplié : ses équipes.
-    await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-replier').click();
-    await page.waitForFunction(()=>!document.querySelector('#at-planning .pg-groupe[data-service="prepa"]').classList.contains('replie'));await pose();
+    // 5. Le montage : ses équipes, la bande hachurée avant le premier lot, amenés à la vue dans le cadre.
+    await page.evaluate(()=>{const c=document.querySelector('#at-planning .pg-cadre'),g=document.querySelector('#at-planning .pg-groupe[data-service="prepa"]');
+      c.scrollTop+=g.getBoundingClientRect().top-c.getBoundingClientRect().top-40;});await pose();
     p=await planning();
     const montage=p.groupes.find(x=>x.service==='prepa');
-    assert.ok(!montage.replie&&montage.lignes>=2,V+'le montage déplié : '+JSON.stringify(montage));
+    assert.ok(!montage.replie&&montage.lignes>=2&&montage.vu,V+'le montage et ses équipes : '+JSON.stringify(montage));
     assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-avant').count()>=1,true,V+'la bande hachurée avant le premier lot');
-    await capturer('planning-service-deplie');
+    await capturer('planning-montage');
 
     // 6. En plein écran : le menu et l'en-tête recouverts ; Échap en sort.
     await page.locator('#at-planning [data-pg-plein]').click();
@@ -145,6 +148,6 @@ const OUVERTURE={de:'05:00',a:'23:00'};
    }finally{for(const f of effacer)f();await ctx.close();}
   }
   assert.equal(faites.length,24,'six captures par thème et par taille');
-  console.log('captures-correction-18-browser : ok — '+faites.length+' captures (Synthèse : rien ne coince, un goulot dû à une mise à disposition fermée, les deux nouvelles colonnes ; planning : replié, un service déplié, plein écran ; 1 366 × 768 et 1 920 × 1 080, clair et sombre) dans '+dossier);
+  console.log('captures-correction-18-browser : ok — '+faites.length+' captures (Synthèse : rien ne coince, un goulot dû à une mise à disposition fermée, les deux nouvelles colonnes ; planning : à l’ouverture, le montage, plein écran ; 1 366 × 768 et 1 920 × 1 080, clair et sombre) dans '+dossier);
  }catch(e){console.error(e);process.exitCode=1;}finally{site.effacer();await browser.close();}
 })();

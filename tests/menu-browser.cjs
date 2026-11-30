@@ -93,8 +93,9 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
       await nav.aller(page,id);
       assert.equal(await actif(),id);
       assert.equal(await courant(),cle,id+' : son entrée reste marquée');
-      // Le planning des équipes occupe sa page (correction 18 b) : sa phrase n'est pas affichée.
-      if(await page.evaluate(i=>!!OrlyOnglets.page(i).sansIntro,id)){assert.equal(id,'at-planning');assert.equal(await page.locator('#view-intro').textContent(),'',id+' : sans phrase d’introduction');}
+      // Le planning des équipes occupe sa page (correction 18 b) : la phrase du menu n'est pas affichée ; depuis l'évolution 29
+      // (c), le planning écrit la sienne, courte.
+      if(await page.evaluate(i=>!!OrlyOnglets.page(i).sansIntro,id)){assert.equal(id,'at-planning');assert.equal(await page.locator('#view-intro').textContent(),'Qui travaille, quand, sur quoi',id+' : sa phrase, celle du planning');}
       else assert.ok((await page.locator('#view-intro').textContent()).length>20,id+' : une phrase dit ce qu’on voit');
     }
   }

@@ -186,6 +186,8 @@ const TABLE='#fi-classeurs';
   const avecLien=[];
   for(const id of pages){
     await nav.aller(page,id);await attendre(page,250);
+    // Évolution 29 (c) : le lien du Planning vers « Fichiers » est dans le panneau « Tableau des équipes ».
+    if(id==='at-planning'){await page.locator('#at-planning [data-pg-panneau="tableau"]').click();await attendre(page,150);}
     const vus=await page.evaluate(()=>({boutons:[...document.querySelectorAll('button,label.btn,a.btn,summary.btn')].filter(b=>b.getClientRects().length&&!b.closest('#menu,.barre,dialog')&&!b.classList.contains('vers-fichiers')).map(b=>b.textContent.trim().replace(/\s+/g,' ').slice(0,50)),
       liens:[...document.querySelectorAll('.vers-fichiers')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())}));
     const restent=vus.boutons.filter(t=>IMPORT_EXPORT.test(t));

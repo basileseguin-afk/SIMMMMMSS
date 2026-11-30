@@ -1,22 +1,24 @@
 /* Évolution 14 (c), correction 18 (b) — le planning des équipes. Sur l'unité et
  * les vols fictifs (tests/plan-rejoue-fictif.cjs), à 1 280 et 1 920 px de
- * large, les services dépliés (le planning s'ouvre replié : la vue d'ensemble
- * est dans tests/planning-ensemble-browser.cjs) :
+ * large, toutes les équipes visibles (évolution 29 c : plus rien à déplier ;
+ * la vue d'ensemble est dans tests/planning-ensemble-browser.cjs) :
  *   1. « Un jour » par défaut, sur le jour de travail qui a le plus de lots,
  *      cadré 30 min avant son premier lot : la fenêtre remplit la largeur (une
  *      heure fait au moins 40 px), la période visible dite ; lignes de 28 px,
- *      textes de 12 à 13 px ; la légende sur la ligne des boutons, en haut ;
+ *      textes de 12 à 13 px ; la légende sur une ligne, sous les boutons, en
+ *      haut ;
  *   2. les trois zooms (boutons et Ctrl + molette) donnent la bonne largeur
  *      d'heure ; on se déplace en glissant ;
  *   3. après un défilement, l'axe et les noms sont à la vue ;
  *   4. une ligne par service qui a des lots, dans l'ordre du chemin, sa courbe
  *      de charge sur la même échelle ; les équipes sans lot sous « Sans lot ce
- *      jour » ; replier un service cache ses équipes ; le tableau des équipes,
- *      replié, sous le planning ;
+ *      jour » ; rien ne se replie ; le tableau des équipes s'ouvre à côté, par
+ *      son bouton (évolution 29 c) ;
  *   5. la limite d'une commande en retard est à gauche de la fin de sa barre,
  *      celle d'une commande à l'heure à droite ; le lot en retard a son contour ;
  *   6. le clic sur une barre met en évidence les lots de la même commande,
- *      Échap annule ; l'infobulle au focus clavier ;
+ *      Échap annule ; l'infobulle au focus clavier (Entrée dans le cadre, puis
+ *      les flèches : évolution 29 c) ;
  *   7. le trait de l'heure rejouée porte l'heure, dans une autre couleur que
  *      les barres. */
 const assert=require('node:assert/strict'),path=require('node:path');
@@ -45,8 +47,8 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
    const ch=await F.charger(page,nav,site.url('index.html'),{sauvegarde,csv:CSV,pageId:'at-planning'});
    try{
     await page.waitForSelector('#at-planning .pg-cadre .pg-groupe');
-    // Le planning s'ouvre replié (correction 18 b) : ici, tous les services dépliés, pour lire leurs barres.
-    await page.locator('#at-planning [data-pg-tout="deplier"]').click();await attendre();
+    // Évolution 29 (c) : plus rien à déplier, toutes les équipes sont là.
+    assert.equal(await page.locator('#at-planning [data-pg-tout], #at-planning .pg-replier').count(),0,V+'ni « Tout déplier », ni bouton pour replier');
     /** La largeur d'une heure, lue sur les barres : (fin − début) en pixels, par heure. */
     const pxHeure=()=>page.evaluate(()=>{const g=[...document.querySelectorAll('#at-planning .pg-lot')].find(g=>+g.dataset.fin-+g.dataset.debut>20);
       return (+g.dataset.x1-+g.dataset.x)/((+g.dataset.fin-+g.dataset.debut)/60);});
@@ -66,14 +68,15 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
     assert.match(e.periode,/^J(-1)? \d\d:\d\d → J(\+1)? \d\d:\d\d$/);
     const tailles=await page.evaluate(()=>{const px=s=>[...document.querySelectorAll(s)].filter(x=>x.getClientRects().length).map(x=>parseFloat(getComputedStyle(x).fontSize));
       return {lignes:[...document.querySelectorAll('#at-planning .pg-ligne')].map(l=>l.getBoundingClientRect().height),services:[...document.querySelectorAll('#at-planning .pg-groupe-tete')].map(l=>l.getBoundingClientRect().height),
-        textes:[...px('#at-planning .pg-nom'),...px('#at-planning .pg-pers'),...px('#at-planning .pg-pic'),...px('#at-planning .pg-detail-texte'),...px('#at-planning .pg-axe-svg text'),...px('#at-planning .at-pl-etiq'),
-          ...px('#at-planning .pg-legende'),...px('#at-planning .pg-replier'),...px('#at-planning .pg-periode')],
+        textes:[...px('#at-planning .pg-nom'),...px('#at-planning .pg-pers'),...px('#at-planning .pg-pic'),...px('#at-planning .pg-axe-svg text'),...px('#at-planning .at-pl-etiq'),
+          ...px('#at-planning .pg-legende'),...px('#at-planning .pg-periode')],
         legende:(()=>{const l=document.querySelector('#at-planning .pg-legende'),c=document.querySelector('#at-planning .pg-cadre'),b=document.querySelector('#at-planning .pg-barre').getBoundingClientRect(),r=l.getBoundingClientRect();
-          return {h:r.height,surLaLigne:r.top>=b.top-1&&r.bottom<=b.bottom+1,dessus:r.bottom<=c.getBoundingClientRect().top,signes:l.querySelectorAll('.pg-cle').length};})()};});
+          return {h:r.height,sousLesBoutons:r.top>=b.bottom-1,dessus:r.bottom<=c.getBoundingClientRect().top,classes:l.querySelectorAll('.pa-classe').length,signes:l.querySelectorAll('.pg-cle').length};})()};});
     assert.ok(tailles.lignes.length>5&&tailles.lignes.every(h=>Math.abs(h-28)<0.5),V+'des lignes d’équipe de 28 px');
     assert.ok(tailles.services.length>=4&&tailles.services.every(h=>Math.abs(h-32)<0.5),V+'des lignes de service de 32 px');
     assert.ok(tailles.textes.length>20&&tailles.textes.every(t=>t>=12&&t<=13),V+'des textes de 12 à 13 px : '+[...new Set(tailles.textes)]);
-    assert.ok(tailles.legende.h<=20&&tailles.legende.surLaLigne&&tailles.legende.dessus&&tailles.legende.signes>=6,V+'la légende sur la ligne des boutons, en haut : '+JSON.stringify(tailles.legende));
+    // Évolution 29 (c) : la légende tient en une ligne, sous les boutons : les classes, l'attente (le reste derrière « ? »).
+    assert.ok(tailles.legende.h<=22&&tailles.legende.sousLesBoutons&&tailles.legende.dessus&&tailles.legende.classes>=3&&tailles.legende.signes>=1,V+'la légende sur une ligne, en haut : '+JSON.stringify(tailles.legende));
 
     // 2. Les trois zooms : la bonne largeur d'heure ; Ctrl + molette ; glisser.
     await page.locator('[data-pg-zoom="six"]').click();await attendre();
@@ -97,6 +100,8 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
     await page.locator('[data-pg-zoom="six"]').click();await attendre();
     // Un clic sur un bouton de zoom fait remonter la page jusqu'à lui : on redescend jusqu'au cadre.
     await page.evaluate(()=>{const c=document.querySelector('#at-planning .pg-cadre');c.scrollIntoView();c.scrollLeft=0;});await attendre();
+    // Un avis en bas à droite couvrirait le bas du cadre (la page ne défile plus : évolution 29 c) : on le ferme.
+    await page.evaluate(()=>document.querySelectorAll('.notif .notif-fermer').forEach(b=>b.click()));await page.waitForFunction(()=>!document.querySelector('.notifs .notif'));
     const avant=await etat(),b=await page.locator('#at-planning .pg-cadre').boundingBox();
     await page.mouse.move(b.x+b.width-60,b.y+b.height-20);await page.mouse.down();await page.mouse.move(b.x+b.width-210,b.y+b.height-20,{steps:6});await page.mouse.up();await attendre();
     const apres=await etat();
@@ -151,19 +156,18 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
     const pic=await page.evaluate(()=>{const d=document.querySelector('#at-planning .pg-groupe[data-service="prepa"] .ch-service');return {pic:d.dataset.pic,cx:+d.querySelector('.ch-pic').getAttribute('cx')};});
     const [, picT]=pic.pic.split('|').map(Number);
     assert.ok(Math.abs(pic.cx-(picT+7.5-e.t0)/60*e.pxh)<0.06,V+'la courbe sur la ligne du service, sur l’échelle des barres');
-    const rep=page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-replier');
-    await rep.click();await attendre();
-    assert.equal(await rep.getAttribute('aria-expanded'),'false');
-    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-ligne').first().isVisible(),false,V+'replié, le groupe cache ses équipes');
-    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .ch-mini').isVisible(),true,V+'sa courbe reste');
-    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="quais"] .pg-ligne').first().isVisible(),true,V+'les autres services restent ouverts');
-    await page.evaluate(()=>{Sim.ateliers.aDessiner.add('at-planning');Sim.ateliers.surOnglet('at-planning');});await attendre();
-    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"]').evaluate(x=>x.classList.contains('replie')),true,V+'redessiné, il reste replié');
-    await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-replier').click();await attendre();
-    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-ligne').first().isVisible(),true,V+'déplié, ses équipes reviennent');
-    const sous=await page.evaluate(()=>{const p=document.getElementById('at-planning').getBoundingClientRect(),c=document.getElementById('at-charge');
-      return {dessous:c.getBoundingClientRect().top>=p.bottom-1,replie:!c.querySelector('details.ch-tableau').open,grandes:document.querySelectorAll('#at-charge .ch-courbe').length};});
-    assert.deepEqual(sous,{dessous:true,replie:true,grandes:0},V+'le tableau des équipes, replié, sous le planning ; plus de grandes courbes');
+    // Évolution 29 (c) : rien ne se replie ; toutes les équipes de chaque service sont visibles, sa courbe aussi.
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#at-planning .pg-ligne')].every(l=>l.checkVisibility())),V+'toutes les équipes sont visibles');
+    assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .ch-mini').isVisible(),true,V+'la courbe du service sur sa ligne');
+    // Le tableau des équipes n'est plus sous le planning : il s'ouvre à côté, par son bouton ; plus de grandes courbes.
+    const sous=await page.evaluate(()=>({cache:!document.getElementById('at-charge').checkVisibility(),grandes:document.querySelectorAll('#at-charge .ch-courbe').length}));
+    assert.deepEqual(sous,{cache:true,grandes:0},V+'le tableau des équipes n’est plus sous le planning ; plus de grandes courbes');
+    await page.locator('#at-planning [data-pg-panneau="tableau"]').click();await attendre();
+    const tab=await page.evaluate(()=>{const a=document.getElementById('pg-panneau'),c=document.querySelector('#at-planning .pg-cadre').getBoundingClientRect(),r=a.getBoundingClientRect();
+      return {ouvert:!a.hidden&&a.dataset.genre==='tableau',aCote:r.left>=c.right-1,lignes:a.querySelectorAll('.pg-t tbody tr:not(.pg-t-service)').length};});
+    assert.ok(tab.ouvert&&tab.aCote&&tab.lignes>=5,V+'« Tableau des équipes » l’ouvre à côté : '+JSON.stringify(tab));
+    await page.locator('#pg-panneau [data-pg-fermer]').click();await attendre();
+    assert.equal(await page.locator('#pg-panneau').isHidden(),true,V+'« Fermer » le referme');
 
     // 5. La limite de chaque commande, au bout de la barre de son dernier lot.
     const lim=await page.evaluate(()=>[...document.querySelectorAll('#at-planning .pg-lot')].filter(g=>g.querySelector('.pg-limite')).map(g=>({lot:+g.dataset.lot,retard:g.classList.contains('retard'),
@@ -197,8 +201,11 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
     assert.ok(attendus.length>=2&&ev.pales.length>0&&ev.pales.every(o=>o<0.5),V+'les autres pâlissent');
     await page.keyboard.press('Escape');await attendre();
     assert.equal(await page.locator('#at-planning .pg-toile.choix').count(),0,V+'Échap annule');
-    // L'infobulle au focus clavier : la commande, le début, la fin, la durée, l'attente, la marge.
-    await page.locator(`#at-planning .pg-lot[data-lot="${choisi}"]`).focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');await attendre();
+    // L'infobulle au focus clavier : la commande, le début, la fin, la durée, l'attente, la marge. Évolution 29 (c) : le cadre
+    // prend le focus, Entrée va à la première barre à la vue, les flèches d'une barre à l'autre.
+    await page.locator('#at-planning .pg-cadre').focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowRight');await attendre();
+    assert.equal(await page.evaluate(()=>!!document.activeElement.closest('#at-planning .pg-lot')),true,V+'Entrée, puis une flèche : une barre a le focus');
+    await page.locator(`#at-planning .pg-lot[data-lot="${choisi}"]`).focus();await attendre();
     const bulle=await page.evaluate(()=>{const b=document.querySelector('.pg-bulle');return b&&!b.hidden?b.textContent:null;});
     assert.ok(bulle,V+'une bulle au focus clavier');
     // Une seule écriture du temps (évolution 15 c) : « 45 min » sous une heure, « 2 h 30 » au-delà.

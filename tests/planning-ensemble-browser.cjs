@@ -2,13 +2,15 @@
  * écran. Sur l'unité fictive de 15 services et 50 équipes
  * (tests/unite-15-services.cjs : 15 services qui ont des lots le jour des vols,
  * 3 mises à disposition sans lot), à 1 366 × 768 puis à 1 920 × 1 080 :
- *   1. à l'ouverture, tous les services sont repliés : les 15 lignes de service
- *      (32 px) et la ligne « Sans lot ce jour (n) » se voient sans défilement ;
- *      chaque ligne porte son nom, le nombre de ses équipes, « pic au travail /
- *      présents », sa courbe et un trait fin par lot ;
- *   2. le planning fait au moins 60 % de la hauteur de la fenêtre ; ni texte
- *      d'introduction ni bande « Sur la journée » ; les boutons et la légende
- *      tiennent sur une ligne ; la légende ne montre que les signes à l'écran ;
+ *   1. à l'ouverture, toutes les équipes sont visibles sous leur service (évolution
+ *      29 c : plus rien à déplier) ; la grille défile dans son cadre, la fenêtre
+ *      non ; chaque ligne de service (32 px) porte son nom, le nombre de ses
+ *      équipes, « pic au travail / présents », sa courbe et un trait fin par lot ;
+ *   2. le planning fait au moins 60 % de la hauteur de la fenêtre ; une phrase
+ *      d'introduction, ni bande « Sur la journée » ni titre de section ; les
+ *      boutons tiennent sur une ligne, la légende sur une autre, sous eux ; elle
+ *      ne montre que les classes et les signes de ligne à l'écran, les autres
+ *      derrière « ? » ;
  *   3. aucun service sans lot dans les premières lignes : ils sont en bas, sous
  *      « Sans lot ce jour (n) » ;
  *   4. « Un jour » : la première heure affichée précède de 30 min le premier
@@ -16,11 +18,11 @@
  *   5. les onglets ne listent que les jours de travail qui ont des lots, avec
  *      le nombre d'équipes qui y travaillent ; à l'ouverture, celui qui a le
  *      plus de lots ;
- *   6. déplier un service montre son résumé en entier et ses équipes (leur nom,
- *      leur nombre de personnes, la bande hachurée avant le premier lot) ; la
- *      page se souvient du choix (ce navigateur aussi, après un rechargement) ;
- *      un clic sur un service de la Synthèse l'ouvre ici, sur son jour de
- *      travail ; « Tout déplier », « Tout replier » ;
+ *   6. un service montre ses équipes (leur nom, leur nombre de personnes, la
+ *      bande hachurée avant le premier lot), son résumé en entier au survol et
+ *      dans le panneau de ses barres ; un clic sur un service de la Synthèse
+ *      l'amène ici, sur son jour de travail ; il n'y a plus de préférence de
+ *      pliage à retenir ;
  *   7. une barre fait au moins 3 px de large, à tous les zooms ; le trait vers
  *      la limite d'une commande ne dépasse pas la fenêtre : au-delà, une
  *      flèche au bord droit, avec la limite au survol ;
@@ -72,20 +74,22 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
         onglets:[...box.querySelectorAll('[data-pg-jour]')].map(b=>({jour:+b.dataset.pgJour,mot:b.firstChild.textContent,equipes:+b.querySelector('.pg-compte').textContent,choisi:b.getAttribute('aria-pressed')==='true'})),
         periode:box.querySelector('.pg-periode').textContent,
         barre:{...r(barre),deborde:barre.scrollWidth-barre.clientWidth,hauts:[...barre.children].map(x=>Math.round(x.getBoundingClientRect().top+x.getBoundingClientRect().height/2))},
-        legende:box.querySelector('.pg-legende').hidden?null:[...box.querySelectorAll('.pg-legende .pg-cle')].map(x=>x.dataset.signe),
-        intro:(()=>{const i=document.getElementById('view-intro');return i?i.getClientRects().length:0;})(),bande:document.getElementById('at-indicateurs').getClientRects().length,
+        legende:[...box.querySelectorAll('.pg-legende .pg-cle')].map(x=>x.dataset.signe),classes:[...box.querySelectorAll('.pg-legende .pa-classe')].map(x=>x.dataset.cab),
+        ligneLegende:(l=>{const b=l.getBoundingClientRect();return {haut:b.height,sous:b.top>=barre.getBoundingClientRect().bottom-1,dessus:b.bottom<=rc.top+1};})(box.querySelector('.pg-legende')),
+        intro:(()=>{const i=document.getElementById('view-intro');return i&&i.getClientRects().length?i.textContent.trim():'';})(),bande:document.getElementById('at-indicateurs').getClientRects().length,
         titres:[...document.querySelectorAll('h3.at-titre')].filter(h=>h.getClientRects().length).length,plein:box.classList.contains('pg-plein'),boite:r(box)};});
 
-    // 1. À l'ouverture : tout est replié ; les 15 lignes de service et « Sans lot ce jour » se voient sans défilement.
+    // 1. À l'ouverture : toutes les équipes sous leur service ; la grille défile dans son cadre, la fenêtre non (évolution 29 c).
     let e=await lire();
     assert.deepEqual(e.fenetre,[largeur,hauteur]);
     const services=e.groupes.filter(g=>!g.sansLot);
     assert.equal(services.length,15,V+'15 lignes de service');
     assert.deepEqual(services.map(g=>g.service),JOUR.services.map(s=>s.service),V+'dans l’ordre des chemins');
-    assert.ok(e.groupes.every(g=>g.replie&&g.lignes===0),V+'tous repliés à l’ouverture');
+    assert.ok(e.groupes.every(g=>!g.replie),V+'rien n’est replié');
+    for(const g of services)assert.equal(g.lignes,JOUR.services.find(s=>s.service===g.service).equipes.length,V+g.service+' : ses équipes, dessous');
     assert.ok(services.every(g=>Math.abs(g.tete.haut-32)<0.5),V+'une ligne de 32 px par service : '+[...new Set(services.map(g=>g.tete.haut))]);
-    assert.deepEqual([e.cadre.haut,e.cadre.defileV],[0,0],V+'sans défilement vertical');
-    for(const g of e.groupes)assert.ok(g.tete.h>=e.cadre.h-1&&g.tete.b<=e.cadre.b+1&&g.tete.b<=hauteur,V+g.service+' : sa ligne est à l’écran ('+Math.round(g.tete.h)+'–'+Math.round(g.tete.b)+', fenêtre '+hauteur+')');
+    assert.ok(e.cadre.haut===0&&e.cadre.defileV>0,V+'la grille défile dans son cadre : '+e.cadre.defileV+' px');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&scrollY===0),V+'la fenêtre ne défile pas');
     // Chaque ligne : son nom, le nombre de ses équipes, « pic au travail / présents », sa courbe, un trait fin par lot.
     for(const g of services){
      const attendu=JOUR.services.find(s=>s.service===g.service);
@@ -101,17 +105,19 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     // 2. Le planning fait au moins 60 % de la hauteur de la fenêtre ; rien d'autre que lui dans la page ; une ligne de boutons.
     assert.ok(e.cadre.haut===0&&e.cadre.b-e.cadre.h>=0.6*hauteur,V+'le planning fait '+Math.round((e.cadre.b-e.cadre.h)/hauteur*100)+' % de la hauteur');
     assert.ok(e.cadre.b<=hauteur,V+'il tient dans la fenêtre');
-    assert.deepEqual([e.intro,e.bande,e.titres],[0,0,0],V+'ni texte d’introduction, ni bande « Sur la journée », ni titre de section');
-    assert.ok(e.barre.haut<=36&&e.barre.deborde<=1&&Math.max(...e.barre.hauts)-Math.min(...e.barre.hauts)<=2,V+'les boutons et la légende sur une ligne : '+JSON.stringify(e.barre));
+    assert.deepEqual([e.intro,e.bande,e.titres],[PV.PHRASE,0,0],V+'une phrase d’introduction, ni bande « Sur la journée », ni titre de section');
+    assert.ok(e.barre.haut<=36&&e.barre.deborde<=1&&Math.max(...e.barre.hauts)-Math.min(...e.barre.hauts)<=2,V+'les boutons sur une ligne : '+JSON.stringify(e.barre));
     assert.ok(e.barre.b<=e.cadre.h,V+'au-dessus du planning');
-    // La légende : les seuls signes à l'écran — tout replié, ni barre de travail ni limite.
-    assert.ok(e.legende.includes('presents')&&e.legende.includes('autravail')&&e.legende.includes('trait'),V+'la légende des lignes repliées : '+e.legende);
-    for(const signe of ['travail','pause','motif','chaine','retard','limite','avant'])assert.ok(!e.legende.includes(signe),V+'replié, pas de « '+signe+' » dans la légende');
+    // La légende, sur une ligne sous les boutons : les classes des barres à l'écran, et les signes de ligne (l'attente) ;
+    // les autres signes sont derrière « ? ».
+    assert.ok(e.ligneLegende.haut<=22&&e.ligneLegende.sous&&e.ligneLegende.dessus,V+'la légende sur une ligne, sous les boutons : '+JSON.stringify(e.ligneLegende));
+    assert.ok(e.classes.length>=1&&e.legende.every(x=>['attente','avant','sup'].includes(x)),V+'la légende : les classes '+e.classes+', les signes '+e.legende);
+    for(const signe of ['presents','autravail','trait','travail','pause','motif','chaine','retard','limite'])assert.ok(!e.legende.includes(signe),V+'pas de « '+signe+' » dans la ligne de légende');
 
     // 3. Aucun service sans lot dans les premières lignes : ils sont en bas, sous « Sans lot ce jour (n) ».
     assert.ok(services.every(g=>g.lots>0&&g.traits>0),V+'chaque ligne de service a des lots');
     const dernier=e.groupes[e.groupes.length-1];
-    assert.ok(dernier.sansLot&&dernier.replie,V+'la dernière ligne, repliée');
+    assert.ok(dernier.sansLot&&!dernier.replie&&dernier.lignes===JOUR.sansLot.length,V+'la dernière ligne, avec ses équipes');
     assert.equal(dernier.nom,'Sans lot ce jour ('+JOUR.sansLot.length+')',V+'« Sans lot ce jour (n) »');
     assert.equal(e.groupes.filter(g=>g.sansLot).length,1);
     for(const s of ['magasin','appros'])assert.ok(!services.some(g=>g.service===s),V+'la mise à disposition '+s+' n’est pas dans les lignes de service');
@@ -141,7 +147,6 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.equal(v.periode.split(' → ')[0],'J-1 '+P.hhmm(CADRE_VEILLE.t0+1440));
     // La limite d'une commande finie la veille tombe le jour des vols, après la fenêtre : le trait s'arrête au bord droit,
     // où une flèche dit son heure au survol.
-    await page.locator('#at-planning .pg-groupe[data-service="cuisine"] .pg-replier').click();await pose();
     const traits=()=>page.evaluate(()=>{const vue=OrlyPlanningVue.etat.vue,c=document.querySelector('#at-planning .pg-cadre');
       return {L:vue.L,fleches:[...c.querySelectorAll('.pg-fleche')].map(f=>({t:+f.dataset.limite,info:f.getAttribute('data-info'),droite:f.getBBox().x+f.getBBox().width})),
         limites:[...c.querySelectorAll('.pg-limite')].map(l=>+l.getAttribute('x1')),marges:[...c.querySelectorAll('.pg-marge')].map(l=>Math.max(+l.getAttribute('x1'),+l.getAttribute('x2')))};});
@@ -151,23 +156,28 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.equal(hors.fleches[0].info,'Prête avant J '+P.hhmm(echeance)+' : après la fenêtre affichée',V+'la limite au survol');
     assert.ok(hors.fleches[0].droite<=hors.L&&hors.fleches[0].droite>=hors.L-10,V+'au bord droit : '+hors.fleches[0].droite+' / '+hors.L);
     assert.ok(hors.marges.length>=1&&hors.marges.every(x=>x<=hors.L)&&hors.limites.every(x=>x<=hors.L),V+'aucun trait ne dépasse la fenêtre');
-    assert.ok((await lire()).legende.includes('fleche'),V+'la légende la nomme');
-    await page.locator('#at-planning .pg-groupe[data-service="cuisine"] .pg-replier').click();await pose();
+    // « ? » la nomme (évolution 29 c : les signes hors de la ligne de légende sont dans son panneau).
+    await page.locator('#at-planning .pg-aide').click();await pose();
+    assert.equal(await page.locator('#pg-panneau .pg-cle[data-signe="fleche"]').count(),1,V+'« ? » la nomme');
+    await page.locator('#pg-panneau [data-pg-fermer]').click();await pose();
     await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
 
-    // 6. Déplier un service : son résumé en entier, ses équipes ; la page s'en souvient.
+    // 6. Un service : ses équipes ; son résumé en entier, au survol de son nom et dans le panneau de ses barres (évolution 29 c).
     const montage=page.locator('#at-planning .pg-groupe[data-service="prepa"]');
-    await montage.locator('.pg-replier').click();await pose();
     e=await lire();
     const mo=e.groupes.find(g=>g.service==='prepa'),attenduMo=JOUR.services.find(s=>s.service==='prepa');
     assert.equal(mo.replie,false);assert.equal(mo.lignes,attenduMo.equipes.length,V+'ses équipes');
-    assert.ok(e.groupes.filter(g=>g.service!=='prepa').every(g=>g.replie),V+'les autres restent repliés');
-    const detail=await montage.evaluate(g=>{const p=g.querySelector('.pg-detail-texte'),c=document.querySelector('#at-planning .pg-cadre').getBoundingClientRect(),b=p.getBoundingClientRect();
-      return {texte:p.textContent,coupe:p.scrollWidth>p.clientWidth+1,dedans:b.left>=c.left-1&&b.right<=c.right+1,
+    await montage.locator('.pg-lot').first().scrollIntoViewIfNeeded();
+    await montage.locator('.pg-lot').first().dispatchEvent('click');await pose();
+    // Le panneau ouvert, le cadre est plus étroit : « Un jour » remplit sa nouvelle largeur (l'échelle change).
+    e=await lire();
+    const detail=await montage.evaluate(g=>{const b=[...document.querySelectorAll('#pg-panneau .pg-p-bloc')].find(b=>/ ce jour$/.test(b.querySelector('h4').textContent.trim())),p=b&&b.querySelector('.pg-p-texte');
+      return {texte:p?p.textContent:'',titre:g.querySelector('.pg-groupe-nom').title,
         equipes:[...g.querySelectorAll('.pg-ligne')].map(l=>({id:l.dataset.equipe,nom:l.querySelector('.pg-nom-texte').textContent,pers:l.querySelector('.pg-pers').textContent,titre:l.querySelector('.pg-nom').title,
           haut:l.getBoundingClientRect().height,avant:(a=>a?{de:+a.dataset.de,a:+a.dataset.a,info:a.getAttribute('data-info'),x:+a.getAttribute('x'),large:+a.getAttribute('width')}:null)(l.querySelector('.pg-avant'))}))};});
-    assert.match(detail.texte,/^pic \d+(,\d)? au travail à \d\d:\d\d, \d+(,\d)? présents? · occupation \d+ % · (aucune heure sup|heures sup .+ \(personnes × heures\))$/,V+'le résumé du service : '+detail.texte);
-    assert.ok(!detail.coupe&&detail.dedans,V+'en entier, pas coupé');
+    assert.match(detail.texte,/^pic \d+(,\d)? au travail à \d\d:\d\d, \d+(,\d)? présents? · occupation \d+ % · (aucune heure sup|heures sup .+ \(personnes × heures\))$/,V+'le résumé du service, dans le panneau de sa barre : '+detail.texte);
+    assert.ok(detail.titre.endsWith('\n'+detail.texte),V+'et au survol de son nom');
+    await page.locator('#pg-panneau [data-pg-fermer]').click();await pose();
     assert.deepEqual(detail.equipes.map(q=>q.id),attenduMo.equipes.map(a=>a.id));
     for(const q of detail.equipes){
      const a=R.ateliers.find(x=>x.id===q.id);
@@ -184,31 +194,26 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.ok(Math.abs(bande.x-(avant.de-e.vue.t0)/60*e.vue.pxh)<0.1&&Math.abs(bande.large-(avant.a-avant.de)/60*e.vue.pxh)<0.1,V+'de son arrivée à son premier lot');
     assert.equal(bande.info,E.motsDAvant(avant));
     assert.match(bande.info,/^Sans travail avant le premier lot : \d+ h \d\d \(de \d\d:\d\d à \d\d:\d\d\)\nL’équipe attend /);
-    // Déplié, la légende montre les signes de ses barres.
-    assert.ok(e.legende.includes('travail')&&e.legende.includes('avant'),V+'la légende suit ce qui est à l’écran : '+e.legende);
-    // La page s'en souvient : un autre jour puis retour ; une autre page puis retour.
-    await page.locator('#at-planning [data-pg-jour="-1"]').click();await pose();
-    await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
-    assert.equal((await lire()).groupes.find(g=>g.service==='prepa').replie,false,V+'déplié après un changement de jour');
+    // La bande hachurée à l'écran : la légende la montre.
+    assert.ok((await lire()).legende.includes('avant'),V+'la légende suit ce qui est à l’écran : '+e.legende);
+    // Plus de pliage, plus de préférence à retenir.
     await nav.aller(page,'j-chiffres');await page.waitForSelector('#bilan-journee tr[data-service="cuisine"][data-jour="-1"]');
     await nav.aller(page,'at-planning');await pose();
-    assert.equal((await lire()).groupes.find(g=>g.service==='prepa').replie,false,V+'déplié au retour sur la page');
-    assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('ory-ui-planning-deplies'))),['prepa'],V+'ce navigateur retient les services dépliés (une préférence d’affichage)');
+    assert.ok((await lire()).groupes.every(g=>!g.replie),V+'au retour sur la page, tout est toujours là');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ory-ui-planning-deplies')),null,V+'aucune préférence de pliage');
     // Depuis la Synthèse : « Voir dans le planning », dans le panneau de la cuisine de la veille (évolution 29 a : la rangée
-    // ouvre son panneau), l'ouvre ici, sur l'onglet de la veille, dépliée.
+    // ouvre son panneau), l'amène ici, sur l'onglet de la veille.
     await nav.aller(page,'j-chiffres');await nav.serviceSynthese(page,'cuisine',-1);
     await page.locator('#bilan-journee .sy-panneau .sy-vers-planning').click();
     await page.waitForFunction(()=>document.body.dataset.sous==='at-planning'&&OrlyPlanningVue.etat.vue&&OrlyPlanningVue.etat.vue.jour===-1);await pose();
     e=await lire();
     assert.deepEqual(e.onglets.map(o=>o.choisi),[true,false],V+'la Synthèse ouvre le jour de travail de la ligne');
-    assert.equal(e.groupes.find(g=>g.service==='cuisine').replie,false,V+'le service visé est déplié');
+    assert.ok(e.groupes.find(g=>g.service==='cuisine').lignes>0,V+'le service visé, avec ses équipes');
     assert.equal(await page.locator('#at-planning .pg-groupe.pg-vise').getAttribute('data-service'),'cuisine');
-    await page.locator('#at-planning .pg-groupe[data-service="cuisine"] .pg-replier').click();await pose();
     await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
-    // « Tout déplier », « Tout replier ».
-    await page.locator('#at-planning [data-pg-tout="deplier"]').click();await pose();
+    // Toutes les équipes du jour, sans rien déplier.
     e=await lire();
-    assert.ok(e.groupes.every(g=>!g.replie&&g.lignes>0),V+'« Tout déplier »');
+    assert.ok(e.groupes.every(g=>!g.replie&&g.lignes>0),V+'chaque service a ses équipes');
     assert.equal(e.groupes.reduce((n,g)=>n+g.lignes,0),JOUR.services.reduce((n,s)=>n+s.equipes.length,0)+JOUR.sansLot.length,V+'toutes les équipes du jour');
     // Sous « Sans lot ce jour » : les mises à disposition et les équipes sans commande, avec leur service.
     const sans=await page.locator('#at-planning .pg-sans-lot .pg-ligne').evaluateAll(ls=>ls.map(l=>({id:l.dataset.equipe,service:(l.querySelector('.pg-nom-service')||{}).textContent,lots:l.querySelectorAll('.pg-lot').length})));
@@ -234,10 +239,6 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
     e=await lire();
     assert.deepEqual([e.zoom,e.vue.jour],[['jour'],0]);
-    await page.locator('#at-planning [data-pg-tout="replier"]').click();await pose();
-    e=await lire();
-    assert.ok(e.groupes.every(g=>g.replie&&g.lignes===0),V+'« Tout replier »');
-    assert.equal(e.cadre.defileV,0);
 
     // 8. « Plein écran » recouvre le menu et l'en-tête ; Échap en sort.
     const dessus=()=>page.evaluate(()=>[[20,20],[innerWidth-20,20],[20,innerHeight-20]].map(([x,y])=>!!document.elementFromPoint(x,y).closest('#at-planning')));
@@ -249,7 +250,7 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.deepEqual(await dessus(),[true,true,true],V+'le menu et l’en-tête sont recouverts');
     assert.equal(await page.locator('#at-planning [data-pg-plein]').getAttribute('aria-pressed'),'true');
     assert.ok(e.cadre.b-e.cadre.h>=0.85*hauteur&&e.cadre.b<=hauteur,V+'en plein écran : '+Math.round((e.cadre.b-e.cadre.h)/hauteur*100)+' % de la hauteur');
-    assert.ok(e.groupes.every(g=>g.tete.b<=e.cadre.b+1),V+'toute l’unité se voit');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&scrollY===0),V+'la fenêtre ne défile pas');
     await page.keyboard.press('Escape');await pose();
     e=await lire();
     assert.equal(e.plein,false,V+'Échap en sort');
@@ -258,10 +259,9 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.ok(e.cadre.b-e.cadre.h>=0.6*hauteur,V+'de retour : toujours 60 % de la hauteur');
 
     // 9. Aucun nom coupé sans infobulle ; la colonne des noms : 260 px au plus, pour le nom le plus long.
-    await page.locator('#at-planning [data-pg-tout="deplier"]').click();await pose();
     const noms=await page.evaluate(()=>{const c=document.querySelector('#at-planning .pg-cadre');
       return {colonne:parseFloat(getComputedStyle(c.querySelector('.pg-toile')).getPropertyValue('--pg-noms')),cellules:[...new Set([...c.querySelectorAll('.pg-nom,.pg-groupe-nom,.pg-coin')].map(x=>Math.round(x.getBoundingClientRect().width)))],
-        textes:[...c.querySelectorAll('.pg-nom-texte,.pg-nom-service,.pg-service,.pg-pers,.pg-pic,.pg-periode,.pg-detail-texte'),...document.querySelectorAll('#at-planning .pg-barre button')].filter(x=>x.getClientRects().length)
+        textes:[...c.querySelectorAll('.pg-nom-texte,.pg-nom-service,.pg-service,.pg-pers,.pg-pic,.pg-periode'),...document.querySelectorAll('#at-planning .pg-barre button')].filter(x=>x.getClientRects().length)
           .map(x=>({texte:x.textContent.trim(),coupe:x.scrollWidth>x.clientWidth+1,bulle:(x.closest('[title]')||{}).title||''}))};});
     assert.ok(noms.colonne<=260&&noms.colonne>=160,V+'la colonne des noms : '+noms.colonne+' px');
     assert.equal(noms.colonne,260,V+'élargie pour le nom le plus long');
@@ -271,24 +271,14 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     for(const t of coupes)assert.ok(t.bulle.includes(t.texte),V+'« '+t.texte+' » est coupé : son infobulle le dit en entier — « '+t.bulle+' »');
     assert.ok(coupes.some(t=>/renfort du samedi/.test(t.texte)),V+'le nom long est coupé, avec son infobulle');
     assert.ok(noms.textes.filter(t=>/ pers\.$/.test(t.texte)).every(t=>!t.coupe),V+'le nombre de personnes n’est jamais coupé');
-    // La légende se replie, et reste sur la ligne des boutons.
-    await page.locator('#at-planning .pg-legende-bouton').click();await pose();
-    assert.equal((await lire()).legende,null,V+'la légende repliée');
-    await page.locator('#at-planning .pg-legende-bouton').click();await pose();
-    e=await lire();
-    assert.ok(e.legende.length>=6&&e.barre.haut<=36,V+'dépliée, sur la même ligne : '+e.legende);
-    // Après un rechargement, ce navigateur retrouve les services laissés dépliés ; une préférence abîmée ne casse rien.
-    await page.locator('#at-planning [data-pg-tout="replier"]').click();await pose();
-    await page.locator('#at-planning .pg-groupe[data-service="quais"] .pg-replier').click();await pose();
+    // Une ancienne préférence de pliage, laissée par une version d'avant, ne change rien.
+    await page.evaluate(()=>localStorage.setItem('ory-ui-planning-deplies','["quais"]'));
     await page.reload();await page.waitForLoadState('load');await nav.aller(page,'at-planning');await page.waitForSelector('#at-planning .pg-cadre .pg-groupe');await pose();
-    assert.deepEqual((await lire()).groupes.filter(g=>!g.replie).map(g=>g.service),['quais'],V+'rechargé : le service déplié le reste, les autres repliés');
-    await page.evaluate(()=>localStorage.setItem('ory-ui-planning-deplies','{"pas":"une liste"}'));
-    await page.reload();await page.waitForLoadState('load');await nav.aller(page,'at-planning');await page.waitForSelector('#at-planning .pg-cadre .pg-groupe');await pose();
-    assert.ok((await lire()).groupes.every(g=>g.replie),V+'une préférence illisible : tout replié, sans erreur');
+    assert.ok((await lire()).groupes.every(g=>!g.replie&&g.lignes>0),V+'rechargé avec une ancienne préférence : tout est toujours là, sans erreur');
 
     assert.deepEqual(errors,[],errors.join(' | '));
    }finally{ch.effacer();await page.close();}
   }
-  console.log('planning-ensemble-browser : ok — 15 services repliés sur un écran, 60 % de la hauteur, les sans-lot en bas, « Un jour » cadré sur les lots, les onglets des jours, déplier, plein écran, noms entiers (1 366 × 768 et 1 920 × 1 080).');
+  console.log('planning-ensemble-browser : ok — 15 services et leurs équipes, la grille qui défile dans son cadre, 60 % de la hauteur, les sans-lot en bas, « Un jour » cadré sur les lots, les onglets des jours, plein écran, noms entiers (1 366 × 768 et 1 920 × 1 080).');
  }catch(e){console.error(e);process.exitCode=1;}finally{site.effacer();await browser.close();}
 })();

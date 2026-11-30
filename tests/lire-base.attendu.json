@@ -568,5 +568,1585 @@
     }
    }
   }
+ },
+ "planning": {
+  "_": "Le planning à la base, sur le jour de travail ouvert, tous les services dépliés : chaque barre (son infobulle), la bande d’avant le premier lot, le résumé de chaque service ; le tableau des équipes de la charge.",
+  "fictive": {
+   "jours": [
+    "-1",
+    "0"
+   ],
+   "services": [
+    {
+     "service": "preparation",
+     "detail": "personne au travail, 3 présents · occupation 0 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "pr",
+       "barres": [
+        [
+         "8",
+         "NORD · Business + NORD · Premium + OUEST · Business\n00:51 → 00:51 (0 min)\nAttente : 21 min\nRetard : 1 h 20"
+        ]
+       ],
+       "avant": [
+        "Sans travail avant le premier lot : 21 min (de 00:30 à 00:51)\nL’équipe attend Cuisine froide, jusqu’à 00:51."
+       ]
+      }
+     ]
+    },
+    {
+     "service": "plonge",
+     "detail": "pic 1,7 au travail à 07:15, 3 présents · occupation 17 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "pl1",
+       "barres": [
+        [
+         "18",
+         "Vol NO101 (J-1)\n06:40 → 07:10 (30 min)\nAttente : aucune"
+        ],
+        [
+         "19",
+         "Vol SU201 (J-1)\n07:10 → 07:30 (20 min)\nAttente : 5 min"
+        ],
+        [
+         "20",
+         "Vol ES301 (J-1)\n07:20 → 07:50 (30 min)\nAttente : aucune"
+        ],
+        [
+         "21",
+         "Vol OU401 (J-1)\n07:50 → 08:10 (20 min)\nAttente : aucune"
+        ],
+        [
+         "23",
+         "Vol ES303 (J-1)\n08:35 → 08:55 (20 min)\nAttente : aucune"
+        ],
+        [
+         "26",
+         "Vol SU203 (J-1)\n09:45 → 10:05 (20 min)\nAttente : aucune"
+        ],
+        [
+         "30",
+         "Vol NO103 (J-1)\n11:10 → 11:40 (30 min)\nAttente : aucune"
+        ],
+        [
+         "32",
+         "Vol ES305 (J-1)\n12:00 → 12:20 (20 min)\nAttente : aucune"
+        ]
+       ],
+       "avant": [
+        "Sans travail avant le premier lot : 1 h 40 (de 05:00 à 06:40)"
+       ]
+      },
+      {
+       "equipe": "pl2",
+       "barres": [
+        [
+         "34",
+         "Vol OU403 (J-1)\n13:35 → 14:05 (30 min)\nAttente : aucune"
+        ],
+        [
+         "37",
+         "Vol SU205 (J-1)\n14:50 → 15:20 (30 min)\nAttente : aucune"
+        ],
+        [
+         "38",
+         "Vol ES307 (J-1)\n15:40 → 16:10 (30 min)\nAttente : aucune"
+        ],
+        [
+         "42",
+         "Vol NO105 (J-1)\n17:15 → 18:00 (45 min)\nAttente : aucune"
+        ],
+        [
+         "44",
+         "Vol SU207 (J-1)\n18:30 → 19:00 (30 min)\nAttente : aucune"
+        ],
+        [
+         "46",
+         "Vol OU405 (J-1)\n20:00 → 20:30 (30 min)\nAttente : aucune"
+        ]
+       ],
+       "avant": [
+        "Sans travail avant le premier lot : 35 min (de 13:00 à 13:35)"
+       ]
+      }
+     ]
+    },
+    {
+     "service": "prepa",
+     "detail": "pic 12 au travail à 03:00, 12 présents · occupation 57 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "mo",
+       "barres": [
+        [
+         "11",
+         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nÀ la chaîne : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
+        ],
+        [
+         "14",
+         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nÀ la chaîne : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
+        ],
+        [
+         "16",
+         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nÀ la chaîne : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
+        ],
+        [
+         "17",
+         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nÀ la chaîne : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
+        ],
+        [
+         "22",
+         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nÀ la chaîne : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "rb",
+       "barres": [
+        [
+         "13",
+         "EST · Économie\n03:00 → 05:50 (2 h 30, dont 20 min d’arrêt)\nAttente : aucune\nMarge : 15 min"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "armement",
+     "detail": "pic 1 au travail à 03:00, 1 présent · occupation 55 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "ar",
+       "barres": [
+        [
+         "12",
+         "NORD · Armement + SUD · Armement\n03:00 → 05:13 (2 h 13)\nAttente : aucune\nMarge : 12 min"
+        ],
+        [
+         "15",
+         "EST · Armement + OUEST · Armement\n05:13 → 07:15 (1 h 47, dont 15 min d’arrêt)\nAttente : aucune\nRetard : 1 h 10"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "quais",
+     "detail": "travail sans objet, 3 présents · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "h",
+       "barres": [
+        [
+         "24",
+         "Vol NO101\n09:12 → 10:12 (40 min)\nAttente : 5 h 12\nRetard : 4 h 02"
+        ],
+        [
+         "25",
+         "Vol SU201\n09:12 → 09:52 (25 min)\nAttente : aucune\nRetard : 3 h 17"
+        ],
+        [
+         "27",
+         "Vol ES301\n10:07 → 10:47 (25 min)\nAttente : aucune\nRetard : 3 h 57"
+        ],
+        [
+         "28",
+         "Vol OU401\n10:27 → 11:22 (40 min)\nAttente : aucune\nRetard : 4 h 02"
+        ],
+        [
+         "29",
+         "Vol ES303\n11:02 → 11:42 (25 min)\nAttente : aucune\nRetard : 3 h 37"
+        ],
+        [
+         "31",
+         "Vol SU203\n11:37 → 12:17 (25 min)\nAttente : aucune\nRetard : 3 h 02"
+        ],
+        [
+         "33",
+         "Vol NO103\n12:32 → 13:32 (40 min)\nAttente : aucune\nRetard : 2 h 52"
+        ],
+        [
+         "35",
+         "Vol ES305\n13:47 → 14:27 (25 min)\nAttente : aucune\nRetard : 2 h 57"
+        ],
+        [
+         "36",
+         "Vol OU403\n14:42 → 15:37 (40 min)\nAttente : aucune\nRetard : 2 h 32"
+        ],
+        [
+         "39",
+         "Vol SU205\n15:52 → 16:32 (25 min)\nAttente : aucune\nRetard : 2 h 12"
+        ],
+        [
+         "40",
+         "Vol ES307\n15:52 → 16:32 (25 min)\nAttente : aucune\nRetard : 1 h 22"
+        ],
+        [
+         "41",
+         "Vol NO105\n16:47 → 17:47 (40 min)\nAttente : aucune\nRetard : 1 h 02"
+        ],
+        [
+         "43",
+         "Vol SU207\n18:02 → 18:42 (25 min)\nAttente : aucune\nRetard : 42 min"
+        ],
+        [
+         "45",
+         "Vol OU405\n18:57 → 19:52 (40 min)\nAttente : aucune\nRetard : 22 min"
+        ],
+        [
+         "47",
+         "Vol ES309\n20:07 → 20:47 (25 min)\nAttente : aucune\nRetard : 32 min"
+        ],
+        [
+         "50",
+         "Vol NO107\n21:02 → 22:02 (40 min)\nAttente : aucune\nMarge : 28 min"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "§sans-lot",
+     "detail": "",
+     "lignes": [
+      {
+       "equipe": "do",
+       "barres": [],
+       "avant": []
+      },
+      {
+       "equipe": "mag",
+       "barres": [],
+       "avant": []
+      },
+      {
+       "equipe": "mob",
+       "barres": [],
+       "avant": []
+      }
+     ]
+    }
+   ],
+   "charge": {
+    "titre": "La charge, équipe par équipe",
+    "note": "la courbe de chaque service est sur sa ligne, dans le planning",
+    "export": "Exporter la charge : Fichiers →",
+    "resume": "Le tableau des équipes (13)",
+    "caption": "Chaque équipe, sur sa journée : disponible = personnes × (présence − pauses prises) + heures sup ; occupation = minutes au travail ÷ disponible ; consommé = homme-minutes de ses lots ÷ (disponible + renforts reçus) ; débit = unités finies ÷ heures au travail.",
+    "colonnes": [
+     "Équipe",
+     "Service",
+     "Personnes",
+     "Occupation",
+     "Consommé sur disponible",
+     "Débit",
+     "File la plus longue",
+     "Attente"
+    ],
+    "lignes": [
+     [
+      "ar",
+      "Armement",
+      "Armement",
+      "1",
+      "55 %",
+      "50 %",
+      "4 vols/h",
+      "1 lot à 03:00",
+      "0 min"
+     ],
+     [
+      "cu2",
+      "Cuisine froide équipage J−1",
+      "Cuisine froide",
+      "1",
+      "79 %",
+      "71 %",
+      "21,9 repas/h",
+      "2 lots à J-1 21:00",
+      "0 min"
+     ],
+     [
+      "cu1",
+      "Cuisine froide nuit J−1",
+      "Cuisine froide",
+      "2",
+      "74 %",
+      "67 %",
+      "74 repas/h",
+      "4 lots à J-1 20:00",
+      "0 min"
+     ],
+     [
+      "do",
+      "Dotation",
+      "Dotation",
+      "1",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "leg",
+      "Légumerie J−1",
+      "Légumerie",
+      "2",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "mag",
+      "Magasin",
+      "Magasin",
+      "1",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "mo",
+      "Montage",
+      "Montage",
+      "10",
+      "61 %",
+      "52 %",
+      "416,3 repas/h",
+      "4 lots à 03:00",
+      "0 min"
+     ],
+     [
+      "rb",
+      "Robot",
+      "Montage",
+      "2",
+      "35 %",
+      "35 %",
+      "300 plateaux/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mob",
+      "Montage bis",
+      "Montage bis",
+      "0",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pl1",
+      "Plonge matin",
+      "Plonge",
+      "3",
+      "14 %",
+      "14 %",
+      "2,7 vols lavés/h",
+      "1 lot à 07:05",
+      "5 min"
+     ],
+     [
+      "pl2",
+      "Plonge soir",
+      "Plonge",
+      "2",
+      "22 %",
+      "22 %",
+      "1,8 vols lavés/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pr",
+      "Prépa",
+      "Prépa",
+      "3",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "21 min"
+     ],
+     [
+      "h",
+      "Quais",
+      "Quais · Réception",
+      "4",
+      "sans objet",
+      "sans objet",
+      "1,5 vols chargés/h",
+      "sans objet",
+      "1 022 min"
+     ]
+    ]
+   }
+  },
+  "grande": {
+   "jours": [
+    "-1",
+    "0"
+   ],
+   "services": [
+    {
+     "service": "preparation",
+     "detail": "personne au travail, 10 présents · occupation 0 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "pr",
+       "barres": [
+        [
+         "18",
+         "NORD · Business + NORD · Premium + OUEST · Business\n00:51 → 00:51 (0 min)\nAttente : 21 min\nRetard : 1 h 20"
+        ]
+       ],
+       "avant": [
+        "Sans travail avant le premier lot : 21 min (de 00:30 à 00:51)\nL’équipe attend Cuisine froide, jusqu’à 00:51."
+       ]
+      },
+      {
+       "equipe": "pr-lac",
+       "barres": [
+        [
+         "20",
+         "LAC · Business\n01:00 → 01:00 (0 min)\nAttente : aucune\nMarge : 5 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "pr-mont",
+       "barres": [
+        [
+         "21",
+         "MONT · Business\n01:00 → 01:00 (0 min)\nAttente : aucune\nMarge : 20 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "pr-pic",
+       "barres": [
+        [
+         "22",
+         "PIC · Business\n01:00 → 01:00 (0 min)\nAttente : aucune\nMarge : 35 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "pr-val",
+       "barres": [
+        [
+         "23",
+         "VAL · Business\n01:00 → 01:00 (0 min)\nAttente : aucune\nMarge : 50 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "pr-rive",
+       "barres": [
+        [
+         "24",
+         "RIVE · Business\n01:00 → 01:00 (0 min)\nAttente : aucune\nMarge : 1 h 05"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "plonge",
+     "detail": "pic 2 au travail à 07:00, 3 présents · occupation 33 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "pl1",
+       "barres": [
+        [
+         "53",
+         "Vol NO101 (J-1)\n06:40 → 07:10 (30 min)\nAttente : aucune"
+        ],
+        [
+         "54",
+         "Vol LAC501 (J-1)\n07:00 → 07:30 (30 min)\nAttente : aucune"
+        ],
+        [
+         "55",
+         "Vol SU201 (J-1)\n07:10 → 07:30 (20 min)\nAttente : 5 min"
+        ],
+        [
+         "56",
+         "Vol MNT501 (J-1)\n07:30 → 07:50 (20 min)\nAttente : 15 min"
+        ],
+        [
+         "57",
+         "Vol ES301 (J-1)\n07:30 → 08:00 (30 min)\nAttente : 10 min"
+        ],
+        [
+         "58",
+         "Vol PCX501 (J-1)\n07:50 → 08:10 (20 min)\nAttente : 20 min"
+        ],
+        [
+         "60",
+         "Vol VLX501 (J-1)\n08:00 → 08:30 (30 min)\nAttente : 15 min"
+        ],
+        [
+         "61",
+         "Vol OU401 (J-1)\n08:10 → 08:30 (20 min)\nAttente : 20 min"
+        ],
+        [
+         "62",
+         "Vol RVX501 (J-1)\n08:30 → 08:50 (20 min)\nAttente : 30 min"
+        ],
+        [
+         "63",
+         "Vol ES303 (J-1)\n08:35 → 09:05 (30 min)\nAttente : aucune"
+        ],
+        [
+         "66",
+         "Vol SU203 (J-1)\n09:45 → 10:05 (20 min)\nAttente : aucune"
+        ],
+        [
+         "70",
+         "Vol NO103 (J-1)\n11:10 → 11:40 (30 min)\nAttente : aucune"
+        ],
+        [
+         "72",
+         "Vol LAC503 (J-1)\n11:30 → 12:00 (30 min)\nAttente : aucune"
+        ],
+        [
+         "73",
+         "Vol MNT503 (J-1)\n11:45 → 12:05 (20 min)\nAttente : aucune"
+        ],
+        [
+         "76",
+         "Vol ES305 (J-1)\n12:05 → 12:25 (20 min)\nAttente : 5 min"
+        ],
+        [
+         "75",
+         "Vol PCX503 (J-1)\n12:00 → 12:30 (30 min)\nAttente : aucune"
+        ],
+        [
+         "77",
+         "Vol VLX503 (J-1)\n12:25 → 12:30 (5 min)\nAttente : 10 min\nArrêté à 12:30, repris par Plonge soir à 13:00\nPropre à 13:23"
+        ]
+       ],
+       "avant": [
+        "Sans travail avant le premier lot : 1 h 40 (de 05:00 à 06:40)"
+       ]
+      },
+      {
+       "equipe": "pl2",
+       "barres": [
+        [
+         "77",
+         "Vol VLX503 (J-1)\n13:00 → 13:23 (23 min)\nAttente : aucune\nReprise : commencé par Plonge matin, arrêté à 12:30\nPropre à 13:23"
+        ],
+        [
+         "79",
+         "Vol RVX503 (J-1)\n13:23 → 13:53 (30 min)\nAttente : 53 min"
+        ],
+        [
+         "80",
+         "Vol OU403 (J-1)\n13:53 → 14:23 (30 min)\nAttente : 18 min"
+        ],
+        [
+         "83",
+         "Vol SU205 (J-1)\n14:50 → 15:20 (30 min)\nAttente : aucune"
+        ],
+        [
+         "85",
+         "Vol ES307 (J-1)\n15:40 → 16:10 (30 min)\nAttente : aucune"
+        ],
+        [
+         "89",
+         "Vol NO105 (J-1)\n17:15 → 18:00 (45 min)\nAttente : aucune"
+        ],
+        [
+         "90",
+         "Vol LAC505 (J-1)\n18:00 → 18:30 (30 min)\nAttente : 25 min"
+        ],
+        [
+         "93",
+         "Vol MNT505 (J-1)\n18:30 → 19:00 (30 min)\nAttente : 40 min"
+        ],
+        [
+         "97",
+         "Vol PCX505 (J-1)\n19:00 → 19:30 (30 min)\nAttente : 55 min"
+        ],
+        [
+         "98",
+         "Vol VLX505 (J-1)\n19:30 → 20:00 (30 min)\nAttente : 1 h 10"
+        ],
+        [
+         "100",
+         "Vol SU207 (J-1)\n20:00 → 20:30 (30 min)\nAttente : 1 h 30"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "prepa",
+     "detail": "pic 40,8 au travail à 04:15, 52 présents · occupation 26 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "mo",
+       "barres": [
+        [
+         "31",
+         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nÀ la chaîne : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
+        ],
+        [
+         "49",
+         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nÀ la chaîne : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
+        ],
+        [
+         "51",
+         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nÀ la chaîne : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
+        ],
+        [
+         "52",
+         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nÀ la chaîne : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
+        ],
+        [
+         "59",
+         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nÀ la chaîne : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "rb",
+       "barres": [
+        [
+         "33",
+         "EST · Économie\n03:00 → 05:50 (2 h 30, dont 20 min d’arrêt)\nAttente : aucune\nMarge : 15 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "my-lac",
+       "barres": [
+        [
+         "34",
+         "LAC · Économie\n03:30 → 04:30 (1 h 00)\nAttente : aucune\nMarge : 1 h 15"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "mb-lac",
+       "barres": [
+        [
+         "39",
+         "LAC · Business\n04:00 → 05:40 (1 h 40)\nAttente : aucune\nMarge : 5 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "me-lac",
+       "barres": [
+        [
+         "44",
+         "LAC · Équipage + LAC · Repas spéciaux\n04:30 → 05:56 (1 h 26)\nAttente : aucune\nRetard : 11 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "my-mont",
+       "barres": [
+        [
+         "35",
+         "MONT · Économie\n03:30 → 04:30 (1 h 00)\nAttente : aucune\nMarge : 1 h 30"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "mb-mont",
+       "barres": [
+        [
+         "40",
+         "MONT · Business\n04:00 → 05:40 (1 h 40)\nAttente : aucune\nMarge : 20 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "me-mont",
+       "barres": [
+        [
+         "45",
+         "MONT · Équipage + MONT · Repas spéciaux\n04:30 → 05:56 (1 h 26)\nAttente : aucune\nMarge : 4 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "my-pic",
+       "barres": [
+        [
+         "36",
+         "PIC · Économie\n03:30 → 04:30 (1 h 00)\nAttente : aucune\nMarge : 1 h 45"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "mb-pic",
+       "barres": [
+        [
+         "41",
+         "PIC · Business\n04:00 → 05:40 (1 h 40)\nAttente : aucune\nMarge : 35 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "me-pic",
+       "barres": [
+        [
+         "46",
+         "PIC · Équipage + PIC · Repas spéciaux\n04:30 → 05:56 (1 h 26)\nAttente : aucune\nMarge : 19 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "my-val",
+       "barres": [
+        [
+         "37",
+         "VAL · Économie\n03:30 → 04:30 (1 h 00)\nAttente : aucune\nMarge : 2 h 00"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "mb-val",
+       "barres": [
+        [
+         "42",
+         "VAL · Business\n04:00 → 05:40 (1 h 40)\nAttente : aucune\nMarge : 50 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "me-val",
+       "barres": [
+        [
+         "47",
+         "VAL · Équipage + VAL · Repas spéciaux\n04:30 → 05:56 (1 h 26)\nAttente : aucune\nMarge : 34 min"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "my-rive",
+       "barres": [
+        [
+         "38",
+         "RIVE · Économie\n03:30 → 04:30 (1 h 00)\nAttente : aucune\nMarge : 2 h 15"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "mb-rive",
+       "barres": [
+        [
+         "43",
+         "RIVE · Business\n04:00 → 05:40 (1 h 40)\nAttente : aucune\nMarge : 1 h 05"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "me-rive",
+       "barres": [
+        [
+         "48",
+         "RIVE · Équipage + RIVE · Repas spéciaux\n04:30 → 05:56 (1 h 26)\nAttente : aucune\nMarge : 49 min"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "armement",
+     "detail": "pic 6 au travail à 03:00, 6 présents · occupation 17 % · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "ar",
+       "barres": [
+        [
+         "32",
+         "NORD · Armement + SUD · Armement\n03:00 → 05:13 (2 h 13)\nAttente : aucune\nMarge : 12 min"
+        ],
+        [
+         "50",
+         "EST · Armement + OUEST · Armement\n05:13 → 07:15 (1 h 47, dont 15 min d’arrêt)\nAttente : aucune\nRetard : 1 h 10"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "ar-lac",
+       "barres": [
+        [
+         "26",
+         "LAC · Armement\n03:00 → 03:40 (40 min)\nAttente : aucune\nMarge : 2 h 05"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "ar-mont",
+       "barres": [
+        [
+         "27",
+         "MONT · Armement\n03:00 → 03:40 (40 min)\nAttente : aucune\nMarge : 2 h 20"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "ar-pic",
+       "barres": [
+        [
+         "28",
+         "PIC · Armement\n03:00 → 03:40 (40 min)\nAttente : aucune\nMarge : 2 h 35"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "ar-val",
+       "barres": [
+        [
+         "29",
+         "VAL · Armement\n03:00 → 03:40 (40 min)\nAttente : aucune\nMarge : 2 h 50"
+        ]
+       ],
+       "avant": []
+      },
+      {
+       "equipe": "ar-rive",
+       "barres": [
+        [
+         "30",
+         "RIVE · Armement\n03:00 → 03:40 (40 min)\nAttente : aucune\nMarge : 3 h 05"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "quais",
+     "detail": "travail sans objet, 3 présents · aucune heure sup",
+     "lignes": [
+      {
+       "equipe": "h",
+       "barres": [
+        [
+         "64",
+         "Vol NO101\n09:12 → 10:12 (40 min)\nAttente : 5 h 12\nRetard : 4 h 02"
+        ],
+        [
+         "65",
+         "Vol LAC501\n09:12 → 09:52 (25 min)\nAttente : aucune\nRetard : 3 h 22"
+        ],
+        [
+         "67",
+         "Vol SU201\n10:07 → 10:47 (25 min)\nAttente : aucune\nRetard : 4 h 12"
+        ],
+        [
+         "68",
+         "Vol MNT501\n10:27 → 11:07 (25 min)\nAttente : aucune\nRetard : 4 h 22"
+        ],
+        [
+         "69",
+         "Vol ES301\n11:02 → 11:42 (25 min)\nAttente : aucune\nRetard : 4 h 52"
+        ],
+        [
+         "71",
+         "Vol PCX501\n11:22 → 12:02 (25 min)\nAttente : aucune\nRetard : 5 h 02"
+        ],
+        [
+         "74",
+         "Vol VLX501\n11:57 → 12:37 (25 min)\nAttente : aucune\nRetard : 5 h 22"
+        ],
+        [
+         "78",
+         "Vol OU401\n12:52 → 13:47 (40 min)\nAttente : aucune\nRetard : 6 h 27"
+        ],
+        [
+         "81",
+         "Vol RVX501\n14:02 → 14:42 (25 min)\nAttente : aucune\nRetard : 7 h 12"
+        ],
+        [
+         "82",
+         "Vol ES303\n14:02 → 14:42 (25 min)\nAttente : aucune\nRetard : 6 h 37"
+        ],
+        [
+         "84",
+         "Vol SU203\n14:57 → 15:37 (25 min)\nAttente : aucune\nRetard : 6 h 22"
+        ],
+        [
+         "86",
+         "Vol NO103\n15:52 → 16:52 (40 min)\nAttente : aucune\nRetard : 6 h 12"
+        ],
+        [
+         "87",
+         "Vol LAC503\n17:07 → 17:47 (25 min)\nAttente : aucune\nRetard : 6 h 47"
+        ],
+        [
+         "88",
+         "Vol MNT503\n17:07 → 17:47 (25 min)\nAttente : aucune\nRetard : 6 h 32"
+        ],
+        [
+         "91",
+         "Vol ES305\n18:02 → 18:42 (25 min)\nAttente : aucune\nRetard : 7 h 12"
+        ],
+        [
+         "92",
+         "Vol PCX503\n18:02 → 18:42 (25 min)\nAttente : aucune\nRetard : 7 h 12"
+        ],
+        [
+         "95",
+         "Vol VLX503\n18:57 → 19:37 (25 min)\nAttente : aucune\nRetard : 7 h 52"
+        ],
+        [
+         "96",
+         "Vol RVX503\n18:57 → 19:37 (25 min)\nAttente : aucune\nRetard : 7 h 37"
+        ],
+        [
+         "99",
+         "Vol OU403\n19:52 → 20:47 (40 min)\nAttente : aucune\nRetard : 7 h 42"
+        ],
+        [
+         "104",
+         "Vol SU205\n21:02 → 21:42 (25 min)\nAttente : aucune\nRetard : 7 h 22"
+        ],
+        [
+         "105",
+         "Vol ES307\n21:02 → 21:42 (25 min)\nAttente : aucune\nRetard : 6 h 32"
+        ],
+        [
+         "106",
+         "Vol NO105\n21:57 → 22:57 (40 min)\nAttente : aucune\nRetard : 6 h 12"
+        ]
+       ],
+       "avant": []
+      }
+     ]
+    },
+    {
+     "service": "§sans-lot",
+     "detail": "",
+     "lignes": [
+      {
+       "equipe": "do",
+       "barres": [],
+       "avant": []
+      },
+      {
+       "equipe": "mag",
+       "barres": [],
+       "avant": []
+      },
+      {
+       "equipe": "mob",
+       "barres": [],
+       "avant": []
+      }
+     ]
+    }
+   ],
+   "charge": {
+    "titre": "La charge, équipe par équipe",
+    "note": "la courbe de chaque service est sur sa ligne, dans le planning",
+    "export": "Exporter la charge : Fichiers →",
+    "resume": "Le tableau des équipes (48)",
+    "caption": "Chaque équipe, sur sa journée : disponible = personnes × (présence − pauses prises) + heures sup ; occupation = minutes au travail ÷ disponible ; consommé = homme-minutes de ses lots ÷ (disponible + renforts reçus) ; débit = unités finies ÷ heures au travail.",
+    "colonnes": [
+     "Équipe",
+     "Service",
+     "Personnes",
+     "Occupation",
+     "Consommé sur disponible",
+     "Débit",
+     "File la plus longue",
+     "Attente"
+    ],
+    "lignes": [
+     [
+      "ar",
+      "Armement",
+      "Armement",
+      "1",
+      "55 %",
+      "50 %",
+      "4 vols/h",
+      "1 lot à 03:00",
+      "0 min"
+     ],
+     [
+      "ar-lac",
+      "Armement LAC",
+      "Armement",
+      "1",
+      "9 %",
+      "8 %",
+      "4,5 vols/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "ar-mont",
+      "Armement MONT",
+      "Armement",
+      "1",
+      "9 %",
+      "8 %",
+      "4,5 vols/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "ar-pic",
+      "Armement PIC",
+      "Armement",
+      "1",
+      "9 %",
+      "8 %",
+      "4,5 vols/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "ar-rive",
+      "Armement RIVE",
+      "Armement",
+      "1",
+      "9 %",
+      "8 %",
+      "4,5 vols/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "ar-val",
+      "Armement VAL",
+      "Armement",
+      "1",
+      "9 %",
+      "8 %",
+      "4,5 vols/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cs-lac",
+      "Cuisine équipage LAC J−1",
+      "Cuisine froide",
+      "1",
+      "24 %",
+      "21 %",
+      "30,6 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cs-mont",
+      "Cuisine équipage MONT J−1",
+      "Cuisine froide",
+      "1",
+      "24 %",
+      "21 %",
+      "30,6 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cs-pic",
+      "Cuisine équipage PIC J−1",
+      "Cuisine froide",
+      "1",
+      "24 %",
+      "21 %",
+      "30,6 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cs-rive",
+      "Cuisine équipage RIVE J−1",
+      "Cuisine froide",
+      "1",
+      "24 %",
+      "21 %",
+      "30,6 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cs-val",
+      "Cuisine équipage VAL J−1",
+      "Cuisine froide",
+      "1",
+      "24 %",
+      "21 %",
+      "30,6 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cu2",
+      "Cuisine froide équipage J−1",
+      "Cuisine froide",
+      "1",
+      "79 %",
+      "71 %",
+      "21,9 repas/h",
+      "2 lots à J-1 21:00",
+      "0 min"
+     ],
+     [
+      "cu1",
+      "Cuisine froide nuit J−1",
+      "Cuisine froide",
+      "2",
+      "74 %",
+      "67 %",
+      "74 repas/h",
+      "4 lots à J-1 20:00",
+      "0 min"
+     ],
+     [
+      "cu-lac",
+      "Cuisine LAC J−1",
+      "Cuisine froide",
+      "1",
+      "26 %",
+      "23 %",
+      "37 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cu-mont",
+      "Cuisine MONT J−1",
+      "Cuisine froide",
+      "1",
+      "26 %",
+      "23 %",
+      "37 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cu-pic",
+      "Cuisine PIC J−1",
+      "Cuisine froide",
+      "1",
+      "26 %",
+      "23 %",
+      "37 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cu-rive",
+      "Cuisine RIVE J−1",
+      "Cuisine froide",
+      "1",
+      "26 %",
+      "23 %",
+      "37 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "cu-val",
+      "Cuisine VAL J−1",
+      "Cuisine froide",
+      "1",
+      "26 %",
+      "23 %",
+      "37 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "do",
+      "Dotation",
+      "Dotation",
+      "1",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "leg",
+      "Légumerie J−1",
+      "Légumerie",
+      "2",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "mag",
+      "Magasin",
+      "Magasin",
+      "1",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "0 min"
+     ],
+     [
+      "mo",
+      "Montage",
+      "Montage",
+      "10",
+      "61 %",
+      "52 %",
+      "416,3 repas/h",
+      "4 lots à 03:00",
+      "0 min"
+     ],
+     [
+      "mb-lac",
+      "Montage affaires LAC",
+      "Montage",
+      "2",
+      "22 %",
+      "20 %",
+      "43,2 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mb-mont",
+      "Montage affaires MONT",
+      "Montage",
+      "2",
+      "22 %",
+      "20 %",
+      "43,2 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mb-pic",
+      "Montage affaires PIC",
+      "Montage",
+      "2",
+      "22 %",
+      "20 %",
+      "43,2 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mb-rive",
+      "Montage affaires RIVE",
+      "Montage",
+      "2",
+      "22 %",
+      "20 %",
+      "43,2 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mb-val",
+      "Montage affaires VAL",
+      "Montage",
+      "2",
+      "22 %",
+      "20 %",
+      "43,2 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "me-lac",
+      "Montage équipage LAC",
+      "Montage",
+      "2",
+      "19 %",
+      "17 %",
+      "37,8 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "me-mont",
+      "Montage équipage MONT",
+      "Montage",
+      "2",
+      "19 %",
+      "17 %",
+      "37,8 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "me-pic",
+      "Montage équipage PIC",
+      "Montage",
+      "2",
+      "19 %",
+      "17 %",
+      "37,8 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "me-rive",
+      "Montage équipage RIVE",
+      "Montage",
+      "2",
+      "19 %",
+      "17 %",
+      "37,8 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "me-val",
+      "Montage équipage VAL",
+      "Montage",
+      "2",
+      "19 %",
+      "17 %",
+      "37,8 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "my-lac",
+      "Montage LAC",
+      "Montage",
+      "4",
+      "13 %",
+      "12 %",
+      "362,5 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "my-mont",
+      "Montage MONT",
+      "Montage",
+      "4",
+      "13 %",
+      "12 %",
+      "392,7 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "my-pic",
+      "Montage PIC",
+      "Montage",
+      "4",
+      "13 %",
+      "12 %",
+      "422,9 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "my-rive",
+      "Montage RIVE",
+      "Montage",
+      "4",
+      "13 %",
+      "12 %",
+      "483,4 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "my-val",
+      "Montage VAL",
+      "Montage",
+      "4",
+      "13 %",
+      "12 %",
+      "453,1 repas/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "rb",
+      "Robot",
+      "Montage",
+      "2",
+      "35 %",
+      "35 %",
+      "300 plateaux/h",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "mob",
+      "Montage bis",
+      "Montage bis",
+      "0",
+      "sans objet",
+      "sans objet",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pl1",
+      "Plonge matin",
+      "Plonge",
+      "3",
+      "30 %",
+      "30 %",
+      "3,9 vols lavés/h",
+      "2 lots à 07:20",
+      "130 min"
+     ],
+     [
+      "pl2",
+      "Plonge soir",
+      "Plonge",
+      "2",
+      "38 %",
+      "38 %",
+      "2 vols lavés/h",
+      "3 lots à 18:20",
+      "350 min"
+     ],
+     [
+      "pr",
+      "Prépa",
+      "Prépa",
+      "3",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "21 min"
+     ],
+     [
+      "pr-lac",
+      "Prépa LAC",
+      "Prépa",
+      "2",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pr-mont",
+      "Prépa MONT",
+      "Prépa",
+      "2",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pr-pic",
+      "Prépa PIC",
+      "Prépa",
+      "2",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pr-rive",
+      "Prépa RIVE",
+      "Prépa",
+      "2",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "pr-val",
+      "Prépa VAL",
+      "Prépa",
+      "2",
+      "0 %",
+      "0 %",
+      "sans objet",
+      "aucune",
+      "0 min"
+     ],
+     [
+      "h",
+      "Quais",
+      "Quais · Réception",
+      "4",
+      "sans objet",
+      "sans objet",
+      "2 vols chargés/h",
+      "sans objet",
+      "1 077 min"
+     ]
+    ]
+   }
+  },
+  "legende": [
+   "presents",
+   "autravail",
+   "trait",
+   "travail",
+   "attente",
+   "avant",
+   "pause",
+   "motif",
+   "chaine",
+   "retard",
+   "limite",
+   "maintenant"
+  ]
  }
 }

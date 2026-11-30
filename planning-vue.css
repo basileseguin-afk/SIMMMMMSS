@@ -1,23 +1,30 @@
 /* ==========================================================================
  *  LE PLANNING DES ÉQUIPES (version 1, évolution 14 c, correction 18 b) —
  *  planning-vue.js
- *  D'abord toute l'unité : une ligne de 32 px par service, repliée ; dépliée,
- *  ses équipes en lignes de 28 px. Textes de 12 à 13 px, à toutes les
+ *  Une ligne de 32 px par service, ses équipes dessous en lignes de 28 px,
+ *  toujours visibles (évolution 29 c). Textes de 12 à 13 px, à toutes les
  *  largeurs. L'axe (le jour, puis les heures) reste en haut et les noms à
  *  gauche (jusqu'à 260 px, `--pg-noms`), pendant les défilements : le cadre
  *  défile dans les deux sens, l'axe et les noms y sont collants ; il prend la
- *  hauteur qui reste dans la fenêtre. Les boutons et la légende tiennent sur
- *  une ligne. Couleurs, espacements et rayons : les jetons de ds.css ; une
- *  couleur de statut ne dit qu'un état (l'attente des amonts, le retard).
+ *  hauteur qui reste dans la fenêtre, qui ne défile pas. Les boutons tiennent
+ *  sur une ligne, la légende sur la suivante. Le panneau s'ouvre à côté du
+ *  cadre, à sa hauteur. Couleurs, espacements et rayons : les jetons de
+ *  ds.css et du visuel ; une couleur de statut ne dit qu'un état (l'attente
+ *  des amonts, le retard) ; une classe, la couleur de son étiquette.
  * ==========================================================================*/
 .at-planning.pg{display:flex;flex-direction:column;gap:var(--ds-e-2);min-width:0}
 
 /* Le plein écran : le planning recouvre le menu et l'en-tête (sous les infobulles et les notifications). */
 .at-planning.pg.pg-plein{position:fixed;inset:0;z-index:900;margin:0;padding:var(--ds-e-3) var(--ds-e-4);box-sizing:border-box;background:var(--ds-fond)}
 
-/* La barre, sur une ligne : les jours (des onglets), les trois zooms, tout déplier ou replier, la légende, le plein écran. */
+/* La barre, sur une ligne : les jours (des onglets), les trois zooms ; à droite, « Tableau des équipes », le plein écran, « ? ». */
 .pg-barre{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-3);min-width:0}
-.pg-jours,.pg-plis{display:inline-flex;flex:none;gap:var(--ds-e-1)}
+.pg-jours{display:inline-flex;flex:none;gap:var(--ds-e-1)}
+.pg-espace{flex:1 1 0;min-width:0}
+.pg-barre>.btn{flex:none}
+.pg-aide{min-width:28px;justify-content:center}
+/* Un bouton dont le panneau est ouvert : le fond pâle de l'accent (comme dans la Synthèse). */
+.pg-barre [data-pg-panneau][aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
 .pg-onglet{display:inline-flex;align-items:center;gap:6px;border-color:transparent;background:none;border-radius:var(--ds-r-2) var(--ds-r-2) 0 0;box-shadow:inset 0 -2px 0 var(--ds-bordure)}
 .pg-onglet[aria-pressed="true"]{color:var(--ds-accent-texte);font-weight:var(--ds-g-fort);box-shadow:inset 0 -2px 0 var(--ds-accent)}
 .pg-onglet .pg-compte{background:var(--ds-surface-2)}
@@ -31,15 +38,12 @@
 /* La période visible : dans le coin de l'axe, sous « Équipes ». */
 .pg-periode{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ds-t-12);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 
-/* La légende : sur la ligne des boutons, les seuls signes présents à l'écran ; étroite, elle défile plutôt que de passer à
- * la ligne ; son bouton la replie. */
-.pg-legende-bloc{display:flex;align-items:center;gap:var(--ds-e-2);flex:1 1 0;min-width:0}
-.pg-legende-bouton{display:inline-flex;align-items:center;gap:4px;flex:none}
-.pg-legende-bouton .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
-.pg-legende-bouton[aria-expanded="false"] .ico{transform:rotate(-90deg)}
-.pg-legende{display:flex;flex:1 1 0;min-width:0;flex-wrap:nowrap;align-items:center;gap:var(--ds-e-3);margin:0;overflow-x:auto;white-space:nowrap;
-  font-size:var(--ds-t-12);color:var(--ds-texte-2);scrollbar-width:thin}
-.pg-legende[hidden]{display:none}
+/* La légende, sur une ligne, sous les boutons : les classes (leur étiquette), l'attente, les heures sup à l'écran ; étroite,
+ * elle défile plutôt que de passer à la ligne. Tous les signes sont derrière « ? ». */
+.pg-legende{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-3);min-width:0;min-height:22px;margin:0;overflow-x:auto;white-space:nowrap;
+  font-size:var(--ds-t-12);color:var(--ds-texte-2);scrollbar-width:none}
+.pg-legende:empty{display:none}
+.pg-legende .pa-classe{flex:none}
 .pg-cle{display:inline-flex;align-items:center;gap:6px;flex:none}
 .pg-ex{display:inline-block;width:18px;height:10px;border-radius:2px;flex:none;background:var(--ds-travail)}
 .pg-ex.attente{height:4px;background:var(--ds-attente);opacity:.5}
@@ -58,7 +62,12 @@
 .pg-ex.relais{width:0;height:0;border-radius:0;background:none;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent var(--ds-texte-1)}
 .pg-ex.arrete{width:8px;height:8px;border-radius:1px;background:var(--ds-surface-1);border:1.5px solid var(--ds-texte-1)}
 .pg-ex.maintenant{width:2px;height:12px;border-radius:1px;background:var(--ds-texte-1)}
+.pg-ex.sup{height:12px;background:none;border:1.5px dashed var(--ds-texte-2);border-radius:3px;box-sizing:border-box}
 
+/* Le cadre, et le panneau à côté quand il est ouvert : plus large pour le tableau des équipes. */
+.pg-corps{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ds-e-3);min-width:0;align-items:start}
+.pg-corps.avec-panneau{grid-template-columns:minmax(0,1fr) minmax(300px,32%)}
+.pg-corps.avec-panneau.panneau-large{grid-template-columns:minmax(0,1fr) minmax(420px,56%)}
 /* Le cadre défile dans les deux sens ; il prend toute la hauteur qui reste dans la fenêtre, sous les boutons
  * (planning-vue.js la mesure et la pose) : l'axe et les noms restent à la vue. La place de la barre de défilement
  * verticale est réservée : déplier un service ne change pas la largeur des heures. */
@@ -92,17 +101,13 @@
 /* Amené à la vue (un service visé depuis la Synthèse), un service s'arrête sous l'axe collant, pas dessous. */
 .pg-groupe{border-bottom:1px solid var(--ds-bordure);scroll-margin-top:44px}
 /* Les rangées et la colonne des équipes au fond de la carte, séparées par des traits fins : plus de rangées beiges (correction 24 f). */
-.pg-groupe-tete{display:flex;height:32px;background:var(--ds-surface-1);cursor:pointer}
-.pg-groupe:not(.replie)>.pg-groupe-tete{border-bottom:1px solid var(--ds-bordure)}
+.pg-groupe-tete{display:flex;height:32px;background:var(--ds-surface-1);border-bottom:1px solid var(--ds-bordure)}
 .pg-groupe-nom{position:sticky;left:0;z-index:3;flex:none;width:var(--pg-noms,184px);box-sizing:border-box;display:flex;align-items:center;gap:6px;
-  padding:0 var(--ds-e-2) 0 var(--ds-e-1);background:var(--ds-surface-1);border-right:1px solid var(--ds-bordure-forte);min-width:0}
-.pg-groupe-tete:hover .pg-groupe-nom{background:var(--ds-survol)}
-.pg-replier{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;padding:1px 4px;border:0;border-radius:var(--ds-r-1);background:none;color:var(--ds-texte-1);
-  font:inherit;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);text-align:left;cursor:pointer}
-.pg-replier:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
-.pg-replier .ico{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
-.pg-groupe.replie .pg-replier .ico{transform:rotate(-90deg)}
-.pg-service{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  padding:0 var(--ds-e-2) 0 var(--ds-e-3);background:var(--ds-surface-1);border-right:1px solid var(--ds-bordure-forte);min-width:0}
+.pg-groupe-nom:focus{outline:none}
+.pg-groupe-nom:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.pg-service{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.pg-groupe-nom .pg-pic{margin-left:auto}
 .pg-compte{flex:none;padding:0 6px;border-radius:999px;background:var(--ds-surface-1);border:1px solid var(--ds-bordure);font-size:var(--ds-t-12);font-weight:var(--ds-g-moyen);color:var(--ds-texte-3)}
 .pg-pic{flex:none;font-size:var(--ds-t-12);color:var(--ds-texte-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pg-sans-lot .pg-service{font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
@@ -113,15 +118,10 @@
 .pg-traits{position:absolute;left:0;top:0;display:block;pointer-events:none}
 .pg-trait{stroke:var(--ds-travail);stroke-width:2}
 .pg-trait.retard{stroke:var(--ds-retard)}
-.pg-lignes[hidden]{display:none}
-/* Le résumé du service, en entier : il reste à gauche pendant les défilements, et passe à la ligne plutôt que d'être coupé. */
-.pg-detail{display:flex;background:var(--ds-surface-1);border-bottom:1px solid var(--ds-bordure)}
-.pg-detail-texte{position:sticky;left:0;box-sizing:border-box;max-width:var(--pg-vue,100%);margin:0;padding:4px var(--ds-e-3) 4px 28px;font-size:var(--ds-t-12);line-height:16px;color:var(--ds-texte-2);
-  font-variant-numeric:tabular-nums}
 
 /* Une équipe : son nom collant à gauche (entier au survol), ses personnes ; ses barres. Les heures en filigrane. */
 .pg-ligne{display:flex;height:28px}
-.pg-nom{position:sticky;left:0;z-index:3;flex:none;width:var(--pg-noms,184px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 var(--ds-e-2) 0 28px;
+.pg-nom{position:sticky;left:0;z-index:3;flex:none;width:var(--pg-noms,184px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 var(--ds-e-2) 0 24px;
   background:var(--ds-surface-1);border-right:1px solid var(--ds-bordure-forte);font-size:var(--ds-t-13);color:var(--ds-texte-1);min-width:0}
 .pg-nom-texte{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-nom-service{flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ds-t-12);color:var(--ds-texte-3)}
@@ -134,6 +134,15 @@
 /* Les barres : le travail plein (le bleu du travail, correction 24 c) ; l'attente des amonts en bande fine ; le robot et le lavage avec un motif ;
  * le travail à la chaîne avec une encoche ; un lot en retard, un contour critique et l'icône d'alerte. */
 .pg-lot{cursor:pointer;outline:none}
+/* Les classes de ses commandes : un trait sous la barre, un morceau par classe, à la couleur de son étiquette (visuel.css). */
+.pg-cl{fill:var(--ds-texte-4)}
+.pg-cl[data-cab="BC"]{fill:var(--cab-BC)} .pg-cl[data-cab="PC"]{fill:var(--cab-PC)} .pg-cl[data-cab="YC"]{fill:var(--cab-YC)}
+.pg-cl[data-cab="CREW"]{fill:var(--cab-CREW)} .pg-cl[data-cab="SPML"]{fill:var(--cab-SPML)}
+/* Les heures supplémentaires d'une équipe : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup. */
+.pg-sup{fill:none;stroke:var(--ds-texte-2);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:stroke}
+.pg .ds-graphique .pg-sup[data-info]:hover{opacity:1;stroke:var(--ds-texte-1)}
+/* La barre dont le panneau est ouvert : un contour d'encre. */
+.pg-lot.pg-choisi .pg-seg{stroke:var(--ds-texte-1);stroke-width:2}
 .pg-lot:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
 .pg-lot .pg-seg{fill:var(--ds-travail)}
 .pg-lot .pg-motif{fill:url(#pg-motif);pointer-events:none}
@@ -172,8 +181,44 @@
 .pg-bulle::first-line{font-weight:var(--ds-g-fort)}
 .pg-bulle[hidden]{display:none}
 
-/* Sous le planning, le tableau des équipes et le classeur de la charge. */
-.at-planning.pg+.at-charge{margin:var(--ds-e-4) 0 0}
+/* Le tableau des équipes et le classeur de la charge (charge-vue.js) ne sont plus sous le planning (évolution 29 c) : ils se
+ * lisent dans le panneau « Tableau des équipes », à côté ; la boîte reste, cachée, pour charge-vue.js. */
+body[data-sous="at-planning"] #view-ateliers>#at-planning.pg+#at-charge{display:none}
+/* Le cadre et son panneau prennent la hauteur qui reste (lisible.css la donnait au cadre seul). */
+body[data-sous="at-planning"] #at-planning>.pg-corps{flex:1 1 0;min-height:0}
+
+/* Le panneau, à côté du cadre : à sa hauteur, il défile seul (comme celui de la Synthèse). */
+.pg-panneau{box-sizing:border-box;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:16px;
+  border:1px solid var(--ds-bordure-forte);border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);
+  font-size:var(--ds-t-13);line-height:1.5;color:var(--ds-texte-1)}
+.pg-panneau[hidden]{display:none}
+.pg-panneau>*{flex:none;margin:0}
+.pg-panneau:focus{outline:none}
+.pg-panneau:focus-visible{box-shadow:var(--ds-focus)}
+.pg-p-tete{display:flex;align-items:flex-start;gap:8px}
+.pg-p-noms{flex:1 1 auto;min-width:0}
+.pg-p-titre{margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);overflow-wrap:anywhere}
+.pg-p-sous{margin:2px 0 0;color:var(--ds-texte-3)}
+.pg-p-commande{font-weight:var(--ds-g-moyen)}
+.pg-p-quand{color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
+.pg-p-bloc{display:flex;flex-direction:column;gap:4px}
+.pg-p-bloc>h4{margin:0;font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-3)}
+.pg-p-texte{margin:0;white-space:pre-line;color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
+.pg-p-liste{margin:0;padding-left:18px;color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
+.pg-p-liste li+li{margin-top:2px}
+.pg-p-compte{font-weight:var(--ds-g-moyen)}
+.pg-p-signes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pg-p-signes li{display:flex;flex-direction:column;gap:2px}
+.pg-p-signes .pg-cle{font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-1)}
+.pg-p-classes{display:flex;flex-wrap:wrap;gap:6px}
+.pg-p-dit{color:var(--ds-texte-2)}
+/* Le tableau des équipes, dans la largeur du panneau : un service par groupe de rangées. */
+.pg-p-tableau{max-width:100%;overflow-x:auto}
+.pg-panneau .pg-t{width:100%;font-size:var(--ds-t-13);font-variant-numeric:tabular-nums}
+.pg-panneau .pg-t th,.pg-panneau .pg-t td{padding:6px 6px;white-space:nowrap}
+.pg-panneau .pg-t caption{caption-side:bottom;text-align:left;white-space:normal;padding-top:8px}
+.pg-panneau .pg-t thead th{white-space:normal;vertical-align:bottom}
+.pg-panneau .pg-t-service th{padding-top:12px;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);text-align:left;border-bottom:1px solid var(--ds-bordure-forte)}
 
 /* Un service visé depuis la Synthèse (évolution 15 b) : un liseré d'accent sur son en-tête. */
 .pg-groupe.pg-vise>.pg-groupe-tete{box-shadow:inset 3px 0 0 var(--ds-accent);background:var(--ds-accent-pale)}
