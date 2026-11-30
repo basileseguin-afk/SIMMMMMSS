@@ -4,7 +4,8 @@
  *   (1) « Comme une autre » reprend chaque case « MODÈLE/@… » des équipes, quel que soit le service : l'équipe du modèle,
  *       ses minutes et ses réglages. Dans la journée, chaque case de la compagnie neuve a son équipe.
  *   (2) Avec une liste, une compagnie qui n'y est pas n'a de lot dans aucun service par compagnie ; ses réglages restent.
- *   (3) Une compagnie qui n'a qu'une case « @ », sans vol : « En faire ma liste » la garde, et la période est la même.
+ *   (3) Une compagnie qui n'a qu'une case « @ », sans vol : « En faire ma liste » la garde, et la période est la même (sans
+ *       départ, sa case ne se calcule pas : évolution 27 a).
  * Unité, vols et compagnies fictifs. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -122,6 +123,7 @@ test('(3) une compagnie qui n’a qu’une case « @ », sans vol : « En faire 
   assert.deepEqual(liste.find(c => c.nom === 'SOLO'), { nom: 'SOLO', classes: [] }, 'la case « @ » d’une équipe');
   assert.deepEqual(liste.find(c => c.nom === 'MINUTE'), { nom: 'MINUTE', classes: [] }, 'des minutes à son nom');
   const avant = await periode(s);
-  assert.ok(JSON.parse(avant).journees.every(j => j.resultat.parClasse['SOLO/@BAR']), 'sans liste, sa case se calcule');
+  // Évolution 27 (a) : SOLO ne part aucun jour — sa case ne se calcule pas (avant : chaque jour, à 0 vol).
+  assert.ok(JSON.parse(avant).journees.every(j => !j.resultat.parClasse['SOLO/@BAR']), 'sans départ, pas de case');
   assert.equal(await periode(avecEtat(s, A.valider({ ...etatDe(s), compagnies: liste }))), avant, 'avec la liste : la même période, octet pour octet');
 });

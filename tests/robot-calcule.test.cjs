@@ -13,6 +13,7 @@ const P = require('../moteur/production.js');
 const J = require('../moteur/journee.js');
 const E = require('../echanges.js');
 const REF = require('./non-regression.attendu.json');
+const { sansLesCasesSansDepart } = require('./depart-par-compagnie-fictif.cjs');
 
 const h = s => P.minutes(s);
 const dep = (id, cie, std) => ({ id, cie, sens: 'DEP', std: h(std), bc: 0, pc: 0, yc: 100, crew: 0 });
@@ -183,7 +184,9 @@ test('non-régression : les journées enregistrées ne changent pas (aucun robot
     for (const a of s.args.ateliers.filter(x => x.type === 'robot')) assert.ok(!(s.args.effectifCalcule || []).includes(a.service), s.nom + ' : ' + a.id);
     assert.deepEqual(JSON.parse(JSON.stringify(r.effectifs)), s.resultat.effectifs, s.nom);
     // L'instant où un lot à la main ou au robot est prêt (évolution 12) s'ajoute ; celui du handling y était déjà.
-    const lots = JSON.parse(JSON.stringify(r.lots)).map((l, i) => ('pret' in (s.resultat.lots[i] || {}) ? l : (({ pret, ...x }) => x)(l)));
-    assert.deepEqual(lots, s.resultat.lots, s.nom);
+    // Évolution 27 (a) : la case d'une compagnie qui ne part pas ce jour-là n'est plus dans les lots (tests/depart-par-compagnie-fictif.cjs).
+    const attendu = sansLesCasesSansDepart(s.resultat);
+    const lots = JSON.parse(JSON.stringify(r.lots)).map((l, i) => ('pret' in (attendu.lots[i] || {}) ? l : (({ pret, ...x }) => x)(l)));
+    assert.deepEqual(lots, attendu.lots, s.nom);
   }
 });

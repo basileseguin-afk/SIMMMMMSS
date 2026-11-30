@@ -59,11 +59,36 @@ const AVANT = {
   }
 };
 const RACINE = path.join(__dirname, '..');
+/* Évolution 27 (a) — un service par compagnie ne travaille que pour une compagnie qui part. L'unité fictive de la référence
+ * a ZEN, ajoutée à la main, qui ne part jamais : sa case ZEN/@ARM, à 0 vol, n'est plus dans la journée. Le JSON de la
+ * journée et celui de la période la perdent, avec ce qui la nommait (la liste des commandes, leur suivi, les lots des mises
+ * à disposition, une commande que personne ne prépare de moins : tests/depart-par-compagnie-fictif.cjs) ; rien d'autre ne
+ * change, et les classeurs restent ceux d'avant. Sur la journée du plan rejoué, ZEN/@ARM sort aussi du résultat ; les
+ * indicateurs de charge ne changent pas ; les réponses comptent une commande sans équipe de moins (`comptes.sansEquipe`).
+ * Les empreintes d'après, relevées à l'évolution 27 (a) : */
+const APRES_27A = {
+  journee: 'c6470225405a648ce6aa7e862e20203d43c2c177e78e705519086671a40ea3a6',
+  periode: '073502ba1bd54c91cbe4ecf24fd481342b1fab8a3f4a013af341eafb2bbbf14a',
+  direct: {
+    retards: {
+      resultat: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
+      reponses: '7c37b69d9829825d82cd7233f8a126041002edcaeee2d5553a1c529965d6d6a4',
+      reponsesAutresSeuils: '1062a54ea1b3091624783e005f3acfea897318ad85a058b8f9b92b5b1bbf0f7e'
+    },
+    sansRetard: {
+      resultat: 'e783f537cb502e69f002f53b3455845c542cc7f01d11e36a401ca2ce2ac9137c',
+      reponses: '194baf16a8833eb9af6c2cbccb8b94b73a5ae562c0a4c5289fe563b4f96de3e0',
+      reponsesAutresSeuils: '46be4b4b672554971b4eeaa04cc795583a92cc8ba94efd7d3065f89488a9fbf1'
+    }
+  }
+};
+/** L'empreinte attendue : celle d'après l'évolution 27 (a) si elle a changé, celle d'avant l'évolution 16 sinon. */
+const attendue = (nom, quoi) => (APRES_27A.direct[nom] || {})[quoi] || AVANT.direct[nom][quoi];
 
 test('le JSON des outils d’une journée et d’une période, et leurs classeurs feuille par feuille : ceux d’avant l’évolution 16', async () => {
   const e = await empreintes(RACINE, avecLesMotsDAvant);
-  assert.equal(e.journee, AVANT.journee, 'simuler-journee');
-  assert.equal(e.periode, AVANT.periode, 'simuler-periode');
+  assert.equal(e.journee, APRES_27A.journee, 'simuler-journee');
+  assert.equal(e.periode, APRES_27A.periode, 'simuler-periode');
   // Les mêmes feuilles, dans le même ordre, chacune identique — la feuille « Réponses » comprise.
   assert.deepEqual(Object.keys(e.classeurJournee), Object.keys(AVANT.classeurJournee));
   assert.deepEqual(e.classeurJournee, AVANT.classeurJournee);
@@ -76,7 +101,7 @@ test('la journée fictive que la vue en direct rejoue : son résultat, ses indic
   assert.deepEqual(Object.keys(e), ['retards', 'sansRetard']);
   for (const nom of Object.keys(AVANT.direct)) {
     for (const quoi of ['resultat', 'indicateurs', 'reponses', 'reponsesAutresSeuils']) {
-      assert.equal(e[nom][quoi], AVANT.direct[nom][quoi], nom + ' : ' + quoi);
+      assert.equal(e[nom][quoi], attendue(nom, quoi), nom + ' : ' + quoi);
     }
   }
 });
@@ -90,9 +115,9 @@ test('lire la journée pour la vue en direct ne la change pas : la même emprein
   const journee = { r, args, k, reponses: R.reponses(r, args, { k }) };
   const de = () => ({ resultat: empreinte(r), indicateurs: empreinte(k), reponses: empreinte(journee.reponses), args: empreinte(args) });
   const avant = de();
-  assert.equal(avant.resultat, AVANT.direct.retards.resultat);
-  assert.equal(avant.indicateurs, AVANT.direct.retards.indicateurs);
-  assert.equal(avant.reponses, AVANT.direct.retards.reponses);
+  assert.equal(avant.resultat, attendue('retards', 'resultat'));
+  assert.equal(avant.indicateurs, attendue('retards', 'indicateurs'));
+  assert.equal(avant.reponses, attendue('retards', 'reponses'));
 
   // Tout ce que la vue lit, toutes les demi-heures de la journée : la lecture, la barre du temps, les personnes, ce qui
   // circule, les cinq réponses, le détail de chaque service, le suivi de chaque vol.

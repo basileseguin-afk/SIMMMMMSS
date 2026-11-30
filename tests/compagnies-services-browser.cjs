@@ -67,9 +67,11 @@ const POINTS_CASES=cie=>Sim.problemes.liste.filter(p=>(p.classes||[]).some(id=>S
   await nav.aller(page,'mu-pas');await attendre(400);
   assert.deepEqual(await page.evaluate(POINTS_CASES,'NEUVE'),[],'« Contrôles » : aucun point « pas encore d’équipe » pour NEUVE');
   // Le point « Chaque commande a quelqu'un pour la préparer » nomme, service par service, les compagnies sans personne
-  // (avant : « NEUVE et ZEN n'ont personne à « Bar » ») ; NEUVE n'y est plus.
+  // (avant : « NEUVE et ZEN n'ont personne à « Bar » ») ; NEUVE n'y est plus. ZEN ne part pas ce jour-là : depuis
+  // l'évolution 27 (a), ni l'armement ni le Bar ne travaillent pour elle, et le point ne nomme que sa commande d'Économie.
   const dits=(await page.locator('#mu-pas .ct-point').allTextContents()).join('\n');
-  assert.match(dits,/ZEN n’a personne à « Bar »/,'le point est là, pour ZEN, qu’aucune équipe ne prépare');
+  assert.match(dits,/ZEN · Économie n’est préparée par aucune équipe/,'le point est là, pour ZEN, qu’aucune équipe ne prépare');
+  assert.doesNotMatch(dits,/ZEN(?: et [A-Z]+)* n’(?:a|ont) personne à/,'ZEN ne part pas : aucun service par compagnie ne l’attend');
   assert.doesNotMatch(dits,/NEUVE(?: et [A-Z]+)* n’(?:a|ont) personne à/,'NEUVE a quelqu’un dans chaque service par compagnie');
 
   /* 2. SUD, retirée de la liste. */

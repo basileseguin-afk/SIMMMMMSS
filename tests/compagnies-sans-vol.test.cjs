@@ -79,9 +79,13 @@ test('(3) une classe ajoutée à la main avant la liste se calcule comme avant, 
   assert.deepEqual(C.sansVol(etatDe(apres), IDS()).map(c => c.cie + '/' + c.cabine), ['SUD/PC'], 'ZEN · Économie n’est pas « sans vol » : elle se calcule');
 });
 
-/** La période d'une compagnie aux commandes fixes, telle qu'à 211aa12 : son empreinte, relevée sur ce commit. */
-const EMPREINTE_FIXE_211AA12 = 'c4124b94b8f9cb112a37dc46aa4d71122aab025dbb10e49c1ef0da219c873928';
-test('(4) une commande fixe se calcule comme à 211aa12', async () => {
+/** La période d'une compagnie aux commandes fixes, telle qu'à 211aa12 : son empreinte, relevée sur ce commit
+ *  (c4124b94…). Évolution 27 (a) : une compagnie qui ne part pas ce jour-là n'a plus de case « NOM/@… » ; la période perd
+ *  ZEN/@ARM chaque jour (ZEN, ajoutée à la main, ne part jamais) et CANTINE/@ARM le samedi et le dimanche (sans départ
+ *  fixe), avec ce qui les nommait (les lots des mises à disposition, les commandes que personne ne prépare) ; tout le reste
+ *  est celui de 211aa12. L'empreinte d'après, relevée à l'évolution 27 (a). */
+const EMPREINTE_FIXE_27A = '18a1e1c7e3ea3010eb2258d6b3cf779bf8f91568ee7a202e82ed3d820ed9f3eb';
+test('(4) une commande fixe se calcule comme à 211aa12, sans les cases des compagnies qui ne partent pas (évolution 27 a)', async () => {
   const s = F.sauvegardeFictive(), st = s.contenu['ory-ateliers-v1'];
   // Une compagnie fixe : 80 en Économie du lundi au vendredi, à 11:30 ; une Affaires sans quantité (sans départ).
   st.compagnies = [...st.compagnies, { nom: 'CANTINE', classes: ['BC', 'YC'], fixe: {
@@ -92,8 +96,10 @@ test('(4) une commande fixe se calcule comme à 211aa12', async () => {
     fs.writeFileSync(fs1, JSON.stringify(s)); fs.writeFileSync(fv, F.volsDatesCsv(7, '2031-03-03'));
     const o = await simulerPeriode(fs1, fv, null);
     const x = JSON.stringify({ bilan: o.bilan, journees: o.journees.map(j => j.resultat) });
-    assert.equal(crypto.createHash('sha256').update(x).digest('hex'), EMPREINTE_FIXE_211AA12, 'la période, champ par champ');
+    assert.equal(crypto.createHash('sha256').update(x).digest('hex'), EMPREINTE_FIXE_27A, 'la période, champ par champ');
     assert.ok(o.journees.every(j => j.resultat.parClasse['CANTINE/BC']), 'sa classe sans départ reste ajoutée, sans vol');
+    assert.deepEqual(o.journees.map(j => !!j.resultat.parClasse['CANTINE/@ARM']), [true, true, true, true, true, false, false], 'armée les jours où elle part');
+    assert.ok(o.journees.every(j => !j.resultat.parClasse['ZEN/@ARM']), 'ZEN ne part jamais');
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 });
 

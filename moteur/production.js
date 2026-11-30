@@ -155,7 +155,8 @@
    * compagnie dont un chemin passe par le service — comme une commande a sa
    * case dans chaque service de son chemin —, et chaque compagnie qu'une de ses
    * équipes a cochée. Avec ou sans vol au programme : une compagnie ajoutée à
-   * la main a sa case, à 0 vol tant que le programme n'en porte pas. Ni la
+   * la main a sa case, que la page propose à 0 vol tant que le programme n'en
+   * porte pas ; le calcul ne la fait qu'un jour où elle part (ci-dessous). Ni la
    * liste « Compagnies chargées » d'un handling (elle dit qui charge), ni le
    * fait qu'une équipe prépare déjà ses repas n'entrent en jeu.
    *
@@ -170,6 +171,15 @@
    * le handling l'attend pour charger le vol. `compagnies(service)` donne les
    * compagnies qui ont leur case (voir `compagniesParService`) ; sans elle,
    * chaque compagnie qui a un départ.
+   *
+   * UNE COMPAGNIE QUI NE PART PAS (décision du 30/11, évolution 27 a) : le
+   * service travaille la veille du départ (J-1) ; une compagnie qui n'a aucun
+   * départ dans la journée (`vols`) n'y a pas de case ce jour-là, dans aucun
+   * service par compagnie — ni lot, ni travail. Un départ d'une commande fixe
+   * compte comme un départ. La règle s'écrit ici, et seulement ici : le calcul
+   * de la journée la suit. `toutes` : chaque case, même à 0 vol, comme avant —
+   * pour la page, qui propose aux équipes la case d'une compagnie qui ne part
+   * pas ce jour-là, sans la calculer.
    */
   function classesCategories(vols, categories, options) {
     const o = options || {};
@@ -193,6 +203,7 @@
         const min = k.minutes || {};
         for (const cie of cies || []) {
           const vs = departs.get(cie) || [];
+          if (!vs.length && o.toutes !== true) continue;
           out.push({ id: cie + '/@' + k.id, cie, cabine: '@' + k.id, categorie: k.id, service, minutes: lire(min, cie) ?? lire(min, TOUTES), pax: 0,
             vols: vs, echeance: vs.length ? Math.min(...vs.map(x => x.echeance)) : MINUTES_PAR_JOUR });
         }
@@ -2051,7 +2062,7 @@
    * bloque. Mal écrite (une cabine inconnue, une forme fausse), elle reste
    * refusée, comme avant (« lot »).
    */
-  function commandesSansVol(ateliers, parClasse, opts, bareme) {
+  function commandesSansVol(ateliers, parClasse, opts, bareme, aLeurCase) {
     const categories = new Set(Object.values(opts.categories || {}).flatMap(l => (Array.isArray(l) ? l : []).map(k => k && k.id).filter(Boolean)));
     const ecrite = id => {
       const m = /^([^/\s]+)\/([^/\s]+)$/.exec(String(id));
@@ -2071,6 +2082,9 @@
     const connues = new Set([...(opts.vols || []).map(v => String(v.cie || '').trim().toUpperCase()), ...[...parClasse.keys()].map(cieDe)]);
     for (const service of Object.values(bareme || {})) for (const k of Object.keys(service || {})) if (k.includes('/')) connues.add(cieDe(k));
     for (const l of Object.values(opts.categories || {})) for (const k of (Array.isArray(l) ? l : [])) for (const c of Object.keys((k && k.minutes) || {})) connues.add(String(c).toUpperCase());
+    // Une compagnie qui a sa case dans un service par compagnie et ne part pas ce jour-là (évolution 27 a) : une case qui
+    // n'est pas dans la journée, pas une faute de frappe.
+    for (const c of aLeurCase || []) connues.add(c);
     const parCie = new Map();       // compagnie → les commandes des lots qui la citent
     for (const a of ateliers) for (const id of (a.lots || []).flatMap(classesDuLot)) {
       const c = ecrite(id); if (!c) continue;
@@ -2447,8 +2461,10 @@
     // Un service par compagnie (l'armement) : une commande par compagnie dont un chemin passe par
     // lui, ou qu'une de ses équipes a cochée ; les autres n'ont pas d'armement (08/10).
     const base = (opts.classes || classesDeVols(opts.vols, { delaiChargement: opts.delaiChargement })).filter(c => !c.categorie);
+    // Une compagnie qui ne part pas ce jour-là n'a pas de case (évolution 27 a, `classesCategories`).
+    const parService = compagniesParService(base, routesDesClasses(base, opts), opts.ateliers);
     // Avec un handling 24 h/24, l'échéance des commandes d'un vol est celle de sa tournée de chargement.
-    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: compagniesParService(base, routesDesClasses(base, opts), opts.ateliers) }))
+    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: parService }))
       .sort((a, b) => a.echeance - b.echeance || a.id.localeCompare(b.id)), opts.ateliers, opts.vols);
     const servicesCategories = new Set(Object.keys(opts.categories || {}));
     const parClasse = new Map(classes.map(c => [c.id, c]));
@@ -2458,7 +2474,8 @@
     const regles = appliquerConditions((opts.ateliers || []).map(a => ({ ...a, type: a.type || 'manuel', ...(a.type === 'handling' ? { jour: 0 } : {}) })), classes);
     const ateliers = regles.ateliers;
     // Les commandes des équipes qui ne volent pas ce jour-là (correction du banc d'essai) : écartées avant de jouer.
-    const sansVol = commandesSansVol(ateliers, parClasse, opts, bareme);
+    // Une compagnie qui a sa case dans un service par compagnie, mais ne part pas ce jour-là (évolution 27 a) : connue.
+    const sansVol = commandesSansVol(ateliers, parClasse, opts, bareme, Object.keys(opts.categories || {}).flatMap(parService));
 
     const services = new Set(ateliers.map(a => a.service));
     const anomalies = validerAteliers(ateliers, { services: opts.services || [...services], classes, noms: opts.noms }).concat(sansVol);
@@ -2705,7 +2722,10 @@
     // pour ses commandes — celles du jour, ou celles qui ne volent pas ce jour-là —, il garde son effectif saisi.
     const servicesRobot = new Set(Array.isArray(opts.servicesRobot) ? opts.servicesRobot : []);
     const absentesDe = new Map(sansVol.filter(x => x.code === 'commande-absente').map(x => [x.atelier, x.classes]));
-    const classeDe = id => ({ cie: id.slice(0, id.lastIndexOf('/')), cabine: id.slice(id.lastIndexOf('/') + 1) });
+    // Une case « CIE/@… » d'une compagnie qui ne part pas ce jour-là (évolution 27 a) n'est pas dans la journée : ses minutes
+    // par vol restent celles de sa catégorie, que `classesCategories` donne pour chaque case.
+    const caseSansDepart = id => classesCategories([], opts.categories, { toutes: true, compagnies: () => [id.slice(0, id.indexOf('/@'))] }).find(c => c.id === id);
+    const classeDe = id => (id.includes('/@') && caseSansDepart(id)) || { cie: id.slice(0, id.lastIndexOf('/')), cabine: id.slice(id.lastIndexOf('/') + 1) };
     const robotSuitLeBareme = (a, lots) => {
       if (repris.has(a.service) || !(servicesRobot.has(a.service) || a.effectif === 'calcule')) return false;
       const t = bareme[a.service];

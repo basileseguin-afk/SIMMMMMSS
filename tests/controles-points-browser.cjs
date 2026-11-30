@@ -63,7 +63,9 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   /* ---- 1. le point bloquant nomme ce qui est en cause, et a un bouton par service ---------------------------------- */
   const bloquant=r.find(p=>p.etape==='commandes');
   assert.equal(bloquant.niveau,'bloquant');
-  assert.equal(bloquant.detail,'NEUF · Business, NEUF · Équipage, NEUF · Économie et ZEN · Économie ne sont préparées par aucune équipe. NEUF et ZEN n’ont personne à « Armement ». Cochez-les dans l’équipe qui les prépare.',
+  // Évolution 27 (a) : ZEN ne part pas ce jour-là, l'armement ne travaille pas pour elle (avant : « NEUF et ZEN n’ont
+  // personne à « Armement » »).
+  assert.equal(bloquant.detail,'NEUF · Business, NEUF · Équipage, NEUF · Économie et ZEN · Économie ne sont préparées par aucune équipe. NEUF n’a personne à « Armement ». Cochez-les dans l’équipe qui les prépare.',
     'le point nomme les commandes, puis les compagnies sans personne à un service par compagnie');
   assert.ok(bloquant.services.length>=3&&bloquant.services.includes('armement'),'ses services : '+bloquant.services);
   const pb=s.point('Chaque commande');
@@ -97,7 +99,9 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   await page.keyboard.press('Space');await attendre(600);
   assert.ok((await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='ar').lots.flat())).includes('NEUF/@ARM'),'la case est cochée');
   r=await s.registre();
-  assert.match(r.find(p=>p.etape==='commandes').detail,/\. ZEN n’a personne à « Armement »\. /,'il ne reste que ZEN à l’armement');
+  // Évolution 27 (a) : ZEN ne part pas ce jour-là ; NEUF cochée, aucune compagnie ne manque plus à l'armement (avant : « ZEN
+  // n’a personne à « Armement » »).
+  assert.doesNotMatch(r.find(p=>p.etape==='commandes').detail,/personne à « Armement »/,'NEUF cochée, plus personne ne manque à l’armement');
   // b. Ses heures par vol : la ligne nomme la compagnie et mène à son champ, dans « Ses minutes par compagnie ».
   await page.evaluate(()=>{Sim.unite.ouvrirEquipe(null);});await attendre();
   await page.locator('#mu-services details[data-mu-section="temps"]>summary').click();await attendre(200);

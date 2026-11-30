@@ -75,17 +75,18 @@ test('une compagnie qu’on ne voit nulle part ailleurs : un avertissement, pas 
   }
 });
 
-test('une commande ajoutée, ou l’armement d’une compagnie cochée, reste une commande de la journée, sans vol', () => {
+test('une commande ajoutée reste une commande de la journée, sans vol ; l’armement d’une compagnie cochée, seulement un jour où elle part', () => {
   const ajoutee = { id: 'NORD/CREW', cie: 'NORD', cabine: 'CREW', pax: 0, vols: [], echeance: 1440, origine: 'ajoutee' };
   const r = jouer([equipe('mo', [['NORD/CREW'], ['SUD/YC']])], { classes: P.classesDeVols(VOLS).concat([ajoutee]) });
   assert.equal(r.ok, true);
   assert.ok(!codes(r).includes('commande-absente'), 'déclarée : elle est dans la journée, sans vol');
-  // L'armement (catégories par compagnie) : une compagnie qu'une équipe coche a sa commande chaque jour, même sans vol (comme avant).
+  // L'armement (catégories par compagnie) : depuis l'évolution 27 (a), une compagnie qu'une équipe coche n'a sa commande que
+  // les jours où elle part (avant : chaque jour, même sans vol, à 0 minute). NORD ne part pas ce jour-là : une information.
   const cats = { prepa: [{ id: 'TB', nom: 'Trolleys bar', minutes: { '*': 10 } }] };
   const c = jouer([equipe('mo', [['NORD/@TB'], ['SUD/@TB']])], { categories: cats });
   assert.equal(c.ok, true);
-  assert.ok(!codes(c).includes('commande-absente'));
-  assert.deepEqual(c.lots.map(l => [l.nom, l.hommeMinutes]), [['NORD/@TB', 0], ['SUD/@TB', 20]]);
+  assert.deepEqual(codes(c), ['commande-absente']);
+  assert.deepEqual(c.lots.map(l => [l.nom, l.hommeMinutes]), [['SUD/@TB', 20]]);
 });
 
 test('même comportement par l’outil : la sauvegarde d’une unité, une journée sans une de ses compagnies', () => {

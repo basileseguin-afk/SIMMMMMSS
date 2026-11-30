@@ -26,8 +26,10 @@ const AVANT=[
   ['corriger','« Cuisine froide » est sur le chemin de 2 commandes préparées da'],
   ['corriger','« Prépa » est sur le chemin de 1 commande préparée dans d’autres'],
   ['corriger','Montage bis : ZEN · Économie est cochée ici, mais son chemin ne '],
-  // Correction 23 (c) : « Vos services et leurs équipes » était ici. Chacun de ses services est déjà cité par un autre
-  // point de la page (son étape sans équipe, le point bloquant) : il ne s'affiche plus.
+  // Correction 23 (c) : « Vos services et leurs équipes » ne s'affiche pas quand un autre point de la page cite déjà
+  // chacun de ses services. Évolution 27 (a) : ZEN ne part pas ce jour-là, sa case d'armement n'est plus une commande
+  // de la journée ; le point bloquant ne cite plus l'Armement, où ZEN reste à cocher dans une équipe : il revient.
+  ['corriger','Vos services et leurs équipes'],
   ['information','Vol ES309 (J-1) dans « Plonge » : le poste se termine avant la f'],
   ['information','Vol NO107 (J-1) dans « Plonge » : le poste se termine avant la f'],
   ['information','Quais : 15 vols chargés après leur départ (le plus en retard : N'],
@@ -62,7 +64,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   assert.equal(await page.locator('#view-title').textContent(),'Contrôles');
   assert.equal(await page.locator('#ariane-partie').textContent(),'Simulation');
   assert.deepEqual(await page.locator(`${C} .ct-niveau`).evaluateAll(s=>s.map(x=>[x.dataset.ctNiveau,x.querySelector('h3 span').textContent,+x.querySelector('.ct-n').textContent])),
-    [['bloquant','Bloquant',1],['corriger','À corriger',5],['information','Information',6]]);
+    [['bloquant','Bloquant',1],['corriger','À corriger',6],['information','Information',6]]);
   for(const n of ['bloquant','corriger','information'])
     assert.deepEqual(await page.locator(`${C} .ct-niveau.${n} .ct-point .ct-corps>b`).evaluateAll(bs=>bs.map(b=>b.textContent)),r.filter(p=>p.niveau===n).map(p=>p.titre),n+' : la colonne montre les avis du registre, dans l’ordre');
   assert.equal(await page.locator(`${C} .ct-point`).count(),AVANT.length,'aucun avis de plus, aucun de moins');
@@ -100,7 +102,9 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   // Correction 23 (c) : le point bloquant porte sur plusieurs services — un bouton par service, à son nom.
   const servicesBloquant=await page.evaluate(()=>{const p=Sim.problemes.liste.find(x=>x.etape==='commandes');return {ids:p.services.slice(),noms:p.nomsServices.slice()};});
   assert.ok(servicesBloquant.ids.length>=2,'le point bloquant porte sur plusieurs services : '+servicesBloquant.noms);
-  assert.equal(await page.locator(`${C} .ct-point [data-ct-aller]`).count(),AVANT.length+servicesBloquant.ids.length-1,'un bouton par avis ; pour le point bloquant, un par service');
+  // Évolution 27 (a) : « Vos services et leurs équipes », revenu (ci-dessus), porte lui aussi un bouton par service.
+  const servicesAcorriger=await page.evaluate(()=>{const p=Sim.problemes.liste.find(x=>x.etape==='services');return p?p.services.filter(x=>x!=null).length:0;});
+  assert.equal(await page.locator(`${C} .ct-point [data-ct-aller]`).count(),AVANT.length+servicesBloquant.ids.length-1+Math.max(servicesAcorriger-1,0),'un bouton par avis ; pour un point qui porte sur plusieurs services, un par service');
   // a. Une étape du chemin que personne ne prépare : « Chemins », le tableau de cette étape, une commande à corriger en évidence.
   // Évolution 24 (a) : la réception est un fournisseur encore sans équipe. Son avis parle de ses liens, qui se règlent une
   // fois pour toute l'unité : il mène au tableau « Qui se fournit où », dont la colonne dit qu'elle est sans équipe.
@@ -130,10 +134,16 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   await point('Montage bis').locator('[data-ct-aller]').click();await attendre(400);
   assert.deepEqual([await sous(),await page.evaluate(()=>Sim.unite.equipeOuverte)],['mu-services',hors.equipe],'la fiche de l’équipe');
   assert.equal(await page.locator(`#mu-services .mu-equipe[data-at="${hors.equipe}"]`).isVisible(),true);
-  // c. « Vos services et leurs équipes » ne s'affiche plus (correction 23 c) : ses services sont cités par d'autres points.
+  // c. « Vos services et leurs équipes » ne s'affiche pas quand d'autres points citent chacun de ses services (correction
+  //    23 c). Évolution 27 (a) : ZEN ne part pas ce jour-là, le point bloquant ne cite plus l'Armement, où ZEN reste à
+  //    cocher dans une équipe ; ce point revient, avec un bouton par service, et celui de l'Armement ouvre sa fiche.
   await controles();
-  assert.equal(r.some(x=>x.titre==='Vos services et leurs équipes'),false);
-  assert.equal(await point('Vos services et leurs équipes').count(),0);
+  const vos=r.find(x=>x.titre==='Vos services et leurs équipes');
+  assert.ok(vos&&vos.services.includes('armement')&&!servicesBloquant.ids.includes('armement'),'l’Armement n’est cité que par lui');
+  assert.equal(await point('Vos services et leurs équipes').count(),1);
+  await point('Vos services et leurs équipes').locator('[data-ct-aller]',{hasText:'Armement'}).click();await attendre(400);
+  assert.deepEqual([await sous(),await page.evaluate(()=>Sim.unite.choisi)],['mu-services','armement'],'la fiche de l’Armement');
+  await controles();
   // d. Le bloquant : un bouton par service, à son nom ; chacun ouvre la fiche de ce service (correction 23 c ; avant :
   //    un seul bouton, « Régler dans Services et équipes »).
   assert.deepEqual(await point('Chaque commande').locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent)),servicesBloquant.noms.map(n=>n+' →'));
@@ -162,8 +172,8 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
 
   /* ---- 4. la pastille : bloquants et « à corriger », jamais les informations ; « C'est voulu » ----------------------- */
   await controles();
-  assert.deepEqual(await pastille(),[['mu-pas',6]],'une seule pastille, sur « Contrôles » : 1 bloquant et 5 à corriger, sans les 6 informations');
-  assert.equal(await page.locator('#menu [data-entree="mu-pas"] .so-badge').getAttribute('title'),'1 bloquant · 5 à corriger');
+  assert.deepEqual(await pastille(),[['mu-pas',7]],'une seule pastille, sur « Contrôles » : 1 bloquant et 6 à corriger, sans les 6 informations');
+  assert.equal(await page.locator('#menu [data-entree="mu-pas"] .so-badge').getAttribute('title'),'1 bloquant · 6 à corriger');
   // Des compagnies qu'aucun handling ne charge : un avis de plus par compagnie, à corriger, chacun avec « C'est voulu ».
   const handling=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.type==='handling').id);
   await page.evaluate(id=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id===id).compagnies=['NORD'];},''),handling);
@@ -173,7 +183,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   const problemes=()=>page.evaluate(()=>OrlyAvis.compte(Sim.problemes.liste));
   const n0=await problemes();
   assert.deepEqual(await pastille(),[['mu-pas',n0]],'la pastille suit le registre');
-  assert.ok(n0>=6+k-1,'un avis de plus par compagnie sans handling ('+k+') : '+n0);
+  assert.ok(n0>=7+k-1,'un avis de plus par compagnie sans handling ('+k+') : '+n0);
   assert.equal(await page.locator(`${C} [data-ct-voulu]`).count(),k,'« C’est voulu » sur ces avis seulement');
   const voulu=page.locator(`${C} .ct-point`).filter({has:page.locator(`[data-ct-voulu="${sansHandling[0]}"]`)});
   assert.match(await voulu.locator('.ct-corps>b').innerText(),/aucun handling ne charge cette compagnie/);
@@ -192,7 +202,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   assert.equal(await sous(),'mu-pas','on reste sur la page');
   await page.evaluate(id=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;delete st.ateliers.find(a=>a.id===id).compagnies;delete st.sansChargement;},''),handling);
   await attendre(400);
-  assert.deepEqual(await pastille(),[['mu-pas',6]],'le handling charge de nouveau toutes les compagnies');
+  assert.deepEqual(await pastille(),[['mu-pas',7]],'le handling charge de nouveau toutes les compagnies');
 
   /* ---- 5. les informations repliées au-delà de trois ; une colonne vide le dit -------------------------------------- */
   const infos=page.locator(`${C} .ct-niveau.information`);

@@ -43,13 +43,14 @@ test('315 min par vol au barème, 0 vol ce jour-là (une commande ajoutée à la
   assert.ok(!codes(r).includes('inacheve') && !codes(r).includes('sans-personne'), codes(r).join(', '));
 });
 
-test('l’armement d’une compagnie qui ne vole pas ce jour-là : 0 personne, sa commande en temps nul', () => {
+test('l’armement d’une compagnie qui ne vole pas ce jour-là : 0 personne, et pas de commande ce jour-là (évolution 27 a)', () => {
   const r = jouer({ vols: NORD, bareme: {}, plus: { lots: [['SUD/@TB']] },
     extra: { categories: { prepa: [{ id: 'TB', nom: 'Trolleys bar', minutes: { '*': 10 } }] } } });
   assert.equal(r.ok, true);
   assert.equal(r.effectifs.mo.personnes, 0);
-  const lot = r.lots.find(l => l.atelier === 'mo');
-  assert.deepEqual([lot.nom, lot.hommeMinutes, !!lot.impossible], ['SUD/@TB', 0, false]);
+  // Avant l'évolution 27 (a), sa commande se faisait en temps nul ; SUD ne part pas : elle n'est pas dans la journée.
+  assert.ok(!r.lots.some(l => l.atelier === 'mo'), 'aucun lot');
+  assert.deepEqual(codes(r), ['commande-absente'], 'une information');
   assert.equal(r.indicateurs.pasFinies, 0);
 });
 
