@@ -5,6 +5,46 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-11-30 — Prompt 40.1 : l'évolution 26 sur une vraie unité
+
+- **(a) Une classe « avec des vols » sans vol ne se calcule pas.** Avec une
+  liste, le calcul reçoit les classes de la liste que porte le programme, jour
+  par jour, les départs des commandes fixes, et les classes ajoutées à la main
+  avant la liste. Une classe d'une compagnie « Avec des vols » qu'aucun vol ne
+  porte ne donne plus rien au calcul (ni commande, ni lot) ; elle reste
+  proposée dans les équipes, les chemins, le tableau des temps et « Commandes »
+  (`compagnies.js`, `sansVol` ; `ateliers.js`, `classesCalculees`). Un geste de
+  « Commandes » n'écrit plus rien dans les classes ajoutées à la main
+  (`ajoutees`) : la classe vit dans la liste seule.
+- **(b) « En faire ma liste » se fait sur le programme de l'unité.** Une
+  sauvegarde ne garde pas le programme importé : tant que le programme chargé
+  est celui d'exemple, « Contrôles » ne propose pas le geste (« Les compagnies
+  de cette unité viennent encore des vols. Importez d'abord votre programme :
+  votre liste se fera sur vos vols. », avec le bouton « Programme des vols »).
+  Sur un programme importé, le point compte comme « Commandes » et dit, s'il le
+  faut, « 6 compagnies dans les vols, dont 5 avec des commandes. »
+  (`controles-page.js` : un point peut nommer son bouton).
+- **(c) Les services par compagnie, tous.** « Comme une autre compagnie »
+  reprend chaque case « MODÈLE/@… » des équipes et du barème, quel que soit le
+  service : l'équipe du modèle, ses minutes et ses réglages
+  (`compagnies-gestes.js`). Avec une liste, une compagnie qui n'y est pas ne
+  garde aucune case « NOM/@… » dans le calcul ; ses réglages restent dans la
+  sauvegarde (`compagnies.js`, `equipesDeLaListe`). « En faire ma liste » garde
+  une compagnie qui n'a qu'une case « @ » ou des minutes à son nom.
+- **(d) Défaire défait tout.** Chaque geste sur les compagnies est un seul pas
+  de l'historique, quels que soient les historiques qu'il touche (équipes,
+  temps par vol, couleurs, règles d'import) : ↶ (Ctrl Z) et le « Annuler » de
+  sa notification le défont en entier, ↷ le refait en entier (`sim.js`,
+  `unGeste` ; `pastilles.js`, `refaire`). ↶ et ↷ servent aussi sur
+  « Contrôles », pour ses gestes « L'ajouter », « La rattacher à… »,
+  « L'ignorer » et « En faire ma liste ».
+- **(e) La documentation.** `docs/CAHIER_DES_CHARGES.md` (« Les compagnies
+  d'abord » : la règle du calcul avec une liste, le programme de l'unité, les
+  services par compagnie, l'annulation) et `README.md`.
+
+Sans liste, une sauvegarde d'avant donne le même résultat et la même
+sauvegarde, champ par champ. `moteur/` et `v2/` ne changent pas.
+
 ## 2026-11-27 — Prompt 40 : évolution 26, les compagnies d'abord
 
 - **(a) La charte tenue par des tests.** Le budget d'une page (règle 8) se mesure sur
