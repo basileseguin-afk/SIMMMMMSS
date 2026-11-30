@@ -1299,6 +1299,8 @@ function initCommandes(){
     cheminDe:id=>{const c=at().classes.find(x=>x.id===id)||id;return nomDuChemin(PC?PC.fluxDe(at().state,c):null);},
     cheminHabituel:cab=>{const st=at().state,id=(st.parcoursCabine||{})[cab];return nomDuChemin((st.parcours||[]).find(x=>x.id===id));},
     classesDe:classesDeLaCompagnie,
+    // L'état d'une commande de la liste se lit dans les réglages, quel que soit le jour (évolution 28 a).
+    etat:()=>at().state, nomsDesServices:()=>nomsDesServices(),
     verrou:()=>lectureSeule,
     // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d).
     // Un geste qui ferait la liste attend l'import du programme (évolution 27 d) : la page montre le message à sa place.

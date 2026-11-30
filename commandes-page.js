@@ -28,6 +28,7 @@
   'use strict';
   const NODE = typeof module !== 'undefined' && module.exports && typeof window === 'undefined';
   const P = () => (NODE ? require('./moteur/production.js') : root.MoteurProduction);
+  const PC = () => (NODE ? require('./parcours.js') : root.OrlyParcours);
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pl = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
@@ -72,24 +73,107 @@
     return { texte: pl(ps.length, 'point') + ' à voir dans « Contrôles »', manque: true };
   }
 
+  /** Une équipe qui prépare des commandes (pas une plonge, un handling, une mise à disposition, un appui). */
+  const fabrique = a => a.type === 'manuel' || a.type === 'robot' || !a.type;
+  /** Un service qui n'a rien à se voir confier : une plonge, un handling, une mise à disposition, un atelier unique. */
+  const sansCommande = a => a.parCompagnie || a.type === 'lavage' || a.type === 'handling' || a.type === 'dispo';
+  const prepare = (a, cmd) => fabrique(a) && (a.lots || []).some(l => (Array.isArray(l) ? l : (l && l.classes) || []).includes(cmd));
+
+  /**
+   * Les étapes du chemin d'une commande où aucune équipe ne la prépare, lues dans les réglages seuls (évolution 28 a) :
+   * le trou que le calcul dit (« parcours-trou »), quel que soit le jour. Une étape n'en est pas un quand une équipe du
+   * service la prépare, qu'une équipe d'aval la fait à la chaîne, ou que le service n'a rien à se voir confier (une
+   * plonge, un handling, une mise à disposition, un service par compagnie ou à atelier unique). Une commande d'une équipe
+   * conditionnelle compte aussi dans son équipe « sinon » (`equipesPossibles`).
+   * @returns {string[]} les services, dans l'ordre du chemin
+   */
+  function etapesSansEquipe(etat, cmd) {
+    const pc = PC(), flux = pc && etat ? pc.fluxDe(etat, cmd) : null;
+    if (!flux) return [];
+    const ats = equipesPossibles(etat.ateliers || []), e = { ...etat, ateliers: ats }, cats = etat.categories || {};
+    return P().servicesDuParcours(flux).filter(s => {
+      const du = ats.filter(a => a && a.service === s);
+      return !cats[s] && !du.some(sansCommande) && !du.some(a => prepare(a, cmd)) && !pc.fusionneePar(e, s, cmd);
+    });
+  }
+
+  /**
+   * Les équipes, chacune avec les commandes qu'elle peut recevoir : celles d'une équipe conditionnelle passent à son
+   * équipe « sinon » les jours où sa condition n'est pas remplie (le calcul en décide chaque jour). Des copies ; l'unité
+   * ne change pas.
+   */
+  function equipesPossibles(ateliers) {
+    const recues = new Map();
+    for (const a of ateliers) {
+      const vers = a && a.condition && a.condition.sinon;
+      if (vers) recues.set(vers, [...(recues.get(vers) || []), ...(a.lots || [])]);
+    }
+    return recues.size ? ateliers.map(a => (a && recues.has(a.id) ? { ...a, lots: [...(a.lots || []), ...recues.get(a.id)] } : a)) : ateliers;
+  }
+
+  /**
+   * L'état d'une commande de la liste, qui ne dépend pas du jour affiché (évolution 28 a) : il se lit dans ses réglages,
+   * avec les mots de « Contrôles », et non dans les points du calcul de la journée (une commande sans vol ce jour-là n'en
+   * a aucun). Dans l'ordre : un point de la liste qui la nomme (« ne pèse sur aucun jour ») ; cochée dans une équipe dont
+   * le service n'est pas sur son chemin (« cochée hors de son chemin ») ; les étapes de son chemin où personne ne la
+   * prépare (« sans équipe à « Dotation » », « sans équipe à 2 étapes ») ; sinon « complète ».
+   * @param {object|null} etat  l'unité (équipes, chemins) ; avis : les points de « Contrôles » ; noms : { service: nom }
+   * @returns {{texte:string, manque:boolean}}
+   */
+  function etatDesReglages(etat, id, avis, libelle, noms) {
+    const l = typeof libelle === 'function' ? libelle(id) : id;
+    const p = (avis || []).find(x => x.commande === id && NIVEAUX_MANQUE.includes(x.niveau));
+    const propre = p ? ditDeLaCommande(p, l) : null;
+    if (propre) return { texte: propre, manque: true };
+    const pc = PC();
+    if (etat && pc && (etat.ateliers || []).some(a => a && prepare(a, id) && !pc.passePar(etat, id, a.service)))
+      return { texte: 'cochée hors de son chemin', manque: true };
+    const trous = etapesSansEquipe(etat, id), nom = s => (noms || {})[s] || s;
+    if (trous.length) return { texte: 'sans équipe à ' + (trous.length > ETAPES_NOMMEES ? pl(trous.length, 'étape') : nommerEtapes(trous.map(nom))), manque: true };
+    return { texte: 'complète', manque: false };
+  }
+
+  const SANS_VOL = 'aucun vol ce jour';
+  /** Ce qu'une commande vaut le jour affiché (évolution 28 a) : « 4 vols », « aucun vol ce jour », ou « fixe ». */
+  function valeurDuJour(classe, fixe) {
+    if (fixe) return 'fixe';
+    const n = classe && classe.calcul !== false ? (classe.vols || []).length : 0;
+    return n ? pl(n, 'vol') : SANS_VOL;
+  }
+
   /**
    * Les rangées de la liste : chaque compagnie et ses commandes, dans l'ordre de la liste (sans liste, celui des noms).
-   * @param {{liste:object[]|null, classes:object[], avis?:object[], cheminDe:Function, libelle?:Function}} o
-   *   classes : les commandes de la journée (`Sim.ateliers.classes`) ; cheminDe(id) : { nom } du chemin d'une commande
-   * @returns {{nom:string, fixe:boolean, commandes:{id, cabine, chemin, etat, aCompleter}[]}[]}
+   * Avec une liste (évolution 28 a), toutes les classes de chaque compagnie, quel que soit le jour affiché : chacune dit
+   * ce qu'elle vaut ce jour-là (`jour`), et son état se lit dans les réglages (`etatDesReglages`). Sans liste, les
+   * commandes de la journée, comme avant.
+   * @param {{liste:object[]|null, classes:object[], avis?:object[], cheminDe:Function, libelle?:Function, etat?:object,
+   *   noms?:object}} o  classes : les commandes de la journée (`Sim.ateliers.classes`) ; cheminDe(id) : { nom } du chemin
+   *   d'une commande ; etat : l'unité (ses équipes, ses chemins) ; noms : { service: son nom }
+   * @returns {{nom:string, fixe:boolean, commandes:{id, cabine, chemin, etat, aCompleter, jour?}[]}[]}
    */
   function groupes(o) {
     const cab = P().CABINES, classes = (o.classes || []).filter(c => cab.includes(c.cabine));
-    const noms = o.liste ? o.liste.map(c => c.nom) : [...new Set(classes.map(c => c.cie))].sort();
-    const deLaListe = new Map((o.liste || []).map(c => [c.nom, c]));
+    if (o.liste) return groupesDeLaListe(o, classes);
+    const noms = [...new Set(classes.map(c => c.cie))].sort();
     return noms.map(nom => {
-      const c = deLaListe.get(nom) || {}, aCompleter = c.aCompleter || [];
       const commandes = classes.filter(x => x.cie === nom).sort((a, b) => cab.indexOf(a.cabine) - cab.indexOf(b.cabine)).map(x => {
         const ch = o.cheminDe ? o.cheminDe(x.id) : null;
-        const etat = aCompleter.includes(x.cabine) ? { texte: 'à compléter', manque: true } : etatDe(x.id, o.avis, o.libelle);
-        return { id: x.id, cabine: x.cabine, chemin: ch ? ch.nom : '', etat, aCompleter: aCompleter.includes(x.cabine) };
+        return { id: x.id, cabine: x.cabine, chemin: ch ? ch.nom : '', etat: etatDe(x.id, o.avis, o.libelle), aCompleter: false };
       });
-      return { nom, fixe: !!c.fixe, commandes };
+      return { nom, fixe: false, commandes };
+    });
+  }
+
+  function groupesDeLaListe(o, classes) {
+    const cab = P().CABINES, duJour = new Map(classes.map(c => [c.id, c]));
+    return o.liste.map(c => {
+      const aCompleter = c.aCompleter || [], fixe = !!c.fixe;
+      const commandes = cab.filter(x => (c.classes || []).includes(x)).map(cabine => {
+        const id = P().idClasse(c.nom, cabine), ch = o.cheminDe ? o.cheminDe(id) : null, a = aCompleter.includes(cabine);
+        const e = a ? { texte: 'à compléter', manque: true } : etatDesReglages(o.etat, id, o.avis, o.libelle, o.noms);
+        return { id, cabine, chemin: ch ? ch.nom : '', etat: e, aCompleter: a, jour: valeurDuJour(duJour.get(id), fixe) };
+      });
+      return { nom: c.nom, fixe, commandes };
     });
   }
 
@@ -118,21 +202,23 @@
     return `<span class="pa"><span class="pa-cie${court ? ' pa-long' : ''}" data-pa-rang="${esc(rang)}"${court ? ` data-pa-court="${esc(court)}"` : ''}>${esc(nom)}</span></span>`;
   }
 
-  function rangees(g, ouverte) {
+  /** La cellule « Ce jour » (évolution 28 a) : ce que la commande vaut le jour affiché ; rien sans liste. */
+  const celluleDuJour = (x, jour) => (jour ? `<td class="co-jour${x.jour === SANS_VOL ? ' sans' : ''}">${esc(x.jour || '—')}</td>` : '');
+
+  function rangees(g, ouverte, jour) {
     const n = Math.max(1, g.commandes.length), choisie = g.nom === ouverte;
     const tete = `<th scope="rowgroup" rowspan="${n}" class="co-tete-cie"><button type="button" class="co-cie" data-co-ouvrir="${esc(g.nom)}" aria-pressed="${choisie}"`
       + ` title="Régler ${esc(g.nom)}"><span class="co-nom">${esc(g.nom)}</span></button></th>`;
-    const fixe = g.fixe ? ' <small class="co-fixe">fixe</small>' : '';
-    const ligne = (x, i) => `<tr data-co-commande="${esc(x.id)}">${i ? '' : tete}<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span>${fixe}</td>`
+    const ligne = (x, i) => `<tr data-co-commande="${esc(x.id)}">${i ? '' : tete}<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span></td>${celluleDuJour(x, jour)}`
       + `<td class="co-chemin">${esc(x.chemin || '—')}</td><td class="co-etat${x.etat.manque ? ' manque' : ''}">${esc(x.etat.texte)}</td></tr>`;
-    const lignes = g.commandes.length ? g.commandes.map(ligne).join('') : `<tr>${tete}<td colspan="3" class="co-vide">aucune classe</td></tr>`;
+    const lignes = g.commandes.length ? g.commandes.map(ligne).join('') : `<tr>${tete}<td colspan="${jour ? 4 : 3}" class="co-vide">aucune classe</td></tr>`;
     return `<tbody class="co-groupe${choisie ? ' choisie' : ''}" data-co-compagnie="${esc(g.nom)}">${lignes}</tbody>`;
   }
 
-  function rangeesPrevues(liste) {
+  function rangeesPrevues(liste, jour) {
     if (!liste.length) return '';
     return `<tbody class="co-prevues" aria-label="Les commandes qui seront créées">${liste.map((x, i) => `<tr>${i ? '' : `<th scope="rowgroup" rowspan="${liste.length}" class="co-tete-cie"><span class="co-nom-prevu">${esc(x.nom)}</span></th>`}`
-      + `<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span></td><td class="co-chemin">${esc(x.chemin || '—')}</td><td class="co-etat${x.etat === 'à compléter' ? ' manque' : ''}">${esc(x.etat)}</td></tr>`).join('')}</tbody>`;
+      + `<td><span class="co-classe">${esc(nomCabine(x.cabine))}</span></td>${celluleDuJour({}, jour)}<td class="co-chemin">${esc(x.chemin || '—')}</td><td class="co-etat${x.etat === 'à compléter' ? ' manque' : ''}">${esc(x.etat)}</td></tr>`).join('')}</tbody>`;
   }
 
   const coche = (oui) => (oui ? ' checked' : '');
@@ -231,16 +317,17 @@
   /**
    * La page entière.
    * @param {{groupes:object[], panneau:object|null, prevues?:object[], verrou?:boolean, apercu?:string, teintes?:string,
-   *          noms?:string[], compagnie?:object, attente?:object}} o  attente : le message qui attend l'import (évolution
-   *          27 d), à la place de « + Ajouter une compagnie »
+   *          noms?:string[], compagnie?:object, attente?:object, jour?:boolean}} o  attente : le message qui attend
+   *          l'import (évolution 27 d), à la place de « + Ajouter une compagnie » ; jour : la colonne « Ce jour »
+   *          (évolution 28 a, avec une liste)
    */
   function html(o) {
     const gs = o.groupes || [], n = gs.reduce((k, g) => k + g.commandes.length, 0), pan = o.panneau, ajout = pan && pan.genre === 'ajout';
-    const ouverte = pan && pan.genre === 'compagnie' ? pan.nom : null;
+    const ouverte = pan && pan.genre === 'compagnie' ? pan.nom : null, jour = !!o.jour;
     const table = gs.length || (o.prevues || []).length
       ? `<table class="co-table"><caption class="sr-only">Les commandes, par compagnie</caption>
-          <thead><tr><th scope="col">Compagnie</th><th scope="col">Classe</th><th scope="col">Chemin</th><th scope="col">État</th></tr></thead>
-          ${rangeesPrevues(o.prevues || [])}${gs.map(g => rangees(g, ouverte)).join('')}</table>`
+          <thead><tr><th scope="col">Compagnie</th><th scope="col">Classe</th>${jour ? '<th scope="col">Ce jour</th>' : ''}<th scope="col">Chemin</th><th scope="col">État</th></tr></thead>
+          ${rangeesPrevues(o.prevues || [], jour)}${gs.map(g => rangees(g, ouverte, jour)).join('')}</table>`
       : '<p class="co-aucune">Aucune compagnie pour l’instant.</p>';
     const panneau = ajout && !o.attente ? panneauAjout(pan, o) : ouverte && o.compagnie ? panneauCompagnie({ ...o.compagnie, refus: pan.refus }, o) : '';
     // Le message de « Contrôles » à la place de l'ajout (évolution 27 d) ; dans un panneau ouvert, il y est déjà.
@@ -261,7 +348,7 @@
     return (noms || []).slice().sort((a, b) => n(b) - n(a) || (a > b) - (a < b))[0] || '';
   }
 
-  const api = { compte, etatDe, groupes, prevues, action, bilan, html, modeleParDefaut };
+  const api = { compte, etatDe, etatDesReglages, etapesSansEquipe, valeurDuJour, groupes, prevues, action, bilan, html, modeleParDefaut };
   if (NODE) { module.exports = api; return; }
 
   const d = root.document;
@@ -302,8 +389,9 @@
 
     donnees() {
       const liste = this.a.liste(), pan = this.panneau;
-      const gs = groupes({ liste, classes: this.a.classes(), avis: this.a.avis(), cheminDe: this.a.cheminDe, libelle: id => P().libelleClasse(id) });
-      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms(), attente: this.attente() };
+      const gs = groupes({ liste, classes: this.a.classes(), avis: this.a.avis(), cheminDe: this.a.cheminDe, libelle: id => P().libelleClasse(id),
+        etat: this.a.etat ? this.a.etat() : null, noms: this.a.nomsDesServices ? this.a.nomsDesServices() : {} });
+      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms(), attente: this.attente(), jour: !!liste };
       if (pan && pan.genre === 'ajout') {
         o.apercu = this.apercu(pan.nom);
         o.prevues = prevues(pan, { classesDe: this.a.classesDe, cheminDe: this.a.cheminDe, cheminHabituel: this.a.cheminHabituel });
@@ -375,7 +463,8 @@
       const a = box.querySelector('.co-apercu'); if (a) a.innerHTML = this.apercu(b.nom);
       const r = box.querySelector('.co-refus'); if (r) r.remove();
       const t = box.querySelector('tbody.co-prevues');
-      if (t) t.innerHTML = rangeesPrevues(prevues(b, { classesDe: this.a.classesDe, cheminDe: this.a.cheminDe, cheminHabituel: this.a.cheminHabituel })).replace(/^<tbody[^>]*>|<\/tbody>$/g, '');
+      if (t) t.innerHTML = rangeesPrevues(prevues(b, { classesDe: this.a.classesDe, cheminDe: this.a.cheminDe, cheminHabituel: this.a.cheminHabituel }), !!this.a.liste())
+        .replace(/^<tbody[^>]*>|<\/tbody>$/g, '');
       this.dessine = null;
     }
 

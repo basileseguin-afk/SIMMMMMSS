@@ -31,7 +31,9 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
  * sont ceux d'un onglet choisi). */
 .co-groupe.choisie>tr>*{background:var(--ds-accent-pale)}
 .co-groupe.choisie>tr>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
-.co-fixe{margin-left:6px;color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+/* Ce que la commande vaut le jour affiché (évolution 28 a) : « 4 vols », « fixe » ; « aucun vol ce jour », plus discret. */
+.co-jour{white-space:nowrap;font-variant-numeric:tabular-nums}
+.co-jour.sans{color:var(--ds-texte-3)}
 .co-chemin{white-space:nowrap}
 .co-etat{color:var(--ds-texte-2)}
 .co-etat.manque{color:var(--ds-attente-texte)}
