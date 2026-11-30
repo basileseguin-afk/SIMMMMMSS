@@ -65,11 +65,19 @@ test('l’état que le calcul lit : sans liste l’état lui-même ; juste aprè
   assert.equal(C.etatEffectif(etat, ids), etat, 'sans liste : le même objet');
   const liste = etatDe(avecListe(C.listeDesVols(VOLS(), etat)));
   assert.equal(C.etatEffectif(liste, ids), liste, 'la liste d’aujourd’hui : le même objet, rien ne change');
-  // Une compagnie sans vol entre dans la liste : sa commande est ajoutée, sans vol.
+  // Une compagnie « Avec des vols » qu'aucun vol ne porte entre dans la liste (retouche 40.1 a) : ses classes ne se
+  // calculent pas, elles ne sont pas ajoutées ; seule la classe ajoutée à la main avant la liste (ZEN · Économie) l'est.
   const neuve = etatDe(avecListe([...LISTE_FICTIVE, { nom: 'NEUVE', classes: ['YC', 'BC'] }]));
   const eff = C.etatEffectif(neuve, ids);
-  assert.deepEqual(eff.ajoutees, [{ cie: 'ZEN', cabine: 'YC' }, { cie: 'NEUVE', cabine: 'BC' }, { cie: 'NEUVE', cabine: 'YC' }]);
+  assert.deepEqual(eff.ajoutees, [{ cie: 'ZEN', cabine: 'YC' }]);
   assert.deepEqual(eff.exclues, ['EST/SPML']);
+  assert.equal(eff, neuve, 'rien à traduire : le même objet');
+  assert.deepEqual(C.sansVol(neuve, ids), [{ cie: 'NEUVE', cabine: 'BC' }, { cie: 'NEUVE', cabine: 'YC' }], 'elles restent dans la liste, sans vol');
+  assert.deepEqual(C.sansVol(etatDe(sansListe()), ids), [], 'sans liste : aucune');
+  // Une compagnie aux commandes fixes, elle, garde sa classe sans départ, ajoutée sans vol (comme à 211aa12).
+  const fixe = etatDe(avecListe([...LISTE_FICTIVE, { nom: 'NEUVE', classes: ['YC'], fixe: {} }]));
+  assert.deepEqual(C.etatEffectif(fixe, ids).ajoutees, [{ cie: 'ZEN', cabine: 'YC' }, { cie: 'NEUVE', cabine: 'YC' }]);
+  assert.deepEqual(C.sansVol(fixe, ids), []);
   // Une classe du programme hors de la liste est retirée ; une compagnie entière aussi.
   const moins = etatDe(avecListe(LISTE_FICTIVE.filter(c => c.nom !== 'SUD').map(c => (c.nom === 'OUEST' ? { ...c, classes: ['YC'] } : c))));
   const e2 = C.etatEffectif(moins, ids);
@@ -78,9 +86,10 @@ test('l’état que le calcul lit : sans liste l’état lui-même ; juste aprè
   // Une classe remise dans la liste n'est plus retirée, même si elle l'était avant la liste.
   const remise = etatDe(avecListe(LISTE_FICTIVE.map(c => (c.nom === 'EST' ? { ...c, classes: ['YC', 'CREW', 'SPML'] } : c))));
   assert.deepEqual(C.etatEffectif(remise, ids).exclues, []);
-  // Les commandes du calcul : celles de la liste, ni plus ni moins.
+  // Les commandes du calcul : celles de la liste que porte le programme, et les classes ajoutées à la main ; pas celles
+  // qu'aucun vol ne porte (retouche 40.1 a).
   const cmd = (e, vols) => J.classesDuProgramme(require('../moteur/production.js').classesDeVols(vols), C.etatEffectif(e, ids)).map(c => c.id).sort();
-  assert.deepEqual(cmd(neuve, VOLS()), [...C.idsDeLaListe(neuve.compagnies)].sort());
+  assert.deepEqual(cmd(neuve, VOLS()), [...C.idsDeLaListe(LISTE_FICTIVE)].sort());
   assert.deepEqual(cmd(moins, VOLS()), [...C.idsDeLaListe(moins.compagnies)].sort());
 });
 

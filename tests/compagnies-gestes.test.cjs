@@ -85,7 +85,9 @@ test('la liste : ajouter, ôter une classe, « c’est complet », retirer ; les
   const e1 = G.aligner(G.ajouterALaListe(sans, vols, { nom: 'neuve', cabines: ['YC', 'PC'], aCompleter: ['PC'] }), ids);
   assert.deepEqual(e1.compagnies.map(c => c.nom), ['EST', 'NORD', 'OUEST', 'SUD', 'ZEN', 'NEUVE']);
   assert.deepEqual(e1.compagnies.at(-1), { nom: 'NEUVE', classes: ['PC', 'YC'], aCompleter: ['PC'] });
-  assert.deepEqual(e1.ajoutees.slice(-2), [{ cie: 'NEUVE', cabine: 'PC' }, { cie: 'NEUVE', cabine: 'YC' }]);
+  // Sans vol, ses classes ne se calculent pas (retouche 40.1 a) : le geste ne les écrit pas parmi les classes ajoutées.
+  assert.deepEqual(e1.ajoutees, [{ cie: 'ZEN', cabine: 'YC' }]);
+  assert.deepEqual(C.sansVol(e1, ids), [{ cie: 'NEUVE', cabine: 'PC' }, { cie: 'NEUVE', cabine: 'YC' }]);
   assert.equal(C.etatEffectif(e1, ids), e1, 'alignées : l’état que le calcul lit est l’état lui-même');
   const e2 = G.complete(e1, 'NEUVE', 'PC');
   assert.deepEqual(e2.compagnies.at(-1), { nom: 'NEUVE', classes: ['PC', 'YC'] });
@@ -97,5 +99,6 @@ test('la liste : ajouter, ôter une classe, « c’est complet », retirer ; les
   const e4 = G.aligner(G.retirerDeLaListe(e2, vols, 'SUD'), ids);
   const cmd = J.classesDuProgramme(require('../moteur/production.js').classesDeVols(vols), e4).map(c => c.id);
   assert.ok(!cmd.some(id => /^SUD\/(BC|PC|YC|CREW|SPML)$/.test(id)));
-  assert.ok(cmd.includes('NEUVE/YC'));
+  assert.ok(!cmd.includes('NEUVE/YC'), 'NEUVE n’a aucun vol : elle ne se calcule pas');
+  assert.ok(cmd.includes('ZEN/YC'), 'la classe ajoutée à la main, si');
 });

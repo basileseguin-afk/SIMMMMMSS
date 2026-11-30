@@ -219,10 +219,12 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   await page.check(`${form} [data-co-champ=mode][value=zero]`);
   await page.locator(`${form} [data-co-action=valider]`).click();await attendre();
   assert.match((await page.locator('.notifs .notif').last().textContent()).replace(/\s+/g,' '),/ZZ ajoutée : 1 commande, à partir de zéro\./);
-  const ajoutee=(await etat()).ajoutees.find(a=>a.cie==='ZZ');
-  assert.equal(ajoutee.cie,'ZZ','la compagnie est normalisée en majuscules');
-  assert.equal(ajoutee.cabine,'BC');
-  assert.deepEqual(Object.keys(ajoutee).sort(),['cabine','cie'],'rien d’autre n’est retenu');
+  // Retouche 40.1 (a) : elle entre dans la liste des compagnies, pas parmi les classes ajoutées à la main.
+  const ajoutee=(await etat()).compagnies.find(c=>c.nom==='ZZ');
+  assert.equal(ajoutee.nom,'ZZ','la compagnie est normalisée en majuscules');
+  assert.deepEqual(ajoutee.classes,['BC']);
+  assert.deepEqual(Object.keys(ajoutee).sort(),['classes','nom'],'rien d’autre n’est retenu');
+  assert.ok(!(await etat()).ajoutees.some(a=>a.cie==='ZZ'),'un geste de « Commandes » ne l’écrit pas parmi les classes ajoutées à la main');
   await onglet('at-repas');
   // Le jeu de démonstration lui donne des vols d'essai, marqués comme tels (02/10) ;
   // un programme importé, lui, n'est jamais complété.
@@ -240,6 +242,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   // 16. Une ajoutée se retire comme les autres, et quitte la liste pour de bon.
   await onglet('at-repas');await retirer('ZZ/BC');
   assert.equal((await etat()).ajoutees.length,0,'elle n\u2019est pas mise de c\u00f4t\u00e9, elle est supprim\u00e9e');
+  assert.deepEqual((await etat()).compagnies.find(c=>c.nom==='ZZ').classes,[],'elle quitte la liste');
   assert.equal(await page.evaluate(()=>Sim.ateliers.a.vols().filter(v=>v.cie==='ZZ').length),0,'ses vols d’essai partent avec elle');
   assert.deepEqual((await etat()).ateliers.find(a=>a.id===cui2).lots,[['CRL/BC']]);
 

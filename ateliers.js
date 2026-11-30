@@ -674,7 +674,19 @@
      * identifiant qu'une classe du programme la remplace — c'est la façon de
      * corriger un volume sans toucher au fichier de vols. (moteur/journee.js) */
     get classes() {
-      return J().classesDuProgramme(this.a.classes() || [], this.etatPourLeCalcul());
+      const calculees = J().classesDuProgramme(this.a.classes() || [], this.etatPourLeCalcul());
+      // Une classe de la liste qu'aucun vol ne porte ne se calcule pas (retouche 40.1 a) : elle est proposée quand même,
+      // dans les équipes, les chemins, le tableau des temps et « Commandes », comme une classe ajoutée sans vol, marquée
+      // `calcul: false`. Sans liste, aucune : les commandes du calcul.
+      const sv = Array.isArray(this.state.compagnies) && CO() ? CO().sansVol(this.state, this.idsDuProgramme()) : [];
+      if (!sv.length) return calculees;
+      const proposees = J().classesDuProgramme([], { ajoutees: sv }).map(c => ({ ...c, calcul: false }));
+      return [...calculees, ...proposees].sort((a, b) => a.echeance - b.echeance || a.id.localeCompare(b.id));
+    }
+
+    /** Les commandes du calcul seulement : sans les classes de la liste qu'aucun vol ne porte (retouche 40.1 a). */
+    get classesCalculees() {
+      return this.classes.filter(c => c.calcul !== false);
     }
 
     /* Les classes du programme que l'utilisateur a retirées, pour pouvoir les
@@ -1939,8 +1951,10 @@
     exporter() {
       const E = root.OrlyEchanges, T = root.OrlyTableur;
       // L'état que le calcul lit : avec la liste des compagnies, la feuille « Classes » dit ce qu'elle retire et ajoute.
+      // Les classes de la liste qu'aucun vol ne porte n'y sont pas (retouche 40.1 a) : relues, elles deviendraient des
+      // classes ajoutées à la main, calculées. La liste les garde à l'import (`listeApresClasseur`).
       const octets = T.ecrireClasseur(E.ateliersVersClasseur(this.etatPourLeCalcul(),
-        { services: this.a.services(), classes: this.classes, resultat: this.resultat }));
+        { services: this.a.services(), classes: this.classesCalculees, resultat: this.resultat }));
       T.telecharger('ory-ateliers-' + new Date().toISOString().slice(0, 10) + '.xlsx', octets);
       this.rendre('Classeur exporté : modifiez-le dans Excel, puis « Importer ».');
     }
@@ -1976,7 +1990,16 @@
           gardes = JOUENT().garderMasques(r.etat, this.state);
           etat = valider(r.etat); ajouts = r.ajouteesAuto;
           // La feuille « Classes » dit ce qui est retiré et ajouté : la liste des compagnies la suit (évolution 26 b).
-          if (etat.compagnies && T.feuille(feuilles, 'Classes')) etat = valider({ ...etat, compagnies: CO().listeApresClasseur(etat.compagnies, this.idsDuProgramme(), etat) });
+          if (etat.compagnies && T.feuille(feuilles, 'Classes')) {
+            // Une classe de la liste qu'une équipe prépare sans qu'aucun vol la porte reste une classe de la liste, sans
+            // vol (retouche 40.1 a) : le classeur ne l'ajoute pas « à la main ».
+            const L = CO().idsDeLaListe(etat.compagnies), deLaListe = new Set(ajouts.filter(id => L.has(id)));
+            if (deLaListe.size) {
+              etat = valider({ ...etat, ajoutees: etat.ajoutees.filter(c => !deLaListe.has(P.idClasse(c.cie, c.cabine))) });
+              ajouts = ajouts.filter(id => !deLaListe.has(id));
+            }
+            etat = valider({ ...etat, compagnies: CO().listeApresClasseur(etat.compagnies, this.idsDuProgramme(), etat) });
+          }
           this.fondreDispos(etat); etat = valider(etat);
         }
         this.changer(() => { this.state = etat; }, 'Équipes importées : ' + etat.ateliers.length + (etat.ateliers.length > 1 ? ' équipes' : ' équipe')
@@ -2991,7 +3014,8 @@
 
     rendreClasses(r) {
       const box = document.getElementById('at-classes');
-      const classes = this.classes, retirees = this.retirees;
+      // Le résultat, commande par commande : celles du calcul (une classe de la liste sans vol ne se calcule pas, 40.1 a).
+      const classes = this.classesCalculees, retirees = this.retirees;
       const par = (r && r.parClasse) || {};
 
       const ajout = '', barre = `<div class="at-barre"><span class="at-barre-fin"></span>${this.formAjout('commandes')}</div>`;

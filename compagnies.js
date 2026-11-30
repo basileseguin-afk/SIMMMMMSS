@@ -17,12 +17,20 @@
  *  programme de vols, moins les classes retirées, plus les classes ajoutées à
  *  la main (moteur/journee.js, `classesDuProgramme`).
  *
- *  Avec une liste, elle fait foi : les commandes sont celles de la liste, ni
- *  plus ni moins. Le moteur n'est pas touché : la liste se traduit, avant le
- *  calcul, dans les deux listes qu'il lit déjà (`etatEffectif`) —
- *    - une classe du programme qui n'est pas dans la liste est retirée ;
- *    - une classe de la liste qu'aucun vol du programme ne porte est ajoutée
- *      (une commande sans vol, comme une classe ajoutée à la main).
+ *  Avec une liste, elle fait foi. Le moteur n'est pas touché : la liste se
+ *  traduit, avant le calcul, dans les deux listes qu'il lit déjà
+ *  (`etatEffectif`). Le calcul reçoit :
+ *    - les classes de la liste que porte le programme, jour par jour ; une
+ *      classe du programme qui n'est pas dans la liste est retirée ;
+ *    - les départs des commandes fixes (partie d), et une classe fixe sans
+ *      départ, ajoutée sans vol ;
+ *    - les classes ajoutées à la main avant que la liste existe (`ajoutees`),
+ *      calculées comme avant.
+ *  Une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne
+ *  porte ne donne rien au calcul, ni commande, ni lot (retouche 40.1 a) : elle
+ *  reste dans la liste, proposée dans les équipes, les chemins et le tableau
+ *  des temps (`sansVol`). Un geste de « Commandes » ne l'écrit pas dans
+ *  `ajoutees` : seules y restent les classes ajoutées à la main.
  *  Une classe de la liste que le programme porte un autre jour n'est pas une
  *  commande les jours où elle ne vole pas : c'est une commande « avec des vols ».
  *
@@ -108,6 +116,9 @@
 
   const memes = (a, b) => a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
 
+  const enSet = ids => (ids instanceof Set ? ids : new Set(ids || []));
+  const idDe = c => P().idClasse(c.cie, c.cabine);
+
   /**
    * L'état que le calcul lit : sans liste, l'état lui-même ; avec une liste, ses classes retirées et ajoutées tirées de
    * la liste et des commandes du programme (`idsProgramme`, tous ses jours). Rien n'est modifié en place ; quand la
@@ -115,20 +126,37 @@
    */
   function etatEffectif(etat, idsProgramme) {
     if (!etat || !Array.isArray(etat.compagnies)) return etat;
-    const L = idsDeLaListe(etat.compagnies), prog = idsProgramme instanceof Set ? idsProgramme : new Set(idsProgramme || []);
+    const L = idsDeLaListe(etat.compagnies), prog = enSet(idsProgramme);
     const X = Array.isArray(etat.exclues) ? etat.exclues : [], A = Array.isArray(etat.ajoutees) ? etat.ajoutees : [];
-    const id = c => P().idClasse(c.cie, c.cabine);
     // Retirées : celles d'avant qui ne sont pas dans la liste, puis chaque classe du programme hors de la liste.
     const exclues = X.filter(x => !L.has(x)), dejaX = new Set(X);
     for (const x of [...prog].sort()) if (!L.has(x) && !dejaX.has(x)) exclues.push(x);
-    // Ajoutées : celles d'avant qui sont dans la liste, puis chaque classe de la liste qu'aucun vol ne porte.
-    const ajoutees = A.filter(c => L.has(id(c))), dejaA = new Set(A.map(id));
-    for (const c of etat.compagnies) for (const cab of c.classes) {
+    // Ajoutées : celles d'avant qui sont dans la liste (les classes ajoutées à la main avant la liste, calculées comme
+    // avant), puis chaque classe d'une compagnie aux commandes fixes qu'aucun départ ne porte (partie d). Une classe d'une
+    // compagnie « Avec des vols » qu'aucun vol ne porte ne donne rien au calcul (retouche 40.1 a, `sansVol`).
+    const ajoutees = A.filter(c => L.has(idDe(c))), dejaA = new Set(A.map(idDe));
+    for (const c of etat.compagnies) if (c.fixe) for (const cab of c.classes) {
       const x = P().idClasse(c.nom, cab);
       if (!prog.has(x) && !dejaA.has(x)) ajoutees.push({ cie: c.nom, cabine: cab });
     }
     if (memes(exclues, X) && memes(ajoutees, A)) return etat;
     return { ...etat, exclues, ajoutees };
+  }
+
+  /**
+   * Les classes de la liste qui ne se calculent pas (retouche 40.1 a) : celles d'une compagnie « Avec des vols » qu'aucun
+   * vol du programme ne porte (`idsProgramme`, tous ses jours), hors les classes ajoutées à la main. Elles restent dans la
+   * liste : la page les propose dans les équipes, les chemins, le tableau des temps et « Commandes », sans les calculer.
+   * Sans liste, aucune. @returns {Array<{cie:string, cabine:string}>}
+   */
+  function sansVol(etat, idsProgramme) {
+    if (!etat || !Array.isArray(etat.compagnies)) return [];
+    const prog = enSet(idsProgramme), A = new Set((Array.isArray(etat.ajoutees) ? etat.ajoutees : []).map(idDe)), out = [];
+    for (const c of etat.compagnies) if (!c.fixe) for (const cab of c.classes) {
+      const x = P().idClasse(c.nom, cab);
+      if (!prog.has(x) && !A.has(x)) out.push({ cie: c.nom, cabine: cab });
+    }
+    return out;
   }
 
   /**
@@ -149,14 +177,17 @@
    * La liste après l'import d'un classeur d'équipes qui porte la feuille « Classes » : cette feuille dit, classe par
    * classe, ce qui est retiré et ce qui est ajouté ; la liste la suit. Les compagnies de la liste restent (sans classe si
    * la feuille les retire toutes), dans leur ordre ; celles qu'une commande de la feuille nomme y entrent, à la suite, par nom.
+   * Une classe de la liste qu'aucun vol ne porte, et qui ne se calcule pas (retouche 40.1 a), n'est pas dans la feuille :
+   * elle reste, sauf si la feuille la retire.
    * @param liste         la liste d'avant l'import
    * @param idsProgramme  les commandes que porte le programme de vols (tous ses jours)
    * @param etat          l'état importé : ses `exclues` et `ajoutees` viennent de la feuille
    */
   function listeApresClasseur(liste, idsProgramme, etat) {
-    const e = etat || {}, X = new Set((e.exclues || []).map(String));
-    const commandes = new Set([...(idsProgramme || [])].filter(x => !X.has(x)));
+    const e = etat || {}, X = new Set((e.exclues || []).map(String)), prog = enSet(idsProgramme);
+    const commandes = new Set([...prog].filter(x => !X.has(x)));
     for (const c of e.ajoutees || []) { const x = P().idClasse(normaliser(c.cie), c.cabine); if (!X.has(x)) commandes.add(x); }
+    for (const x of idsDeLaListe(liste)) if (!prog.has(x) && !X.has(x)) commandes.add(x);
     const avant = (liste || []).map(c => c.nom), deja = new Set(avant);
     const neufs = [...new Set([...commandes].map(x => x.slice(0, x.lastIndexOf('/'))))].filter(n => n && !deja.has(n)).sort();
     return [...avant, ...neufs].map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
@@ -290,7 +321,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, listeDesVols, listeApresClasseur, rattacher, preparerVols, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);
