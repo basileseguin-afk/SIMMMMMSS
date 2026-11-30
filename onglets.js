@@ -180,9 +180,10 @@
   const ANCIENNES = {
     'at-recap': { vers: 'mu-services', lieu: 'equipes', nom: 'Horaires des équipes' },
     'at-equipes': { vers: 'mu-services', lieu: 'equipes', nom: 'Équipes une par une', ancien: 'Les cases · Ateliers de travail' },
-    // Correction 23 (g) : le tableau de tous les temps par vol est revenu — son entrée, dans « Services et équipes ».
-    'rg-recap': { vers: 'mu-services', lieu: 'tous', nom: 'Temps par vol', ancien: 'Heures de travail' },
-    'rg-minutes': { vers: 'mu-services', lieu: 'temps', nom: 'Temps par vol par service', ancien: 'Barème par service' },
+    // Correction 23 (g) : le tableau de tous les temps par vol est revenu. Évolution 28 (e) : c'est le récap des temps de
+    // « Commandes », le seul endroit où il existe ; ses deux noms y mènent.
+    'rg-recap': { vers: 'mu-commandes', lieu: 'recap', nom: 'Temps par vol', ancien: 'Heures de travail' },
+    'rg-minutes': { vers: 'mu-commandes', lieu: 'recap', nom: 'Temps par vol par service', ancien: 'Barème par service' },
     'u-services': { vers: 'mu-services', lieu: 'liste', nom: 'Liste des services' },
     // Évolution 22 (c) : « Chemins » en reprend trois, et garde l'ancien nom de la sienne (une clé qui n'est pas une page).
     'mu-carte': { vers: 'mu-flux', lieu: 'liste', nom: 'Vue d’ensemble' },

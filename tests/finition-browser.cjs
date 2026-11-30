@@ -1,8 +1,7 @@
 /* Correction 24 (h) — finition (version 1), sur l'unité fictive et un programme daté fictif.
- *   1. « Tous les temps par vol », défilé de 500 px vers la droite (à 1 024 × 768, pour que le tableau fictif puisse
- *      défiler d'autant) : seule la colonne des compagnies se fige. L'en-tête « Compagnie · classe », les têtes de rangée
- *      et « Total » restent à gauche ; la première cellule de la deuxième rangée d'en-tête (« h/vol 1 pers. » du premier
- *      service) part avec sa colonne, comme les autres, et ne recouvre plus « Compagnie · classe ».
+ *   1. « Tous les temps par vol » (depuis l'évolution 28 e, le récap des temps de « Commandes »), défilé vers la droite
+ *      (à 1 024 × 768) : seule la colonne des commandes se fige. Le coin « Commande », les têtes de rangée et le total
+ *      restent à gauche ; les cellules d'en-tête partent avec leur colonne et ne recouvrent pas le coin.
  *   2. Une valeur inhabituelle se dit : une équipe de plus de 200 personnes, un temps par vol de plus de 24 heures pour
  *      une personne (dans la fiche d'un service, dans le tableau de tous les temps). La notification dit « valeur
  *      inhabituelle, à vérifier » et porte « Annuler », qui défait la saisie. Rien n'est refusé : la valeur est prise.
@@ -19,18 +18,20 @@ const I=require('../inhabituel.js');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
-const M='#mu-services',T=M+' .se-fiche[data-se-vue="temps"]';
+// Le tableau de tous les temps par vol : depuis l'évolution 28 (e), le récap des temps de « Commandes ».
+const M='#mu-services',T='#mu-commandes .co-recap';
 const MOT='valeur inhabituelle, à vérifier';
 
-/** Dans la page : où sont les en-têtes du tableau des temps, dans son cadre qui défile. */
+/** Dans la page : où sont les en-têtes du tableau des temps, dans son cadre qui défile. Depuis l'évolution 28 (e), une
+ *  seule rangée d'en-tête : « t2 », ses cellules après le coin (les services, puis les totaux). */
 const ENTETES=()=>{
-  const t=document.querySelector('#mu-services .rg-recap-table'),cadre=t.closest('.rg-recap-scroll'),q=cadre.getBoundingClientRect();
+  const t=document.querySelector('#mu-commandes .rg-recap-table'),cadre=t.closest('.rg-recap-scroll'),q=cadre.getBoundingClientRect();
   const x=e=>Math.round(e.getBoundingClientRect().left-q.left),y=e=>Math.round(e.getBoundingClientRect().top-q.top);
-  const coin=t.querySelector('thead .rg-recap-t1 th:first-child'),t2=[...t.querySelectorAll('thead .rg-recap-t2 th')];
+  const coin=t.querySelector('thead th:first-child'),t2=[...t.querySelectorAll('thead th:not(:first-child)')];
   const rangs=[...t.querySelectorAll('tbody th[scope="row"]')].filter(e=>e.getClientRects().length),pied=t.querySelector('tfoot th');
   const r=coin.getBoundingClientRect();
-  // Sous le coin, à la hauteur de la deuxième rangée d'en-tête : c'est là que « h/vol 1 pers. » venait se figer.
-  const dessus=p=>{const e=document.elementFromPoint(r.left+r.width*p,r.bottom-6);return e&&e.closest('th')?e.closest('th').textContent.trim().replace(/\s+/g,' ').slice(0,24):String(e&&e.tagName);};
+  // Sous le coin, à mi-hauteur : c'est là que « h/vol 1 pers. » venait se figer, dans le tableau d'avant.
+  const dessus=p=>{const e=document.elementFromPoint(r.left+r.width*p,r.top+r.height/2);return e&&e.closest('th')?e.closest('th').textContent.trim().replace(/\s+/g,' ').slice(0,24):String(e&&e.tagName);};
   return {defile:cadre.scrollLeft,max:cadre.scrollWidth-cadre.clientWidth,coin:[coin.textContent.trim(),x(coin),y(coin),Math.round(r.width)],
     t2:t2.slice(0,4).map(e=>[e.textContent.trim().replace(/\s+/g,' '),x(e),y(e)]),t2Fige:t2.filter(e=>getComputedStyle(e).left!=='auto').length,
     rangs:rangs.slice(0,3).map(x),pied:pied?x(pied):null,sousLeCoin:[dessus(0.25),dessus(0.75)]};
@@ -78,24 +79,31 @@ const ORDRE=()=>{
  };
  const bilan=[];
  try{
-  /* ---- 1. le tableau des temps, défilé de 500 px ------------------------------------------------------------------- */
+  /* ---- 1. le tableau des temps, défilé vers la droite ---------------------------------------------------------------- */
+  // Depuis l'évolution 28 (e), le récap des temps de « Commandes » : une colonne par service, sans sous-colonnes. Le
+  // tableau fictif tient moins large qu'avant : il défile de ce qu'il dépasse (500 px au plus), et seul le coin
+  // « Commande » et les têtes de rangée se figent.
   let s=await ouvrir(1024),page=s.page;
   const attendre=(ms=400)=>page.waitForTimeout(ms);
   await page.locator(M+' .se-liste [data-se-panneau="temps"]').click();await attendre();
   await page.locator(T+' .rg-recap-table').waitFor();
   const avant=await page.evaluate(ENTETES);
-  assert.ok(avant.max>=500,'à 1 024 px, le tableau fictif défile d’au moins 500 px ('+avant.max+')');
-  // (« h/vol » et « 1 pers. » sont sur deux lignes dans la cellule : son texte les colle.)
-  assert.deepEqual([avant.defile,avant.coin[0],avant.t2[0][0].replace(/\s+/g,'')],[0,'Compagnie · classe','h/vol1pers.'],'le coin du tableau, et la première cellule de la deuxième rangée d’en-tête');
-  assert.ok(avant.t2[0][1]>=avant.coin[1]+avant.coin[3],'avant de défiler, « h/vol 1 pers. » est à droite de « Compagnie · classe »');
-  assert.equal(avant.t2Fige,0,'aucune cellule de la deuxième rangée d’en-tête ne se fige à gauche');
-  await page.evaluate(()=>{document.querySelector('#mu-services .rg-recap-scroll').scrollLeft=500;});await attendre(250);
-  const apres=await page.evaluate(ENTETES);
-  assert.equal(apres.defile,500,'le tableau a défilé de 500 px');
-  assert.deepEqual([apres.coin,apres.rangs,apres.pied],[avant.coin,avant.rangs,avant.pied],'« Compagnie · classe », les têtes de rangée et le total restent où ils étaient');
-  assert.deepEqual(apres.t2.map(c=>[c[0],c[1]+500,c[2]]),avant.t2,'chaque cellule de la deuxième rangée d’en-tête part de 500 px vers la gauche, à la même hauteur');
-  assert.deepEqual(apres.sousLeCoin,['Compagnie · classe','Compagnie · classe'],'rien ne recouvre « Compagnie · classe »');
-  bilan.push('le tableau des temps défilé de 500 px (« h/vol 1 pers. » de '+avant.t2[0][1]+' à '+apres.t2[0][1]+' px, le coin reste à '+apres.coin[1]+' px)');
+  assert.deepEqual([avant.defile,avant.coin[0],avant.t2[0][0].length>0],[0,'Commande',true],'le coin du tableau, et la première cellule d’en-tête après lui');
+  assert.ok(avant.t2[0][1]>=avant.coin[1]+avant.coin[3],'avant de défiler, le premier service est à droite de « Commande »');
+  assert.equal(avant.t2Fige,0,'aucune cellule d’en-tête après le coin ne se fige à gauche');
+  const pas=Math.min(500,avant.max);
+  if(pas>0){
+   await page.evaluate(n=>{document.querySelector('#mu-commandes .rg-recap-scroll').scrollLeft=n;},pas);await attendre(250);
+   const apres=await page.evaluate(ENTETES);
+   assert.equal(apres.defile,pas,'le tableau a défilé de '+pas+' px');
+   assert.deepEqual([apres.coin,apres.rangs,apres.pied],[avant.coin,avant.rangs,avant.pied],'« Commande », les têtes de rangée et le total restent où ils étaient');
+   assert.deepEqual(apres.t2.map(c=>[c[0],c[1]+pas,c[2]]),avant.t2,'chaque cellule d’en-tête part de '+pas+' px vers la gauche, à la même hauteur');
+   assert.deepEqual(apres.sousLeCoin,['Commande','Commande'],'rien ne recouvre « Commande »');
+   bilan.push('le récap des temps défilé de '+pas+' px (le premier service de '+avant.t2[0][1]+' à '+apres.t2[0][1]+' px, le coin reste à '+apres.coin[1]+' px)');
+  }else{
+   assert.deepEqual(avant.sousLeCoin,['Commande','Commande'],'rien ne recouvre « Commande »');
+   bilan.push('le récap des temps tient dans son cadre à 1 024 px : rien à défiler');
+  }
 
   /* ---- 4. « Dans l'ordre », à 1 024 px ----------------------------------------------------------------------------- */
   const ordre=async(largeur)=>{
@@ -156,9 +164,10 @@ const ORDRE=()=>{
   await saisir(leChamp(),'23.5');
   assert.deepEqual([await minutes(),await avis()],[1410,[]],'23,5 h par vol : prises, sans avis');
 
-  // Dans le tableau de tous les temps par vol : une commande, puis une compagnie (qui a déjà sa notification).
+  // Dans le tableau de tous les temps par vol (le récap des temps de « Commandes », évolution 28 e) : une commande, puis
+  // une compagnie (qui a déjà sa notification).
   await page.locator(M+' .se-liste [data-se-panneau="temps"]').click();await attendre();
-  await page.locator(T+' [data-rg-action="recap-tout"][data-ouvrir="1"]').first().click();await attendre(300);
+  await page.locator(T+' .rg-recap-table').waitFor();
   const cellule=()=>page.locator(`${T} input[data-rg-champ="recap"][data-service="cuisine"][data-classe="NORD/BC"]`);
   await saisir(cellule(),'30');
   assert.equal(await page.evaluate(()=>Sim.reglages.etat.bareme.cuisine['NORD/BC']),1800,'rien n’est refusé : 30 h par vol dans le tableau');
@@ -176,6 +185,9 @@ const ORDRE=()=>{
    await page.locator('#notifs .notif-annuler').click();await attendre(500);
   }
   bilan.push('201 personnes, 24,5 h et 30 h par vol : dites, avec « Annuler », sans refus ; 200 personnes, 24 h et 23,5 h : rien');
+  // Le récap des temps : aucune cible de moins de 24 px ; puis « Commandes » revient à sa liste, que la boucle relève.
+  assert.deepEqual(await page.evaluate(PETITES),[],'aucune cible de moins de 24 px dans le récap des temps');
+  await page.locator('#mu-commandes [data-co-vue="liste"]').click();await attendre(300);
 
   /* ---- 3. aucune cible de moins de 24 px ---------------------------------------------------------------------------- */
   const pages=await page.evaluate(()=>OrlyOnglets.entrees().flatMap(o=>o.pages||[o.id]));

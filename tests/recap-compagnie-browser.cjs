@@ -28,7 +28,8 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
    if(version==='v1'){
     // Évolution 22 (b) : en version 1, la vue d'ensemble « Temps par vol » a quitté l'écran. Les minutes par compagnie
     // d'un service se règlent dans sa fiche (« Services et équipes ») — le même réglage, le même champ qu'avant.
-    assert.equal(await page.evaluate(()=>OrlyOnglets.resoudre('rg-recap')),'mu-services',version+' : « Temps par vol » mène à « Services et équipes »');
+    // Évolution 28 (e) : « Temps par vol » mène au récap des temps de « Commandes » (tests/commandes-recap-browser.cjs).
+    assert.equal(await page.evaluate(()=>OrlyOnglets.resoudre('rg-recap')),'mu-commandes',version+' : « Temps par vol » mène à « Commandes »');
     assert.equal(await page.locator('#rg-recap').count(),0,version+' : la vue d’ensemble n’est plus à l’écran');
     await nav.service(page,'armement');await nav.section(page,'temps');
     const champ=cie=>page.locator(`#mu-services .se-fiche [data-mu-cat-min="ARM"][data-cie="${cie}"]`);

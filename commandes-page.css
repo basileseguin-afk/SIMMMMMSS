@@ -141,3 +141,40 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 @media (max-width:900px){
   .co-cadre.avec-fiche{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ---- Les deux vues, « Liste » et « Récap des temps » (évolution 28 e) ---------------------------------------------- */
+/* Les mêmes pastilles que « Par vol / Sur la journée » : la vue montrée, sur les jetons du choix. */
+.co-vues{display:inline-flex;gap:4px}
+.co-vues .btn{margin:0;border:1px solid var(--ds-bordure-forte);border-radius:999px;background:var(--ds-surface-1);box-shadow:none;
+  color:var(--ds-texte-2);font-weight:var(--ds-g-moyen)}
+.co-vues .btn:hover:not([aria-pressed="true"]):not(:disabled){background:var(--ds-survol);color:var(--ds-texte-1)}
+.co-vues .btn[aria-pressed="true"]{background:var(--ds-choix-fond);border-color:var(--ds-choix-trait);color:var(--ds-choix-texte)}
+.co-vues .btn:focus-visible{box-shadow:var(--ds-focus);border-color:var(--ds-accent)}
+/* Le récap : le panneau du tableau de tous les temps prend la place de la liste ; seul le tableau défile. Son titre, son
+ * « ? » et « Par vol / Sur la journée » ne servent pas ici : la vue porte son nom, le tableau ses deux totaux. */
+.co-recap{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.co-recap>#rg-recap-panneau{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;max-width:none;margin:0;padding:0;border:0;
+  border-radius:0;background:none;box-shadow:none}
+.co-recap>#rg-recap-panneau>*{flex:none;margin-top:0;margin-bottom:0}
+.co-recap .titre-aide,.co-recap .se-temps-dit,.co-recap .rg-mode,.co-recap .rg-recap-legende .somme,.co-recap .rg-recap-legende .robot{display:none}
+.co-recap .rg-recap-legende{gap:4px 6px;font-size:var(--ds-t-13)}
+.co-recap .rg-recap-legende .rgr{padding:1px 6px;white-space:nowrap}
+.co-recap #rg-recap{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.co-recap #rg-recap>*{flex:none;margin-top:0;margin-bottom:0}
+.co-recap #rg-recap>.rg-recap-scroll{flex:1 1 0;min-height:120px;max-height:none}
+.co-recap-fichiers{flex:none;margin:0;font-size:var(--ds-t-13)}
+.co-recap-table :is(th,td){padding-top:2px;padding-bottom:2px;font-size:var(--ds-t-13)}
+.co-recap-table thead th{vertical-align:bottom}
+.co-recap-table small{font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.co-recap-table .rg-recap-svc{font-size:var(--ds-t-13)}
+.co-recap-table tbody th[scope="row"]{white-space:nowrap}
+.co-recap-table input{height:28px;min-height:28px;padding-top:0;padding-bottom:0}
+.co-recap-table .rgr.constant{font-size:var(--ds-t-13)}
+.co-recap-table .rgr.hors{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ds-texte-3) 8%,transparent) 6px 7px)}
+.co-recap-table .co-recap-cie{vertical-align:middle}
+/* Une compagnie, un groupe de rangées : un trait plus marqué entre deux compagnies. */
+.co-recap-groupe+.co-recap-groupe>tr:first-child>*{border-top:1px solid var(--ds-bordure-forte)}
+.co-recap-table .rg-recap-vols.aucun{color:var(--ds-texte-3);font-style:italic}
+/* La commande venue de sa fiche : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.co-recap-table tr.choisie>*{background:var(--ds-accent-pale)}
+.co-recap-table tr.choisie>th{box-shadow:inset 3px 0 0 var(--ds-accent)}

@@ -324,9 +324,10 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
      // dix-neuf pages.
      assert.equal(new Set(noms.filter(x=>!x[4]).map(x=>x[0])).size,19,'les dix-neuf pages');
      assert.deepEqual([...new Set(noms.filter(x=>x[4]).map(x=>x[4]))].sort(),['at-chemins','at-equipes','at-grille','at-recap','mu-carte','mu-flux:avant','mu-pas:avant','mu-pas:problemes','rg-minutes','rg-recap','u-lecture','u-services'],'et les douze noms repris');
-     // (Correction 23 g : « Temps par vol » ouvre l'entrée « Tous les temps par vol », son tableau à droite.)
+     // (Correction 23 g : « Temps par vol » ouvrait l'entrée « Tous les temps par vol », son tableau à droite. Évolution 28 e :
+     // « Temps par vol » et « Temps par vol par service » mènent au récap des temps de « Commandes ».)
      const AU_BON_ENDROIT={'mu-services:equipes':'#mu-services details[data-mu-section=equipes][open]','mu-services:temps':'#mu-services details[data-mu-section=temps][open]','mu-services:liste':'#mu-services .se-liste',
-       'mu-services:tous':'#mu-services .se-fiche[data-se-vue="temps"] .rg-recap-table',
+       'mu-commandes:recap':'#mu-commandes .co-recap .rg-recap-table',
        'mu-flux:liste':'#mu-flux .ch-liste .mu-svc.actif','mu-flux:etapes':'#mu-flux .ch-etape'};
      for(const [id,cherche,nom,lieu] of noms){
       await nav.terminerPlan(p);
@@ -345,6 +346,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
       if(lieu){
        assert.equal(await p.locator(AU_BON_ENDROIT[id+':'+lieu]).first().isVisible(),true,'« '+cherche+' » mène au bon endroit : '+lieu);
        if(id==='mu-services')assert.equal(await p.locator('#mu-services .se-equipe').count(),0,'« '+cherche+' » : la fiche du service, pas celle d’une équipe');
+       else if(id==='mu-commandes')assert.equal(await p.locator('#mu-commandes [data-co-vue="recap"]').getAttribute('aria-pressed'),'true','« '+cherche+' » : la vue « Récap des temps »');
        else assert.equal(await p.locator('[data-mu-graphe]:visible').count(),1,'« '+cherche+' » : le chemin, dans le seul éditeur');
       }
      }

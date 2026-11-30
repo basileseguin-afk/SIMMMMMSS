@@ -41,6 +41,8 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   /** La fiche d'une commande : un clic sur sa rangée, dans « Commandes ». */
   const ouvrir=async id=>{
     await nav.aller(page,'mu-commandes');await attendre(250);
+    // Le récap des temps ouvert (évolution 28 e) : la vue « Liste » d'abord.
+    if(await page.locator(`${M} [data-co-vue="liste"][aria-pressed="false"]`).count()){await page.locator(`${M} [data-co-vue="liste"]`).click();await attendre(300);}
     if(await page.locator(`${M} .cf[data-cf="${id}"]`).count())return;
     await page.locator(`${M} tr[data-co-commande="${id}"] td`).last().click();await attendre(300);
     assert.equal(await page.locator(`${M} .cf[data-cf="${id}"]`).count(),1,id+' : sa fiche s’ouvre');
@@ -48,7 +50,7 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   const annuler=async()=>{await page.locator('#btn-annuler').click();await attendre(700);};
   const bareme=(s,cle)=>page.evaluate(([s,cle])=>(Sim.reglages.etat.bareme[s]||{})[cle],[s,cle]);
   const champ=(s,id)=>fiche.locator(`input[data-rg-champ="recap"][data-service="${s}"][data-classe="${id}"]`);
-  /** « Tous les temps par vol », dans « Services et équipes » : son entrée, en tête de la liste. */
+  /** « Tous les temps par vol » : l'entrée de « Services et équipes », qui mène au récap des temps de « Commandes » (évolution 28 e). */
   const tousLesTemps=async()=>{await nav.aller(page,'mu-services');await page.locator('#mu-services [data-se-panneau="temps"]').click();await attendre(400);};
   const trou=id=>page.evaluate(id=>(Sim.problemes.liste||[]).some(p=>p.code==='parcours-trou'&&(p.classes||[]).includes(id)),id);
 
@@ -194,7 +196,7 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   assert.equal(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.cheminPanneau].join(' ')),'mu-flux fournisseurs','« Se fournit chez » mène à « Chemins › Fournisseurs »');
   await ouvrir('NORD/BC');
   await fiche.locator('[data-cf-action="comparer"]').click();await attendre(500);
-  assert.equal(await page.locator('#rg-recap input[data-rg-champ="recap"]').count()>0,true,'« Comparer avec les autres commandes » ouvre le tableau de tous les temps');
+  assert.equal(await page.locator(`${M} #rg-recap tr.choisie[data-co-recap="NORD/BC"] input[data-rg-champ="recap"]`).count()>0,true,'« Comparer avec les autres commandes » ouvre le récap des temps, sur sa rangée');
   assert.deepEqual(await sauvegarde(),depart,'les liens ne changent rien');
 
   /* 8. La fiche d'une commande fixe. */

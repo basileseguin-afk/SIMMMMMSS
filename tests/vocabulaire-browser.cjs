@@ -69,9 +69,10 @@ const relever=(page,flux)=>page.evaluate(flux=>{
   else assert.deepEqual(liste.map(h=>'['+h.page+'] ('+h.ou+') '+h.extrait),[],'aucun mot banni dans ce qui s’affiche');
 
   // 2. « Aller à… » trouve encore une page par son ancien nom, et y mène ; l'ancien nom ne s'affiche pas.
-  // Les trois pages que « Services et équipes » a reprises (évolution 22 b) mènent à cette page.
-  for(const [ancien,nom,id] of [['Flux de production','Chemins','mu-flux'],['Barème par service','Temps par vol par service','mu-services'],
-    ['Heures de travail','Temps par vol','mu-services'],['Les cases','Équipes une par une','mu-services']]){
+  // Les trois pages que « Services et équipes » a reprises (évolution 22 b) mènent à cette page ; depuis l'évolution 28 (e),
+  // les deux pages des temps par vol mènent au récap des temps de « Commandes ».
+  for(const [ancien,nom,id] of [['Flux de production','Chemins','mu-flux'],['Barème par service','Temps par vol par service','mu-commandes'],
+    ['Heures de travail','Temps par vol','mu-commandes'],['Les cases','Équipes une par une','mu-services']]){
     await nav.aller(page,'j-chiffres');
     await page.keyboard.press('Control+k');await page.keyboard.type(ancien);await page.waitForTimeout(200);
     const options=await page.locator('dialog.palette [role=option]').evaluateAll(os=>os.map(o=>o.textContent));

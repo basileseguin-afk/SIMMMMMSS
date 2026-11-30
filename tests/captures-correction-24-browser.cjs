@@ -169,12 +169,14 @@ const PLEINS=()=>{const s=document.createElement('i');document.body.append(s);s.
     assert.equal(await page.evaluate(()=>localStorage.getItem('ory-couleurs-compagnies-v1')),null,V+'regarder le panneau ne choisit rien');
 
     /* ---- (h) le tableau de tous les temps par vol, défilé à droite --------------------------------------------------- */
+    // Depuis l'évolution 28 (e), l'entrée de « Services et équipes » mène au récap des temps de « Commandes » : une seule
+    // rangée d'en-tête, la colonne des commandes figée à gauche.
     await nav.aller(page,'mu-services');await page.locator('#mu-services .se-liste [data-se-panneau="temps"]').click();await attendre(500);
-    const defile=await page.evaluate(()=>{const c=document.querySelector('#mu-services .rg-recap-scroll');c.scrollLeft=c.scrollWidth;
-      const q=c.getBoundingClientRect(),coin=c.querySelector('thead .rg-recap-t1 th:first-child'),r=coin.getBoundingClientRect();
+    const defile=await page.evaluate(()=>{const c=document.querySelector('#mu-commandes .rg-recap-scroll');c.scrollLeft=c.scrollWidth;
+      const q=c.getBoundingClientRect(),coin=c.querySelector('thead th:first-child'),r=coin.getBoundingClientRect();
       const sous=document.elementFromPoint(r.left+r.width/2,r.bottom-6);
-      return {defile:c.scrollLeft,coin:Math.round(r.left-q.left),sous:sous&&sous.closest('th')?sous.closest('th').textContent.trim():null,figees:[...c.querySelectorAll('thead .rg-recap-t2 th')].filter(x=>getComputedStyle(x).left!=='auto').length};});
-    if(defile.defile>0)assert.deepEqual([defile.coin<=2,defile.sous,defile.figees],[true,'Compagnie · classe',0],V+'défilé à droite, seule la colonne des compagnies est figée : '+JSON.stringify(defile));
+      return {defile:c.scrollLeft,coin:Math.round(r.left-q.left),sous:sous&&sous.closest('th')?sous.closest('th').textContent.trim():null,figees:[...c.querySelectorAll('thead th:not(:first-child)')].filter(x=>getComputedStyle(x).left!=='auto').length};});
+    if(defile.defile>0)assert.deepEqual([defile.coin<=2,defile.sous,defile.figees],[true,'Commande',0],V+'défilé à droite, seule la colonne des commandes est figée : '+JSON.stringify(defile));
     else assert.equal(defile.figees,0,V+'le tableau tient dans son cadre, rien d’autre que la colonne des compagnies n’est figé');
     await attendre(200);
     await capturer('tous-les-temps-defile');

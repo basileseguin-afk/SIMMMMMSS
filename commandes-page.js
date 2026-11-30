@@ -326,10 +326,11 @@
   /**
    * La page entière.
    * @param {{groupes:object[], panneau:object|null, prevues?:object[], verrou?:boolean, apercu?:string, teintes?:string,
-   *          noms?:string[], compagnie?:object, attente?:object, jour?:boolean, fiche?:string, choisie?:string}} o
+   *          noms?:string[], compagnie?:object, attente?:object, jour?:boolean, fiche?:string, choisie?:string, vue?:string}} o
    *          attente : le message qui attend l'import (évolution 27 d), à la place de « + Ajouter une compagnie » ; jour :
    *          la colonne « Ce jour » (évolution 28 a, avec une liste) ; fiche : la fiche d'une commande, à droite de la
-   *          liste (évolution 28 d), quand aucun panneau n'est ouvert ; choisie : sa commande
+   *          liste (évolution 28 d), quand aucun panneau n'est ouvert ; choisie : sa commande ; vue : « liste » ou
+   *          « recap » (évolution 28 e) — le récap a, à la place de la liste, la place où la page pose le tableau
    */
   function html(o) {
     const gs = o.groupes || [], n = gs.reduce((k, g) => k + g.commandes.length, 0), pan = o.panneau, ajout = pan && pan.genre === 'ajout';
@@ -346,9 +347,17 @@
     // Le message de « Contrôles » à la place de l'ajout (évolution 27 d) ; dans un panneau ouvert, il y est déjà.
     const action = o.attente ? (ouverte && o.compagnie ? '' : attente(o.attente))
       : `<button type="button" class="btn${ajout ? '' : ' btn-play'} co-ajouter" data-co-action="ouvrir-ajout"${o.verrou ? ' disabled' : ''} aria-pressed="${!!ajout}">+ Ajouter une compagnie</button>`;
+    // Deux vues (évolution 28 e) : la liste, et le récap des temps — le tableau de tous les temps, que la page pose.
+    const recap = o.vue === 'recap';
+    const vues = `<span class="co-vues" role="group" aria-label="Vue de la page">${[['liste', 'Liste'], ['recap', 'Récap des temps']].map(([v, t]) =>
+      `<button type="button" class="btn btn-sm" data-co-vue="${v}" aria-pressed="${(v === 'recap') === recap}">${t}</button>`).join('')}</span>`;
+    const entete = `<div class="co-entete"><span class="co-compte">${esc(compte(n, gs.length))}</span>${vues}
+          ${action}</div>`;
+    // Le récap : le tableau, puis où sont son import et son export (« Fichiers »), comme dans « Services et équipes » avant.
+    if (recap) return `<div class="co-cadre co-cadre-recap"><div class="co-principal">${entete}<div class="co-recap" data-co-hote-recap></div>
+        <p class="co-recap-fichiers"><button type="button" class="lien-discret" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter ce tableau : Fichiers →</button></p></div></div>`;
     return `<div class="co-cadre${fiche ? ' avec-fiche' : panneau ? ' avec-panneau' : ''}"><div class="co-principal">
-        <div class="co-entete"><span class="co-compte">${esc(compte(n, gs.length))}</span>
-          ${action}</div>
+        ${entete}
         <div class="co-liste">${table}</div></div>${panneau}</div>`;
   }
 
@@ -377,6 +386,7 @@
     if (x.coClasse) return '[data-co-classe="' + x.coClasse + '"]';
     if (x.coDepart) return '[data-co-depart="' + x.coDepart + '"]';
     if (x.paTeinte) return '[data-pa-teinte="' + x.paTeinte + '"]';
+    if (x.coVue) return '[data-co-vue="' + x.coVue + '"]';
     // La fiche d'une commande (évolution 28 d) : la rangée qui l'ouvre, ses listes, ses gestes, ses champs.
     if (actif.matches('tr[data-co-commande]')) return 'tr[data-co-commande="' + q(x.coCommande) + '"]';
     if (x.rgChamp) return '[data-rg-champ="' + x.rgChamp + '"]' + ['service', 'classe', 'cie', 'atelier'].filter(k => x[k]).map(k => '[data-' + k + '="' + q(x[k]) + '"]').join('');
@@ -403,13 +413,19 @@
    *   recap()                — le récap des temps des commandes de la liste (`OrlyEchanges.recapManMinutes`) ;
    *   fournisseurs()         — les options des fournisseurs (fournisseurs.js), ou rien ;
    *   chemin(id, pid), equipe(service, id, equipe), copier(source, cible) : ses gestes ;
-   *   ouvrirEquipe(id, service), voirChemin(id), voirFournisseurs(), comparer(id) : où mènent ses liens.
+   *   ouvrirEquipe(id, service), voirChemin(id), voirFournisseurs() : où mènent ses liens ; « Comparer avec les autres
+   *                            commandes » ouvre le récap des temps, sur sa rangée.
+   *   Le récap des temps (évolution 28 e) :
+   *   recapPanneau()         — le panneau du tableau de tous les temps (reglages.js), gardé hors de l'écran ;
+   *   rendreRecap()          — le dessine (reglages.js, que commandes-recap.js fait dessiner par commande).
    */
   class PageCommandes {
     constructor(a) {
       this.a = a;
       this.panneau = null;     // { genre: 'ajout', nom, fixe, cabines, mode, modele, refus } | { genre: 'compagnie', nom, refus }
       this.fiche = null;       // { id, modifier: [services], modele } : la fiche d'une commande (évolution 28 d)
+      this.vue = 'liste';      // « liste » ou « recap » : le récap des temps (évolution 28 e)
+      this.recapChoisie = null; // la commande venue de sa fiche (« Comparer avec les autres commandes »)
       this.lier();
     }
 
@@ -431,7 +447,8 @@
       const liste = this.a.liste(), pan = this.panneau;
       const gs = groupes({ liste, classes: this.a.classes(), avis: this.a.avis(), cheminDe: this.a.cheminDe, libelle: id => P().libelleClasse(id),
         etat: this.a.etat ? this.a.etat() : null, noms: this.a.nomsDesServices ? this.a.nomsDesServices() : {} });
-      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms(), attente: this.attente(), jour: !!liste };
+      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms(), attente: this.attente(), jour: !!liste, vue: this.vue };
+      if (this.vue === 'recap') return o;
       if (pan && pan.genre === 'ajout') {
         o.apercu = this.apercu(pan.nom);
         o.prevues = prevues(pan, { classesDe: this.a.classesDe, cheminDe: this.a.cheminDe, cheminHabituel: this.a.cheminHabituel });
@@ -477,11 +494,55 @@
         retirer: !!liste && !this.attente() });
     }
 
+    /**
+     * Une vue de la page (évolution 28 e) : « liste », ou « recap », le récap des temps ; `id` : la commande venue de sa
+     * fiche, sur sa rangée. Revenue à la liste, la page retrouve sa fiche ou son panneau.
+     */
+    voir(vue, id) {
+      this.vue = vue === 'recap' ? 'recap' : 'liste';
+      this.recapChoisie = this.vue === 'recap' ? id || null : null;
+      this.rendre();
+      const box = this.hote(); if (!box) return;
+      const r = id && box.querySelector('#rg-recap tr[data-co-recap="' + CSS.escape(id) + '"]');
+      if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+      const b = box.querySelector('[data-co-vue="' + this.vue + '"]'); if (b) b.focus({ preventScroll: true });
+    }
+    /** Les commandes de la page, dans l'ordre de la liste : les rangées du récap. */
+    ordre() {
+      return groupes({ liste: this.a.liste(), classes: this.a.classes(), avis: [], cheminDe: () => null, libelle: id => id,
+        etat: this.a.etat ? this.a.etat() : null, noms: {} }).flatMap(g => g.commandes.map(x => x.id));
+    }
+
+    /**
+     * Le récap des temps (évolution 28 e) : le panneau du tableau de tous les temps (reglages.js), que la page garde
+     * hors de l'écran, posé à sa place. La page redessinée, il reste en place — le champ qu'on saisit, l'endroit où il a
+     * défilé — : seul l'en-tête se refait.
+     */
+    poserRecap(box, html1) {
+      const tableau = this.a.recapPanneau ? this.a.recapPanneau() : null, hote = box.querySelector('[data-co-hote-recap]');
+      if (tableau && hote && hote.contains(tableau)) {
+        const t = d.createElement('template'); t.innerHTML = html1;
+        const neuf = t.content.querySelector('.co-entete'), vieux = box.querySelector('.co-entete');
+        if (neuf && vieux) { vieux.replaceWith(neuf); this.dessine = html1; return true; }
+      }
+      box.innerHTML = this.dessine = html1;
+      const ici = box.querySelector('[data-co-hote-recap]');
+      if (tableau && ici) { ici.appendChild(tableau); if (this.a.rendreRecap) this.a.rendreRecap(); }
+      return true;
+    }
+
     /** Dessine la page ; le clavier reste où il était (le même champ, au même endroit du texte). */
     rendre() {
       const box = this.hote(); if (!box) return;
       const actif = box.contains(d.activeElement) ? d.activeElement : null;
       const cle = cleDuChamp(actif);
+      if (this.vue === 'recap') {
+        const html1 = html(this.donnees());
+        if (html1 === this.dessine && box.querySelector('[data-co-hote-recap]')) return;
+        this.poserRecap(box, html1);
+        const ici = cle && box.querySelector(cle); if (ici && ici !== d.activeElement) ici.focus({ preventScroll: true });
+        return;
+      }
       // La fiche défile dans sa colonne : redessinée (un champ validé, un recalcul), elle reste où elle était.
       const avant = box.querySelector('.co-fiche'), haut = avant ? [avant.dataset.cle, avant.scrollTop] : null;
       const sel = actif && typeof actif.selectionStart === 'number' ? [actif.selectionStart, actif.selectionEnd] : null;
@@ -497,6 +558,7 @@
     /** Le panneau d'ajout ; `o` (« L'ajouter », depuis « Contrôles » — évolution 26 e) : le nom et les classes, remplis. */
     ouvrirAjout(o = {}) {
       if (this.verrouille()) return;
+      this.vue = 'liste';
       const noms = this.noms(), cabines = (o.cabines || []).length ? o.cabines.slice() : ['YC'];
       // Une unité sans liste, sur le programme d'exemple : l'ajout ferait la liste ; le message le dit (évolution 27 d).
       this.fiche = null;
@@ -511,7 +573,7 @@
     ouvrirCompagnie(nom, rester) {
       if (this.panneau && this.panneau.genre === 'compagnie' && this.panneau.nom === nom && !rester) return this.fermer(nom);
       // Le panneau prend la place de la fiche ouverte (règle 7 : jamais un panneau dans un panneau).
-      this.panneau = { genre: 'compagnie', nom }; this.fiche = null;
+      this.panneau = { genre: 'compagnie', nom }; this.fiche = null; this.vue = 'liste';
       this.rendre();
       const g = this.hote().querySelector('[data-co-compagnie="' + CSS.escape(nom) + '"]'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'nearest' });
       const t = this.hote().querySelector('[data-co-champ="renommer"]'); if (t) t.focus({ preventScroll: true });
@@ -535,7 +597,7 @@
         const c = this.hote().querySelector('[data-co-champ="nom"]'); if (c) c.focus();
         return;
       }
-      this.panneau = null; this.fiche = { id, modifier: [], modele: this.fiche ? this.fiche.modele : undefined };
+      this.panneau = null; this.vue = 'liste'; this.fiche = { id, modifier: [], modele: this.fiche ? this.fiche.modele : undefined };
       this.rendre();
       const box = this.hote(); if (!box) return;
       const r = box.querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
@@ -554,7 +616,7 @@
       if (x.cfEquipe) return void (this.a.ouvrirEquipe && this.a.ouvrirEquipe(x.cfEquipe, x.service));
       if (x.cfVoirChemin !== undefined) return void (this.a.voirChemin && this.a.voirChemin(f.id));
       if (x.cfFournisseurs !== undefined) return void (this.a.voirFournisseurs && this.a.voirFournisseurs());
-      if (x.cfAction === 'comparer') return void (this.a.comparer && this.a.comparer(f.id));
+      if (x.cfAction === 'comparer') return this.voir('recap', f.id);
       if (el.disabled || this.verrouille()) return;
       if (x.cfModifier) {
         // « modifier » : son temps par vol, à elle, part de celui de toutes les compagnies de sa classe.
@@ -650,6 +712,8 @@
         if (!dans(e)) return;
         const o = e.target.closest('[data-co-ouvrir]');
         if (o) return this.ouvrirCompagnie(o.dataset.coOuvrir);
+        const v = e.target.closest('[data-co-vue]');
+        if (v) return this.voir(v.dataset.coVue);
         // La fiche d'une commande (évolution 28 d) : un clic sur sa rangée ; ses liens et ses gestes.
         const cf = e.target.closest('.co-fiche [data-cf-equipe], .co-fiche [data-cf-voir-chemin], .co-fiche [data-cf-fournisseurs], .co-fiche [data-cf-modifier], .co-fiche [data-cf-action]');
         if (cf) { if (cf.tagName === 'A') e.preventDefault(); return this.gesteFiche(cf); }
@@ -659,7 +723,7 @@
         if (t && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.couleur(p.nom, +t.dataset.paTeinte); return this.rendre(); }
         const b = e.target.closest('[data-co-action]'); if (!b || b.disabled) return;
         const quoi = b.dataset.coAction;
-        if (quoi === 'ouvrir-ajout') return this.panneau && this.panneau.genre === 'ajout' ? this.fermer() : this.ouvrirAjout();
+        if (quoi === 'ouvrir-ajout') return this.panneau && this.panneau.genre === 'ajout' && this.vue === 'liste' ? this.fermer() : this.ouvrirAjout();
         if (quoi === 'annuler' || quoi === 'fermer') return this.fermer();
         if (quoi === 'valider') return this.valider();
         if (quoi === 'retirer' && p && p.genre === 'compagnie' && !this.verrouille()) { const nom = p.nom; this.panneau = null; this.a.retirer(nom); this.rendre(); const f = this.hote().querySelector('[data-co-action="ouvrir-ajout"]'); if (f) f.focus(); }
@@ -704,9 +768,9 @@
       });
       d.addEventListener('keydown', e => {
         if (!dans(e)) return;
-        if (e.key === 'Escape' && this.panneau) { e.preventDefault(); e.stopPropagation(); return this.fermer(); }
+        if (e.key === 'Escape' && this.panneau && this.vue === 'liste') { e.preventDefault(); e.stopPropagation(); return this.fermer(); }
         // Échap dans un champ de la fiche ne la ferme pas : la valeur tapée n'est pas perdue.
-        if (e.key === 'Escape' && this.fiche && !e.target.matches('input, select, textarea')) { e.preventDefault(); e.stopPropagation(); return this.fermerFiche(); }
+        if (e.key === 'Escape' && this.fiche && this.vue === 'liste' && !e.target.matches('input, select, textarea')) { e.preventDefault(); e.stopPropagation(); return this.fermerFiche(); }
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-co-commande]')) { e.preventDefault(); return this.ouvrirFiche(e.target.dataset.coCommande); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'nom') { e.preventDefault(); return this.valider(); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'renommer') { e.preventDefault(); return this.renommer(e.target); }

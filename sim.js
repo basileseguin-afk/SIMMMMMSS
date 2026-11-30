@@ -1291,16 +1291,16 @@ function departCompagnie(nom,o){
 }
 /* La fiche d'une commande (évolution 28 d, commande-fiche.js) : ses valeurs viennent du récap des temps ; ses gestes
  * sont ceux de « Chemins » (le chemin, l'équipe d'une étape) et « Copier d'une autre commande ». */
-/** Les commandes du récap : celles de la journée, puis celles de la liste qui n'ont aucun vol le jour affiché (zéro vol). */
+/** Les commandes du récap : celles de la liste, avec leurs vols du jour affiché, ou aucun (zéro vol) ; sans liste, celles
+ *  de la journée. Une commande de la journée hors de la liste n'a pas de rangée (évolution 28 e). */
 function classesDuRecap(){
   const at=Sim.ateliers,P=MoteurProduction,jour=(at&&at.classes)||[];
   if(!at||!at.compagnies)return jour;
-  const ont=new Set(jour.map(c=>c.id)),plus=[];
-  for(const c of at.compagnies)for(const cab of P.CABINES){
-    const id=P.idClasse(c.nom,cab);
-    if((c.classes||[]).includes(cab)&&!ont.has(id))plus.push({id,cie:c.nom,cabine:cab,vols:[],pax:0});
-  }
-  return jour.concat(plus);
+  const ids=new Set(),plus=[];
+  for(const c of at.compagnies)for(const cab of P.CABINES)if((c.classes||[]).includes(cab))ids.add(P.idClasse(c.nom,cab));
+  const ont=new Set(jour.map(c=>c.id));
+  for(const id of ids)if(!ont.has(id)){const i=id.lastIndexOf('/');plus.push({id,cie:id.slice(0,i),cabine:id.slice(i+1),vols:[],pax:0});}
+  return jour.filter(c=>ids.has(c.id)).concat(plus);
 }
 /** Le récap des temps des commandes de la liste : le calcul du tableau de tous les temps (`recapManMinutes`), le même contexte. */
 function recapDeLaListe(){
@@ -1365,11 +1365,17 @@ function initCommandes(){
     ouvrirEquipe:id=>{const a=(at().state.ateliers||[]).find(x=>x.id===id);if(a)ouvrirEquipe(a);},
     voirChemin:id=>{const p=PC?PC.fluxDe(at().state,id):null;if(p&&Sim.unite&&Sim.unite.ouvrirFlux)Sim.unite.ouvrirFlux(p.id);},
     voirFournisseurs:()=>{if(Sim.unite&&Sim.unite.ouvrirFournisseurs)Sim.unite.ouvrirFournisseurs();},
-    comparer:()=>allerPage('mu-services','tous')
+    // Le récap des temps (évolution 28 e) : le panneau du tableau de tous les temps, que la page pose dans sa vue.
+    recapPanneau:()=>Sim.tousLesTemps||null, rendreRecap:()=>{if(Sim.reglages)Sim.reglages.rendreRecap();}
   });
-  // Le temps par vol d'une étape, dans la fiche d'une commande : le champ du tableau de tous les temps, écouté comme lui.
+  // Le temps par vol d'une étape, dans la fiche d'une commande, et le récap : les champs du tableau de tous les temps,
+  // écoutés comme lui.
   const box=document.getElementById('mu-commandes');
   if(box&&Sim.reglages)Sim.reglages.ecouter(box);
+  // Le tableau de tous les temps se dessine par commande de la liste (commandes-recap.js) : le même panneau, les mêmes champs.
+  if(window.OrlyCommandesRecap&&Sim.reglages)OrlyCommandesRecap.installer(Sim.reglages,{recap:recapDeLaListe,
+    ordre:()=>(Sim.commandes?Sim.commandes.ordre():[]),choisie:()=>(Sim.commandes?Sim.commandes.recapChoisie:null),verrou:()=>lectureSeule,
+    icone:sv=>(window.OrlyIcones?OrlyIcones.ico(OrlyIcones.icoService(sv.id,sv.nom)):'')});
 }
 function initUnite(){
   if(!window.OrlyUnite||!Sim.ateliers)return;
@@ -1377,8 +1383,9 @@ function initUnite(){
   const Page=(window.OrlyControlesPage&&OrlyControlesPage.PageControles)||(window.OrlyCheminsPage&&OrlyCheminsPage.PageChemins)||(window.OrlyServicesPage&&OrlyServicesPage.PageServices)||OrlyUnite.MonUnite;
   Sim.unite=new Page({
     resultats:voirDansLesResultats, rattachement:rattachementService, supprimes:servicesSupprimes, jouent:()=>window.OrlyJouent||null,
-    // Le tableau de tous les temps par vol (correction 23 g), que la page pose quand on ouvre son entrée.
-    tousLesTemps:()=>Sim.tousLesTemps||null,
+    // Le tableau de tous les temps par vol (correction 23 g) : depuis l'évolution 28 (e), le récap des temps de
+    // « Commandes » ; l'entrée de la page y mène.
+    versTousLesTemps:()=>allerPage('mu-commandes','recap'),
     at:()=>Sim.ateliers, rg:()=>Sim.reglages,
     services:servicesDisponibles,
     parent:id=>{const a=annexes().find(z=>z.id===id);return a?a.parent:null;},
@@ -1574,6 +1581,8 @@ function initOnglets(){
       if(id==='u-sauvegarde'&&lieu==='classeurs'){const t=document.getElementById('fichiers-classeurs');if(t)t.scrollIntoView({block:'start'});return;}
       // « Ajouter une première compagnie » (l'accueil d'une unité vide, évolution 26 f) : le panneau d'ajout, ouvert.
       if(id==='mu-commandes'&&lieu==='ajout'&&Sim.commandes&&!lectureSeule){Sim.commandes.ouvrirAjout();return;}
+      // Le récap des temps (évolution 28 e) : « Temps par vol », « Temps par vol par service », l'entrée de « Services ».
+      if(id==='mu-commandes'&&lieu==='recap'&&Sim.commandes){Sim.commandes.voir('recap');return;}
       if(!Sim.unite)return;
       if(id==='mu-services'&&Sim.unite.allerA)Sim.unite.allerA(lieu);
       if(id==='mu-flux'&&Sim.unite.allerChemins)Sim.unite.allerChemins(lieu);},
@@ -1676,8 +1685,8 @@ function initFichiers(){
   const remise=document.querySelector('#rg-bareme-panneau .rg-reset-ligne'),ailleurs=document.querySelector('#rg-modele .rg-ailleurs');
   if(remise&&ailleurs){remise.dataset.sous='rg-simulation';ailleurs.before(remise);}
   // Correction 23 (g) : le tableau de tous les temps par vol revient. Son panneau (reglages.js, commun avec la version 2,
-  // non modifié) est gardé hors de la page ; « Services et équipes » le pose quand on ouvre son entrée. L'import et
-  // l'export du classeur restent dans « Fichiers » : le panneau ne les porte plus, ni la phrase d'aide qui en parlait.
+  // non modifié) est gardé hors de la page ; « Commandes » le pose dans sa vue « Récap des temps » (évolution 28 e). L'import
+  // et l'export du classeur restent dans « Fichiers » : le panneau ne les porte plus, ni la phrase d'aide qui en parlait.
   const tous=document.getElementById('rg-recap-panneau');
   if(tous){
     tous.remove();tous.removeAttribute('data-sous');
