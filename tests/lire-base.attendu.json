@@ -2148,5 +2148,930 @@
    "limite",
    "maintenant"
   ]
+ },
+ "periode": {
+  "_": "La Période à la base, avant et après « Simuler la période » : sa ligne d’état, « Comment les jours sont comptés », ce qu’est un jour incomplet, « Réel et calage », les notes sous la mesure et sous le tableau ; pour chaque mesure, sa note et le tableau ; pour chaque jour de travail, son infobulle et son détail par équipe et par compagnie. Une rangée de tableau s’écrit en une ligne, ses cases séparées par « | ».",
+  "fictive": {
+   "avant": {
+    "etat": "Période de 3 jours : pas encore simulée. La journée affichée part du sale de la veille saisi.",
+    "comment": "Du 03/03/2031 au 05/03/2031, 3 journées de vols. Chaque équipe compte au jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10). Un jour de travail est incomplet quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et son infobulle nomme les vols qui manquent. Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les lots non finis ni les retards.",
+    "explique": "",
+    "reel": "Réel et calage Comparez la période simulée aux heures réelles, rôle par rôle. Les heures réelles restent dans cette page, le temps de la page ; la sauvegarde ne garde que la correspondance et vos choix (jours écartés, cellules réintégrées). Importer le réel (CSV, Excel) Modèle CSV Importer le planning (CSV, Excel) Modèle de planning Aucun réel importé. La correspondance Un ETP :Par défaut h titulaire, h intérim Aucune ligne : ajoutez-en une, ou partez d’un rôle du réel. + Ajouter une ligne Importer (JSON) Exporter (JSON)"
+   },
+   "apres": {
+    "etat": "Période simulée : 3 journées de vols ; 2 jours complets, 2 incomplets.",
+    "comment": "Du 03/03/2031 au 05/03/2031, 3 journées de vols. Chaque équipe compte au jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10). Un jour de travail est incomplet quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et son infobulle nomme les vols qui manquent. Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les lots non finis ni les retards.",
+    "explique": "Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes.",
+    "reel": "Réel et calage Comparez la période simulée aux heures réelles, rôle par rôle. Les heures réelles restent dans cette page, le temps de la page ; la sauvegarde ne garde que la correspondance et vos choix (jours écartés, cellules réintégrées). Importer le réel (CSV, Excel) Modèle CSV Importer le planning (CSV, Excel) Modèle de planning Aucun réel importé. La correspondance Un ETP :Par défaut h titulaire, h intérim Aucune ligne : ajoutez-en une, ou partez d’un rôle du réel. + Ajouter une ligne Importer (JSON) Exporter (JSON)",
+    "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+    "defile": "Le tableau défile sur le côté ; la colonne des jours reste."
+   },
+   "mesures": {
+    "personnes": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 5 | 2 | 3 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 32 | 2 | 3 | 3 | 5 | 1 | 1 | 12 | 1 | 4 | 0",
+      "▸ mar. 04/03 | 32 | 2 | 3 | 3 | 5 | 1 | 1 | 12 | 1 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 27 | — | — | 3 | 5 | 1 | 1 | 12 | 1 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 32 | 2 | 3 | 3 | 5 | 1 | 1 | 12 | 1 | 4 | 0"
+     ]
+    },
+    "besoin": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 4,5 | 2 | 2,5 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 30,5 | 2 | 2,5 | 3 | 5 | 0,3 | 1 | 12 | 0,6 | 4 | 0",
+      "▸ mar. 04/03 | 30,5 | 2 | 2,5 | 3 | 5 | 0,3 | 1 | 12 | 0,6 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 25,9 | — | — | 3 | 5 | 0,3 | 1 | 12 | 0,6 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 30,5 | 2 | 2,5 | 3 | 5 | 0,3 | 1 | 12 | 0,6 | 4 | 0"
+     ]
+    },
+    "charge": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 4,54 | 2 | 2,54 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 28,56 | 2 | 2,54 | 3 | 0,99 | 0,32 | 1 | 14,1 | 0,62 | 4 | 0",
+      "▸ mar. 04/03 | 28,73 | 2 | 2,54 | 3 | 1,15 | 0,32 | 1 | 14,1 | 0,62 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 24,19 | — | — | 3 | 1,15 | 0,32 | 1 | 14,1 | 0,62 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 28,65 | 2 | 2,54 | 3 | 1,07 | 0,32 | 1 | 14,1 | 0,62 | 4 | 0"
+     ]
+    },
+    "personnesService": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 5 | 2 | 3 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 31 | 2 | 3 | 3 | 1 | 1 | 1 | 15 | 1 | 4 | 0",
+      "▸ mar. 04/03 | 32 | 2 | 3 | 3 | 2 | 1 | 1 | 15 | 1 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 27 | — | — | 3 | 2 | 1 | 1 | 15 | 1 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 32 | 2 | 3 | 3 | 2 | 1 | 1 | 15 | 1 | 4 | 0"
+     ]
+    },
+    "surplusArrondi": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 0 | 0 | 0 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | -3 | 0 | 0 | 0",
+      "▸ mar. 04/03 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | -3 | 0 | 0 | 0",
+      "▸ mer. 05/03 incomplet | 0 | — | — | 0 | 3 | 0 | 0 | -3 | 0 | 0 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 1 | 0 | 0 | 0 | 4 | 0 | 0 | -3 | 0 | 0 | 0"
+     ]
+    },
+    "heuresSup": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 0 min | 0 min | 0 min | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "▸ mar. 04/03 | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "▸ mer. 05/03 incomplet | 0 min | — | — | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "Total de la période (2 jours complets) | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "Moyenne par jour sur la période | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min"
+     ]
+    },
+    "commandesEnRetard": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 0 | 0 | 0 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 2 | 20 | 0",
+      "▸ mar. 04/03 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 2 | 20 | 0",
+      "▸ mer. 05/03 incomplet | 34 | — | — | 0 | 0 | 0 | 0 | 12 | 2 | 20 | 0",
+      "Total de la période (2 jours complets) | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 24 | 4 | 40 | 0",
+      "Moyenne par jour sur la période | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 2 | 20 | 0"
+     ]
+    },
+    "retardMax": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | — | — | — | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 16 h 37 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 16 h 37 | —",
+      "▸ mar. 04/03 | 16 h 37 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 16 h 37 | —",
+      "▸ mer. 05/03 incomplet | 16 h 37 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 16 h 37 | —",
+      "Total de la période (2 jours complets) | 16 h 37 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 16 h 37 | —",
+      "Moyenne par jour sur la période | 16 h 37 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 16 h 37 | —"
+     ]
+    },
+    "hommeMinutes": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 15 h | 0 h | 15 h | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 69 h | 0 h | 15 h | 0 h | 0 h | 0 h | 0 h | 50 h | 4 h | 0 h | 0 h",
+      "▸ mar. 04/03 | 69 h | 0 h | 15 h | 0 h | 0 h | 0 h | 0 h | 50 h | 4 h | 0 h | 0 h",
+      "▸ mer. 05/03 incomplet | 54 h | — | — | 0 h | 0 h | 0 h | 0 h | 50 h | 4 h | 0 h | 0 h",
+      "Total de la période (2 jours complets) | 138 h | 0 h | 30 h | 0 h | 0 h | 0 h | 0 h | 101 h | 7 h | 0 h | 0 h",
+      "Moyenne par jour sur la période | 69 h | 0 h | 15 h | 0 h | 0 h | 0 h | 0 h | 50 h | 4 h | 0 h | 0 h"
+     ]
+    },
+    "picAuTravail": {
+     "note": "Pic au travail : le plus haut créneau de 15 min du jour ; sur une ligne Moyenne, la moyenne des pics des jours complets ; dans la colonne Unité, tous les services réunis, créneau par créneau.",
+     "outils": "Un clic sur un jour ouvre sa journée de vols, dans la page Planning (sa charge, puis le planning des équipes) ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 3 | — | 3 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 13 | — | 3 | 0 | 1,7 | — | — | 12 | 1 | — | —",
+      "▸ mar. 04/03 | 15 | — | 3 | 0 | 2 | — | — | 12 | 1 | — | —",
+      "▸ mer. 05/03 incomplet | 15 | — | — | 0 | 2 | — | — | 12 | 1 | — | —",
+      "Moyenne par jour sur la période (2 jours complets) | 14 | 0 | 3 | 0 | 1,8 | 0 | 0 | 12 | 1 | 0 | 0"
+     ]
+    },
+    "occupation": {
+     "note": "Occupation : minutes au travail ÷ minutes de présence hors pauses, pondérée par les personnes des équipes ; sur un Total ou une Moyenne, celle de tous les jours complets ; dans la colonne Unité, toutes les équipes.",
+     "outils": "Un clic sur un jour ouvre sa journée de vols, dans la page Planning (sa charge, puis le planning des équipes) ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 76 % | — | 76 % | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 44 % | — | 76 % | 0 % | 17 % | — | — | 57 % | 55 % | — | —",
+      "▸ mar. 04/03 | 44 % | — | 76 % | 0 % | 20 % | — | — | 57 % | 55 % | — | —",
+      "▸ mer. 05/03 incomplet | 40 % | — | — | 0 % | 20 % | — | — | 57 % | 55 % | — | —",
+      "Total de la période (2 jours complets) | 44 % | — | 76 % | 0 % | 19 % | — | — | 57 % | 55 % | — | —",
+      "Moyenne par jour sur la période | 44 % | — | 76 % | 0 % | 19 % | — | — | 57 % | 55 % | — | —"
+     ]
+    }
+   },
+   "jours": [
+    {
+     "date": "2031-03-02",
+     "titre": "Incomplet : il manque les vols du 02/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Cuisine froide | Cuisine froide équipage | 03/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 03/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-03",
+     "titre": "Ouvrir la journée de vols du 03/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 03/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Cuisine froide | Cuisine froide équipage | 04/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 04/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Dotation | Dotation | 03/03 | 1 | 0,3 | 0,32 | 0 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 03/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 03/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Robot | 03/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 03/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 03/03 | 3 | 3 | 0,49 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 03/03 | 2 | 2 | 0,5 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 03/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 03/03 | 4 | 4 | 4 | 0 h | 0 min | 16 | 16 h 37"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Plonge | EST | 0 | 5 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 4 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 3 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 14 h 42",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 16 h 37",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 13 h 17",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 12 h 52"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-04",
+     "titre": "Ouvrir la journée de vols du 04/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 04/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Cuisine froide | Cuisine froide équipage | 05/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 05/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Dotation | Dotation | 04/03 | 1 | 0,3 | 0,32 | 0 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 04/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 04/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Robot | 04/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 04/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 04/03 | 3 | 3 | 0,65 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 04/03 | 2 | 2 | 0,5 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 04/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 04/03 | 4 | 4 | 4 | 0 h | 0 min | 16 | 16 h 37"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Plonge | EST | 0 | 6 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 5 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 3 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 14 h 42",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 16 h 37",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 13 h 17",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 12 h 52"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-05",
+     "titre": "Incomplet : il manque les vols du 06/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 05/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Dotation | Dotation | 05/03 | 1 | 0,3 | 0,32 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 05/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 05/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Robot | 05/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 05/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 05/03 | 3 | 3 | 0,65 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 05/03 | 2 | 2 | 0,5 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 05/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 05/03 | 4 | 4 | 4 | 0 h | 0 min | 16 | 16 h 37"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Plonge | EST | 0 | 6 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 5 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 3 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 14 h 42",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 16 h 37",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 13 h 17",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 12 h 52"
+      ]
+     }
+    }
+   ]
+  },
+  "grande": {
+   "avant": {
+    "etat": "Période de 3 jours : pas encore simulée. La journée affichée part du sale de la veille saisi.",
+    "comment": "Du 03/03/2031 au 05/03/2031, 3 journées de vols. Chaque équipe compte au jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10). Un jour de travail est incomplet quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et son infobulle nomme les vols qui manquent. Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les lots non finis ni les retards.",
+    "explique": "",
+    "reel": "Réel et calage Comparez la période simulée aux heures réelles, rôle par rôle. Les heures réelles restent dans cette page, le temps de la page ; la sauvegarde ne garde que la correspondance et vos choix (jours écartés, cellules réintégrées). Importer le réel (CSV, Excel) Modèle CSV Importer le planning (CSV, Excel) Modèle de planning Aucun réel importé. La correspondance Un ETP :Par défaut h titulaire, h intérim Aucune ligne : ajoutez-en une, ou partez d’un rôle du réel. + Ajouter une ligne Importer (JSON) Exporter (JSON)"
+   },
+   "apres": {
+    "etat": "Période simulée : 3 journées de vols ; 2 jours complets, 2 incomplets.",
+    "comment": "Du 03/03/2031 au 05/03/2031, 3 journées de vols. Chaque équipe compte au jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10). Un jour de travail est incomplet quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et son infobulle nomme les vols qui manquent. Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les lots non finis ni les retards.",
+    "explique": "Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes.",
+    "reel": "Réel et calage Comparez la période simulée aux heures réelles, rôle par rôle. Les heures réelles restent dans cette page, le temps de la page ; la sauvegarde ne garde que la correspondance et vos choix (jours écartés, cellules réintégrées). Importer le réel (CSV, Excel) Modèle CSV Importer le planning (CSV, Excel) Modèle de planning Aucun réel importé. La correspondance Un ETP :Par défaut h titulaire, h intérim Aucune ligne : ajoutez-en une, ou partez d’un rôle du réel. + Ajouter une ligne Importer (JSON) Exporter (JSON)",
+    "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+    "defile": "Le tableau défile sur le côté ; la colonne des jours reste."
+   },
+   "mesures": {
+    "personnes": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 15 | 2 | 13 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 97 | 2 | 13 | 13 | 5 | 1 | 1 | 52 | 6 | 4 | 0",
+      "▸ mar. 04/03 | 97 | 2 | 13 | 13 | 5 | 1 | 1 | 52 | 6 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 82 | — | — | 13 | 5 | 1 | 1 | 52 | 6 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 97 | 2 | 13 | 13 | 5 | 1 | 1 | 52 | 6 | 4 | 0"
+     ]
+    },
+    "besoin": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 7,4 | 2 | 5,4 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 84,1 | 2 | 5,4 | 13 | 5 | 0,6 | 1 | 52 | 1,1 | 4 | 0",
+      "▸ mar. 04/03 | 84,1 | 2 | 5,4 | 13 | 5 | 0,6 | 1 | 52 | 1,1 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 76,7 | — | — | 13 | 5 | 0,6 | 1 | 52 | 1,1 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 84,1 | 2 | 5,4 | 13 | 5 | 0,6 | 1 | 52 | 1,1 | 4 | 0"
+     ]
+    },
+    "charge": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 7,39 | 2 | 5,39 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 83,1 | 2 | 5,39 | 13 | 1,9 | 0,58 | 1 | 54,1 | 1,13 | 4 | 0",
+      "▸ mar. 04/03 | 83,36 | 2 | 5,39 | 13 | 2,16 | 0,58 | 1 | 54,1 | 1,13 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 75,97 | — | — | 13 | 2,16 | 0,58 | 1 | 54,1 | 1,13 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 83,23 | 2 | 5,39 | 13 | 2,03 | 0,58 | 1 | 54,1 | 1,13 | 4 | 0"
+     ]
+    },
+    "personnesService": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 8 | 2 | 6 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 86 | 2 | 6 | 13 | 2 | 1 | 1 | 55 | 2 | 4 | 0",
+      "▸ mar. 04/03 | 87 | 2 | 6 | 13 | 3 | 1 | 1 | 55 | 2 | 4 | 0",
+      "▸ mer. 05/03 incomplet | 79 | — | — | 13 | 3 | 1 | 1 | 55 | 2 | 4 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 87 | 2 | 6 | 13 | 3 | 1 | 1 | 55 | 2 | 4 | 0"
+     ]
+    },
+    "surplusArrondi": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 7 | 0 | 7 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 11 | 0 | 7 | 0 | 3 | 0 | 0 | -3 | 4 | 0 | 0",
+      "▸ mar. 04/03 | 10 | 0 | 7 | 0 | 2 | 0 | 0 | -3 | 4 | 0 | 0",
+      "▸ mer. 05/03 incomplet | 3 | — | — | 0 | 2 | 0 | 0 | -3 | 4 | 0 | 0",
+      "Moyenne par jour sur la période (2 jours complets) | 11 | 0 | 7 | 0 | 3 | 0 | 0 | -3 | 4 | 0 | 0"
+     ]
+    },
+    "heuresSup": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 0 min | 0 min | 0 min | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "▸ mar. 04/03 | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "▸ mer. 05/03 incomplet | 0 min | — | — | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "Total de la période (2 jours complets) | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min",
+      "Moyenne par jour sur la période | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min | 0 min"
+     ]
+    },
+    "commandesEnRetard": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 0 | 0 | 0 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 | 45 | 0",
+      "▸ mar. 04/03 | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 | 45 | 0",
+      "▸ mer. 05/03 incomplet | 61 | — | — | 0 | 0 | 0 | 0 | 14 | 2 | 45 | 0",
+      "Total de la période (2 jours complets) | 122 | 0 | 0 | 0 | 0 | 0 | 0 | 28 | 4 | 90 | 0",
+      "Moyenne par jour sur la période | 61 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 2 | 45 | 0"
+     ]
+    },
+    "retardMax": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | — | — | — | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 17 h 32 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 17 h 32 | —",
+      "▸ mar. 04/03 | 17 h 32 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 17 h 32 | —",
+      "▸ mer. 05/03 incomplet | 17 h 32 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 17 h 32 | —",
+      "Total de la période (2 jours complets) | 17 h 32 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 17 h 32 | —",
+      "Moyenne par jour sur la période | 17 h 32 | — | — | — | — | — | — | 3 h 47 | 1 h 10 | 17 h 32 | —"
+     ]
+    },
+    "hommeMinutes": {
+     "note": "",
+     "outils": "Un clic sur un jour ouvre sa journée de vols ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 32 h | 0 h | 32 h | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 134 h | 0 h | 32 h | 0 h | 0 h | 0 h | 0 h | 96 h | 7 h | 0 h | 0 h",
+      "▸ mar. 04/03 | 134 h | 0 h | 32 h | 0 h | 0 h | 0 h | 0 h | 96 h | 7 h | 0 h | 0 h",
+      "▸ mer. 05/03 incomplet | 103 h | — | — | 0 h | 0 h | 0 h | 0 h | 96 h | 7 h | 0 h | 0 h",
+      "Total de la période (2 jours complets) | 269 h | 0 h | 63 h | 0 h | 0 h | 0 h | 0 h | 192 h | 13 h | 0 h | 0 h",
+      "Moyenne par jour sur la période | 134 h | 0 h | 32 h | 0 h | 0 h | 0 h | 0 h | 96 h | 7 h | 0 h | 0 h"
+     ]
+    },
+    "picAuTravail": {
+     "note": "Pic au travail : le plus haut créneau de 15 min du jour ; sur une ligne Moyenne, la moyenne des pics des jours complets ; dans la colonne Unité, tous les services réunis, créneau par créneau.",
+     "outils": "Un clic sur un jour ouvre sa journée de vols, dans la page Planning (sa charge, puis le planning des équipes) ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 13 | — | 13 | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 41,8 | — | 13 | 0 | 2 | — | — | 40,8 | 6 | — | —",
+      "▸ mar. 04/03 | 41,8 | — | 13 | 0 | 2 | — | — | 40,8 | 6 | — | —",
+      "▸ mer. 05/03 incomplet | 41,8 | — | — | 0 | 2 | — | — | 40,8 | 6 | — | —",
+      "Moyenne par jour sur la période (2 jours complets) | 41,8 | 0 | 13 | 0 | 2 | 0 | 0 | 40,8 | 6 | 0 | 0"
+     ]
+    },
+    "occupation": {
+     "note": "Occupation : minutes au travail ÷ minutes de présence hors pauses, pondérée par les personnes des équipes ; sur un Total ou une Moyenne, celle de tous les jours complets ; dans la colonne Unité, toutes les équipes.",
+     "outils": "Un clic sur un jour ouvre sa journée de vols, dans la page Planning (sa charge, puis le planning des équipes) ; ▸ déplie son détail par équipe et par compagnie.",
+     "colonnes": "Jour de travail | Unité | Légumerie | Cuisine froide | Prépa | Plonge | Dotation | Magasin | Montage | Armement | Quais · Réception | Montage bis",
+     "lignes": [
+      "▸ dim. 02/03 incomplet | 37 % | — | 37 % | — | — | — | — | — | — | — | —",
+      "▸ lun. 03/03 | 24 % | — | 37 % | 0 % | 33 % | — | — | 26 % | 17 % | — | —",
+      "▸ mar. 04/03 | 24 % | — | 37 % | 0 % | 37 % | — | — | 26 % | 17 % | — | —",
+      "▸ mer. 05/03 incomplet | 22 % | — | — | 0 % | 37 % | — | — | 26 % | 17 % | — | —",
+      "Total de la période (2 jours complets) | 24 % | — | 37 % | 0 % | 35 % | — | — | 26 % | 17 % | — | —",
+      "Moyenne par jour sur la période | 24 % | — | 37 % | 0 % | 35 % | — | — | 26 % | 17 % | — | —"
+     ]
+    }
+   },
+   "jours": [
+    {
+     "date": "2031-03-02",
+     "titre": "Incomplet : il manque les vols du 02/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Cuisine froide | Cuisine équipage LAC | 03/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage MONT | 03/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage PIC | 03/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage RIVE | 03/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage VAL | 03/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide équipage | 03/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 03/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine LAC | 03/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine MONT | 03/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine PIC | 03/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine RIVE | 03/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine VAL | 03/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Cuisine froide | LAC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | MONT | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | PIC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | RIVE | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —",
+       "Cuisine froide | VAL | 3 | 3 | 126 | 3 h | —"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-03",
+     "titre": "Ouvrir la journée de vols du 03/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 03/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Armement | Armement LAC | 03/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement MONT | 03/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement PIC | 03/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement RIVE | 03/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement VAL | 03/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage LAC | 04/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage MONT | 04/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage PIC | 04/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage RIVE | 04/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage VAL | 04/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide équipage | 04/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 04/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine LAC | 04/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine MONT | 04/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine PIC | 04/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine RIVE | 04/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine VAL | 04/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Dotation | Dotation | 03/03 | 1 | 0,6 | 0,58 | 0 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 03/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 03/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Montage affaires LAC | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires MONT | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires PIC | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires RIVE | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires VAL | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage LAC | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 1 | 11 min",
+       "Montage | Montage équipage MONT | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage PIC | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage RIVE | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage VAL | 03/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage LAC | 03/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage MONT | 03/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage PIC | 03/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage RIVE | 03/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage VAL | 03/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Robot | 03/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 03/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 03/03 | 3 | 3 | 1,04 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 03/03 | 2 | 2 | 0,87 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 03/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa LAC | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa MONT | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa PIC | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa RIVE | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa VAL | 03/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 03/03 | 4 | 4 | 4 | 0 h | 0 min | 22 | 17 h 32"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | LAC | 1 | 3 | 0 | 1 h | —",
+       "Armement | MONT | 1 | 3 | 0 | 1 h | —",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | PIC | 1 | 3 | 0 | 1 h | —",
+       "Armement | RIVE | 1 | 3 | 0 | 1 h | —",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Armement | VAL | 1 | 3 | 0 | 1 h | —",
+       "Cuisine froide | LAC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | MONT | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | PIC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | RIVE | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —",
+       "Cuisine froide | VAL | 3 | 3 | 126 | 3 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | LAC | 4 | 3 | 486 | 9 h | 11 min",
+       "Montage | MONT | 4 | 3 | 516 | 9 h | —",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | PIC | 4 | 3 | 546 | 9 h | —",
+       "Montage | RIVE | 4 | 3 | 606 | 9 h | —",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Montage | VAL | 4 | 3 | 576 | 9 h | —",
+       "Plonge | EST | 0 | 5 | 0 | 0 h | —",
+       "Plonge | LAC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | MONT | 0 | 3 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 4 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 3 | 0 | 0 h | —",
+       "Plonge | PIC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | RIVE | 0 | 3 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Plonge | VAL | 0 | 3 | 0 | 0 h | —",
+       "Prépa | LAC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | MONT | 1 | 3 | 72 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Prépa | PIC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | RIVE | 1 | 3 | 72 | 0 h | —",
+       "Prépa | VAL | 1 | 3 | 72 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 15 h 37",
+       "Quais · Réception | LAC | 5 | 3 | 486 | 0 h | 12 h 02",
+       "Quais · Réception | MONT | 5 | 3 | 516 | 0 h | 11 h 47",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 17 h 32",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 14 h 12",
+       "Quais · Réception | PIC | 5 | 3 | 546 | 0 h | 12 h 27",
+       "Quais · Réception | RIVE | 5 | 3 | 606 | 0 h | 12 h 52",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 15 h 52",
+       "Quais · Réception | VAL | 5 | 3 | 576 | 0 h | 13 h 07"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-04",
+     "titre": "Ouvrir la journée de vols du 04/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 04/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Armement | Armement LAC | 04/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement MONT | 04/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement PIC | 04/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement RIVE | 04/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement VAL | 04/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage LAC | 05/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage MONT | 05/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage PIC | 05/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage RIVE | 05/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine équipage VAL | 05/03 | 1 | 0,3 | 0,27 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide équipage | 05/03 | 1 | 0,9 | 0,88 | 5 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine froide nuit | 05/03 | 2 | 1,7 | 1,66 | 10 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine LAC | 05/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine MONT | 05/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine PIC | 05/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine RIVE | 05/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Cuisine froide | Cuisine VAL | 05/03 | 1 | 0,3 | 0,3 | 2 h | 0 min | 0 | —",
+       "Dotation | Dotation | 04/03 | 1 | 0,6 | 0,58 | 0 h | 0 min | 0 | —",
+       "Légumerie | Légumerie | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 04/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 04/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Montage affaires LAC | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires MONT | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires PIC | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires RIVE | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires VAL | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage LAC | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 1 | 11 min",
+       "Montage | Montage équipage MONT | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage PIC | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage RIVE | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage VAL | 04/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage LAC | 04/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage MONT | 04/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage PIC | 04/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage RIVE | 04/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage VAL | 04/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Robot | 04/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 04/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 04/03 | 3 | 3 | 1,29 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 04/03 | 2 | 2 | 0,87 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 04/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa LAC | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa MONT | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa PIC | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa RIVE | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa VAL | 04/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 04/03 | 4 | 4 | 4 | 0 h | 0 min | 22 | 17 h 32"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | LAC | 1 | 3 | 0 | 1 h | —",
+       "Armement | MONT | 1 | 3 | 0 | 1 h | —",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | PIC | 1 | 3 | 0 | 1 h | —",
+       "Armement | RIVE | 1 | 3 | 0 | 1 h | —",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Armement | VAL | 1 | 3 | 0 | 1 h | —",
+       "Cuisine froide | LAC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | MONT | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | NORD | 4 | 4 | 289 | 6 h | —",
+       "Cuisine froide | OUEST | 4 | 3 | 180 | 5 h | —",
+       "Cuisine froide | PIC | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | RIVE | 3 | 3 | 126 | 3 h | —",
+       "Cuisine froide | SUD | 2 | 4 | 55 | 4 h | —",
+       "Cuisine froide | VAL | 3 | 3 | 126 | 3 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | LAC | 4 | 3 | 486 | 9 h | 11 min",
+       "Montage | MONT | 4 | 3 | 516 | 9 h | —",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | PIC | 4 | 3 | 546 | 9 h | —",
+       "Montage | RIVE | 4 | 3 | 606 | 9 h | —",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Montage | VAL | 4 | 3 | 576 | 9 h | —",
+       "Plonge | EST | 0 | 6 | 0 | 0 h | —",
+       "Plonge | LAC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | MONT | 0 | 3 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 5 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 4 | 0 | 0 h | —",
+       "Plonge | PIC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | RIVE | 0 | 4 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Plonge | VAL | 0 | 3 | 0 | 0 h | —",
+       "Prépa | LAC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | MONT | 1 | 3 | 72 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Prépa | PIC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | RIVE | 1 | 3 | 72 | 0 h | —",
+       "Prépa | VAL | 1 | 3 | 72 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 15 h 37",
+       "Quais · Réception | LAC | 5 | 3 | 486 | 0 h | 12 h 02",
+       "Quais · Réception | MONT | 5 | 3 | 516 | 0 h | 11 h 47",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 17 h 32",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 14 h 12",
+       "Quais · Réception | PIC | 5 | 3 | 546 | 0 h | 12 h 27",
+       "Quais · Réception | RIVE | 5 | 3 | 606 | 0 h | 12 h 52",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 15 h 52",
+       "Quais · Réception | VAL | 5 | 3 | 576 | 0 h | 13 h 07"
+      ]
+     }
+    },
+    {
+     "date": "2031-03-05",
+     "titre": "Incomplet : il manque les vols du 06/03/2031",
+     "equipes": {
+      "caption": "Par équipe",
+      "colonnes": "Service | Équipe | Vols du | Personnes | Besoin exact | Charge (ETP) | Homme-heures | Heures sup (heures × personnes) | Lots en retard | Retard max",
+      "lignes": [
+       "Armement | Armement | 05/03 | 1 | 0,6 | 0,62 | 4 h | 0 min | 1 | 1 h 10",
+       "Armement | Armement LAC | 05/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement MONT | 05/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement PIC | 05/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement RIVE | 05/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Armement | Armement VAL | 05/03 | 1 | 0,1 | 0,1 | 1 h | 0 min | 0 | —",
+       "Dotation | Dotation | 05/03 | 1 | 0,6 | 0,58 | 0 h | 0 min | 0 | —",
+       "Magasin | Magasin | 05/03 | 1 | 1 | 1 | 0 h | 0 min | 0 | —",
+       "Montage | Montage | 05/03 | 10 | 10 | 13,33 | 50 h | 0 min | 4 | 3 h 47",
+       "Montage | Montage affaires LAC | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires MONT | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires PIC | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires RIVE | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage affaires VAL | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage LAC | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 1 | 11 min",
+       "Montage | Montage équipage MONT | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage PIC | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage RIVE | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage équipage VAL | 05/03 | 2 | 2 | 2 | 3 h | 0 min | 0 | —",
+       "Montage | Montage LAC | 05/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage MONT | 05/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage PIC | 05/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage RIVE | 05/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Montage VAL | 05/03 | 4 | 4 | 4 | 4 h | 0 min | 0 | —",
+       "Montage | Robot | 05/03 | 2 | 2 | 0,77 | 0 h | 0 min | 0 | —",
+       "Montage bis | Montage bis | 05/03 | 0 | 0 | 0 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge matin | 05/03 | 3 | 3 | 1,29 | 0 h | 0 min | 0 | —",
+       "Plonge | Plonge soir | 05/03 | 2 | 2 | 0,87 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa | 05/03 | 3 | 3 | 3 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa LAC | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa MONT | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa PIC | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa RIVE | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Prépa | Prépa VAL | 05/03 | 2 | 2 | 2 | 0 h | 0 min | 0 | —",
+       "Quais · Réception | Quais | 05/03 | 4 | 4 | 4 | 0 h | 0 min | 22 | 17 h 32"
+      ]
+     },
+     "compagnies": {
+      "caption": "Par compagnie",
+      "colonnes": "Service | Compagnie | Commandes | Vols | Passagers | Homme-heures | Retard max",
+      "lignes": [
+       "Armement | EST | 1 | 5 | 0 | 1 h | 1 h 10",
+       "Armement | LAC | 1 | 3 | 0 | 1 h | —",
+       "Armement | MONT | 1 | 3 | 0 | 1 h | —",
+       "Armement | NORD | 1 | 4 | 0 | 1 h | —",
+       "Armement | OUEST | 1 | 3 | 0 | 1 h | 40 min",
+       "Armement | PIC | 1 | 3 | 0 | 1 h | —",
+       "Armement | RIVE | 1 | 3 | 0 | 1 h | —",
+       "Armement | SUD | 1 | 4 | 0 | 1 h | —",
+       "Armement | VAL | 1 | 3 | 0 | 1 h | —",
+       "Montage | EST | 2 | 5 | 770 | 2 h | 35 min",
+       "Montage | LAC | 4 | 3 | 486 | 9 h | 11 min",
+       "Montage | MONT | 4 | 3 | 516 | 9 h | —",
+       "Montage | NORD | 5 | 4 | 1 039 | 18 h | 3 h 47",
+       "Montage | OUEST | 5 | 3 | 795 | 14 h | 2 h 37",
+       "Montage | PIC | 4 | 3 | 546 | 9 h | —",
+       "Montage | RIVE | 4 | 3 | 606 | 9 h | —",
+       "Montage | SUD | 4 | 4 | 622 | 16 h | 3 h 22",
+       "Montage | VAL | 4 | 3 | 576 | 9 h | —",
+       "Plonge | EST | 0 | 6 | 0 | 0 h | —",
+       "Plonge | LAC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | MONT | 0 | 3 | 0 | 0 h | —",
+       "Plonge | NORD | 0 | 5 | 0 | 0 h | —",
+       "Plonge | OUEST | 0 | 4 | 0 | 0 h | —",
+       "Plonge | PIC | 0 | 3 | 0 | 0 h | —",
+       "Plonge | RIVE | 0 | 4 | 0 | 0 h | —",
+       "Plonge | SUD | 0 | 4 | 0 | 0 h | —",
+       "Plonge | VAL | 0 | 3 | 0 | 0 h | —",
+       "Prépa | LAC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | MONT | 1 | 3 | 72 | 0 h | —",
+       "Prépa | NORD | 2 | 4 | 217 | 0 h | —",
+       "Prépa | OUEST | 1 | 3 | 58 | 0 h | —",
+       "Prépa | PIC | 1 | 3 | 72 | 0 h | —",
+       "Prépa | RIVE | 1 | 3 | 72 | 0 h | —",
+       "Prépa | VAL | 1 | 3 | 72 | 0 h | —",
+       "Quais · Réception | EST | 3 | 5 | 770 | 0 h | 15 h 37",
+       "Quais · Réception | LAC | 5 | 3 | 486 | 0 h | 12 h 02",
+       "Quais · Réception | MONT | 5 | 3 | 516 | 0 h | 11 h 47",
+       "Quais · Réception | NORD | 6 | 4 | 1 039 | 0 h | 17 h 32",
+       "Quais · Réception | OUEST | 6 | 3 | 795 | 0 h | 14 h 12",
+       "Quais · Réception | PIC | 5 | 3 | 546 | 0 h | 12 h 27",
+       "Quais · Réception | RIVE | 5 | 3 | 606 | 0 h | 12 h 52",
+       "Quais · Réception | SUD | 5 | 4 | 622 | 0 h | 15 h 52",
+       "Quais · Réception | VAL | 5 | 3 | 576 | 0 h | 13 h 07"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "comparer": {
+  "_": "La page Comparer à la base : le texte de son « ? » et son nom, la note avant A, après A, après B, et le tableau A contre B de la journée telle qu’elle est. Une rangée s’écrit en une ligne, ses cases séparées par « | ».",
+  "fictive": {
+   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.",
+   "resume": "Comparer deux scénarios",
+   "note0": "Retenez la journée telle qu’elle est : ce sera l’essai A.",
+   "note1": "Changez une équipe, un temps par vol ou un horaire, puis retenez l’essai B.",
+   "note2": "Rien n’a changé : les deux journées sont identiques.",
+   "lignes": [
+    "Indicateur | A | B | Écart",
+    "Le scénario : ce qui change entre A et B",
+    "Vols | vols-fictifs.csv | vols-fictifs.csv | ",
+    "Équipes | 14 | 14 | ",
+    "Personnes au travail | 32 | 32 | ",
+    "Rythme de travail | 90 % | 90 % | ",
+    "Commandes prêtes avant le départ | 45 min | 45 min | ",
+    "Retours à la plonge | J+1 (lendemain du départ) | J+1 (lendemain du départ) | ",
+    "Décalage des vols | 0 min | 0 min | ",
+    "1. Combien de personnes faut-il ?",
+    "Il faut (personnes) | 16 | 16 | ",
+    "Présentes (équivalents temps plein) | 37,8 | 37,8 | ",
+    "2. Où et quand ça coince ?",
+    "Goulot | Montage | Montage | ",
+    "Temps passé à attendre | 5 h 38 | 5 h 38 | ",
+    "Attente de matériel propre | 0 min | 0 min | ",
+    "Plus longue attente à la plonge | 45 min | 45 min | ",
+    "3. À quelle heure chaque service finit-il ?",
+    "Heures sup (personnes × heures) | 0 min | 0 min | ",
+    "Dernière commande prête | 09:12 | 09:12 | ",
+    "Matériel revenu des vols | 3847 u | 3847 u | ",
+    "Sale non lavé en fin de journée | 479 u | 479 u | ",
+    "Heures travaillées | 69 h | 69 h | ",
+    "4. Qu’est-ce qui part en retard ?",
+    "Exceptions (en retard, pas prêtes, sans équipe) | 29 | 29 | ",
+    "Vols chargés à l’heure (handling) | 1 / 16 · 6 % | 1 / 16 · 6 % | ",
+    "Commandes prêtes à l’heure | 6 / 20 · 30 % | 6 / 20 · 30 % | ",
+    "Retard moyen | 1 h 11 | 1 h 11 | ",
+    "Retard le plus long | 3 h 47 | 3 h 47 | ",
+    "Commandes sans équipe | 1 | 1 | "
+   ]
+  },
+  "grande": {
+   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.",
+   "resume": "Comparer deux scénarios",
+   "note0": "Retenez la journée telle qu’elle est : ce sera l’essai A.",
+   "note1": "Changez une équipe, un temps par vol ou un horaire, puis retenez l’essai B.",
+   "note2": "Rien n’a changé : les deux journées sont identiques.",
+   "lignes": [
+    "Indicateur | A | B | Écart",
+    "Le scénario : ce qui change entre A et B",
+    "Vols | vols-fictifs.csv | vols-fictifs.csv | ",
+    "Équipes | 49 | 49 | ",
+    "Personnes au travail | 97 | 97 | ",
+    "Rythme de travail | 90 % | 90 % | ",
+    "Commandes prêtes avant le départ | 45 min | 45 min | ",
+    "Retours à la plonge | J+1 (lendemain du départ) | J+1 (lendemain du départ) | ",
+    "Décalage des vols | 0 min | 0 min | ",
+    "1. Combien de personnes faut-il ?",
+    "Il faut (personnes) | 28 | 28 | ",
+    "Présentes (équivalents temps plein) | 102,8 | 102,8 | ",
+    "2. Où et quand ça coince ?",
+    "Goulot | Montage | Montage | ",
+    "Temps passé à attendre | 13 h 33 | 13 h 33 | ",
+    "Attente de matériel propre | 0 min | 0 min | ",
+    "Plus longue attente à la plonge | 2 h 00 | 2 h 00 | ",
+    "3. À quelle heure chaque service finit-il ?",
+    "Heures sup (personnes × heures) | 0 min | 0 min | ",
+    "Dernière commande prête | 09:12 | 09:12 | ",
+    "Matériel revenu des vols | 7327 u | 7327 u | ",
+    "Sale non lavé en fin de journée | 983 u | 983 u | ",
+    "Heures travaillées | 134 h | 134 h | ",
+    "4. Qu’est-ce qui part en retard ?",
+    "Exceptions (en retard, pas prêtes, sans équipe) | 47 | 47 | ",
+    "Vols chargés à l’heure (handling) | 0 / 31 · 0 % | 0 / 31 · 0 % | ",
+    "Commandes prêtes à l’heure | 29 / 45 · 64 % | 29 / 45 · 64 % | ",
+    "Retard moyen | 32 min | 32 min | ",
+    "Retard le plus long | 3 h 47 | 3 h 47 | ",
+    "Commandes sans équipe | 1 | 1 | "
+   ]
+  }
  }
 }

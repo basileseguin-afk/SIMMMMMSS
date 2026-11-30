@@ -29,6 +29,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
 const J=require('../moteur/journee.js'),PE=require('../moteur/periode.js'),I=require('../moteur/indicateurs.js'),P=require('../moteur/production.js');
+const OrlyPV=require('../periode-vue.js');
 const ER=require('../echanges-reponses.js'),REP=require('../moteur/reponses.js');
 const T=require('../tableur.js'),EC=require('../echanges-charge.js');
 const REF=require('./non-regression.attendu.json');
@@ -247,17 +248,24 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
      assert.deepEqual(await total.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),false)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],false):null))],m+' : la période');
     }else assert.equal(await page.locator('#journee-periode tr.pv-cumul:not(.pv-moyenne)').count(),0,m+' : pas de total de personnes');
     assert.deepEqual(await moyenne.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),true)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],true):null))],m+' : la moyenne');
-    assert.ok(await page.locator('#journee-periode .pv-note-mesure').count()===1);
+    // Sa note (évolution 29 d) : l'infobulle du choix de la mesure, et « ? » ; plus sous le tableau.
+    const note=OrlyPV.MESURES.find(x=>x.id===m).note;
+    assert.equal(await page.locator('#periode-mesure').getAttribute('title'),note);
+    assert.equal(await page.locator('#journee-periode .pv-tableau .pv-note-mesure').count(),0);
   }
   assert.ok(valeur(w.services.prepa,k=>k.picAuTravail.personnes)>0,'un pic au travail au montage');
-  // Un clic sur un jour : la journée s'ouvre dans la page Planning.
+  // Un clic sur un jour ouvre son détail à côté (évolution 29 d) ; de là, la journée s'ouvre dans la page Planning.
   await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
+  assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée dans le Planning →');
+  await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(300);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),[w.date,'at-planning']);
   assert.equal(await page.locator('#at-planning .pg-cadre').isVisible(),true);
   // Une autre mesure ouvre toujours Les chiffres, comme avant.
   await nav.aller(page,'j-periode');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(100);
-  await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
+  // Le détail du jour est resté ouvert, à côté ; son lien suit la mesure.
+  assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée de vols →');
+  await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(300);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-chiffres');
   // Le classeur de la période : ses feuilles Charge et Créneaux, après Équipes.
   await nav.aller(page,'j-periode');

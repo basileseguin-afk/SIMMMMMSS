@@ -6,8 +6,9 @@
  *     montrent leur valeur entière, écrite à la française ; une valeur refusée
  *     est nommée, rien n'est écrit ;
  *   — l'explication des jours incomplets ne s'affiche qu'une fois, en une
- *     phrase ; le détail (comment les jours sont comptés) se déplie, et reste
- *     déplié d'un rendu à l'autre ;
+ *     phrase, derrière « ? » avec comment les jours sont comptés (évolution
+ *     29 d : un panneau à côté, qui reste ouvert d'un rendu à l'autre ; avant,
+ *     la phrase était sous le tableau et le détail se dépliait) ;
  *   — (correction 18 c) la phrase « Période simulée : n journées de vols ;
  *     n jours complets, n incomplets » ne s'affiche qu'une fois sur la page
  *     Période, dans sa carte : ni dans la bande du haut, ni en notification ;
@@ -78,28 +79,31 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   assert.ok(Math.abs(vue.tete.g-vue.jour.d)<=1,'elle touche la colonne des jours');
   assert.ok(vue.tete.d<vue.cadre.g+(vue.cadre.d-vue.cadre.g)/2,'dans la moitié gauche du tableau');
 
-  // 3. Les jours incomplets : comptés dans la ligne d'état, expliqués une seule fois, en une phrase ; le détail se déplie.
+  // 3. Les jours incomplets : comptés dans la ligne d'état ; expliqués derrière « ? » (évolution 29 d), une seule fois, en une
+  // phrase, avec comment les jours sont comptés ; le panneau reste ouvert d'un rendu à l'autre.
   const b=await page.evaluate(()=>({n:Sim.periode.resultat.bilan.joursTravail.filter(w=>!w.complet).length}));
   assert.ok(b.n>=1,'la semaine fictive a des jours incomplets');
-  const textes=await page.evaluate(()=>({page:document.getElementById('journee-periode').innerText,bandeau:document.getElementById('periode-bandeau').innerText}));
+  const lire=()=>page.evaluate(()=>({page:document.getElementById('journee-periode').innerText,bandeau:document.getElementById('periode-bandeau').innerText}));
+  let textes=await lire();
   const fois=(t,re)=>(t.match(re)||[]).length;
-  assert.equal(fois(textes.page+'\n'+textes.bandeau,/manque des vols d’un jour voisin/g),1,'l’explication, une seule fois');
-  assert.equal(fois(textes.page+'\n'+textes.bandeau,/sort des totaux et des moyennes/g),1,'et pas redite ailleurs');
-  assert.equal(await page.locator('#journee-periode .pv-explique').count(),1);
-  const phrase=await page.locator('#journee-periode .pv-explique').innerText();
-  assert.equal(fois(phrase,/[.!?](\s|$)/g),1,'en une phrase : « '+phrase+' »');
+  assert.equal(fois(textes.page+'\n'+textes.bandeau,/manque des vols d’un jour voisin/g),0,'l’explication est derrière « ? »');
+  assert.doesNotMatch(textes.page,/Chaque équipe compte au/,'comment les jours sont comptés aussi');
   assert.match(await page.locator('#journee-periode .pv-etat').innerText(),/jours? complets?, \d+ incomplets?\.$/,'la ligne d’état compte, sans expliquer');
   assert.doesNotMatch(textes.bandeau,/jours? complets?, \d+ incomplets?\./,'sur la page Période, la bande du haut ne redit pas les comptes (correction 18 c)');
-  const comment=page.locator('#journee-periode details.pv-comment');
-  assert.equal(await comment.count(),1);assert.equal(await comment.evaluate(d=>d.open),false,'le détail, replié');
-  assert.doesNotMatch(textes.page,/Chaque équipe compte au/,'le détail ne se lit pas tant qu’il est replié');
-  await comment.locator('summary').click();await attendre(150);
-  assert.match(await comment.innerText(),/Chaque équipe compte au[\s\S]*incomplet[\s\S]*Passent d’un jour au suivant/,'déplié : comment les jours sont comptés');
-  // Il reste déplié d'un rendu à l'autre (une autre mesure redessine la page).
+  await page.locator('#journee-periode [data-pv="panneau"][data-genre="aide"]').click();await attendre(200);
+  textes=await lire();
+  assert.equal(fois(textes.page+'\n'+textes.bandeau,/manque des vols d’un jour voisin/g),1,'« ? » : l’explication, une seule fois');
+  assert.equal(fois(textes.page+'\n'+textes.bandeau,/sort des totaux et des moyennes/g),1,'et pas redite ailleurs');
+  const phrase=await page.locator('#pv-panneau .pv-p-bloc').filter({hasText:'Les jours incomplets'}).locator('.pv-p-texte').innerText();
+  assert.equal(fois(phrase,/[.!?](\s|$)/g),1,'en une phrase : « '+phrase+' »');
+  assert.match(await page.locator('#pv-panneau').innerText(),/Chaque équipe compte au[\s\S]*incomplet[\s\S]*Passent d’un jour au suivant/,'« ? » : comment les jours sont comptés');
+  // Il reste ouvert d'un rendu à l'autre (une autre mesure redessine la page).
   await page.locator('#periode-mesure').selectOption('charge');await attendre(250);
-  assert.equal(await page.locator('#journee-periode details.pv-comment').evaluate(d=>d.open),true,'déplié après un nouveau rendu');
-  assert.equal(await page.locator('#journee-periode .pv-explique').count(),1,'la phrase, toujours une seule fois');
+  assert.equal(await page.locator('#pv-panneau').evaluate(a=>!a.hidden&&a.dataset.genre==='aide'),true,'ouvert après un nouveau rendu');
+  assert.equal(fois((await lire()).page,/manque des vols d’un jour voisin/g),1,'la phrase, toujours une seule fois');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(200);
+  // « Réel et calage » s'ouvre dans le même panneau.
+  await page.locator('#journee-periode [data-pv="panneau"][data-genre="reel"]').click();await attendre(200);
 
   // 4. La correspondance : « 7,5 h titulaire », « 7 h intérim » — la valeur entière, à la française.
   const titulaire=page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first(),interim=page.locator('#journee-periode [data-cal-champ="base-interim"]').first();
@@ -130,6 +134,6 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   assert.equal(await page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first().inputValue(),'7,5');
 
   assert.deepEqual(errors,[],errors.join(' | '));
-  console.log('periode-lisible-browser : ok — la colonne Unité juste après le jour, visible à 1 280 px sans défiler ; « 7,5 » en entier ; les jours incomplets expliqués une fois, le détail dépliable.');
+  console.log('periode-lisible-browser : ok — la colonne Unité juste après le jour, visible à 1 280 px sans défiler ; « 7,5 » en entier ; les jours incomplets expliqués une fois, derrière « ? ».');
  }catch(e){console.error(e);process.exitCode=1;}finally{ch.effacer();site.effacer();await browser.close();}
 })();

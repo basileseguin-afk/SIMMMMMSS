@@ -189,31 +189,33 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   await page.locator('#periode-mesure').selectOption('heuresSup');await attendre(100);
   assert.equal(await page.locator('#journee-periode table.pv-table').getAttribute('data-mesure'),'heuresSup');
 
-  // 8. Le détail d'un jour se déplie, par équipe et par compagnie, sans quitter la page.
-  await page.locator('#journee-periode [data-pv=detail][data-date="2026-10-28"]').click();await attendre(100);
+  // 8. Le détail d'un jour, par équipe et par compagnie, sans quitter la page : un clic sur le jour l'ouvre à côté du tableau
+  // (évolution 29 d ; avant, il se dépliait sous sa ligne).
+  await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-periode');
-  assert.equal(await page.locator('#journee-periode tr.pv-detail').count(),1);
-  assert.deepEqual((await page.locator('#journee-periode .pv-equipes tr[data-pv-equipe]').evaluateAll(l=>l.map(x=>x.dataset.pvEquipe))).sort(),Object.keys(w.equipes).sort());
+  assert.deepEqual(await page.evaluate(()=>{const a=document.getElementById('pv-panneau');return [a.hidden,a.dataset.genre,document.querySelectorAll('#journee-periode tr.pv-choisi').length];}),[false,'jour',1]);
+  assert.deepEqual((await page.locator('#pv-panneau .pv-equipes tr[data-pv-equipe]').evaluateAll(l=>l.map(x=>x.dataset.pvEquipe))).sort(),Object.keys(w.equipes).sort());
   // La charge de chaque équipe (évolution 11 a), dans la colonne « Charge (ETP) ».
-  assert.equal((await page.locator('#journee-periode .pv-equipes thead th').allTextContents())[5],'Charge (ETP)');
+  assert.equal((await page.locator('#pv-panneau .pv-equipes thead th').allTextContents())[5],'Charge (ETP)');
   for(const [id,x] of Object.entries(w.equipes))
-    assert.equal(await page.locator(`#journee-periode .pv-equipes tr[data-pv-equipe="${id}"] td`).nth(5).innerText(),fr(x.charge,2),id);
+    assert.equal(await page.locator(`#pv-panneau .pv-equipes tr[data-pv-equipe="${id}"] td`).nth(5).innerText(),fr(x.charge,2),id);
   const cies=Object.entries(w.services).flatMap(([s,x])=>Object.keys(x.compagnies||{}).map(c=>s+'|'+c)).sort();
   assert.ok(cies.length>0);
-  assert.deepEqual((await page.locator('#journee-periode .pv-compagnies tr[data-pv-cie]').evaluateAll(l=>l.map(x=>x.dataset.pvCie))).sort(),cies);
-  assert.equal(await page.locator('#journee-periode [data-pv=detail][data-date="2026-10-28"]').getAttribute('aria-expanded'),'true');
+  assert.deepEqual((await page.locator('#pv-panneau .pv-compagnies tr[data-pv-cie]').evaluateAll(l=>l.map(x=>x.dataset.pvCie))).sort(),cies);
   // La page tient dans l'écran : c'est la vue qui défile, ni en hauteur ni en largeur la page.
   assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollHeight-innerHeight,document.documentElement.scrollWidth-innerWidth]),[0,0]);
   assert.equal(await page.locator('#periode-bandeau [data-pv=voir]').isVisible(),false,'sur la page Période, pas de lien vers elle');
-  await page.locator('#journee-periode [data-pv=detail][data-date="2026-10-28"]').click();await attendre(100);
-  assert.equal(await page.locator('#journee-periode tr.pv-detail').count(),0);
+  await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
+  assert.equal(await page.evaluate(()=>document.getElementById('pv-panneau').hidden),true,'la même ligne referme le détail');
 
-  // 9. Un clic sur un jour ouvre sa journée de vols ; un jour de travail avant la période, la première.
-  await page.locator('#journee-periode tr[data-pv-jour="2026-11-03"] td').first().click();await attendre(200);
+  // 9. Le panneau d'un jour ouvre sa journée de vols ; un jour de travail avant la période, la première.
+  await page.locator('#journee-periode tr[data-pv-jour="2026-11-03"] th').click();await attendre(150);
+  await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(200);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),['2026-11-03','j-chiffres']);
   await verifier('2026-11-03',periode.journees[9].entree);
   await nav.aller(page,'j-periode');
-  await page.locator('#journee-periode [data-pv=ouvrir][data-date="'+incomplets[0]+'"]').click();await attendre(200);
+  await page.locator('#journee-periode tr[data-pv-jour="'+incomplets[0]+'"] th').click();await attendre(150);
+  await page.locator('#pv-panneau [data-pv=ouvrir][data-date="'+incomplets[0]+'"]').click();await attendre(200);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),['2026-10-25','j-chiffres']);
 
   // 10. Un réglage modifié : « à relancer », et la journée repart du sale de la veille saisi.
