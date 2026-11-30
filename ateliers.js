@@ -720,8 +720,9 @@
       const r = this.a.reglages ? this.a.reglages() : {};
       // Une case par compagnie dont un chemin passe par ce service, ou qu'une de ses
       // équipes a cochée, avec ou sans vol. Les autres n'ont pas d'armement (08/10).
+      // Sans départ ce jour-là, la case se propose aux équipes ; le calcul la laisse (évolution 27 a).
       const base = this.classes;
-      return P.classesCategories(this.a.vols(), { [service]: cats }, { delaiChargement: r.delaiChargement,
+      return P.classesCategories(this.a.vols(), { [service]: cats }, { delaiChargement: r.delaiChargement, toutes: true,
         compagnies: P.compagniesParService(base, P.routesDesClasses(base, this.state), this.state.ateliers) });
     }
 

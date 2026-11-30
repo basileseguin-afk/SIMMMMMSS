@@ -37,10 +37,20 @@ const AVANT = {
   }
 };
 
+/* Évolution 27 (a) — un service par compagnie ne travaille que pour une compagnie qui part. L'unité fictive de la référence
+ * a ZEN, ajoutée à la main, qui ne part jamais : sa case ZEN/@ARM, à 0 vol, n'est plus dans la journée. Le JSON de la
+ * journée et celui de la période la perdent, avec ce qui la nommait (la liste des commandes, leur suivi, les lots des mises
+ * à disposition, une commande que personne ne prépare de moins : tests/depart-par-compagnie-fictif.cjs) ; rien d'autre ne
+ * change, et les classeurs restent ceux d'avant. Les empreintes d'après, relevées à l'évolution 27 (a) : */
+const APRES_27A = {
+  journee: 'c6470225405a648ce6aa7e862e20203d43c2c177e78e705519086671a40ea3a6',
+  periode: '073502ba1bd54c91cbe4ecf24fd481342b1fab8a3f4a013af341eafb2bbbf14a'
+};
+
 test('le JSON des outils d’une journée et d’une période : celui d’avant l’évolution 15', async () => {
   const e = await empreintes(path.join(__dirname, '..'), avecLesMotsDAvant);
-  assert.equal(e.journee, AVANT.journee, 'simuler-journee (sans --reponses)');
-  assert.equal(e.periode, AVANT.periode, 'simuler-periode');
+  assert.equal(e.journee, APRES_27A.journee, 'simuler-journee (sans --reponses)');
+  assert.equal(e.periode, APRES_27A.periode, 'simuler-periode');
   // Le classeur de la période : les mêmes feuilles, dans le même ordre, chacune identique.
   assert.deepEqual(Object.keys(e.classeurPeriode), Object.keys(AVANT.classeurPeriode));
   assert.deepEqual(e.classeurPeriode, AVANT.classeurPeriode);

@@ -67,6 +67,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-02 — Une compagnie est long-courrier ou court-courrier (réglage).
 - 2026-11-02 — Dépendent du nombre de vols : prépa, montage, armement, handling, et la cuisine à effectif fixe. Les autres services sont une charge constante.
 - 2026-11-02 — La cuisine produit à J-2, la prépa à J-1 ; la plonge reçoit le lendemain du départ.
+- 2026-11-30 — Un service par compagnie (armement, dotation, roulés couverts) ne travaille pour une compagnie que si elle a au moins un départ dans la journée ; sinon, la veille, il ne produit rien pour elle. Un départ d'une commande fixe compte.
 - 2026-11-13 — Les fournisseurs (magasin, réception / appros) mettent à disposition à l'avance : dans la simulation ils sont « toujours ouverts » et ne mettent pas les services en retard.
 - 2026-11-19 — Un fournisseur est une mise à disposition où rien n'arrive ; ses clients se règlent une fois pour toute l'unité, pas par chemin.
 - 2026-11-24 — Un client d'un fournisseur peut avoir des exceptions, qui dépendent de la compagnie et de la classe.
@@ -94,6 +95,10 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-26 — Une classe absente de la compagnie modèle prend le chemin habituel de sa classe, est marquée « à compléter » et devient un point de « Contrôles ».
 - 2026-11-26 — Une unité sans liste de compagnies garde le comportement d'avant jusqu'au geste « En faire ma liste », qui ne change pas le résultat. [À CONFIRMER]
 - 2026-11-26 — Un jour non coché d'une commande fixe où l'export porte une ligne : la ligne compte, à l'heure de la commande fixe. [À CONFIRMER]
+- 2026-11-30 — Une commande fixe passe au handling et au camion si « Part en camion » est coché, et revient à la plonge si « Revient à la plonge » est coché ; les deux sont cochés au départ. Une commande pour un autre site part en camion ; une cantine sur place, non.
+- 2026-11-30 — Le nombre de vols affiché ne compte pas les départs des commandes fixes.
+- 2026-11-30 — Avec une liste, une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne porte ne se calcule pas ; les classes ajoutées à la main avant la liste se calculent comme avant.
+- 2026-11-30 — La liste des compagnies se fait sur le programme de l'unité, jamais sur le programme d'exemple : « En faire ma liste » et tout geste de « Commandes » qui ferait la liste attendent l'import.
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
 - 2026-11-24 — Le tableau de tous les temps et la fiche d'équipe montrent le même champ : une valeur changée ici se lit là-bas.
 - 2026-11-24 — Un temps par vol qui ne sert plus (la commande a quitté le chemin) est retiré.

@@ -27,11 +27,14 @@ function verifier(dossier, v) {
     const classes = P.classesDeVols(vols2).concat([ezy]);
     const cies = P.compagniesParService(classes, P.routesDesClasses(classes, chemins));
     assert.deepEqual(cies('armement'), ['AF', 'DL', 'EZY', 'QR'], 'TX ne vole qu’en Business, dont le chemin ne passe pas par l’armement');
-    const cl = P.classesCategories(vols2, categories, { compagnies: cies });
+    // Version 1, évolution 27 (a) : EZY ne part pas ce jour-là — le calcul ne fait pas sa case ; la page la propose (`toutes`).
+    const cl = P.classesCategories(vols2, categories, { compagnies: cies, ...(v === 'v1' ? { toutes: true } : {}) });
     assert.deepEqual(cl.map(c => [c.id, c.vols.length, c.minutes]), [['AF/@ARM', 2, 15], ['DL/@ARM', 1, 10], ['QR/@ARM', 1, 10], ['EZY/@ARM', 0, 10]],
       'un vol AF en Business et en Éco ne s’arme qu’une fois ; EZY a sa case, à 0 vol ; TX n’en a pas');
     assert.equal(cl[0].echeance, 600 - 45);
     assert.equal(cl.find(c => c.cie === 'EZY').echeance, 1440, 'sans vol : échéance en fin de journée');
+    if (v === 'v1') assert.deepEqual(P.classesCategories(vols2, categories, { compagnies: cies }).map(c => c.id), ['AF/@ARM', 'DL/@ARM', 'QR/@ARM'],
+      'le calcul : pas de case pour EZY, qui ne part pas');
     P.declarerCategories(categories);
     assert.equal(P.libelleClasse('AF/@ARM'), 'AF · ARMEMENT');
     assert.equal(P.enClair('AF/@ARM est en retard'), 'AF · ARMEMENT est en retard');
@@ -51,8 +54,12 @@ function verifier(dossier, v) {
     const r = P.simuler({ vols, classes: P.classesDeVols(vols).concat([ezy]), categories, ...chemins, bareme: { prepa: { '*/YC': 20, '*/BC': 20 } },
       ateliers: [montage, handling, armement([['AF/@ARM'], ['EZY/@ARM']])] });
     assert.ok(r.ok, JSON.stringify(r.anomalies));
-    assert.ok(r.classes.some(c => c.id === 'EZY/@ARM'), 'EZY a sa case');
-    assert.ok(!r.anomalies.some(a => /EZY\/@ARM/.test(a.message) && a.code === 'lot'), 'la case est connue');
+    if (v === 'v1') {
+      // Évolution 27 (a) : EZY ne part pas ce jour-là — pas de case dans la journée ; l'équipe la passe, et on le dit (une information).
+      assert.ok(!r.classes.some(c => c.id === 'EZY/@ARM'), 'EZY n’a pas de case ce jour-là');
+      assert.deepEqual(r.anomalies.filter(a => /EZY\/@ARM/.test(a.message)).map(a => a.code), ['commande-absente']);
+    } else assert.ok(r.classes.some(c => c.id === 'EZY/@ARM'), 'EZY a sa case');
+    assert.ok(!r.anomalies.some(a => /EZY\/@ARM/.test(a.message) && (a.code === 'lot' || a.code === 'compagnie-inconnue')), 'la case est connue');
     // Une compagnie que personne ne prépare n'est pas chargée.
     const vols2 = vols.concat([{ id: 'DL1', cie: 'DL', sens: 'DEP', std: 800, yc: 50 }]);
     const r2 = P.simuler({ vols: vols2, categories, ...chemins, bareme: { prepa: { '*/YC': 20, '*/BC': 20 } }, ateliers: [montage, { ...handling, compagnies: [] }, armement([['AF/@ARM']])] });

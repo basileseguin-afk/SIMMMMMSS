@@ -155,7 +155,8 @@
    * compagnie dont un chemin passe par le service — comme une commande a sa
    * case dans chaque service de son chemin —, et chaque compagnie qu'une de ses
    * équipes a cochée. Avec ou sans vol au programme : une compagnie ajoutée à
-   * la main a sa case, à 0 vol tant que le programme n'en porte pas. Ni la
+   * la main a sa case, que la page propose à 0 vol tant que le programme n'en
+   * porte pas ; le calcul ne la fait qu'un jour où elle part (ci-dessous). Ni la
    * liste « Compagnies chargées » d'un handling (elle dit qui charge), ni le
    * fait qu'une équipe prépare déjà ses repas n'entrent en jeu.
    *
@@ -170,6 +171,15 @@
    * le handling l'attend pour charger le vol. `compagnies(service)` donne les
    * compagnies qui ont leur case (voir `compagniesParService`) ; sans elle,
    * chaque compagnie qui a un départ.
+   *
+   * UNE COMPAGNIE QUI NE PART PAS (décision du 30/11, évolution 27 a) : le
+   * service travaille la veille du départ (J-1) ; une compagnie qui n'a aucun
+   * départ dans la journée (`vols`) n'y a pas de case ce jour-là, dans aucun
+   * service par compagnie — ni lot, ni travail. Un départ d'une commande fixe
+   * compte comme un départ. La règle s'écrit ici, et seulement ici : le calcul
+   * de la journée la suit. `toutes` : chaque case, même à 0 vol, comme avant —
+   * pour la page, qui propose aux équipes la case d'une compagnie qui ne part
+   * pas ce jour-là, sans la calculer.
    */
   function classesCategories(vols, categories, options) {
     const o = options || {};
@@ -193,6 +203,7 @@
         const min = k.minutes || {};
         for (const cie of cies || []) {
           const vs = departs.get(cie) || [];
+          if (!vs.length && o.toutes !== true) continue;
           out.push({ id: cie + '/@' + k.id, cie, cabine: '@' + k.id, categorie: k.id, service, minutes: lire(min, cie) ?? lire(min, TOUTES), pax: 0,
             vols: vs, echeance: vs.length ? Math.min(...vs.map(x => x.echeance)) : MINUTES_PAR_JOUR });
         }
@@ -1866,6 +1877,17 @@
    *               emporte au départ.
    */
   const SOURCES_RETOURS = ['programme', 'j1', 'planche'];
+  /*
+   * LES DÉPARTS D'UNE COMMANDE FIXE (évolution 27 b). La préparation des vols
+   * (compagnies.js, `departsFixes`) leur donne deux réglages de leur
+   * compagnie, écrits seulement quand ils sont décochés : `camion: false` (« Part
+   * en camion » décoché : ni le handling, ni le camion ne les prennent — une
+   * cantine sur place) et `plonge: false` (« Revient à la plonge » décoché : ils
+   * ne ramènent rien à la plonge). Leur préparation ne change pas. Un vol du
+   * programme ne les porte jamais : rien ne change pour lui.
+   */
+  const pasEnCamion = v => !!v && v.camion === false;
+  const sansRetourPlonge = v => !!v && v.plonge === false;
   function sourceRetours(materiel) {
     const s = materiel && materiel.retours;
     if (s === 'j2') return 'j1';
@@ -1888,7 +1910,7 @@
       }
     } else if (source === 'j1') {
       for (const v of departsVeille || vols || []) {
-        if (v.sens !== 'DEP') continue;
+        if (v.sens !== 'DEP' || sansRetourPlonge(v)) continue;
         const depart = v.std === undefined ? v.heure : v.std;
         pousser(v.id + ' (J-1)', v.cie, depart + m.delaiRetour, unitesDuVol(v, unites));
       }
@@ -2051,7 +2073,7 @@
    * bloque. Mal écrite (une cabine inconnue, une forme fausse), elle reste
    * refusée, comme avant (« lot »).
    */
-  function commandesSansVol(ateliers, parClasse, opts, bareme) {
+  function commandesSansVol(ateliers, parClasse, opts, bareme, aLeurCase) {
     const categories = new Set(Object.values(opts.categories || {}).flatMap(l => (Array.isArray(l) ? l : []).map(k => k && k.id).filter(Boolean)));
     const ecrite = id => {
       const m = /^([^/\s]+)\/([^/\s]+)$/.exec(String(id));
@@ -2071,6 +2093,9 @@
     const connues = new Set([...(opts.vols || []).map(v => String(v.cie || '').trim().toUpperCase()), ...[...parClasse.keys()].map(cieDe)]);
     for (const service of Object.values(bareme || {})) for (const k of Object.keys(service || {})) if (k.includes('/')) connues.add(cieDe(k));
     for (const l of Object.values(opts.categories || {})) for (const k of (Array.isArray(l) ? l : [])) for (const c of Object.keys((k && k.minutes) || {})) connues.add(String(c).toUpperCase());
+    // Une compagnie qui a sa case dans un service par compagnie et ne part pas ce jour-là (évolution 27 a) : une case qui
+    // n'est pas dans la journée, pas une faute de frappe.
+    for (const c of aLeurCase || []) connues.add(c);
     const parCie = new Map();       // compagnie → les commandes des lots qui la citent
     for (const a of ateliers) for (const id of (a.lots || []).flatMap(classesDuLot)) {
       const c = ecrite(id); if (!c) continue;
@@ -2447,8 +2472,10 @@
     // Un service par compagnie (l'armement) : une commande par compagnie dont un chemin passe par
     // lui, ou qu'une de ses équipes a cochée ; les autres n'ont pas d'armement (08/10).
     const base = (opts.classes || classesDeVols(opts.vols, { delaiChargement: opts.delaiChargement })).filter(c => !c.categorie);
+    // Une compagnie qui ne part pas ce jour-là n'a pas de case (évolution 27 a, `classesCategories`).
+    const parService = compagniesParService(base, routesDesClasses(base, opts), opts.ateliers);
     // Avec un handling 24 h/24, l'échéance des commandes d'un vol est celle de sa tournée de chargement.
-    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: compagniesParService(base, routesDesClasses(base, opts), opts.ateliers) }))
+    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: parService }))
       .sort((a, b) => a.echeance - b.echeance || a.id.localeCompare(b.id)), opts.ateliers, opts.vols);
     const servicesCategories = new Set(Object.keys(opts.categories || {}));
     const parClasse = new Map(classes.map(c => [c.id, c]));
@@ -2458,7 +2485,8 @@
     const regles = appliquerConditions((opts.ateliers || []).map(a => ({ ...a, type: a.type || 'manuel', ...(a.type === 'handling' ? { jour: 0 } : {}) })), classes);
     const ateliers = regles.ateliers;
     // Les commandes des équipes qui ne volent pas ce jour-là (correction du banc d'essai) : écartées avant de jouer.
-    const sansVol = commandesSansVol(ateliers, parClasse, opts, bareme);
+    // Une compagnie qui a sa case dans un service par compagnie, mais ne part pas ce jour-là (évolution 27 a) : connue.
+    const sansVol = commandesSansVol(ateliers, parClasse, opts, bareme, Object.keys(opts.categories || {}).flatMap(parService));
 
     const services = new Set(ateliers.map(a => a.service));
     const anomalies = validerAteliers(ateliers, { services: opts.services || [...services], classes, noms: opts.noms }).concat(sansVol);
@@ -2580,6 +2608,9 @@
     const bloquant = anomalies.some(a => !NON_BLOQUANTES.has(a.code));
     if (bloquant) return { ok: false, anomalies, classes, lots: [], ateliers: [], conditions: regles.conditions };
 
+    // Les départs fixes qui ne partent pas en camion (évolution 27 b) : aucun handling ne les charge.
+    const sansCamion = new Set((opts.vols || []).filter(v => (v.sens || 'DEP') === 'DEP' && pasEnCamion(v)).map(v => v.id));
+
     /* ---- le handling 24 h/24 : ses départs, leurs avions, leurs retours ---- */
     // Les départs qu'il charge (ceux dont un repas est préparé, comme pour tout
     // handling) ; l'avion de chacun, s'il a une arrivée, est à décharger. Le sale
@@ -2593,11 +2624,11 @@
       const brut = new Map((opts.vols || []).filter(v => (v.sens || 'DEP') === 'DEP').map(v => [v.id, v]));
       const unites = unitesDe(opts.materiel);
       const parVol = new Map();
-      for (const v of volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => repas.has(v.id))) {
+      for (const v of volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => repas.has(v.id) && !sansCamion.has(v.id))) {
         const a = handlingDeCompagnie(hs, v.cie);
         if (!a || a.handling24h !== true) continue;
         const b0 = brut.get(v.id) || { id: v.id, cie: v.cie, std: v.depart };
-        parVol.set(v.id, { v, a, brut: b0, b: besoin24h(a, { ...b0, cie: v.cie, std: v.depart }) });
+        parVol.set(v.id, { v, a, brut: b0, b: besoin24h(a, { ...b0, cie: v.cie, std: v.depart }), ...(sansRetourPlonge(b0) ? { sansPlonge: true } : {}) });
       }
       // Les avions à décharger, dans l'ordre de leur arrivée.
       const avions = [...parVol.values()].filter(x => x.b.arrivee != null)
@@ -2606,6 +2637,8 @@
       const apparier = (lignes, heureDe) => {
         const libres = lignes.map((l, i) => ({ l, i, t: heureDe(l) })).filter(x => Number.isFinite(x.t)), pris = new Map();
         for (const x of avions) {
+          // Un départ fixe qui ne revient pas à la plonge (évolution 27 b) ne prend aucune ligne retour.
+          if (x.sansPlonge) continue;
           let m = null;
           for (const y of libres) if (!y.pris && up(y.l.cie) === up(x.v.cie)
             && (!m || Math.abs(y.t - x.b.arrivee) < Math.abs(m.t - x.b.arrivee) - 1e-9 || (Math.abs(Math.abs(y.t - x.b.arrivee) - Math.abs(m.t - x.b.arrivee)) <= 1e-9 && y.t < m.t))) m = y;
@@ -2617,7 +2650,7 @@
       const parRet = apparier(lignesRet, l => (l.sta === undefined ? l.heure : l.sta));
       for (const x of avions) {
         const r = parRet.get(x.v.id);
-        x.unites = unitesDuVol(r ? r.l : x.brut, unites);
+        x.unites = x.sansPlonge ? 0 : unitesDuVol(r ? r.l : x.brut, unites);
         x.libelle = r ? String(r.l.id) : String(x.v.id);
       }
       // Ce que la règle des retours ne compte plus : ces avions-là, d'où qu'ils reviennent.
@@ -2641,7 +2674,7 @@
     // On le juge d'après le vol de la veille lui-même, pas d'après les identifiants du jour (un numéro de vol change
     // d'un jour à l'autre). Les autres gardent la règle « J+1 ».
     const handlings24 = plan24 ? ateliers.filter(a => a.type === 'handling') : [];
-    const decharge24 = v => { const a = handlingDeCompagnie(handlings24, v.cie); return !!a && a.handling24h === true && arriveeDe(a, v) != null; };
+    const decharge24 = v => { if (pasEnCamion(v)) return false; const a = handlingDeCompagnie(handlings24, v.cie); return !!a && a.handling24h === true && arriveeDe(a, v) != null; };
     const departsVeille = Array.isArray(opts.departsVeille)
       ? opts.departsVeille.filter(v => (v.sens || 'DEP') === 'DEP' && !(plan24 && decharge24(v))) : null;
     const retoursStatiques = (materiel, tous) => (plan24
@@ -2705,7 +2738,10 @@
     // pour ses commandes — celles du jour, ou celles qui ne volent pas ce jour-là —, il garde son effectif saisi.
     const servicesRobot = new Set(Array.isArray(opts.servicesRobot) ? opts.servicesRobot : []);
     const absentesDe = new Map(sansVol.filter(x => x.code === 'commande-absente').map(x => [x.atelier, x.classes]));
-    const classeDe = id => ({ cie: id.slice(0, id.lastIndexOf('/')), cabine: id.slice(id.lastIndexOf('/') + 1) });
+    // Une case « CIE/@… » d'une compagnie qui ne part pas ce jour-là (évolution 27 a) n'est pas dans la journée : ses minutes
+    // par vol restent celles de sa catégorie, que `classesCategories` donne pour chaque case.
+    const caseSansDepart = id => classesCategories([], opts.categories, { toutes: true, compagnies: () => [id.slice(0, id.indexOf('/@'))] }).find(c => c.id === id);
+    const classeDe = id => (id.includes('/@') && caseSansDepart(id)) || { cie: id.slice(0, id.lastIndexOf('/')), cabine: id.slice(id.lastIndexOf('/') + 1) };
     const robotSuitLeBareme = (a, lots) => {
       if (repris.has(a.service) || !(servicesRobot.has(a.service) || a.effectif === 'calcule')) return false;
       const t = bareme[a.service];
@@ -2749,7 +2785,7 @@
     let volsParCie = null;
     const compter = lavage => {
       const n = new Map();
-      const liste = lavage ? retoursStatiques(opts.materiel, true).map(r => r.cie).concat(plan24 ? plan24.avions.map(x => x.v.cie) : [])
+      const liste = lavage ? retoursStatiques(opts.materiel, true).map(r => r.cie).concat(plan24 ? plan24.avions.filter(x => !x.sansPlonge).map(x => x.v.cie) : [])
         : (opts.vols || []).filter(x => (x.sens || 'DEP') === 'DEP').map(x => x.cie);
       for (const c of liste) { const k = String(c || '').toUpperCase(); n.set(k, (n.get(k) || 0) + 1); }
       return n;
@@ -2845,7 +2881,8 @@
     // à charger — un vol ne part pas avec son seul armement (audit du 02/10).
     const avecRepas = new Set(volsDesClasses(classes.filter(c => producteurs.has(c.id) && !c.categorie)).map(v => v.id));
     // Ce que chaque vol attend : ses repas ET son armement préparés.
-    const volsJour = volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => avecRepas.has(v.id));
+    // Un départ fixe qui ne part pas en camion (évolution 27 b) : aucun handling ne le charge, et rien ne le signale.
+    const volsJour = volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => avecRepas.has(v.id) && !sansCamion.has(v.id));
     const volsDe = new Map(handlings.map(a => [a.id, []]));
     if (handlings.length) {
       const sans = new Map();
@@ -3121,7 +3158,7 @@
         const x = plan.get(v.id) || { b: besoin24h(a, { id: v.id, cie: v.cie, std: v.depart }) };
         const attendus = [];
         for (const id of v.classes) for (const s of amontsHandling(a.service, id)) attendus.push({ service: s, classe: id, ev: livraison(s, id) });
-        return { v, b: x.b, unites: x.unites || 0, libelle: x.libelle || String(v.id), attendus, pret: null,
+        return { v, b: x.b, unites: x.unites || 0, libelle: x.libelle || String(v.id), attendus, pret: null, ...(x.sansPlonge ? { sansPlonge: true } : {}),
           etat: 'attente', dech: x.b.arrivee == null ? null : 'attente', finDech: null, blocage: null };
       });
       // Un renfort (évolution 5) : un chauffeur de plus, de n'importe quel véhicule, jusqu'à la fin de sa présence ;
@@ -3344,9 +3381,11 @@
         for (const m of c.membres || []) if (m.etat === 'attente') m.horsVague = true;
         vue.travail += p.fin - t; vue.fin = Math.max(vue.fin ?? -Infinity, p.fin);
         // Le sale rapporté arrive à la plonge à la fin du vidage au quai.
-        if (p.decharges.length) env.processus(function* () {
+        // Un départ fixe qui ne revient pas à la plonge (évolution 27 b) n'y rapporte rien.
+        const sales = p.decharges.filter(g => !g.sansPlonge);
+        if (sales.length) env.processus(function* () {
           if (env.maintenant < p.fin) yield env.delai(p.fin - env.maintenant);
-          for (const g of p.decharges) deposerSale({ vol: g.libelle, cie: g.v.cie, t: env.maintenant, unites: g.unites });
+          for (const g of sales) deposerSale({ vol: g.libelle, cie: g.v.cie, t: env.maintenant, unites: g.unites });
         }, 'sale ' + a.nom + ' ' + n);
       }
       /** Le prochain instant où quelque chose peut changer. */

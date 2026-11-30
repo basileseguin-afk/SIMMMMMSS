@@ -23,6 +23,7 @@
 .vp-table tbody tr:last-child>*{border-bottom:0}
 .vp-table .num{text-align:right;font-variant-numeric:tabular-nums}
 .vp-table tbody th{font-weight:var(--ds-g-fort);color:var(--ds-texte-1);background:none;font-size:var(--ds-t-13)}
+.vp-fixe{margin-left:6px;font-weight:var(--ds-g-normal);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
 .vp-heure{font-variant-numeric:tabular-nums;font-weight:var(--ds-g-moyen);color:var(--ds-texte-1)}
 /* La compagnie prend la place libre : les passagers restent alignés à droite. */
 .vp-table th:nth-child(3),.vp-table td:nth-child(3){width:100%}

@@ -166,6 +166,18 @@ function idsDuProgramme() {
   if (!prepare.ids) prepare.ids = OrlyCompagnies.idsDuProgramme(vols);
   return prepare.ids;
 }
+/** Les départs des commandes fixes du programme chargé (évolution 27 c) : leurs identifiants. Le nombre de vols affiché
+ *  ne les compte pas ; une page qui liste les départs leur garde leur ligne, avec le mot « fixe ». */
+function departsFixesDuJour(){
+  return window.OrlyCompagnies&&Sim.ateliers?OrlyCompagnies.idsDesDepartsFixes(flights,Sim.ateliers.compagnies):new Set();
+}
+/** Le nombre de vols au départ du programme chargé, sans les départs fixes. */
+function nombreDeDeparts(){const f=departsFixesDuJour();return flights.filter(v=>v.sens==='DEP'&&!f.has(String(v.id))).length;}
+/** Les comptes de la journée (moteur/reponses.js), sans les départs fixes (synthese-vue.js) : ceux de la Synthèse. */
+function comptesDuJour(r){
+  const c=OrlyReponses.comptes(r);
+  return window.OrlySyntheseVue&&OrlySyntheseVue.sansDepartsFixes?OrlySyntheseVue.sansDepartsFixes({comptes:c,exceptions:[]},r,departsFixesDuJour()).comptes:c;
+}
 /** Après un changement de la liste : si le programme préparé n'est plus celui des vols chargés, la journée se recharge. */
 function suivrePreparation() {
   if (!window.OrlyCompagnies || !Sim.ateliers) return false;
@@ -804,7 +816,8 @@ function etatDemarrage(){
       :{liste:false,n:new Set(duJour.map(c=>c.cie)).size,commandes:duJour.length},
     controles:{bloquants:pb.filter(p=>p.niveau==='bloquant').length,corriger:pb.filter(p=>p.niveau==='corriger').length,
       pret:pb.some(p=>p.cle==='pret')},
-    vols:{ total:flights.length, departs:flights.filter(f=>f.sens==='DEP').length,
+    // Évolution 27 (c) : sans les départs fixes.
+    vols:{ total:flights.length, departs:nombreDeDeparts(),
            source:dataSource==='Jeu de démonstration'?'demo':'importe' },
     plan:{ services:servicesDuPlan().length+annexes().length,
            approx:zones.filter(z=>z.approx&&z.visible!==false).length },
@@ -949,6 +962,11 @@ function avecSitePret(src){
  * viennent encore des vols — une information, et le geste « En faire ma liste ». */
 /** Le programme chargé est celui d'exemple (le jeu de démonstration), pas un programme importé. */
 function programmeDExemple(){return dataSource==='Jeu de démonstration';}
+/** Une unité sans liste, sur le programme d'exemple : la liste attend l'import ; le message de « Contrôles », ou null
+ *  (évolution 27 d : « Commandes » le montre à la place de chaque geste qui ferait la liste). */
+function attenteDeLImport(){
+  return Sim.ateliers&&!Sim.ateliers.compagnies&&programmeDExemple()&&window.OrlyCompagnies?OrlyCompagnies.ATTENDRE_LE_PROGRAMME:null;
+}
 /** Les compagnies que compte « Commandes » sans liste : celles des commandes de la journée (retouche 40.1 b). */
 function compagniesDeCommandes(){
   const at=Sim.ateliers,classes=at?at.classes:[];
@@ -963,8 +981,8 @@ function pointsDesCompagnies(){
     // Retouche 40.1 (b) : sur le programme d'exemple, la liste prendrait ses compagnies et ses classes ; le point demande
     // d'abord le programme de l'unité. Une fois un programme importé, il compte comme « Commandes », et dit à part les
     // compagnies des vols sans commande (que la liste gardera).
-    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols.',
-      detail:'Importez d’abord votre programme : votre liste se fera sur vos vols.',page:'v-programme',bouton:'Programme des vols'});
+    // Évolution 27 (d) : le même texte que « Commandes » (compagnies.js).
+    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',...OrlyCompagnies.ATTENDRE_LE_PROGRAMME});
     else if(n){
       const m=compagniesDeCommandes();
       out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols : '+(m?m+(m>1?' trouvées.':' trouvée.'):'aucune avec des commandes.'),
@@ -1173,6 +1191,8 @@ function garderLesCouleurs(f){
 const idsDuBrut=()=>OrlyCompagnies.idsDuProgramme(Sim.dataCourante||SAMPLE);
 /** Un geste sur la liste : les temps par vol d'abord (s'ils changent), les couleurs, puis les équipes, qui disent la phrase. */
 function gesteSurLaListe(etat,bareme,phrase,couleurs){
+  // Sur le programme d'exemple, une unité sans liste attend l'import (évolution 27 d) : le geste ne fait pas la liste.
+  const attente=attenteDeLImport();if(attente)return attente.detail;
   const rg=Sim.reglages;
   if(bareme&&rg&&JSON.stringify(bareme)!==JSON.stringify(rg.etat.bareme))rg.changer(()=>{rg.etat.bareme=bareme;},'');
   garderLesCouleurs(couleurs);
@@ -1259,6 +1279,16 @@ function fixeCompagnie(nom,cabine,o){
   const quoi='quantite' in o?f.quantite+' par jour':'heure' in o?'départ à '+f.heure:(o.coche?'le '+j+' aussi':'plus le '+j);
   return gesteSurLaListe(etat,null,P.libelleClasse(P.idClasse(n,cabine))+', commande fixe : '+quoi+'.');
 }
+/** « Part en camion », « Revient à la plonge » d'une compagnie fixe (évolution 27 b) : une phrase d'erreur, sinon rien. */
+function departCompagnie(nom,o){
+  const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
+  if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
+  let etat;try{etat=G.reglerDepart(at.state,Sim.dataCourante||SAMPLE,nom,o);}catch(e){return e.message;}
+  const n=OrlyCompagnies.normaliser(nom);
+  const quoi='camion' in o?(o.camion?'ses départs partent en camion (handling, camion).':'ses départs ne partent pas en camion : ni handling, ni camion.')
+    :(o.plonge?'ses départs reviennent à la plonge.':'rien ne revient à la plonge.');
+  return gesteSurLaListe(etat,null,n+' : '+quoi);
+}
 function initCommandes(){
   if(!window.OrlyCommandesPage||!OrlyCommandesPage.PageCommandes||!Sim.ateliers||!window.OrlyCompagniesGestes)return;
   const at=()=>Sim.ateliers,PC=window.OrlyParcours,nomDuChemin=p=>(p?{id:p.id,nom:p.nom}:null);
@@ -1271,12 +1301,16 @@ function initCommandes(){
     classesDe:classesDeLaCompagnie,
     verrou:()=>lectureSeule,
     // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d).
+    // Un geste qui ferait la liste attend l'import du programme (évolution 27 d) : la page montre le message à sa place.
+    attente:attenteDeLImport,
     ajouter:b=>unGeste(()=>ajouterCompagnie(b)), renommer:(a,n)=>unGeste(()=>renommerCompagnie(a,n)),
     retirer:n=>unGeste(()=>retirerCompagnie(n)), classe:(n,c,d)=>unGeste(()=>classeCompagnie(n,c,d)),
     couleur:(nom,rang)=>unGeste(()=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);}),
     // Les commandes fixes (évolution 26 d).
     fixeDe:(nom,cab)=>OrlyCompagniesGestes.fixeDe((at().compagnies||[]).find(c=>c.nom===nom),cab),
-    type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o))
+    type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o)),
+    // « Part en camion », « Revient à la plonge » (évolution 27 b).
+    depart:(n,o)=>unGeste(()=>departCompagnie(n,o))
   });
 }
 function initUnite(){
@@ -1300,7 +1334,7 @@ function initUnite(){
     supprimer:supprimerServiceUnite,
     voir:id=>actionService('voir',id),
     plan:id=>actionService('plan',id),
-    vols:()=>({departs:flights.filter(f=>f.sens==='DEP').length,importes:dataSource!=='Jeu de démonstration'}),
+    vols:()=>({departs:nombreDeDeparts(),importes:dataSource!=='Jeu de démonstration'}),
     page:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // « Contrôles » (évolution 22 d) : le registre des avis, le dernier réglage changé, « C'est voulu », et où mène un avis.
     avis:()=>(Sim.problemes?Sim.problemes.liste:[]),
@@ -1736,7 +1770,13 @@ function entreeFaite(nom){
   if(p)p[1]++;else{gesteEnCours.parts.push([k,1]);gesteEnCours.apres[k]=PILES[k].etat();}
 }
 const gesteFait=g=>!!g.haut&&g.parts.every(([k,n])=>longueurPile(k,false)>=n&&dessusPile(k,false)===g.haut[k]);
-const gesteDefait=g=>!gesteFait(g)&&g.parts.every(([k,n])=>longueurPile(k,true)>=n&&PILES[k].entree(dessusPile(k,true))===g.apres[k]);
+// L'effectif calculé, que la page reporte dans les équipes après le calcul sans entrée d'historique, ne fait pas oublier
+// un geste défait (évolution 27 d, où le modèle proposé peut avoir des équipes à effectif calculé). Défait par ↶
+// (`jouerPas`), un geste retient le dessus de chaque pile « à refaire » (`g.bas`) ; défait par le « Annuler » de sa
+// notification, l'état d'après sa première entrée, les équipes lues sans ce que le calcul y écrit (etat-sauvegarde.js).
+const memeEtat=(k,a,b)=>a===b||(k==='at'&&!!window.OrlyEtatSauvegarde&&!OrlyEtatSauvegarde.compte('ory-ateliers-v1',a,b));
+const gesteDefait=g=>!gesteFait(g)&&g.parts.every(([k,n])=>longueurPile(k,true)>=n
+  &&(g.bas?dessusPile(k,true)===g.bas[k]:memeEtat(k,PILES[k].entree(dessusPile(k,true)),g.apres[k])));
 /** Le pas que ↶ (ou ↷, `refaire`) ferait ici : un geste entier, ou la dernière entrée de l'un des historiques `cles`. */
 function pasDuHaut(cles,refaire){
   suivreGestes();
@@ -1753,6 +1793,7 @@ function jouerPas(p,refaire){
   const g=p.geste;
   for(const [k,n] of refaire?g.parts:[...g.parts].reverse())for(let i=0;i<n;i++)PILES[k].jouer(refaire);
   g.haut=refaire?Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,false)])):null;
+  g.bas=refaire?null:Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,true)]));
 }
 /** Les boutons Annuler et Rétablir de la zone que la page ouverte modifie, les historiques qu'elle défait (`{cles}`), ou rien. */
 function boutonsAnnuler(){
@@ -2757,6 +2798,12 @@ function initPeriode(){
   if(bandeau&&window.OrlyOnglets&&OrlyOnglets.pagesDuJour)bandeau.dataset.sous=OrlyOnglets.pagesDuJour().join(' ');
   Sim.periode=new OrlyPeriodeVue.VuePeriode({
     programme:programmeDate,
+    // Évolution 27 (c) : les départs fixes de chaque jour, que le nombre de vols ne compte pas.
+    departsFixes:()=>{
+      const p=programmeDate()||[],ids=window.OrlyCompagnies&&Sim.ateliers?OrlyCompagnies.idsDesDepartsFixes(p,Sim.ateliers.compagnies):new Set(),m=new Map();
+      for(const v of p)if(v.sens==='DEP'&&ids.has(String(v.id)))m.set(v.date,(m.get(v.date)||0)+1);
+      return m;
+    },
     // Une copie : ce qu'on modifie pendant le calcul ne s'y mêle pas (la période devient « à relancer »).
     unite:()=>{Sim.ateliers.synchroniserAteliers();return JSON.parse(JSON.stringify({...Sim.ateliers.a.unite(),etat:Sim.ateliers.etatPourLeCalcul()}));},
     options:()=>({delaiChargement:CFG.loadDelay,decalage:CFG.shift}),
@@ -2880,6 +2927,8 @@ function initVueSimulation() {
       const cale = j && Sim.calage ? Sim.calage.prevuDuJour() : null;
       const ra = rattachementDeLImport();
       OrlySyntheseVue.rendre(box, j ? { reponses: j.reponses, resultat: j.r, k: j.k, essais: essaisRetenus(), prevuCale: cale ? cale.unite[0] : null,
+        // Évolution 27 (c) : le nombre de vols ne compte pas les départs fixes.
+        fixes: departsFixesDuJour(),
         // L'import qui rattache (évolution 26 e) : le bandeau compte les compagnies hors de la liste (les points de « Contrôles »).
         ...(ra && ra.nonRattaches.length ? { horsListe: ra.nonRattaches.length } : {}),
         // L'ordre des services, tiré de tous les chemins (correction 17 b) : le même que le planning et la page Période.
@@ -3604,6 +3653,12 @@ function capturer(slot, silencieux) {
     liaisons: liaisonsServices(),
     decalage: CFG.shift
   });
+  // Évolution 27 (c) : « Vols chargés à l'heure » ne compte pas les départs fixes (les comptes de la Synthèse).
+  const fixes = departsFixesDuJour();
+  if ((r.vols || []).some(v => fixes.has(String(v.id)))) {
+    const cv = comptesDuJour(r).vols;
+    Object.assign(snaps[slot], { vols: cv.suivis, volsAHeure: cv.aHeure, partVols: cv.suivis ? Math.round(cv.aHeure / cv.suivis * 100) : null });
+  }
   // Évolution 15 b : les réponses de l'essai, pour « Ce que change l'essai » dans la Synthèse.
   snaps[slot].reponses = reponsesDuJour();
   // Évolution 16 f : de quoi rejouer l'essai dans la vue en direct — sa journée lue, son site, ses ateliers, les noms.
@@ -4225,7 +4280,7 @@ function showView(name) {
  * recherche. Le tableau est celui de vols-page.js ; rien n'est calculé ici. */
 function renderVolsDuJour(){
   const box=document.getElementById('vp-tableau');if(!box||!window.OrlyVolsPage)return;
-  const champ=document.getElementById('vp-recherche'),r=OrlyVolsPage.lignes(flights,champ?champ.value:'');
+  const champ=document.getElementById('vp-recherche'),r=OrlyVolsPage.lignes(flights,champ?champ.value:'',departsFixesDuJour());
   box.innerHTML=OrlyVolsPage.tableau(r);
   const compte=document.getElementById('vp-compte');
   if(compte)compte.textContent=OrlyVolsPage.compte(r)+(Sim.jourVols?' · journée du '+OrlyPeriode.dateLongue(Sim.jourVols):'')
@@ -4237,7 +4292,10 @@ function updateSource() {
   // Le jeu de démonstration dit quelles compagnies ont reçu des vols d'essai.
   const essai=[...new Set(flights.filter(f=>f.essai).map(f=>f.cie))];
   document.getElementById('source-label').textContent=dataSource+(essai.length?' + vols d’essai : '+essai.join(', '):'');
-  document.getElementById('source-count').textContent=flights.filter(f=>f.sens==='DEP').length+' départs · '+flights.filter(f=>f.sens==='RET').length+' retours'
+  // Évolution 27 (c) : les départs fixes, à part.
+  const fixes=departsFixesDuJour().size;
+  document.getElementById('source-count').textContent=nombreDeDeparts()+' départs · '+flights.filter(f=>f.sens==='RET').length+' retours'
+    +(fixes?' · '+fixes+(fixes>1?' départs fixes':' départ fixe'):'')
     +(Sim.jourVols?' · journée du '+OrlyPeriode.dateLongue(Sim.jourVols):'');
 }
 /* L'état de lecture appartient désormais à la vue. Il ne reste ici que ce qui
@@ -4280,7 +4338,10 @@ function departsSuivis() {
   // Avec un handling, un vol est prêt quand il est CHARGÉ, et il doit l'être
   // à son départ ; ses classes, elles, devaient être au handling avant.
   const charges = new Map((r.vols || []).map(v => [v.id, v]));
+  // Un départ d'une commande fixe (évolution 27 c) garde sa ligne, marquée : le nombre de vols ne le compte pas.
+  const fixes = departsFixesDuJour();
   for (const d of out.values()) {
+    if (fixes.has(String(d.id))) d.fixe = true;
     const fins = d.classes.map(c => c.etat.fin);
     d.fin = fins.every(f => f != null) ? Math.max(...fins) : null;
     const h = charges.get(d.id);
@@ -4301,6 +4362,12 @@ function departsSuivis() {
   return [...out.values()].sort((a, b) => a.echeance - b.echeance);
 }
 
+/** « 12 vols chargés » : les vols repliés ; les départs fixes, à part (évolution 27 c : le nombre de vols ne les compte pas). */
+function plieDesVols(liste, charge) {
+  const n = liste.filter(d => !d.fixe).length, f = liste.length - n, tous = n + f;
+  const qui = [n ? n + (n > 1 ? ' vols' : ' vol') : '', f ? f + (f > 1 ? ' départs fixes' : ' départ fixe') : ''].filter(Boolean).join(' et ');
+  return qui + ' ' + (charge ? (tous > 1 ? 'chargés' : 'chargé') : (tous > 1 ? 'prêts' : 'prêt'));
+}
 function renderFlights() {
   if (activeView !== 'vols') return;
   // Le tableau des vols est le bilan de la journée entière : il ne suit pas
@@ -4328,7 +4395,7 @@ function renderFlights() {
   // Évolution 15 (c) : sans filtre, les exceptions d'abord ; les vols prêts (ou chargés) à l'heure, repliés en une ligne
   // qui se déplie. En tête, les comptes, les mêmes mots que la Synthèse.
   const r15 = (Sim.ateliers && Sim.ateliers.resultat) || null, comptes = document.getElementById('vols-comptes');
-  if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(OrlyReponses.comptes(r15), 'vols') : '';
+  if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(comptesDuJour(r15), 'vols') : '';
   const replier = filtre === 'all' && !search, aLHeure = replier ? lignes.filter(d => etatDe(d) === 'ready') : [];
   const exceptions = replier ? lignes.filter(d => etatDe(d) !== 'ready') : lignes;
 
@@ -4347,14 +4414,14 @@ function renderFlights() {
   };
   const charge = lignes.some(d => d.handling);
   const pli = aLHeure.length ? '<tr class="vol-replie"><td colspan="5"><button type="button" class="lien-discret vol-deplier" data-vol-deplier aria-expanded="' + !!Sim.volsDeplies + '">'
-    + (Sim.volsDeplies ? '▾ ' : '▸ ') + aLHeure.length + (aLHeure.length > 1 ? ' vols ' + (charge ? 'chargés' : 'prêts') : ' vol ' + (charge ? 'chargé' : 'prêt')) + ' à l’heure</button></td></tr>' : '';
+    + (Sim.volsDeplies ? '▾ ' : '▸ ') + plieDesVols(aLHeure, charge) + ' à l’heure</button></td></tr>' : '';
   const sans = replier && !exceptions.length && aLHeure.length ? '<tr class="vol-sans-exception"><td colspan="5">Aucun vol en retard, pas prêt ou sans équipe.</td></tr>' : '';
   const html = sans + [...exceptions, ...(pli ? [null] : []), ...(Sim.volsDeplies ? aLHeure : [])].map(d => {
     if (d === null) return pli;
     const e = etatDe(d);
     return '<tr class="vol-' + e + '"><td class="vol-heure">' + hh(d.depart) + '</td>'
       + '<td><strong>' + escapeHTML(d.id) + '</strong><small>' + escapeHTML(d.cie)
-      + ' · ' + d.classes.length + ' classe' + (d.classes.length > 1 ? 's' : '') + '</small></td>'
+      + ' · ' + d.classes.length + ' classe' + (d.classes.length > 1 ? 's' : '') + (d.fixe ? ' · fixe' : '') + '</small></td>'
       + '<td class="vol-avant">' + hh(d.echeance) + '</td>'
       + '<td><span class="status ' + e + '">' + (I ? I.ico(icoEtat[e]) : '') + mot[e] + '</span>'
       + (d.fin != null && d.fin <= t ? '<small>' + (d.handling ? 'chargé à ' : 'prêt à ') + hh(d.fin)
@@ -4529,13 +4596,14 @@ function renderHandlingVols() {
       + '<p class="row-btns"><button class="btn btn-play" type="button" data-vh-action="brancher">Mettre en place le handling</button>'
       + '<span class="mini-note">Crée l’équipe Handling et l’ajoute au bout de chaque chemin. « Annuler » (en haut de page) le retire.</span></p>';
   } else {
-    const a = h[0], vus = (r.vols || []).length;
+    // Évolution 27 (c) : les comptes de la Synthèse, sans les départs fixes.
+    const a = h[0], cv = window.OrlyReponses ? comptesDuJour(r).vols : { suivis: (r.vols || []).length, aHeure: k.volsAHeure || 0, charges: k.volsCharges || 0 }, vus = cv.suivis;
     const sans = (at.state.parcours || []).filter(p => Array.isArray(p.noeuds) && !p.noeuds.includes(a.service)).length;
     html = '<p><b>Handling : « ' + escapeHTML(a.nom) + ' »</b> — ' + (h.length > 1 ? h.length + ' équipes · ' : '')
       + (a.handling24h ? '24 h/24, en tournées qui chargent puis déchargent, ' : 'arrive à ' + escapeHTML(a.debut) + ' (jour J), ' + a.simultanes + (a.simultanes > 1 ? ' vols' : ' vol') + ' à la fois, ')
       + 'pas avant ' + String(Math.round((a.avance ?? 180) / 6) / 10).replace('.', ',') + ' h avant le départ. '
-      + (vus ? '<b>' + (k.volsAHeure || 0) + ' vol' + (k.volsAHeure > 1 ? 's' : '') + ' chargé' + (k.volsAHeure > 1 ? 's' : '') + ' à l’heure sur ' + vus + '</b>'
-        + (vus - (k.volsCharges || 0) ? ', ' + (vus - k.volsCharges) + ' non chargé' + (vus - k.volsCharges > 1 ? 's' : '') : '') + '.' : 'Aucun vol suivi.')
+      + (vus ? '<b>' + cv.aHeure + ' vol' + (cv.aHeure > 1 ? 's' : '') + ' chargé' + (cv.aHeure > 1 ? 's' : '') + ' à l’heure sur ' + vus + '</b>'
+        + (vus - cv.charges ? ', ' + (vus - cv.charges) + ' non chargé' + (vus - cv.charges > 1 ? 's' : '') : '') + '.' : 'Aucun vol suivi.')
       + '</p><p class="row-btns"><button class="btn btn-sm" type="button" data-vh-action="regler" data-vh-atelier="' + escapeHTML(a.id) + '">Régler le handling →</button>'
       + (sans ? '<button class="btn btn-sm" type="button" data-vh-action="brancher">L’ajouter aux ' + sans + ' chemin' + (sans > 1 ? 's' : '') + ' qui n’y passent pas</button>' : '')
       + '</p>'
@@ -4572,7 +4640,8 @@ function renderFriseVols(tous, etatDe, mot, icoEtat) {
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   if (!tous.length) { box.innerHTML = ''; return; }
   const n = { ready: 0, late: 0, sans: 0 };
-  for (const d of tous) { const e = etatDe(d); if (e === 'ready') n.ready++; else if (e === 'late') n.late++; else n.sans++; }
+  // Les compteurs ne comptent pas les départs fixes (évolution 27 c) ; la frise les pose, comme les vols.
+  for (const d of tous) { if (d.fixe) continue; const e = etatDe(d); if (e === 'ready') n.ready++; else if (e === 'late') n.late++; else n.sans++; }
   const filtre = document.getElementById('flight-filter').value;
   const compteur = (cle, val, nb, lib, ico) => '<button class="vf-compte vf-' + cle + (filtre === val ? ' actif' : '')
     + '" data-vf-filtre="' + val + '" aria-pressed="' + (filtre === val) + '">' + (I ? I.ico(ico) : '')

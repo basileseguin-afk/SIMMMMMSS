@@ -155,24 +155,31 @@
 
   /**
    * Les vols du jour à montrer : les départs, triés par heure de départ puis par numéro de vol ; `recherche` garde ceux
-   * dont le numéro ou la compagnie contient ce texte.
+   * dont le numéro ou la compagnie contient ce texte. Un départ d'une commande fixe (`fixes`, ses identifiants, évolution
+   * 27 c) garde sa ligne, marquée `fixe` ; `total` ne compte que les vols, `fixes` les départs fixes.
    * @param {Array} vols  les vols du jour, tels que la page les tient ({id, cie, sens, std, bc, pc, yc, crew})
-   * @returns {{total:number, recherche:string, lignes:Array<{id, cie, heure, minutes, bc, pc, yc, crew}>}}
+   * @param {string} [recherche]
+   * @param {Set<string>} [fixes]  les identifiants des départs fixes (compagnies.js, `idsDesDepartsFixes`)
+   * @returns {{total:number, fixes:number, recherche:string, lignes:Array<{id, cie, heure, minutes, bc, pc, yc, crew, fixe?}>}}
    */
-  function lignes(vols, recherche) {
-    const q = chercher(recherche).trim();
+  function lignes(vols, recherche, fixes) {
+    const q = chercher(recherche).trim(), estFixe = v => !!fixes && fixes.has(String(v.id ?? ''));
     const departs = (vols || []).filter(v => v && v.sens === 'DEP');
     const liste = departs.filter(v => !q || chercher(v.id).includes(q) || chercher(v.cie).includes(q))
-      .map(v => ({ id: String(v.id ?? ''), cie: String(v.cie ?? ''), heure: hhmm(v.std), minutes: v.std, bc: nombre(v.bc), pc: nombre(v.pc), yc: nombre(v.yc), crew: nombre(v.crew) }))
+      .map(v => ({ id: String(v.id ?? ''), cie: String(v.cie ?? ''), heure: hhmm(v.std), minutes: v.std, bc: nombre(v.bc), pc: nombre(v.pc), yc: nombre(v.yc), crew: nombre(v.crew),
+        ...(estFixe(v) ? { fixe: true } : {}) }))
       .sort((a, b) => a.minutes - b.minutes || a.id.localeCompare(b.id));
-    return { total: departs.length, recherche: String(recherche ?? '').trim(), lignes: liste };
+    const nFixes = departs.filter(estFixe).length;
+    return { total: departs.length - nFixes, fixes: nFixes, recherche: String(recherche ?? '').trim(), lignes: liste };
   }
 
-  /** Le compte, au-dessus du tableau : « 12 départs », « 3 départs sur 12 » quand on cherche. */
+  /** Le compte, au-dessus du tableau : « 12 départs », « 3 départs sur 12 » quand on cherche ; les départs fixes, à part
+   *  (évolution 27 c : le nombre de vols ne les compte pas). */
   function compte(r) {
-    const departs = n => n + (n > 1 ? ' départs' : ' départ');
-    if (!r.total) return 'aucun départ';
-    return r.recherche ? departs(r.lignes.length) + ' sur ' + r.total : departs(r.total);
+    const departs = n => n + (n > 1 ? ' départs' : ' départ'), f = r.fixes || 0;
+    if (!r.total && !f) return 'aucun départ';
+    const vols = r.recherche ? departs(r.lignes.filter(l => !l.fixe).length) + ' sur ' + r.total : departs(r.total);
+    return vols + (f ? ' · ' + f + (f > 1 ? ' départs fixes' : ' départ fixe') : '');
   }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,12 +187,12 @@
 
   /** Le tableau des vols du jour ; une phrase quand il n'a rien à montrer. Le texte venu du fichier est échappé. */
   function tableau(r) {
-    if (!r.total) return '<p class="vp-vide">Aucun vol : importez votre programme.</p>';
+    if (!r.total && !r.fixes) return '<p class="vp-vide">Aucun vol : importez votre programme.</p>';
     if (!r.lignes.length) return '<p class="vp-vide">Aucun vol ne correspond à « ' + esc(r.recherche) + ' ».</p>';
     return '<div class="table-scroll vp-cadre"><table class="flight-table vp-table"><caption class="sr-only">Les vols du jour, par heure de départ : le vol, sa compagnie, ses passagers par classe</caption>'
       + '<thead><tr><th scope="col">Départ</th><th scope="col">Vol</th><th scope="col">Compagnie</th>'
       + CLASSES.map(([, nom]) => '<th scope="col" class="num">' + nom + '</th>').join('') + '</tr></thead><tbody>'
-      + r.lignes.map(l => '<tr data-vol="' + esc(l.id) + '"><td class="vp-heure">' + l.heure + '</td><th scope="row">' + esc(l.id) + '</th><td>' + esc(l.cie) + '</td>'
+      + r.lignes.map(l => '<tr data-vol="' + esc(l.id) + '"><td class="vp-heure">' + l.heure + '</td><th scope="row">' + esc(l.id) + (l.fixe ? ' <small class="vp-fixe">fixe</small>' : '') + '</th><td>' + esc(l.cie) + '</td>'
         + CLASSES.map(([k]) => '<td class="num">' + l[k] + '</td>').join('') + '</tr>').join('')
       + '</tbody></table></div>';
   }

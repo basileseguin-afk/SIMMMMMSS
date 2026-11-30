@@ -5,6 +5,46 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-11-30 — Prompt 41 : évolution 27, ce que compte le calcul
+
+- **(a) Un service par compagnie ne travaille que pour une compagnie qui
+  part.** L'armement, la dotation, les roulés couverts : une compagnie qui n'a
+  aucun départ dans la journée n'a de case « NOM/@… » dans aucun service par
+  compagnie ce jour-là, ni lot, ni travail ; un départ d'une commande fixe
+  compte (`moteur/production.js`, `classesCategories`). La page propose
+  toujours la case aux équipes ; « Contrôles » dit en information qu'une
+  équipe n'a rien à préparer ce jour-là. Les valeurs attendues de plusieurs
+  tests changent (le rapport du prompt les liste).
+- **(b) Commandes fixes : « Part en camion » et « Revient à la plonge ».**
+  Deux cases dans le panneau d'une compagnie « Fixe, sans vol », cochées au
+  départ, gardées dans la liste seulement décochées (`camion: false`,
+  `plonge: false`). Décochée, « Part en camion » : ses départs fixes ne
+  passent ni au handling ni au camion ; décochée, « Revient à la plonge » : ils
+  ne ramènent rien à la plonge. Les deux cochées : le résultat d'avant
+  (`compagnies.js`, `compagnies-gestes.js`, `commandes-page.js`,
+  `moteur/production.js`, `sim.js`).
+- **(c) Le nombre de vols ne compte pas les départs fixes.** La Synthèse (et
+  sa courbe), « Vols », « Programme des vols », l'accueil, l'étape des vols de
+  « Contrôles », « Comparer » et le choix du jour de la Période comptent les
+  vols seuls ; un départ fixe garde sa ligne, avec le mot « fixe », et compte
+  parmi les « Commandes sans avion ». Aucun calcul ne change
+  (`synthese-vue.js`, `vols-page.js`, `periode-vue.js`, `sim.js`).
+- **(d) Deux retouches de « Commandes ».** Sur une unité sans liste et le
+  programme d'exemple, le message de « Contrôles » et son bouton « Programme
+  des vols » à la place de « + Ajouter une compagnie » et de chaque geste qui
+  ferait la liste ; un seul texte (`compagnies.js`, `ATTENDRE_LE_PROGRAMME`).
+  « Comme une autre compagnie » propose d'abord la compagnie qui a le plus de
+  commandes, à égalité la première dans l'ordre alphabétique
+  (`commandes-page.js`, `modeleParDefaut`). Un défaut d'avant, que ce modèle
+  rend courant, corrigé : ajouter une compagnie « comme » une compagnie dont
+  les équipes ont un effectif calculé, puis ↶ (ou le « Annuler » de sa
+  notification), puis ↷, refait le geste en entier (`sim.js`, `jouerPas`,
+  `gesteDefait`).
+- **(e) Les décisions et le contrôle.** Les lignes de l'évolution 27 dans
+  `docs/decisions.md` ; `docs/CAHIER_DES_CHARGES.md` (« Ce que compte le
+  calcul »), le README ; `tests/captures-evolution-27-browser.cjs`, les
+  captures aux deux tailles et dans les deux thèmes, hors du dépôt.
+
 ## 2026-11-30 — Prompt 40.1 : l'évolution 26 sur une vraie unité
 
 - **(a) Une classe « avec des vols » sans vol ne se calcule pas.** Avec une

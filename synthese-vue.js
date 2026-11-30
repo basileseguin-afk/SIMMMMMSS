@@ -73,10 +73,26 @@
     return l.length > 2 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(' et ');
   }
 
-  /** Les vols et les commandes des exceptions, comptés une fois chacun. */
+  /** Les vols et les commandes des exceptions, comptés une fois chacun. Un départ fixe (`fixe`, évolution 27 c) compte
+   *  parmi les commandes, pas parmi les vols. */
   function compteRetards(exceptions) {
-    const vols = new Set(exceptions.filter(x => x.type !== 'commande-en-retard').map(x => x.id));
-    return { vols: vols.size, commandes: exceptions.filter(x => x.type === 'commande-en-retard').length };
+    const deVol = x => x.type !== 'commande-en-retard';
+    const vols = new Set(exceptions.filter(x => deVol(x) && !x.fixe).map(x => x.id)), fixes = new Set(exceptions.filter(x => deVol(x) && x.fixe).map(x => x.id));
+    return { vols: vols.size, commandes: exceptions.filter(x => !deVol(x)).length + fixes.size };
+  }
+  /**
+   * Le nombre de vols affiché ne compte pas les départs des commandes fixes (évolution 27 c) : `fixes`, leurs identifiants
+   * (compagnies.js, `idsDesDepartsFixes`). Les comptes se refont sans eux, par la même fonction (moteur/reponses.js) — une
+   * commande fixe n'a pas d'avion ; leurs exceptions restent dans la liste, marquées `fixe`, et comptent parmi les
+   * commandes. Sans départ fixe, les réponses telles quelles.
+   */
+  function sansDepartsFixes(rep, r, fixes) {
+    const f = fixes instanceof Set ? fixes : new Set(fixes || []);
+    if (!rep || !f.size) return rep;
+    const vols = (r && r.vols) || [];
+    return { ...rep,
+      comptes: vols.some(v => f.has(String(v.id))) ? REP().comptes({ ...r, vols: vols.filter(v => !f.has(String(v.id))) }) : rep.comptes,
+      exceptions: (rep.exceptions || []).map(x => (x.type !== 'commande-en-retard' && f.has(String(x.id)) ? { ...x, fixe: true } : x)) };
   }
 
   /**
@@ -332,8 +348,10 @@
   const escalier = (liste, m, x, y, pas) => liste.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p[m]).toFixed(1) + 'L' + x(p.t + pas).toFixed(1) + ' ' + y(p[m]).toFixed(1)).join('');
 
   /** La courbe en SVG, `largeur` pixels : présents (trait), au travail (aire), lots à faire — prêts, pas commencés — (barres, à part), départs (repères). */
-  function courbe(r, k, largeur) {
+  function courbe(r, k, largeur, fixes) {
     const pas = IND().PAS, pt = points(creneauxDeLUnite(k), pas), vols = departs(r);
+    // Le nombre de départs dit ne compte pas les départs fixes (évolution 27 c) ; leur repère reste.
+    const f = fixes instanceof Set ? fixes : new Set(fixes || []), comptes = f.size ? vols.filter(v => !f.has(String(v.id))) : vols;
     if (!pt.liste.length) return '<p class="mini-note">Personne n’est présent : pas de courbe.</p>';
     const t0 = pt.liste[0].t, t1 = pt.liste[pt.liste.length - 1].t + pas, L = Math.max(480, Math.round(largeur));
     const x = t => MARGE_G + (t - t0) / (t1 - t0) * (L - MARGE_G - MARGE_D);
@@ -347,7 +365,7 @@
     }).join('');
     const reperes = vols.filter(v => v.t >= t0 && v.t <= t1).map(v => '<line class="sy-depart" x1="' + x(v.t).toFixed(1) + '" y1="' + (HAUT + 3) + '" x2="' + x(v.t).toFixed(1) + '" y2="' + (HAUT + REPERES - 3) + '"><title>'
       + esc(v.id + ' · départ ' + heure(v.t)) + '</title></line>').join('');
-    return '<svg class="ds-graphique sy-courbe-svg" width="' + L + '" height="' + H + '" viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="' + esc(decrire(pt, vols)) + '"'
+    return '<svg class="ds-graphique sy-courbe-svg" width="' + L + '" height="' + H + '" viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="' + esc(decrire(pt, comptes)) + '"'
       + ' data-t0="' + t0 + '" data-t1="' + t1 + '" data-pas="' + pas + '" data-gauche="' + MARGE_G + '" data-droite="' + MARGE_D + '">'
       + echelle.map(v => '<line class="sy-grille" x1="' + MARGE_G + '" x2="' + (L - MARGE_D) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="sy-echelle" x="' + (MARGE_G - 6) + '" y="'
         + (y(v) + 4).toFixed(1) + '">' + v + '</text>').join('')
@@ -401,7 +419,8 @@
   function motsDeLException(x) {
     const quoi = { 'sans-equipe': 'sans équipe', 'vol-pas-charge': 'pas chargé', 'vol-pas-pret': 'pas prêt', 'vol-en-retard': 'chargé ' + duree(x.retard) + ' après sa limite',
       'commande-en-retard': 'prête ' + duree(x.retard) + ' après sa limite' }[x.type];
-    return { nom: x.type === 'commande-en-retard' ? x.libelle : 'Vol ' + x.id, quoi,
+    // Un départ d'une commande fixe (évolution 27 c) garde sa ligne, avec le mot « fixe ».
+    return { nom: x.type === 'commande-en-retard' ? x.libelle : (x.fixe ? 'Départ fixe ' : 'Vol ') + x.id, quoi,
       mot: x.cause && x.cause.mot && x.type !== 'sans-equipe' && x.type !== 'vol-pas-charge' ? x.cause.mot : null, phrase: (x.cause && x.cause.phrase) || null };
   }
   /** Une exception, en une ligne : quoi, de combien, pourquoi. */
@@ -487,12 +506,14 @@
   /**
    * La Synthèse dans `box`. `o` : { reponses, resultat, k (les indicateurs), ordre (les services, de l'amont vers l'aval),
    * essais ({ A, B } : les réponses des deux essais retenus, ou null), prevuCale (le prévu du total de l'unité d'après une
-   * politique d'effectif gardée, ou null), horsListe (évolution 26 e : les compagnies de l'import hors de la liste) }. Sans
+   * politique d'effectif gardée, ou null), horsListe (évolution 26 e : les compagnies de l'import hors de la liste), fixes
+   * (évolution 27 c : les identifiants des départs des commandes fixes, que le nombre de vols ne compte pas) }. Sans
    * réponses : la page le dit.
    */
   function rendre(box, o) {
     if (!box) return;
-    const rep = o && o.reponses;
+    // Évolution 27 (c) : le nombre de vols ne compte pas les départs fixes (`o.fixes`).
+    const rep = sansDepartsFixes(o && o.reponses, o && o.resultat, o && o.fixes);
     if (!rep) { box.innerHTML = '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
     const k = o.resultat && o.resultat.indicateurs, cartes = [carteCoince(rep), carteRetard(rep), carteEssai(o.essais)].filter(Boolean);
     box.innerHTML = '<div class="sy-tete">' + phrases(rep, o.prevuCale).map(p => '<p class="bilan-resume">' + esc(p) + '</p>').join('') + '</div>' + probleme(k, o.horsListe)
@@ -509,7 +530,7 @@
   function dessinerCourbe(box, o) {
     const trace = box.querySelector('.sy-trace');
     if (!trace || typeof document === 'undefined') return;
-    const peindre = () => { trace.innerHTML = courbe(o.resultat, o.k, trace.clientWidth || 960); };
+    const peindre = () => { trace.innerHTML = courbe(o.resultat, o.k, trace.clientWidth || 960, o.fixes); };
     peindre();
     if (root.ResizeObserver) { let l = trace.clientWidth; new root.ResizeObserver(() => { if (trace.clientWidth && trace.clientWidth !== l) { l = trace.clientWidth; peindre(); } }).observe(trace); }
     let ici = null;
@@ -531,7 +552,7 @@
     });
   }
 
-  const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
+  const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
     carteCoince, carteRetard, carteEssai, rendre };
   if (enNode) module.exports = api;
   else root.OrlySyntheseVue = api;

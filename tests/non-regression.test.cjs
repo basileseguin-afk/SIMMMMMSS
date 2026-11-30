@@ -15,6 +15,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const J = require('../moteur/journee.js');
 const REF = require('./non-regression.attendu.json');
+// Évolution 27 (a) : la case « NOM/@… » d'une compagnie qui ne part pas ce jour-là n'est plus dans la journée ; la
+// référence la perd, avec ce qui la nommait (tests/depart-par-compagnie-fictif.cjs). Rien d'autre ne change.
+const { sansLesCasesSansDepart } = require('./depart-par-compagnie-fictif.cjs');
 
 /* Les champs nouveaux, là où chaque évolution les ajoute (« * » : une clé
  * quelconque, « [] » : chaque élément d'une liste). */
@@ -89,15 +92,27 @@ for (const s of REF.scenarios) {
   });
 
   test(s.nom + ' — options désactivées, la même journée, champ par champ', () => {
-    const e = ecarts(s.resultat, json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options))));
+    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options))));
     assert.deepEqual(e, [], e.join('\n'));
   });
 
   test(s.nom + ' — chaque option réglée mais désactivée : la même journée', () => {
-    const e = ecarts(s.resultat, json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, { ...s.options, ...DESACTIVEES(s) }))));
+    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, { ...s.options, ...DESACTIVEES(s) }))));
     assert.deepEqual(e, [], e.join('\n'));
   });
 }
+
+test('évolution 27 (a) : la référence ne perd que la case d’une compagnie sans départ, et ce qui la nommait', () => {
+  const s = REF.scenarios.find(x => x.nom === 'unite-vol'), avant = s.resultat, apres = sansLesCasesSansDepart(avant);
+  assert.deepEqual(avant.classes.filter(c => !apres.classes.some(x => x.id === c.id)).map(c => [c.id, c.vols.length]), [['ZEN/@ARM', 0]]);
+  // Les écarts : la liste des commandes (ZEN/@ARM retirée, les suivantes remontent d'un rang), son suivi, les lots des mises
+  // à disposition qui la citaient, et une commande que personne ne prépare de moins.
+  const chemins = [...new Set(ecarts(avant, apres).map(x => x.split(' : ')[0].replace(/\[\d+\]/g, '[]')))].sort();
+  assert.deepEqual(chemins, ['ateliers[].lots[].classes', 'ateliers[].lots[].classes[]', 'classes', 'classes[].cabine', 'classes[].categorie',
+    'classes[].id', 'classes[].minutes', 'classes[].origine', 'classes[].service', 'indicateurs.classesAbsentes', 'lots[].classes', 'lots[].classes[]',
+    'parClasse.ZEN/@ARM'].sort());
+  for (const x of REF.scenarios.filter(x => x.nom !== 'unite-vol')) assert.equal(sansLesCasesSansDepart(x.resultat), x.resultat, x.nom + ' : aucune');
+});
 
 test('le comparateur voit un champ changé, disparu, ou ajouté sans être déclaré', () => {
   assert.deepEqual(ecarts({ a: 1, b: [{ c: 2 }] }, { a: 1, b: [{ c: 2 }] }), []);

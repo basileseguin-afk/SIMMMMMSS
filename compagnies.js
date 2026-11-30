@@ -11,7 +11,9 @@
  *  Une compagnie créée « comme une autre » dont le modèle n'a pas une classe
  *  porte cette classe dans `aCompleter` (partie c). Une compagnie aux
  *  commandes fixes, sans vol, porte `fixe` : { BC: { quantite, jours, heure } }
- *  (partie d).
+ *  (partie d), et, décochées seulement, ses deux cases « Part en camion »
+ *  (`camion: false`) et « Revient à la plonge » (`plonge: false`) (évolution
+ *  27 b) : une valeur absente vaut « cochée ».
  *
  *  Sans liste (une unité d'avant), rien ne change : les commandes viennent du
  *  programme de vols, moins les classes retirées, plus les classes ajoutées à
@@ -80,7 +82,8 @@
       vus.add(nom);
       const brutes = Array.isArray(c.classes) ? c.classes.map(String) : [], classes = P().CABINES.filter(cab => brutes.includes(cab));
       const aCompleter = Array.isArray(c.aCompleter) ? classes.filter(cab => c.aCompleter.includes(cab)) : [];
-      return { nom, classes, ...(aCompleter.length ? { aCompleter } : {}), ...(c.fixe && typeof c.fixe === 'object' && !Array.isArray(c.fixe) ? { fixe: lireFixe(c.fixe, classes, nom) } : {}) };
+      const fixe = c.fixe && typeof c.fixe === 'object' && !Array.isArray(c.fixe);
+      return { nom, classes, ...(aCompleter.length ? { aCompleter } : {}), ...(fixe ? { fixe: lireFixe(c.fixe, classes, nom), ...lireDepart(c, nom) } : {}) };
     });
   }
 
@@ -103,6 +106,22 @@
       const heure = String(f.heure ?? HEURE_FIXE).trim();
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(heure)) throw new Error(nom + ' : l’heure d’une commande fixe s’écrit HH:MM (« ' + heure + ' »).');
       out[cab] = { quantite: q, jours, heure };
+    }
+    return out;
+  }
+
+  /**
+   * Les deux cases d'une compagnie « Fixe, sans vol » (évolution 27 b) : « Part en camion » (`camion`) et « Revient à la
+   * plonge » (`plonge`). Cochées au départ : une valeur absente vaut « cochée », et seule une case décochée s'écrit
+   * (`false`). Une autre valeur refuse la liste en disant quoi corriger.
+   */
+  const CASES_DU_DEPART = { camion: 'Part en camion', plonge: 'Revient à la plonge' };
+  function lireDepart(c, nom) {
+    const out = {};
+    for (const [k, libelle] of Object.entries(CASES_DU_DEPART)) {
+      if (c[k] === undefined || c[k] === true) continue;
+      if (c[k] !== false) throw new Error(nom + ' : « ' + libelle + ' » est cochée ou non (true ou false).');
+      out[k] = false;
     }
     return out;
   }
@@ -269,6 +288,9 @@
     return heures.map(h => {
       const pax = parHeure.get(h), v = { id: c.nom + '-FIXE' + (heures.length > 1 ? '-' + h.replace(':', '') : ''), cie: c.nom, sens: 'DEP', avion: '', std: enMinutes(h), sta: null };
       for (const cab of P().CABINES) v[CHAMP_PAX[cab]] = pax[cab] || 0;
+      // « Part en camion », « Revient à la plonge » décochés (évolution 27 b) : le moteur les lit sur le départ.
+      if (c.camion === false) v.camion = false;
+      if (c.plonge === false) v.plonge = false;
       return date ? { ...v, date } : v;
     });
   }
@@ -342,6 +364,26 @@
   }
 
   /**
+   * La liste se fait sur le programme de l'unité, jamais sur le programme d'exemple (retouche 40.1 b, évolution 27 d) : le
+   * message, le même dans « Contrôles » (son point) et dans « Commandes » (à la place de « + Ajouter une compagnie » et
+   * de tout geste qui ferait la liste), avec son bouton.
+   */
+  const ATTENDRE_LE_PROGRAMME = Object.freeze({ titre: 'Les compagnies de cette unité viennent encore des vols.',
+    detail: 'Importez d’abord votre programme : votre liste se fera sur vos vols.', page: 'v-programme', bouton: 'Programme des vols' });
+
+  /**
+   * Les départs des commandes fixes d'un programme préparé (évolution 27 c) : chaque départ d'une compagnie « Fixe, sans
+   * vol » de la liste — `preparerVols` a remplacé ses lignes par ses commandes fixes. Le nombre de vols affiché ne les
+   * compte pas ; une page qui liste les départs leur garde leur ligne, avec le mot « fixe ». Rend leurs identifiants ;
+   * sans liste, ou sans compagnie fixe, aucun.
+   */
+  function idsDesDepartsFixes(vols, liste) {
+    const fixes = new Set((Array.isArray(liste) ? liste : []).filter(c => c && c.fixe).map(c => normaliser(c.nom)));
+    if (!fixes.size) return new Set();
+    return new Set((vols || []).filter(v => v && (v.sens || 'DEP') === 'DEP' && fixes.has(normaliser(v.cie))).map(v => String(v.id)));
+  }
+
+  /**
    * Une sauvegarde complète et ses vols, prêts pour le moteur (les outils) : sans liste, les mêmes objets ; avec une
    * liste, les vols préparés et l'état des équipes qui en porte la traduction (`etatEffectif`). La liste elle-même
    * reste dans l'état : le moteur ne la lit pas.
@@ -363,7 +405,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

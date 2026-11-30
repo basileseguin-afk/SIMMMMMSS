@@ -324,8 +324,10 @@
       if (box.hidden !== cache) { box.hidden = cache; if (cache) dessiner(box, ''); if (this.a.mesurer) this.a.mesurer(); }
       if (!d) return;
       const jour = this.a.jour();
+      // Le nombre de vols ne compte pas les départs des commandes fixes (évolution 27 c).
+      const fixes = this.a.departsFixes ? this.a.departsFixes() : null, departs = j => j.departs - ((fixes && fixes.get(j.date)) || 0);
       const options = d.parJour.map(j => `<option value="${j.date}"${j.date === jour ? ' selected' : ''}>${jourDeSemaine(j.date)} ${PE().dateLongue(j.date)} — ${
-        j.departs + j.retours ? j.departs + ' départ' + (j.departs > 1 ? 's' : '') + ', ' + j.retours + ' retour' + (j.retours > 1 ? 's' : '') : 'aucun vol'}</option>`).join('');
+        departs(j) + j.retours ? departs(j) + ' départ' + (departs(j) > 1 ? 's' : '') + ', ' + j.retours + ' retour' + (j.retours > 1 ? 's' : '') : 'aucun vol'}</option>`).join('');
       const change = dessiner(box, `<div class="pj-jour"><label for="periode-jour">Journée de vols</label>
           <button type="button" class="btn btn-sm" data-pv="precedent" aria-label="Journée précédente"${jour === d.debut ? ' disabled' : ''}>‹</button>
           <select id="periode-jour">${options}</select>
