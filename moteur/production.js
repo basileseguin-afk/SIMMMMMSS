@@ -1877,6 +1877,17 @@
    *               emporte au départ.
    */
   const SOURCES_RETOURS = ['programme', 'j1', 'planche'];
+  /*
+   * LES DÉPARTS D'UNE COMMANDE FIXE (évolution 27 b). La préparation des vols
+   * (compagnies.js, `departsFixes`) leur donne deux réglages de leur
+   * compagnie, écrits seulement quand ils sont décochés : `camion: false` (« Part
+   * en camion » décoché : ni le handling, ni le camion ne les prennent — une
+   * cantine sur place) et `plonge: false` (« Revient à la plonge » décoché : ils
+   * ne ramènent rien à la plonge). Leur préparation ne change pas. Un vol du
+   * programme ne les porte jamais : rien ne change pour lui.
+   */
+  const pasEnCamion = v => !!v && v.camion === false;
+  const sansRetourPlonge = v => !!v && v.plonge === false;
   function sourceRetours(materiel) {
     const s = materiel && materiel.retours;
     if (s === 'j2') return 'j1';
@@ -1899,7 +1910,7 @@
       }
     } else if (source === 'j1') {
       for (const v of departsVeille || vols || []) {
-        if (v.sens !== 'DEP') continue;
+        if (v.sens !== 'DEP' || sansRetourPlonge(v)) continue;
         const depart = v.std === undefined ? v.heure : v.std;
         pousser(v.id + ' (J-1)', v.cie, depart + m.delaiRetour, unitesDuVol(v, unites));
       }
@@ -2597,6 +2608,9 @@
     const bloquant = anomalies.some(a => !NON_BLOQUANTES.has(a.code));
     if (bloquant) return { ok: false, anomalies, classes, lots: [], ateliers: [], conditions: regles.conditions };
 
+    // Les départs fixes qui ne partent pas en camion (évolution 27 b) : aucun handling ne les charge.
+    const sansCamion = new Set((opts.vols || []).filter(v => (v.sens || 'DEP') === 'DEP' && pasEnCamion(v)).map(v => v.id));
+
     /* ---- le handling 24 h/24 : ses départs, leurs avions, leurs retours ---- */
     // Les départs qu'il charge (ceux dont un repas est préparé, comme pour tout
     // handling) ; l'avion de chacun, s'il a une arrivée, est à décharger. Le sale
@@ -2610,11 +2624,11 @@
       const brut = new Map((opts.vols || []).filter(v => (v.sens || 'DEP') === 'DEP').map(v => [v.id, v]));
       const unites = unitesDe(opts.materiel);
       const parVol = new Map();
-      for (const v of volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => repas.has(v.id))) {
+      for (const v of volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => repas.has(v.id) && !sansCamion.has(v.id))) {
         const a = handlingDeCompagnie(hs, v.cie);
         if (!a || a.handling24h !== true) continue;
         const b0 = brut.get(v.id) || { id: v.id, cie: v.cie, std: v.depart };
-        parVol.set(v.id, { v, a, brut: b0, b: besoin24h(a, { ...b0, cie: v.cie, std: v.depart }) });
+        parVol.set(v.id, { v, a, brut: b0, b: besoin24h(a, { ...b0, cie: v.cie, std: v.depart }), ...(sansRetourPlonge(b0) ? { sansPlonge: true } : {}) });
       }
       // Les avions à décharger, dans l'ordre de leur arrivée.
       const avions = [...parVol.values()].filter(x => x.b.arrivee != null)
@@ -2623,6 +2637,8 @@
       const apparier = (lignes, heureDe) => {
         const libres = lignes.map((l, i) => ({ l, i, t: heureDe(l) })).filter(x => Number.isFinite(x.t)), pris = new Map();
         for (const x of avions) {
+          // Un départ fixe qui ne revient pas à la plonge (évolution 27 b) ne prend aucune ligne retour.
+          if (x.sansPlonge) continue;
           let m = null;
           for (const y of libres) if (!y.pris && up(y.l.cie) === up(x.v.cie)
             && (!m || Math.abs(y.t - x.b.arrivee) < Math.abs(m.t - x.b.arrivee) - 1e-9 || (Math.abs(Math.abs(y.t - x.b.arrivee) - Math.abs(m.t - x.b.arrivee)) <= 1e-9 && y.t < m.t))) m = y;
@@ -2634,7 +2650,7 @@
       const parRet = apparier(lignesRet, l => (l.sta === undefined ? l.heure : l.sta));
       for (const x of avions) {
         const r = parRet.get(x.v.id);
-        x.unites = unitesDuVol(r ? r.l : x.brut, unites);
+        x.unites = x.sansPlonge ? 0 : unitesDuVol(r ? r.l : x.brut, unites);
         x.libelle = r ? String(r.l.id) : String(x.v.id);
       }
       // Ce que la règle des retours ne compte plus : ces avions-là, d'où qu'ils reviennent.
@@ -2658,7 +2674,7 @@
     // On le juge d'après le vol de la veille lui-même, pas d'après les identifiants du jour (un numéro de vol change
     // d'un jour à l'autre). Les autres gardent la règle « J+1 ».
     const handlings24 = plan24 ? ateliers.filter(a => a.type === 'handling') : [];
-    const decharge24 = v => { const a = handlingDeCompagnie(handlings24, v.cie); return !!a && a.handling24h === true && arriveeDe(a, v) != null; };
+    const decharge24 = v => { if (pasEnCamion(v)) return false; const a = handlingDeCompagnie(handlings24, v.cie); return !!a && a.handling24h === true && arriveeDe(a, v) != null; };
     const departsVeille = Array.isArray(opts.departsVeille)
       ? opts.departsVeille.filter(v => (v.sens || 'DEP') === 'DEP' && !(plan24 && decharge24(v))) : null;
     const retoursStatiques = (materiel, tous) => (plan24
@@ -2769,7 +2785,7 @@
     let volsParCie = null;
     const compter = lavage => {
       const n = new Map();
-      const liste = lavage ? retoursStatiques(opts.materiel, true).map(r => r.cie).concat(plan24 ? plan24.avions.map(x => x.v.cie) : [])
+      const liste = lavage ? retoursStatiques(opts.materiel, true).map(r => r.cie).concat(plan24 ? plan24.avions.filter(x => !x.sansPlonge).map(x => x.v.cie) : [])
         : (opts.vols || []).filter(x => (x.sens || 'DEP') === 'DEP').map(x => x.cie);
       for (const c of liste) { const k = String(c || '').toUpperCase(); n.set(k, (n.get(k) || 0) + 1); }
       return n;
@@ -2865,7 +2881,8 @@
     // à charger — un vol ne part pas avec son seul armement (audit du 02/10).
     const avecRepas = new Set(volsDesClasses(classes.filter(c => producteurs.has(c.id) && !c.categorie)).map(v => v.id));
     // Ce que chaque vol attend : ses repas ET son armement préparés.
-    const volsJour = volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => avecRepas.has(v.id));
+    // Un départ fixe qui ne part pas en camion (évolution 27 b) : aucun handling ne le charge, et rien ne le signale.
+    const volsJour = volsDesClasses(classes.filter(c => producteurs.has(c.id))).filter(v => avecRepas.has(v.id) && !sansCamion.has(v.id));
     const volsDe = new Map(handlings.map(a => [a.id, []]));
     if (handlings.length) {
       const sans = new Map();
@@ -3141,7 +3158,7 @@
         const x = plan.get(v.id) || { b: besoin24h(a, { id: v.id, cie: v.cie, std: v.depart }) };
         const attendus = [];
         for (const id of v.classes) for (const s of amontsHandling(a.service, id)) attendus.push({ service: s, classe: id, ev: livraison(s, id) });
-        return { v, b: x.b, unites: x.unites || 0, libelle: x.libelle || String(v.id), attendus, pret: null,
+        return { v, b: x.b, unites: x.unites || 0, libelle: x.libelle || String(v.id), attendus, pret: null, ...(x.sansPlonge ? { sansPlonge: true } : {}),
           etat: 'attente', dech: x.b.arrivee == null ? null : 'attente', finDech: null, blocage: null };
       });
       // Un renfort (évolution 5) : un chauffeur de plus, de n'importe quel véhicule, jusqu'à la fin de sa présence ;
@@ -3364,9 +3381,11 @@
         for (const m of c.membres || []) if (m.etat === 'attente') m.horsVague = true;
         vue.travail += p.fin - t; vue.fin = Math.max(vue.fin ?? -Infinity, p.fin);
         // Le sale rapporté arrive à la plonge à la fin du vidage au quai.
-        if (p.decharges.length) env.processus(function* () {
+        // Un départ fixe qui ne revient pas à la plonge (évolution 27 b) n'y rapporte rien.
+        const sales = p.decharges.filter(g => !g.sansPlonge);
+        if (sales.length) env.processus(function* () {
           if (env.maintenant < p.fin) yield env.delai(p.fin - env.maintenant);
-          for (const g of p.decharges) deposerSale({ vol: g.libelle, cie: g.v.cie, t: env.maintenant, unites: g.unites });
+          for (const g of sales) deposerSale({ vol: g.libelle, cie: g.v.cie, t: env.maintenant, unites: g.unites });
         }, 'sale ' + a.nom + ' ' + n);
       }
       /** Le prochain instant où quelque chose peut changer. */

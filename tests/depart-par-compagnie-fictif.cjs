@@ -1,4 +1,5 @@
-/* Évolution 27 (a) — les unités fictives des tests des services par compagnie (tests/services-par-compagnie-depart.test.cjs).
+/* Évolution 27 (a) et (b) — les unités fictives des tests des services par compagnie (tests/services-par-compagnie-depart.test.cjs)
+ * et des deux cases d'une commande fixe (tests/commande-fixe-camion-plonge.test.cjs, tests/commande-fixe-depart-browser.cjs).
  * Les mêmes fonctions se jouent sur un autre arbre (`racine`) : sur d5d2883, elles ont donné les empreintes que le test
  * attend. Unité, vols et compagnies fictifs. */
 const crypto = require('node:crypto');
@@ -31,6 +32,20 @@ function avecUnBar(s) {
   return x;
 }
 
+/**
+ * Évolution 27 (b) — une compagnie « Fixe, sans vol », CANTINE : 80 en Économie du lundi au vendredi, à 11:30, que l'équipe
+ * du montage prépare ; `o` : ses deux cases (`{ camion: false }`, `{ plonge: false }`) ; `f(etat)` : un réglage de plus.
+ */
+function cantine(o = {}, f) {
+  const s = tousPartent(), st = s.contenu['ory-ateliers-v1'];
+  st.ateliers.find(a => a.id === 'mo').lots.push(['CANTINE/YC']);
+  st.compagnies = [...st.compagnies, { nom: 'CANTINE', classes: ['YC'], fixe: { YC: { quantite: 80, jours: [1, 2, 3, 4, 5], heure: '11:30' } }, ...o }];
+  if (f) f(st);
+  return s;
+}
+/** Le handling de l'unité fictive, 24 h/24 : des tournées qui chargent, et déchargent les avions (escale de 90 min). */
+const en24h = st => Object.assign(st.ateliers.find(a => a.id === 'h'), { handling24h: true, escale: { '*': 90 }, margeDepart: 45 });
+
 /** Le programme daté fictif de `jours` jours, sans les départs de `cie` le jour de rang `rang` (0 pour le premier). */
 function sansDepart(jours, cie, rang, debut = '2031-03-03') {
   const [a, m, j] = debut.split('-').map(Number), d = new Date(Date.UTC(a, m - 1, j + rang)).toISOString().slice(0, 10);
@@ -60,8 +75,10 @@ async function empreintes(racine = RACINE) {
   const deux = await periode(avecUnBar(tousPartent()), F.volsDatesCsv(3), racine);
   const est = await periode(tousPartent(), sansDepart(2, 'EST', 0), racine);
   const estBar = await periode(avecUnBar(tousPartent()), sansDepart(2, 'EST', 0), racine);
+  const fixe = await periode(cantine(), F.volsDatesCsv(2), racine), fixe24 = await periode(cantine({}, en24h), F.volsDatesCsv(2), racine);
   return { tousPartent: empreinte(tous.texte), deuxServices: empreinte(deux.texte),
-    lendemain: empreinte(est.journees[1]), lendemainDeuxServices: empreinte(estBar.journees[1]) };
+    lendemain: empreinte(est.journees[1]), lendemainDeuxServices: empreinte(estBar.journees[1]),
+    fixe: empreinte(fixe.texte), fixe24h: empreinte(fixe24.texte) };
 }
 
 /**
@@ -83,4 +100,4 @@ function sansLesCasesSansDepart(resultat) {
   return x;
 }
 
-module.exports = { tousPartent, avecUnBar, sansDepart, periode, empreintes, empreinte, clone, sansLesCasesSansDepart };
+module.exports = { tousPartent, avecUnBar, cantine, en24h, sansDepart, periode, empreintes, empreinte, clone, sansLesCasesSansDepart };

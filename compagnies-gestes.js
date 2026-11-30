@@ -25,7 +25,9 @@
  *  d'une équipe (« si NORD a assez de vols ») reste au modèle.
  *
  *  Une compagnie « Fixe, sans vol » (partie d) : ses commandes fixes, classe
- *  par classe — une quantité par jour, ses jours, son heure de départ.
+ *  par classe — une quantité par jour, ses jours, son heure de départ ; et,
+ *  pour la compagnie, « Part en camion » et « Revient à la plonge »
+ *  (évolution 27 b), cochées au départ.
  *
  *  Après chaque geste, les classes retirées et ajoutées d'avant suivent la
  *  liste (`aligner`) : le code d'avant, qui ne lit pas la liste, lit les mêmes
@@ -226,15 +228,29 @@
 
   /**
    * Une compagnie « Avec des vols » (`fixe` faux) ou « Fixe, sans vol ». Ses réglages fixes restent tant qu'elle l'est ;
-   * repassée « Avec des vols », ils partent (« Annuler » les rend).
+   * repassée « Avec des vols », ils partent, avec ses deux cases (« Annuler » les rend).
    */
   function typeDeCommandes(etat, vols, nomBrut, fixe) {
     const n = nom(nomBrut);
     return { ...etat, compagnies: listeDe(etat, vols).map(c => {
       if (c.nom !== n || !!c.fixe === !!fixe) return c;
-      const { fixe: _, ...reste } = c;
+      const { fixe: _, camion: _c, plonge: _p, ...reste } = c;
       return fixe ? { ...reste, fixe: {} } : reste;
     }) };
+  }
+
+  /**
+   * « Part en camion » (`{ camion }`) et « Revient à la plonge » (`{ plonge }`) d'une compagnie « Fixe, sans vol »
+   * (évolution 27 b). Cochée, la case ne s'écrit pas (une valeur absente vaut « cochée ») ; décochée, `false`.
+   */
+  function reglerDepart(etat, vols, nomBrut, o) {
+    const n = nom(nomBrut), liste = listeDe(etat, vols), c = liste.find(x => x.nom === n);
+    if (!c || !c.fixe) throw new Error(n + ' n’a pas de commandes fixes : choisissez d’abord « Fixe, sans vol ».');
+    const cases = Object.keys(o || {}).filter(k => k === 'camion' || k === 'plonge');
+    if (!cases.length || cases.some(k => typeof o[k] !== 'boolean')) throw new Error('« Part en camion » et « Revient à la plonge » se cochent ou se décochent.');
+    const neuf = { ...c };
+    for (const k of cases) { if (o[k]) delete neuf[k]; else neuf[k] = false; }
+    return { ...etat, compagnies: liste.map(x => (x.nom === n ? neuf : x)) };
   }
 
   /** La commande fixe d'une classe, telle que le calcul la lit : celle de la compagnie, ou celle de départ. */
@@ -270,7 +286,7 @@
   }
 
   const api = { CHAMPS_PAR_COMPAGNIE, LISTES_DE_COMPAGNIES, CHAMPS_PAR_COMMANDE, nomNeuf, copier, renommer, aligner, listeDe,
-    ajouterALaListe, retirerDeLaListe, classe, complete, typeDeCommandes, fixeDe, reglerFixe };
+    ajouterALaListe, retirerDeLaListe, classe, complete, typeDeCommandes, fixeDe, reglerFixe, reglerDepart };
   if (enNode) module.exports = api;
   else root.OrlyCompagniesGestes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

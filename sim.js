@@ -1259,6 +1259,16 @@ function fixeCompagnie(nom,cabine,o){
   const quoi='quantite' in o?f.quantite+' par jour':'heure' in o?'départ à '+f.heure:(o.coche?'le '+j+' aussi':'plus le '+j);
   return gesteSurLaListe(etat,null,P.libelleClasse(P.idClasse(n,cabine))+', commande fixe : '+quoi+'.');
 }
+/** « Part en camion », « Revient à la plonge » d'une compagnie fixe (évolution 27 b) : une phrase d'erreur, sinon rien. */
+function departCompagnie(nom,o){
+  const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
+  if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
+  let etat;try{etat=G.reglerDepart(at.state,Sim.dataCourante||SAMPLE,nom,o);}catch(e){return e.message;}
+  const n=OrlyCompagnies.normaliser(nom);
+  const quoi='camion' in o?(o.camion?'ses départs partent en camion (handling, camion).':'ses départs ne partent pas en camion : ni handling, ni camion.')
+    :(o.plonge?'ses départs reviennent à la plonge.':'rien ne revient à la plonge.');
+  return gesteSurLaListe(etat,null,n+' : '+quoi);
+}
 function initCommandes(){
   if(!window.OrlyCommandesPage||!OrlyCommandesPage.PageCommandes||!Sim.ateliers||!window.OrlyCompagniesGestes)return;
   const at=()=>Sim.ateliers,PC=window.OrlyParcours,nomDuChemin=p=>(p?{id:p.id,nom:p.nom}:null);
@@ -1276,7 +1286,9 @@ function initCommandes(){
     couleur:(nom,rang)=>unGeste(()=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);}),
     // Les commandes fixes (évolution 26 d).
     fixeDe:(nom,cab)=>OrlyCompagniesGestes.fixeDe((at().compagnies||[]).find(c=>c.nom===nom),cab),
-    type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o))
+    type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o)),
+    // « Part en camion », « Revient à la plonge » (évolution 27 b).
+    depart:(n,o)=>unGeste(()=>departCompagnie(n,o))
   });
 }
 function initUnite(){

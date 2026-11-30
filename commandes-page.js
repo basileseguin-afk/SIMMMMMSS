@@ -164,16 +164,22 @@
   const NOMS_DES_JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
   /**
-   * Ses commandes : « Avec des vols » ou « Fixe, sans vol » (évolution 26 d). Fixes, un tableau : par classe, la quantité
-   * par jour, l'heure de départ, et ses jours (une case par jour de la semaine, sous la classe).
-   * @param {{classes:string[], fixe:object|null}} c  fixe : { YC: { quantite, jours, heure } } pour chaque classe
+   * Ses commandes : « Avec des vols » ou « Fixe, sans vol » (évolution 26 d). Fixes, deux cases pour la compagnie,
+   * « Part en camion » et « Revient à la plonge » (évolution 27 b), puis un tableau : par classe, la quantité par jour,
+   * l'heure de départ, et ses jours (une case par jour de la semaine, sous la classe).
+   * @param {{classes:string[], fixe:object|null, camion?:boolean, plonge?:boolean}} c  fixe : { YC: { quantite, jours,
+   *   heure } } pour chaque classe ; camion, plonge : faux si la case est décochée
    */
   function blocFixe(c, verrou) {
     const type = `<fieldset class="co-choix co-type"><legend>Ses commandes</legend>`
       + `<label><input type="radio" name="co-type-cie" data-co-champ="type-cie" value="vols"${coche(!c.fixe)}${verrou}> Avec des vols</label>`
       + `<label><input type="radio" name="co-type-cie" data-co-champ="type-cie" value="fixe"${coche(!!c.fixe)}${verrou}> Fixe, sans vol</label></fieldset>`;
-    const cabs = c.fixe ? (c.classes || []).filter(cab => c.fixe[cab]) : [];
-    if (!cabs.length) return type;
+    if (!c.fixe) return type;
+    const depart = `<fieldset class="co-choix co-depart"><legend>Ses départs</legend>`
+      + `<label><input type="checkbox" data-co-depart="camion"${coche(c.camion !== false)}${verrou}> Part en camion</label>`
+      + `<label><input type="checkbox" data-co-depart="plonge"${coche(c.plonge !== false)}${verrou}> Revient à la plonge</label></fieldset>`;
+    const cabs = (c.classes || []).filter(cab => c.fixe[cab]);
+    if (!cabs.length) return type + depart;
     const rangee = cab => {
       const f = c.fixe[cab], n = esc(nomCabine(cab)), de = `data-co-fixe="${cab}"`;
       const jours = LETTRES.map((l, i) => `<label title="${NOMS_DES_JOURS[i]}"><input type="checkbox" ${de} data-co-fixe-champ="jour-${i + 1}"`
@@ -185,7 +191,7 @@
         + ` aria-label="${n} : heure de départ"${verrou}></td></tr>`
         + `<tr><td colspan="2"><span class="co-jours" role="group" aria-label="${n} : ses jours">${jours}</span></td></tr></tbody>`;
     };
-    return type + `<table class="co-fixes"><caption>Ses commandes fixes</caption>`
+    return type + depart + `<table class="co-fixes"><caption>Ses commandes fixes</caption>`
       + `<thead><tr><th scope="col">Classe</th><th scope="col">Par jour</th><th scope="col">Départ</th></tr></thead>${cabs.map(rangee).join('')}</table>`;
   }
 
@@ -274,7 +280,9 @@
         if (!g) this.panneau = o.panneau = null;
         else {
           const classes = this.a.classesDe(g.nom), fixe = g.fixe && this.a.fixeDe;
-          o.compagnie = { nom: g.nom, classes, fixe: fixe ? Object.fromEntries(classes.map(cab => [cab, this.a.fixeDe(g.nom, cab)])) : null };
+          const l = (liste || []).find(x => x.nom === g.nom) || {};
+          o.compagnie = { nom: g.nom, classes, fixe: fixe ? Object.fromEntries(classes.map(cab => [cab, this.a.fixeDe(g.nom, cab)])) : null,
+            ...(fixe && l.camion === false ? { camion: false } : {}), ...(fixe && l.plonge === false ? { plonge: false } : {}) };
           o.teintes = root.OrlyPastilles && root.OrlyPastilles.teintesHTML ? root.OrlyPastilles.teintesHTML(g.nom, this.verrouille()) : '';
         }
       }
@@ -288,7 +296,8 @@
       const cle = actif && (actif.dataset.coChamp ? '[data-co-champ="' + actif.dataset.coChamp + '"]' + (actif.type === 'radio' || actif.type === 'checkbox' ? '[value="' + actif.value + '"]' : '')
         : actif.dataset.coAction ? '[data-co-action="' + actif.dataset.coAction + '"]' : actif.dataset.coOuvrir ? '[data-co-ouvrir="' + CSS.escape(actif.dataset.coOuvrir) + '"]'
           : actif.dataset.coFixe ? '[data-co-fixe="' + actif.dataset.coFixe + '"][data-co-fixe-champ="' + actif.dataset.coFixeChamp + '"]'
-          : actif.dataset.coClasse ? '[data-co-classe="' + actif.dataset.coClasse + '"]' : actif.dataset.paTeinte ? '[data-pa-teinte="' + actif.dataset.paTeinte + '"]' : null);
+          : actif.dataset.coClasse ? '[data-co-classe="' + actif.dataset.coClasse + '"]' : actif.dataset.coDepart ? '[data-co-depart="' + actif.dataset.coDepart + '"]'
+          : actif.dataset.paTeinte ? '[data-pa-teinte="' + actif.dataset.paTeinte + '"]' : null);
       const sel = actif && typeof actif.selectionStart === 'number' ? [actif.selectionStart, actif.selectionEnd] : null;
       const html1 = html(this.donnees());
       if (html1 === this.dessine && box.firstElementChild) return;
@@ -405,6 +414,8 @@
         if (el.dataset.coChamp === 'renommer') return this.renommer(el);
         if (el.dataset.coClasse && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.classe(p.nom, el.dataset.coClasse, el.checked); return this.rendre(); }
         if (el.dataset.coChamp === 'type-cie' && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.type(p.nom, el.value === 'fixe'); return this.rendre(); }
+        // « Part en camion », « Revient à la plonge » (évolution 27 b).
+        if (el.dataset.coDepart && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.depart(p.nom, { [el.dataset.coDepart]: el.checked }); return this.rendre(); }
         // Une quantité ou une heure se règle une fois le clavier parti (Tab), ou le clic fini (une case cochée juste après
         // la saisie garde son clic) : le dessin neuf garde le clavier où il est allé.
         if (el.dataset.coFixe && p && p.genre === 'compagnie' && !this.verrouille()) {
