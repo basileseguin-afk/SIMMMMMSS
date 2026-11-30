@@ -49,7 +49,8 @@ const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   const auto=await site();
   assert.deepEqual([await disposition(),auto.allees,auto.avions],[null,0,'droite'],'sans réglage : le site automatique');
 
-  // 1. Le bouton « Disposer les zones » est dans la barre de la scène ; il ouvre le panneau à côté d'elle, à la place de « En ce moment ».
+  // 1. Le bouton « Disposer les zones » est en tête du panneau « En ce moment » (évolution 29 b ; avant, dans la barre de la
+  //    scène) ; il ouvre le panneau à côté d'elle, à la place de « En ce moment ».
   const bouton=page.locator('#direct-disposer-btn');
   assert.deepEqual([await bouton.innerText(),await bouton.getAttribute('aria-expanded'),await page.locator('#direct-disposer').isVisible()],['Disposer les zones','false',false]);
   await bouton.click();
@@ -175,7 +176,8 @@ const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   const reglee=await disposition();
 
   // 6. Une zone absente de la disposition (un service qui reçoit sa première équipe) se range à la fin de la dernière colonne,
-  //    et la page le signale : sur le bouton, et dans le panneau.
+  //    et la page le signale : sur le bouton (évolution 29 b : « Disposer les zones » est dans le panneau « En ce moment » ;
+  //    son nombre se lit aussi sur « En ce moment › », qui reste sur la page), et dans le panneau.
   assert.equal(await page.locator('#dd-pastille').isVisible(),false);
   const sansZone=await page.evaluate(()=>{const dans=new Set(Sim.direct.site.zones.flatMap(z=>z.services));return Sim.unite.a.services().map(s=>s.id).find(id=>!dans.has(id)&&id!=='handling');});
   assert.ok(sansZone,'un service sans équipe');
@@ -183,7 +185,8 @@ const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   await page.waitForFunction(id=>Sim.direct.site.zones.some(z=>z.id===id),sansZone);
   const s4=await site();
   assert.deepEqual(s4.notes,[{code:'absente',zone:sansZone}]);
-  assert.deepEqual([await page.locator('#dd-pastille').isVisible(),await page.locator('#dd-pastille').innerText()],[true,'1']);
+  assert.deepEqual(await page.evaluate(()=>{const p=document.getElementById('dd-pastille');return [p.hidden,p.textContent];}),[false,'1']);
+  assert.deepEqual([await page.locator('#btn-en-ce-moment .dp-pastille').isVisible(),await page.locator('#btn-en-ce-moment .dp-pastille').innerText()],[true,'1']);
   assert.match(await page.locator('#dd-corps .dd-notes').innerText(),/n’était pas dans la disposition : rangée à la fin de la dernière colonne\.$/);
   const l4=await liste();
   assert.equal(l4.colonnes[l4.colonnes.length-1].at(-1),sansZone,'à la fin de la dernière colonne');
@@ -191,6 +194,7 @@ const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   await page.locator(`#dd-corps .dd-zone[data-dd-zone="${sansZone}"] [data-dd=gauche]`).click();
   await page.waitForFunction(()=>!(Sim.direct.site.notes||[]).length);
   assert.equal(await page.locator('#dd-pastille').isVisible(),false);
+  assert.equal(await page.locator('#btn-en-ce-moment .dp-pastille').isVisible(),false);
   await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers=Sim.ateliers.state.ateliers.filter(a=>a.id!=='nouvelle');},''));
   await page.evaluate(d=>Sim.ateliers.regleDisposition(d,''),reglee);
   await sceneAJour();

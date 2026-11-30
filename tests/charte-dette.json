@@ -2,8 +2,7 @@
  "note": "La dette de la charte (évolution 26 a) : relevée une fois, elle ne fait que baisser. « pages » : ce qui dépasse le budget de la règle 8, page par page (tests/charte-budget-browser.cjs) ; « couleurs » : les couleurs écrites en dur, feuille par feuille et script par script (tests/charte-couleurs.test.cjs).",
  "pages": {
   "j-plan": {
-   "deplier": 3,
-   "boutons": 7
+   "deplier": 1
   },
   "at-planning": {
    "deplier": 8,

@@ -48,8 +48,8 @@ async function parNom(page, nom) {
 }
 /* `aller(page, 'j-plan')` choisit « À plat » : les tests d'avant l'évolution 16 y lisent le plan dessiné (depuis
  * l'évolution 23 a, par « Aller à… »). Ceux de la vue en
- * relief demandent `{ relief: true }`. En relief, sous 1 500 px de large, « En ce moment » est replié à l'ouverture
- * (évolution 16, retouches) : ces tests lisent le panneau, il s'ouvre donc par son bouton, comme à la main — sauf avec
+ * relief demandent `{ relief: true }`. En relief, « En ce moment » est fermé à l'ouverture (évolution 29 b ; avant elle,
+ * sous 1 500 px de large) : ces tests lisent le panneau, il s'ouvre donc par son bouton, comme à la main — sauf avec
  * `{ panneau: false }`, pour les tests qui regardent la page telle qu'elle s'ouvre. */
 /* « Aller à… » : chercher une page par son nom, et l'ouvrir — pour une page hors du menu. */
 async function parAllerA(page, id) {
