@@ -254,10 +254,12 @@
 
   /* ---- Les commandes fixes (partie d) ------------------------------------------------------------------------------
    * Une compagnie aux commandes fixes (`fixe`) ne dépend d'aucun vol : chaque jour où elle existe, chacune de ses
-   * classes donne au calcul un départ, à son heure, avec sa quantité — comme une ligne du programme. Si le programme
-   * porte aussi une ligne de départ de cette compagnie ce jour-là, la quantité est celle du programme, l'heure celle de
-   * la commande fixe ; un jour non coché où le programme porte une ligne, la ligne compte, à l'heure de la commande fixe.
-   * Les classes de même heure partent ensemble, comme les classes d'une ligne. Les retours de ses vols restent tels quels. */
+   * classes donne au calcul un départ, à son heure, avec sa quantité — comme une ligne du programme. Les classes de même
+   * heure partent ensemble, comme les classes d'une ligne.
+   * Une fois la compagnie « Fixe, sans vol », le programme importé n'est plus regardé pour elle (évolution 28 b) : ses
+   * lignes de départ ne comptent ni pour la quantité, ni pour l'heure, ni pour les jours. Ses départs sont ceux de ses
+   * commandes fixes, et eux seuls ; un jour non coché n'en donne aucun, même si le programme porte une ligne. Les
+   * retours de ses vols (au programme ou à la planche) restent tels quels. */
   const CHAMP_PAX = { BC: 'bc', PC: 'pc', YC: 'yc', CREW: 'crew', SPML: 'spml' };
   const UN_JOUR = 864e5;
   /** Le jour de la semaine d'une date « AAAA-MM-JJ » : 1 (lundi) à 7 (dimanche). */
@@ -274,14 +276,14 @@
   }
   /**
    * Les départs d'une compagnie aux commandes fixes, un jour (`date` ; null pour un programme sans date, où la commande
-   * existe si elle a au moins un jour coché). `lignes` : les lignes de départ du programme de cette compagnie ce jour-là.
+   * existe si elle a au moins un jour coché) : sa quantité, à son heure, les jours cochés seulement (évolution 28 b).
    */
-  function departsFixes(c, date, lignes) {
+  function departsFixes(c, date) {
     const parHeure = new Map();
     for (const cab of c.classes) {
       const f = (c.fixe || {})[cab] || { quantite: 0, jours: JOURS, heure: HEURE_FIXE };
       const coche = date ? f.jours.includes(jourDeLaSemaine(date)) : f.jours.length > 0;
-      const q = lignes.length ? lignes.reduce((k, v) => k + (Number(v[CHAMP_PAX[cab]]) || 0), 0) : coche ? f.quantite : 0;
+      const q = coche ? f.quantite : 0;
       if (q > 0) parHeure.set(f.heure, { ...parHeure.get(f.heure), [cab]: q });
     }
     const heures = [...parHeure.keys()].sort();
@@ -310,16 +312,20 @@
    * Les lignes d'un programme rattachées à la liste. `regles` : les règles d'import (complètes), ou rien (aucune table,
    * aucun code exclu). Rend les lignes gardées (le programme lui-même quand toutes y sont déjà), leur nombre, celui des
    * lignes ignorées, et les codes non rattachés, rangés par code : { code, vols (lignes), classes (celles de leurs départs) }.
+   * Les lignes de départ d'une compagnie « Fixe, sans vol » (évolution 28 b) sont rattachées à elle, mais comptées à part
+   * (`fixes`), pas parmi les vols rattachés : elles ne comptent pas (`avecLesFixes` les retire).
    */
   function rattacher(vols, liste, regles) {
     const noms = new Set((liste || []).map(c => c.nom)), R = regles || SANS_REGLES, table = new Map();
+    const fixes = new Set((liste || []).filter(c => c && c.fixe).map(c => c.nom));
     for (const [k, v] of Object.entries(R.compagnies || {})) { const c = normaliser(k); if (c && !table.has(c)) table.set(c, normaliser(v)); }
     const exclus = new Set((R.icaoExclus || []).map(normaliser)), hors = new Map(), out = [];
-    let rattaches = 0, ignores = 0;
+    let rattaches = 0, ignores = 0, lignesFixes = 0;
+    const garder = (v, nom) => { out.push(v); if (v.sens === 'DEP' && fixes.has(nom)) lignesFixes++; else rattaches++; };
     for (const v of vols || []) {
       const code = normaliser(v && v.cie), cible = table.get(code);
-      if (noms.has(code)) { out.push(v); rattaches++; }
-      else if (cible && noms.has(cible)) { out.push({ ...v, cie: cible }); rattaches++; }
+      if (noms.has(code)) garder(v, code);
+      else if (cible && noms.has(cible)) garder({ ...v, cie: cible }, cible);
       else if (exclus.has(code)) ignores++;
       else { if (!hors.has(code)) hors.set(code, []); hors.get(code).push(v); }
     }
@@ -328,39 +334,29 @@
       return { code, vols: hors.get(code).length, classes: P().CABINES.filter(cab => ids.has(P().idClasse(code, cab))) };
     });
     const memesLignes = out.length === (vols || []).length && out.every((v, i) => v === vols[i]);
-    return { vols: memesLignes ? vols : out, rattaches, ignores, nonRattaches };
+    return { vols: memesLignes ? vols : out, rattaches, ignores, nonRattaches, fixes: lignesFixes };
   }
 
   /**
    * Le programme de vols que le calcul lit. Sans liste, le programme lui-même (le même objet). Avec une liste, ses lignes
    * rattachées à la liste (`rattacher`, d'après les règles d'import `regles`) ; puis, s'il y a des compagnies aux
-   * commandes fixes, leurs lignes de départ remplacées, jour par jour, par leurs départs fixes (à la place de leur
-   * première ligne du jour, ou à la fin). Quand rien ne change (la liste d'aujourd'hui, toutes les lignes y sont, aucune
-   * commande fixe), le programme lui-même.
+   * commandes fixes, leurs lignes de départ retirées, et leurs départs fixes ajoutés à la fin, jour par jour (évolution
+   * 28 b : le programme n'est plus regardé pour elles). Quand rien ne change (la liste d'aujourd'hui, toutes les lignes
+   * y sont, aucune commande fixe), le programme lui-même.
    */
   function preparerVols(vols, etat, regles) {
     if (!etat || !Array.isArray(etat.compagnies) || !Array.isArray(vols)) return vols;
     return avecLesFixes(rattacher(vols, etat.compagnies, regles).vols, etat);
   }
   function avecLesFixes(vols, etat) {
-    const fixes = new Map(etat.compagnies.filter(c => c && c.fixe).map(c => [c.nom, c]));
-    if (!fixes.size) return vols;
-    const estFixe = v => !!v && v.sens === 'DEP' && fixes.has(normaliser(v.cie));
-    const cle = (nom, date) => nom + '|' + (date || '');
-    const out = [], places = new Map(), lignes = new Map();
-    for (const v of vols) {
-      if (!estFixe(v)) { out.push(v); continue; }
-      const k = cle(normaliser(v.cie), v.date);
-      if (!places.has(k)) { places.set(k, out.length); out.push(null); lignes.set(k, []); }
-      lignes.get(k).push(v);
-    }
-    const fin = [];
-    for (const date of joursDuProgramme(vols)) for (const c of fixes.values()) {
-      const k = cle(c.nom, date), d = departsFixes(c, date, lignes.get(k) || []);
-      if (places.has(k)) out[places.get(k)] = d; else fin.push(...d);
-    }
-    if (!places.size && !fin.length) return vols;
-    return [...out.flatMap(x => (Array.isArray(x) ? x : [x])), ...fin];
+    const fixes = etat.compagnies.filter(c => c && c.fixe);
+    if (!fixes.length) return vols;
+    const noms = new Set(fixes.map(c => c.nom));
+    const gardes = vols.filter(v => !(v && v.sens === 'DEP' && noms.has(normaliser(v.cie))));
+    // Les jours sont ceux du programme entier : ses lignes, celles des compagnies fixes comprises, disent sa période.
+    const fin = joursDuProgramme(vols).flatMap(date => fixes.flatMap(c => departsFixes(c, date)));
+    if (gardes.length === vols.length && !fin.length) return vols;
+    return [...gardes, ...fin];
   }
 
   /**

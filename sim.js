@@ -1000,8 +1000,8 @@ function pointsDesCompagnies(){
       detail:'Sa compagnie modèle n’a pas cette classe : elle suit le chemin habituel'+(ch?' (« '+ch.nom+' »)':'')+', sans équipe ni temps propres. Choisissez ses équipes, puis « C’est complet ».',
       page:'mu-flux',gestes:[{action:'complete',valeur:id,texte:'C’est complet'}]});
   }
-  // Une commande fixe qui ne pèse sur aucun jour (évolution 26 d) : sans quantité ou sans jour coché, et sans ligne au
-  // programme. Le bouton ouvre le panneau de sa compagnie, dans « Commandes ».
+  // Une commande fixe qui ne pèse sur aucun jour (évolution 26 d) : sans quantité ou sans jour coché (une ligne au
+  // programme ne compte plus pour elle — évolution 28 b). Le bouton ouvre le panneau de sa compagnie, dans « Commandes ».
   const ids=at.compagnies&&at.compagnies.some(c=>c.fixe)?idsDuProgramme():null;
   for(const c of ids?at.compagnies:[])if(c.fixe)for(const cab of c.classes){
     const id=P.idClasse(c.nom,cab);if(ids.has(id))continue;
@@ -3987,7 +3987,8 @@ function direImport(report,reconnu,data,nom){
   const texte=remplacerProgramme(data,nom);
   report.classList.remove('error');
   // Avec une liste, l'import rattache (évolution 26 e) : combien de vols sont rattachés, combien ne le sont pas.
-  const ra=rattachementDeLImport(),rattachement=ra?{rattaches:ra.rattaches,nonRattaches:volsNonRattaches(ra)}:null;
+  // Les lignes d'une compagnie « Fixe, sans vol » sont comptées à part, non comptées (évolution 28 b).
+  const ra=rattachementDeLImport(),rattachement=ra?{rattaches:ra.rattaches,nonRattaches:volsNonRattaches(ra),...(ra.fixes?{fixes:ra.fixes}:{})}:null;
   if(!window.OrlyVolsPage||!OrlyVolsPage.compteRendu){report.textContent=reconnu+'\n'+texte;return;}
   if(ra)direRattachement(rattachement);
   report.innerHTML=OrlyVolsPage.compteRenduHTML(OrlyVolsPage.compteRendu({fichier:nom,reconnu,lignes:data.length,departs:data.filter(f=>f.sens==='DEP').length,
@@ -4481,7 +4482,7 @@ function suivreDemo(){
   const st=Sim.ateliers.state,liste=Array.isArray(st.compagnies)?st.compagnies.flatMap(c=>c.classes.map(cabine=>({cie:c.nom,cabine}))):[];
   const cies=OrlyDemo.compagniesUtilisees(liste.length?{...st,ajoutees:[...(st.ajoutees||[]),...liste]}:st);
   // Une compagnie « Fixe, sans vol » (évolution 26 d) ne reçoit pas de vols d'essai : ses départs sont ses commandes
-  // fixes, et des départs d'essai, pris pour des lignes du programme, remplaceraient sa quantité par la leur.
+  // fixes ; des départs d'essai ne compteraient pas pour elle (évolution 28 b), et se compteraient à part à l'import.
   if(Array.isArray(st.compagnies))for(const c of st.compagnies)if(c.fixe)cies.delete(String(c.nom).trim().toUpperCase());
   const data=OrlyDemo.completer(SAMPLE,cies);
   const cle=data.map(v=>v.id).join(',');

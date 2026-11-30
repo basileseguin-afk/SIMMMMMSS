@@ -1,8 +1,8 @@
 /* Évolution 26 (d) — les commandes fixes : une commande qui ne dépend d'aucun vol (une cantine, par exemple). Chaque jour
  * coché, elle donne au calcul un départ, à son heure, avec sa quantité, comme une ligne du programme ; cela se prépare
- * avant le calcul (compagnies.js, `preparerVols`), sans toucher moteur/. Si le programme porte aussi une ligne de cette
- * compagnie ce jour-là : la quantité du programme, l'heure de la commande fixe ; un jour non coché, la ligne compte, à
- * l'heure de la commande fixe. Unité, vols, compagnies et équipes fictifs. */
+ * avant le calcul (compagnies.js, `preparerVols`), sans toucher moteur/. Évolution 28 (b) : une fois la compagnie « Fixe,
+ * sans vol », le programme n'est plus regardé pour elle — ses lignes de départ ne comptent ni pour la quantité, ni pour
+ * l'heure, ni pour les jours (tests/compagnies-fixes-programme.test.cjs). Unité, vols, compagnies et équipes fictifs. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -62,7 +62,7 @@ test('une commande fixe réglée à l’heure et à la quantité de la ligne qu�
   const nom = r => JSON.stringify(r).replace(/EST-FIXE/g, 'ES301').replace(/"avion":"PETIT"/g, '"avion":""');
   const attendu = nom(journee(F.sauvegardeFictive(), avecLigne));
   assert.equal(nom(journee(fixe, sansLigne)), attendu, 'la ligne retirée du programme, la commande fixe à sa place');
-  assert.equal(nom(journee(fixe, avecLigne)), attendu, 'la ligne gardée au programme : sa quantité, l’heure de la commande fixe');
+  assert.equal(nom(journee(fixe, avecLigne)), attendu, 'la ligne gardée au programme ne compte pas (évolution 28 b) : la commande fixe seule');
 });
 
 test('changer l’heure d’une commande fixe ne change que ses propres lots', () => {
@@ -104,20 +104,20 @@ test('un jour décoché, sans ligne au programme, ne donne aucun lot ; tous les 
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 });
 
-test('avec une ligne au programme : la quantité du programme, l’heure de la commande fixe — même un jour décoché', () => {
+test('avec des lignes au programme : elles ne comptent pas — la quantité, l’heure et les jours de la commande fixe (évolution 28 b)', () => {
   const dates = VOLS_DATES();
   const s = estFixe({ YC: { quantite: 999, jours: [1], heure: '08:00' }, CREW: { quantite: 99, jours: [1], heure: '08:00' } });
   const prepares = C.preparerVols(dates, etatDe(s)), est = departsDe(prepares, 'EST');
   const du = (d, champ) => departsDe(dates, 'EST').filter(v => v.date === d).reduce((k, v) => k + v[champ], 0);
-  assert.deepEqual(est.map(v => [v.id, v.date, v.std, v.yc, v.crew, v.spml]),
-    [LUNDI, MARDI, MERCREDI].map(d => ['EST-FIXE', d, 480, du(d, 'yc'), du(d, 'crew'), 0]),
-    'chaque jour, un départ à 08:00 avec les quantités du programme (le mardi et le mercredi, décochés, aussi)');
-  assert.equal(du(LUNDI, 'yc'), 750);
+  assert.equal(du(LUNDI, 'yc'), 750, 'le programme porte des départs d’EST chaque jour');
+  assert.equal(du(MARDI, 'yc'), 750);
+  assert.deepEqual(est.map(v => [v.id, v.date, v.std, v.yc, v.crew, v.spml]), [['EST-FIXE', LUNDI, 480, 999, 99, 0]],
+    'le lundi, un départ à 08:00 avec les quantités fixes ; le mardi et le mercredi, décochés, aucun, malgré les lignes');
   // Ses retours restent tels quels ; les autres compagnies aussi, à leur place.
   assert.deepEqual(prepares.filter(v => v.cie === 'EST' && v.sens === 'RET'), dates.filter(v => v.cie === 'EST' && v.sens === 'RET'));
   assert.deepEqual(prepares.filter(v => v.cie !== 'EST'), dates.filter(v => v.cie !== 'EST'));
   // Deux heures : deux départs, nommés par leur heure.
-  const deux = departsDe(C.preparerVols(VOLS(), etatDe(estFixe({ YC: { heure: '08:00' }, CREW: { heure: '05:30' } }))), 'EST');
+  const deux = departsDe(C.preparerVols(VOLS(), etatDe(estFixe({ YC: { quantite: 750, heure: '08:00' }, CREW: { quantite: 20, heure: '05:30' } }))), 'EST');
   assert.deepEqual(deux.map(v => [v.id, v.std, v.yc, v.crew]), [['EST-FIXE-0530', 330, 0, 20], ['EST-FIXE-0800', 480, 750, 0]]);
 });
 
