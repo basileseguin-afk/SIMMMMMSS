@@ -1,0 +1,492 @@
+{
+ "_": "Relevé sur la base f61e58e (avant le PROMPT 43), sur l’unité fictive (tests/plan-rejoue-fictif.cjs) et la grande unité fictive (tests/grande-unite-fictive.cjs), programme daté de trois jours, journée du 03/03/2031. Rien d’une unité réelle.",
+ "synthese": {
+  "fictive": {
+   "colonnes": [
+    "Service",
+    "Besoin",
+    "Présents",
+    "Écart",
+    "Matin",
+    "Après-midi",
+    "Pic au travail",
+    "Occupation",
+    "Personnes sans travail",
+    "Attente d’un arrivage",
+    "Fin et heures sup"
+   ],
+   "lignes": [
+    {
+     "service": "decontam",
+     "jour": -1,
+     "nom": "Légumerie veille",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "2",
+      "ecart": "—",
+      "matin": "—",
+      "apresMidi": "— / 2",
+      "occupation": "—",
+      "fin": "—"
+     }
+    },
+    {
+     "service": "cuisine",
+     "jour": -1,
+     "nom": "Cuisine froide veille",
+     "pic": "3 à J-1 21:00",
+     "sans": "5 h 14 · 23 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 5 h 14 (personnes × heures).",
+     "arrivage": "2 arrivages—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "3",
+      "presents": "3",
+      "ecart": "0",
+      "matin": "—",
+      "apresMidi": "3 / 3",
+      "occupation": "76 %",
+      "fin": "03:00horaire 04:30"
+     }
+    },
+    {
+     "service": "preparation",
+     "jour": 0,
+     "nom": "Prépa",
+     "pic": "—",
+     "sans": "1 h 03 · 100 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 1 h 03 ; entre deux lots : 0 min ; après le dernier lot : 0 min (personnes × heures). Avant le premier lot : attend Cuisine froide, jusqu’à 00:51.",
+     "arrivage": "1 arrivage—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "non mesuré",
+      "presents": "3",
+      "ecart": "—",
+      "matin": "0 / 3",
+      "apresMidi": "—",
+      "occupation": "0 %",
+      "fin": "00:51"
+     }
+    },
+    {
+     "service": "plonge",
+     "jour": 0,
+     "nom": "Plonge",
+     "pic": "1,7 à 07:15",
+     "sans": "31 h 05 · 83 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 6 h 10 ; entre deux lots : 24 h 25 ; après le dernier lot : 30 min (personnes × heures).",
+     "arrivage": "16 arrivages5 min à 07:05",
+     "arrivageDetail": "Un arrivage attend 5 min, de 07:05 à 07:10 (1 lot, dont Vol SU201 (J-1)) ; jusqu’à 1 arrivage attend en même temps, à 07:05.",
+     "gardees": {
+      "besoin": "1",
+      "presents": "5",
+      "ecart": "+4",
+      "matin": "1,7 / 3",
+      "apresMidi": "1 / 2",
+      "occupation": "17 %",
+      "fin": "20:30horaire 20:30reste à laver le lendemain : 2 vols (1 h 15 de lavage)"
+     }
+    },
+    {
+     "service": "dotation",
+     "jour": 0,
+     "nom": "Dotation",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "1",
+      "presents": "1",
+      "ecart": "0",
+      "matin": "— / 1",
+      "apresMidi": "—",
+      "occupation": "—",
+      "fin": "12:30horaire 12:30"
+     }
+    },
+    {
+     "service": "magasin",
+     "jour": 0,
+     "nom": "Magasin",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "1",
+      "ecart": "—",
+      "matin": "— / 1",
+      "apresMidi": "—",
+      "occupation": "—",
+      "fin": "—"
+     }
+    },
+    {
+     "service": "prepa",
+     "jour": 0,
+     "nom": "Montage",
+     "pic": "12 à 03:00",
+     "sans": "47 h 22 · 41 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 47 h 22 (personnes × heures).",
+     "arrivage": "3 arrivages4 h 55 à 03:00",
+     "arrivageDetail": "Un arrivage attend 4 h 55, de 03:00 à 07:55 (1 lot, dont NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux) ; jusqu’à 1 arrivage attend en même temps, à 03:00.",
+     "gardees": {
+      "besoin": "10",
+      "presents": "15,3",
+      "ecart": "+5,3",
+      "matin": "12 / 12",
+      "apresMidi": "—",
+      "occupation": "57 %",
+      "fin": "09:12horaire 13:00"
+     }
+    },
+    {
+     "service": "armement",
+     "jour": 0,
+     "nom": "Armement",
+     "pic": "1 à 03:00",
+     "sans": "3 h 15 · 43 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 3 h 15 (personnes × heures).",
+     "arrivage": "1 arrivage—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "1",
+      "presents": "1",
+      "ecart": "0",
+      "matin": "1 / 1",
+      "apresMidi": "—",
+      "occupation": "55 %",
+      "fin": "07:15horaire 10:30"
+     }
+    },
+    {
+     "service": "quais",
+     "jour": 0,
+     "nom": "Quais · Réception",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "6,5chauffeurs",
+      "ecart": "—",
+      "matin": "— / 3",
+      "apresMidi": "— / 2",
+      "occupation": "—",
+      "fin": "22:17horaire 23:30"
+     }
+    }
+   ],
+   "tete": [
+    "Il faut 16 personnes, 37,8 sont présentes, dont 12,5 en postes fixes ou non mesurés.",
+    "Montage coince : 12 commandes ou vols partent en retard par ses lots (et 4 autres services) ; 15 vols et 14 commandes partent en retard."
+   ],
+   "probleme": "1 commande que personne ne prépare — un problème bloquant : elles ne sont pas parmi les commandes comptées ici.Voir dans Contrôles",
+   "cartes": [
+    {
+     "titre": "Où ça coince",
+     "texte": "Où ça coinceMontage12 commandes ou vols partent en retard par ses lots.Cause : finit dans son horaire, mais après la limite d’une commande ou d’un vol.Coincent aussi :Armement 2 commandes ou vols partent en retard par ses lotsfinit dans son horaire, mais après la limite d’une commande ou d’un volQuais · Réception 15 commandes ou vols partent en retard par ses lotsfinit dans son horaire, mais après la limite d’une commande ou d’un volEt 2 autres services.Voir le détail →"
+    },
+    {
+     "titre": "Ce qui part en retard",
+     "texte": "Ce qui part en retard15 vols et 14 commandesVol NO101 chargé 4 h 02 après sa limite — commande pas prêteMontage la finit à 09:12, sans attendre l’amont.Vol OU401 chargé 4 h 02 après sa limite — commande pas prêteMontage la finit à 09:12, sans attendre l’amont.Vol ES301 chargé 3 h 57 après sa limite — commande pas prêteArmement la finit à 07:15, sans attendre l’amont.Vol ES303 chargé 3 h 37 après sa limite — faute de chauffeurVol SU201 chargé 3 h 17 après sa limite — commande pas prêteMontage la finit à 09:12, sans attendre l’amont.Et 24 autres.Vols chargés à l’heure1 sur 16Commandes de repas à l’heure4 sur 16Commandes de repas en retard12Commandes d’équipement à l’heure2 sur 4Commandes d’équipement en retard2Voir le détail →"
+    }
+   ],
+   "notes": [
+    "Quais · Réception : les présents sont ses chauffeurs ; les 4 personnes saisies à l’équipe ne sont pas comptées."
+   ],
+   "legende": "Besoin : la charge du jour ÷ un poste, arrondie au service ; « fixe » : une mise à disposition, un service d’appui ou un handling, sans besoin calculé (il ne compte pas dans « Il faut »). Présents en équivalents temps plein. Matin et après-midi : au travail au plus / présents. Personnes sans travail : les heures (personnes × heures) et leur part de la présence ; au survol, avant le premier lot, entre deux lots, après le dernier. Un arrivage : les lots livrés ensemble ; il attend de sa livraison au début de son premier lot — les lots suivants sont à faire, dans l’ordre de travail. En couleur : il manque au moins 3 personnes (un surplus n’est pas une alerte), un arrivage qui attend plus de 6 h 00, une occupation de plus de 95 %, une fin au moins un quart d’heure après l’horaire — celui des équipes qui travaillent ce jour-là ; l’équipe qui dépasse est nommée, avec sa fin et son horaire. Reste à laver le lendemain : personne ne reste en heures sup, les vols du soir sont lavés le lendemain, d’abord — le fonctionnement ordinaire, sans couleur ; signalé seulement s’il y en a plus que l’équipe du matin ne peut en laver pendant sa présence.",
+   "explique": "Occupation : la part du temps de présence couverte par le travail compté aux temps par vol. Elle dépend des temps par vol et des effectifs réglés.",
+   "courbe": "La journée de l’unité : 21 présents au plus, à 05:00, 13 au travail au plus, à 03:00, 6 lots à faire au plus, à J-1 21:00 ; 16 départs."
+  },
+  "export": {
+   "fichier": "ory-charge-AAAA-MM-JJ.xlsx",
+   "feuilles": [
+    {
+     "nom": "Lisez-moi",
+     "colonnes": []
+    },
+    {
+     "nom": "Charge",
+     "colonnes": [
+      "Jour de travail",
+      "Journée de vols",
+      "Service",
+      "Équipe",
+      "Type",
+      "Personnes",
+      "Unité",
+      "Occupation (%)",
+      "Consommé sur disponible (%)",
+      "Débit (unités/h)",
+      "Unités terminées",
+      "Au travail (min × pers.)",
+      "Disponible (min × pers.)",
+      "Homme-minutes",
+      "Heures du débit (h)",
+      "File la plus longue",
+      "File la plus longue à",
+      "Attente (min)",
+      "Renforts prêtés (min)",
+      "Renforts reçus (min)",
+      "Sans objet",
+      "Vols passés en relais",
+      "Vols repris en relais",
+      "Travail en relais (min)",
+      "Reste à laver le lendemain (vols)",
+      "Reste à laver le lendemain (min de lavage)"
+     ]
+    },
+    {
+     "nom": "Créneaux",
+     "colonnes": [
+      "Jour de travail",
+      "Service",
+      "Créneau",
+      "Présents",
+      "Au travail",
+      "En pause",
+      "Sans travail",
+      "En appui ou à disposition",
+      "En file",
+      "Terminés"
+     ]
+    },
+    {
+     "nom": "Réponses",
+     "colonnes": [
+      "Question",
+      "Sujet",
+      "Jour de travail",
+      "Mesure",
+      "Valeur",
+      "Unité",
+      "Seuil",
+      "Au-delà du seuil",
+      "Détail"
+     ]
+    }
+   ]
+  },
+  "grande": {
+   "colonnes": [
+    "Service",
+    "Besoin",
+    "Présents",
+    "Écart",
+    "Matin",
+    "Après-midi",
+    "Pic au travail",
+    "Occupation",
+    "Personnes sans travail",
+    "Attente d’un arrivage",
+    "Fin et heures sup"
+   ],
+   "lignes": [
+    {
+     "service": "decontam",
+     "jour": -1,
+     "nom": "Légumerie veille",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "2",
+      "ecart": "—",
+      "matin": "—",
+      "apresMidi": "— / 2",
+      "occupation": "—",
+      "fin": "—"
+     }
+    },
+    {
+     "service": "cuisine",
+     "jour": -1,
+     "nom": "Cuisine froide veille",
+     "pic": "13 à J-1 22:00",
+     "sans": "61 h 41 · 63 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 61 h 41 (personnes × heures).",
+     "arrivage": "12 arrivages—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "6",
+      "presents": "13",
+      "ecart": "+7",
+      "matin": "—",
+      "apresMidi": "13 / 13",
+      "occupation": "37 %",
+      "fin": "03:00horaire 05:30"
+     }
+    },
+    {
+     "service": "preparation",
+     "jour": 0,
+     "nom": "Prépa",
+     "pic": "—",
+     "sans": "76 h 03 · 100 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 1 h 03 ; entre deux lots : 0 min ; après le dernier lot : 75 h 00 (personnes × heures). Avant le premier lot : attend Cuisine froide, jusqu’à 00:51.",
+     "arrivage": "6 arrivages—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "non mesuré",
+      "presents": "13",
+      "ecart": "—",
+      "matin": "0 / 10",
+      "apresMidi": "—",
+      "occupation": "0 %",
+      "fin": "01:00horaire 08:30"
+     }
+    },
+    {
+     "service": "plonge",
+     "jour": 0,
+     "nom": "Plonge",
+     "pic": "2 à 07:00",
+     "sans": "25 h 08 · 67 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 5 h 00 ; entre deux lots : 20 h 08 ; après le dernier lot : 0 min (personnes × heures).",
+     "arrivage": "31 arrivages1 h 30 à 18:30",
+     "arrivageDetail": "Un arrivage attend 1 h 30, de 18:30 à 20:00 (1 lot, dont Vol SU207 (J-1)) ; jusqu’à 3 arrivages attendent en même temps, à 18:20.",
+     "gardees": {
+      "besoin": "2",
+      "presents": "5",
+      "ecart": "+3",
+      "matin": "2 / 3",
+      "apresMidi": "1 / 2",
+      "occupation": "33 %",
+      "fin": "20:30horaire 20:30reste à laver le lendemain : 4 vols (2 h 15 de lavage)"
+     }
+    },
+    {
+     "service": "dotation",
+     "jour": 0,
+     "nom": "Dotation",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "1",
+      "presents": "1",
+      "ecart": "0",
+      "matin": "— / 1",
+      "apresMidi": "—",
+      "occupation": "—",
+      "fin": "12:30horaire 12:30"
+     }
+    },
+    {
+     "service": "magasin",
+     "jour": 0,
+     "nom": "Magasin",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "1",
+      "ecart": "—",
+      "matin": "— / 1",
+      "apresMidi": "—",
+      "occupation": "—",
+      "fin": "—"
+     }
+    },
+    {
+     "service": "prepa",
+     "jour": 0,
+     "nom": "Montage",
+     "pic": "40,8 à 04:15",
+     "sans": "296 h 33 · 71 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 296 h 33 (personnes × heures).",
+     "arrivage": "18 arrivages4 h 55 à 03:00",
+     "arrivageDetail": "Un arrivage attend 4 h 55, de 03:00 à 07:55 (1 lot, dont NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux) ; jusqu’à 1 arrivage attend en même temps, à 03:00.",
+     "gardees": {
+      "besoin": "17",
+      "presents": "55,3",
+      "ecart": "+38,3",
+      "matin": "40,8 / 52",
+      "apresMidi": "—",
+      "occupation": "26 %",
+      "fin": "09:12horaire 13:00"
+     }
+    },
+    {
+     "service": "armement",
+     "jour": 0,
+     "nom": "Armement",
+     "pic": "6 à 03:00",
+     "sans": "37 h 25 · 83 %",
+     "sansDetail": "Des personnes sont sans travail — avant le premier lot : 0 min ; entre deux lots : 0 min ; après le dernier lot : 37 h 25 (personnes × heures).",
+     "arrivage": "6 arrivages—",
+     "arrivageDetail": "Aucun arrivage n’a attendu.",
+     "gardees": {
+      "besoin": "2",
+      "presents": "6",
+      "ecart": "+4",
+      "matin": "6 / 6",
+      "apresMidi": "—",
+      "occupation": "17 %",
+      "fin": "07:15horaire 10:30"
+     }
+    },
+    {
+     "service": "quais",
+     "jour": 0,
+     "nom": "Quais · Réception",
+     "pic": "—",
+     "sans": "—",
+     "sansDetail": "",
+     "arrivage": "—",
+     "arrivageDetail": "",
+     "gardees": {
+      "besoin": "fixe",
+      "presents": "6,5chauffeurs",
+      "ecart": "—",
+      "matin": "— / 3",
+      "apresMidi": "— / 2",
+      "occupation": "—",
+      "fin": "23:12horaire 23:30"
+     }
+    }
+   ],
+   "tete": [
+    "Il faut 28 personnes, 102,8 sont présentes, dont 22,5 en postes fixes ou non mesurés.",
+    "Montage coince : 14 commandes ou vols partent en retard par ses lots (et 4 autres services) ; 31 vols et 16 commandes partent en retard."
+   ],
+   "probleme": "1 commande que personne ne prépare — un problème bloquant : elles ne sont pas parmi les commandes comptées ici.Voir dans Contrôles",
+   "cartes": [
+    {
+     "titre": "Où ça coince",
+     "texte": "Où ça coinceMontage14 commandes ou vols partent en retard par ses lots.Cause : finit dans son horaire, mais après la limite d’une commande ou d’un vol.Coincent aussi :Armement 2 commandes ou vols partent en retard par ses lotsfinit dans son horaire, mais après la limite d’une commande ou d’un volQuais · Réception 31 commandes ou vols partent en retard par ses lotsfinit dans son horaire, mais après la limite d’une commande ou d’un volEt 2 autres services.Voir le détail →"
+    },
+    {
+     "titre": "Ce qui part en retard",
+     "texte": "Ce qui part en retard31 vols et 16 commandesVol LAC505 pas chargépas assez de chauffeurs (1 pour un court courrier)Vol MNT505 pas chargépas assez de chauffeurs (1 pour un court courrier)Vol PCX505 pas chargépas assez de chauffeurs (1 pour un court courrier)Vol VLX505 pas chargépas assez de chauffeurs (1 pour un court courrier)Vol SU207 pas chargépas assez de chauffeurs (1 pour un court courrier)Et 42 autres.Vols chargés à l’heure0 sur 31Vols pas chargés9Commandes de repas à l’heure22 sur 36Commandes de repas en retard14Commandes d’équipement à l’heure7 sur 9Commandes d’équipement en retard2Voir le détail →"
+    }
+   ],
+   "notes": [
+    "Quais · Réception : les présents sont ses chauffeurs ; les 4 personnes saisies à l’équipe ne sont pas comptées."
+   ],
+   "legende": "Besoin : la charge du jour ÷ un poste, arrondie au service ; « fixe » : une mise à disposition, un service d’appui ou un handling, sans besoin calculé (il ne compte pas dans « Il faut »). Présents en équivalents temps plein. Matin et après-midi : au travail au plus / présents. Personnes sans travail : les heures (personnes × heures) et leur part de la présence ; au survol, avant le premier lot, entre deux lots, après le dernier. Un arrivage : les lots livrés ensemble ; il attend de sa livraison au début de son premier lot — les lots suivants sont à faire, dans l’ordre de travail. En couleur : il manque au moins 3 personnes (un surplus n’est pas une alerte), un arrivage qui attend plus de 6 h 00, une occupation de plus de 95 %, une fin au moins un quart d’heure après l’horaire — celui des équipes qui travaillent ce jour-là ; l’équipe qui dépasse est nommée, avec sa fin et son horaire. Reste à laver le lendemain : personne ne reste en heures sup, les vols du soir sont lavés le lendemain, d’abord — le fonctionnement ordinaire, sans couleur ; signalé seulement s’il y en a plus que l’équipe du matin ne peut en laver pendant sa présence.",
+   "explique": "Occupation : la part du temps de présence couverte par le travail compté aux temps par vol. Elle dépend des temps par vol et des effectifs réglés.",
+   "courbe": "La journée de l’unité : 81 présents au plus, à 05:00, 41,8 au travail au plus, à 04:15, 6 lots à faire au plus, à J-1 21:00 ; 31 départs."
+  }
+ }
+}

@@ -244,7 +244,9 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   //     la Synthèse, qui garde un lien) : la période, en Excel, sur sa ligne ; la journée, en JSON, sur la sienne.
   await nav.aller(page,'j-chiffres');
   assert.equal(await page.locator('#btn-export, #export-choix').count(),0,'plus de bouton « Exporter les résultats » en tête de la Synthèse');
-  await page.locator('.res-actions .vers-fichiers').click();await attendre(300);
+  // (Évolution 29 a : le lien est dans « Tout le détail » ; « Exporter », en tête, donne le classeur de la journée.)
+  await nav.toutLeDetail(page);
+  await page.locator('#bilan-journee .sy-panneau .vers-fichiers').click();await attendre(300);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'u-sauvegarde','le lien de la Synthèse mène à « Fichiers »');
   assert.deepEqual(await page.locator('#fi-classeurs tr[data-classeur=periode] button, #fi-classeurs tr[data-classeur=journee] button').evaluateAll(l=>l.map(x=>[x.id,x.disabled])),
     [['fi-journee-classeur',false],['fi-journee-json',false],['fi-periode',false]]);

@@ -102,3 +102,95 @@
 
 /* Moins de 1 100 px : les cartes s'empilent. */
 @media (max-width:1100px){.sy-cartes,.sy-cartes[data-n="3"]{grid-template-columns:minmax(0,1fr)}}
+
+/* ==========================================================================
+ *  Évolution 29 (a) : la page tient la charte (règle 8). En tête, la phrase
+ *  de la page, « Exporter » et le bouton plein « Voir la journée en direct » ;
+ *  quatre chiffres ; le tableau « Service par service », huit colonnes. Le
+ *  reste s'ouvre dans un panneau à côté (règle 7) : le service d'une rangée,
+ *  « Tout le détail », l'aide d'un bloc. La page mère reste visible.
+ * ==========================================================================*/
+
+/* En tête : la phrase de la page et ses deux gestes remplacent l'intro et le lien vers « Fichiers » (qui passe dans
+ * « Tout le détail »). « Sur toute la journée » et le lien du bas cèdent leur place ; la politique d'effectif (#bilan-cale)
+ * ne se lit que dans « Tout le détail ». */
+body[data-sous="j-chiffres"] #view-intro,body[data-sous="j-chiffres"] #so-outils>.res-actions{display:none}
+.sy-intro{grid-area:intro}
+.sy-actions{display:flex;align-items:center;gap:8px}
+/* Le bouton plein de la page (règle 9) : la liste des boutons pleins est dans visuel.css, que ce prompt ne touche pas ; la
+ * règle de ds.css est reprise ici, plus précise que celle qui rend les autres à l'allure d'un bouton de carte. */
+#workspace #so-outils .sy-actions .sy-en-direct{background:var(--ds-accent);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent);box-shadow:var(--ds-ombre-bouton)}
+#workspace #so-outils .sy-actions .sy-en-direct:hover:not(:disabled){background:var(--ds-accent-fort);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent)}
+#workspace #so-outils .sy-actions .sy-en-direct:focus-visible{outline:none;box-shadow:var(--ds-focus);border-color:var(--ds-accent-fort)}
+body[data-sous="j-chiffres"] .panneau-bilan>h3,body[data-sous="j-chiffres"] .panneau-bilan>.bilan-suite,body[data-sous="j-chiffres"] .panneau-bilan>#bilan-cale{display:none}
+
+/* La page : le principal, et le panneau à côté quand il est ouvert. Le tableau défile seul, le panneau aussi. */
+body[data-sous="j-chiffres"] #bilan-journee>.sy-page{flex:1 1 0;min-height:0}
+.sy-page{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;min-height:0}
+.sy-page.avec-panneau{grid-template-columns:minmax(0,1fr) minmax(300px,360px)}
+/* « Tout le détail » : un panneau plus large, pour ses tableaux (par service, la politique d'effectif) et sa courbe. */
+.sy-page.avec-panneau.panneau-large{grid-template-columns:minmax(0,1fr) minmax(360px,42%)}
+.sy-principal{min-height:0;display:flex;flex-direction:column;gap:var(--ds-e-4)}
+.sy-principal>*{flex:none}
+.sy-principal>.sy-services{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin:0}
+.sy-services>.sy-zone{flex:1 1 0;min-height:0}
+.sy-services>.sy-bloc-tete{flex:none}
+
+/* Les quatre chiffres : une rangée de quatre, le « ? » au bout. Le trait de gauche dit l'état, avec ses mots. */
+.sy-chiffres-bloc{display:flex;align-items:flex-start;gap:8px}
+.sy-chiffres{flex:1 1 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-e-3);margin:0}
+.sy-chiffre{--t:var(--ds-texte-4);min-width:0;padding:10px 12px;border:1px solid var(--ds-bordure);border-left:4px solid var(--t);border-radius:var(--ds-r-2);background:var(--ds-surface-1)}
+.sy-chiffre[data-ton="ok"]{--t:var(--ds-ok)}
+.sy-chiffre[data-ton="attente"]{--t:var(--ds-attente)}
+.sy-chiffre[data-ton="retard"]{--t:var(--ds-retard)}
+.sy-chiffre dt{font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.sy-chiffre dd{margin:0}
+.sy-chiffre-v{margin-top:2px !important;font-size:var(--ds-t-20);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+.sy-chiffre-p{margin-top:2px !important;font-size:var(--ds-t-13);color:var(--ds-texte-3)}
+
+/* Le titre d'un bloc, son « ? » et « Tout le détail ». Un bouton dont le panneau est ouvert : le fond pâle de l'accent. */
+.sy-bloc-tete{display:flex;align-items:center;gap:8px;margin:0 0 var(--ds-e-2)}
+.sy-bloc-tete>h4{margin:0 auto 0 0;font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-3)}
+.sy-aide-btn{min-width:28px;justify-content:center}
+.sy-page [data-sy][aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+
+/* Une rangée s'ouvre d'un clic, ou au clavier ; la rangée choisie : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.sy-table tbody tr:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.sy-table tbody tr.choisie>*{background:var(--ds-accent-pale)}
+.sy-table tbody tr.choisie>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.sy-nom{font-weight:var(--ds-g-moyen);color:var(--ds-texte-1)}
+
+/* Le panneau, à côté du tableau. */
+.sy-panneau{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--ds-bordure-forte);
+  border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte)}
+.sy-panneau[hidden]{display:none}
+.sy-panneau>*{flex:none}
+.sy-panneau:focus-visible{outline:none;box-shadow:var(--ds-focus)}
+.sy-p-tete{display:flex;align-items:flex-start;gap:8px}
+.sy-p-titre{margin:0 auto 0 0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.sy-p-liste,.sy-p-aide{margin:0;display:flex;flex-direction:column;gap:12px}
+.sy-p-mesure dt,.sy-p-aide dt{font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
+.sy-p-mesure dd,.sy-p-aide dd{margin:2px 0 0}
+.sy-p-valeur{font-size:var(--ds-t-16);font-weight:var(--ds-g-moyen);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+.sy-p-valeur small{display:block;font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-3)}
+.sy-p-valeur[data-ton="attente"]{color:var(--ds-attente-texte)}
+.sy-p-valeur[data-ton="attente"] .ico{width:14px;height:14px;margin-right:4px;vertical-align:-2px}
+.sy-p-detail,.sy-p-aide dd{font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.sy-p-coince,.sy-p-lien,.sy-p-bloc,.sy-panneau .sy-tete,.sy-panneau .sy-note{margin:0}
+.sy-p-bloc>h5{margin:0 0 6px;font-size:var(--ds-t-14);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.sy-p-table{width:100%;font-size:var(--ds-t-13);font-variant-numeric:tabular-nums}
+.sy-p-table td,.sy-p-table th{vertical-align:top;padding:6px 4px}
+.sy-p-table small{display:block;font-size:var(--ds-t-13);color:var(--ds-texte-3)}
+/* Dans la largeur du panneau : les cases passent à la ligne ; la barre des personnes sans travail reste dans le panneau du service. */
+.sy-p-table .sy-sans,.sy-p-table .sy-arrivage{white-space:normal}
+.sy-p-table .sy-sans-barre{display:none}
+.sy-p-table [data-ton="attente"]{background:var(--ds-attente-doux);color:var(--ds-attente-texte)}
+.sy-p-table [data-ton="attente"] .ico{width:13px;height:13px;margin-right:4px;vertical-align:-2px}
+.sy-panneau .sy-cartes,.sy-panneau .sy-cartes[data-n]{grid-template-columns:minmax(0,1fr);margin:0}
+.sy-panneau .sy-comptes{grid-template-columns:minmax(0,1fr)}
+.sy-panneau .sy-courbe .sy-legende-courbe{gap:var(--ds-e-2) var(--ds-e-3)}
+.sy-panneau .pc-table{width:100%;font-size:var(--ds-t-13)}
+.sy-panneau .pc-table th,.sy-panneau .pc-table td{white-space:normal;padding:6px 4px}
+
+@media (max-width:1100px){.sy-chiffres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.sy-page.avec-panneau{grid-template-columns:minmax(0,1fr)}}

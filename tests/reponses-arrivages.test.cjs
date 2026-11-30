@@ -222,9 +222,10 @@ test('une équipe qui arrive une heure avant l’ouverture d’une mise à dispo
   assert.deepEqual(st.attendait, [{ equipe: 'mo', quoi: 'ouverture', service: 'magasin', nom: 'Magasin', a: h('07:00'), minutes: 60 }]);
   const carte = SV.carteCoince(rep).corps;
   assert.match(carte, /Montage[\s\S]*finit 40 min après son horaire[\s\S]*attend l’ouverture de Magasin, à 07:00/);
-  // Dans le tableau : la colonne « Personnes sans travail » le dit au survol.
-  const rang = SV.tableau(rep, ['magasin', 'prepa']).split('<tr data-service="prepa"')[1].split('</tr>')[0];
-  assert.match(rang, /class="num sy-sans"[^>]*title="[^"]*avant le premier lot : 1 h 00[^"]*attend l’ouverture de Magasin, à 07:00/);
+  // Dans le panneau du service (évolution 29 a : la colonne a quitté le tableau) : « Personnes sans travail » le dit en clair.
+  const panneau = SV.panneauService(rep, ['magasin', 'prepa'], 'prepa', 0);
+  assert.match(panneau, /data-sy-mesure="sans"[\s\S]*class="sy-p-detail">[^<]*avant le premier lot : 1 h 00[^<]*attend l’ouverture de Magasin, à 07:00/);
+  assert.doesNotMatch(SV.tableau(rep, ['magasin', 'prepa']), /sy-sans/, 'plus dans la rangée');
   // Sans la mise à disposition, la même charge tient dans l'horaire : rien ne coince.
   const sans = DEPASSE(400), rs = R.reponses(sans.r, sans.args);
   assert.deepEqual([de(rs.fins, 'prepa').fin, rs.coince.goulot], [h('13:40'), null]);
@@ -365,19 +366,19 @@ test('une équipe d’un service mesuré dont le besoin ne se mesure pas ne comp
 
 test('la Synthèse : « Personnes sans travail » et « Attente d’un arrivage » remplacent « File la plus longue » ; les mots', () => {
   const { r, args } = AU_FIL(), rep = R.reponses(r, args, { seuils: { attenteLot: 120 } }), html = SV.tableau(rep, ['cuisine', 'prepa']);
-  assert.match(html, /<th scope="col"[^>]*>Personnes sans travail<\/th><th scope="col"[^>]*>Attente d’un arrivage<\/th>/);
-  assert.doesNotMatch(html, /File la plus longue/);
-  const rang = id => html.split('<tr data-service="' + id + '"')[1].split('</tr>')[0];
+  // Évolution 29 (a) : les deux mesures ont quitté le tableau (huit colonnes) ; elles se lisent dans le panneau du service.
+  assert.doesNotMatch(html, /Personnes sans travail|Attente d’un arrivage|File la plus longue/);
+  const panneau = id => SV.panneauService(rep, ['cuisine', 'prepa'], id, 0), mesure = (id, m) => panneau(id).split('data-sy-mesure="' + m + '"')[1].split('</div>')[0];
   // Le montage : 165 min sans travail sur 480 (34 %), avec sa barre, sans couleur d'alerte ; 3 arrivages, l'attente la plus longue et son heure.
-  assert.match(rang('prepa'), /class="num sy-sans"[^>]*>(?!<svg)[\s\S]*2 h 45[\s\S]*34 %[\s\S]*sy-sans-barre/);
-  assert.doesNotMatch(rang('prepa').split('class="num sy-sans"')[1].split('</td>')[0], /data-ton/);
-  assert.match(rang('prepa'), /class="sy-arrivage" data-ton="attente"[\s\S]*3 arrivages[\s\S]*3 h 00[\s\S]*à 08:15/);
-  assert.match(rang('prepa'), /title="[^"]*avant le premier lot : 1 h 00[^"]*entre deux lots : 15 min[^"]*après le dernier lot : 1 h 30[^"]*attend Cuisine, jusqu’à 07:00/);
+  assert.match(mesure('prepa', 'sans'), /<dt>Personnes sans travail<\/dt><dd class="sy-p-valeur">(?!<svg)[\s\S]*2 h 45[\s\S]*34 %[\s\S]*sy-sans-barre/);
+  assert.doesNotMatch(mesure('prepa', 'sans'), /data-ton/);
+  assert.match(mesure('prepa', 'arrivage'), /<dt>Attente d’un arrivage<\/dt><dd class="sy-p-valeur" data-ton="attente">[\s\S]*3 arrivages[\s\S]*3 h 00[\s\S]*à 08:15/);
+  assert.match(mesure('prepa', 'sans'), /class="sy-p-detail">[^<]*avant le premier lot : 1 h 00[^<]*entre deux lots : 15 min[^<]*après le dernier lot : 1 h 30[^<]*attend Cuisine, jusqu’à 07:00/);
   // La cuisine : un arrivage, aucun n'a attendu.
-  assert.match(rang('cuisine'), /class="sy-arrivage"[^>]*>[\s\S]*1 arrivage[\s\S]*<small>—<\/small>/);
-  assert.doesNotMatch(rang('cuisine').split('class="sy-arrivage"')[1].split('</td>')[0], /data-ton/);
-  // Sous le tableau, l'occupation s'explique.
-  assert.match(html, /Occupation : la part du temps de présence couverte par le travail compté aux temps par vol\. Elle dépend des temps par vol et des effectifs réglés\./);
+  assert.match(mesure('cuisine', 'arrivage'), /<dd class="sy-p-valeur">[\s\S]*1 arrivage[\s\S]*<small>—<\/small>[\s\S]*Aucun arrivage n’a attendu\./);
+  assert.doesNotMatch(mesure('cuisine', 'arrivage'), /data-ton/);
+  // Dans l'aide du tableau (son « ? »), l'occupation s'explique.
+  assert.match(SV.aideDuTableau(rep, SV.lignes(rep, ['cuisine', 'prepa'])), /Occupation : la part du temps de présence couverte par le travail compté aux temps par vol\. Elle dépend des temps par vol et des effectifs réglés\./);
   // Les mots : jamais « attente » seul, jamais « un lot attend » pour un lot qui est simplement à faire.
   const texte = (html + SV.carteCoince(rep).corps + SV.phrases(rep).join(' ')).replace(/<[^>]+>/g, ' ');
   assert.doesNotMatch(texte, /un lot (y )?attend/);

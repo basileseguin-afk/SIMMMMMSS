@@ -93,7 +93,7 @@ const A_PLAT='En direct, à plat';
   // Un lien d'un résultat vers « En direct » : en relief.
   await allerA(A_PLAT);
   await nav.aller(page,'j-chiffres');await attendre(200);
-  await page.locator('#journee-chiffres [data-page=j-plan]:visible').first().click();await attendre(400);
+  await page.locator('#workspace [data-page=j-plan]:visible').first().click();await attendre(400);   // (évolution 29 a : en tête de la Synthèse)
   assert.deepEqual([(await ici()).sous,(await ici()).direct],['j-plan','relief'],'« Voir la journée en direct » : en relief');
   // Après un rechargement où la vue à plat était ouverte : en relief.
   await allerA(A_PLAT);assert.equal((await ici()).direct,'plat');

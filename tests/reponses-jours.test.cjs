@@ -80,13 +80,13 @@ test('la Synthèse : deux lignes pour le service, chacune avec sa fin, ses heure
   assert.deepEqual(ls.map(l => [l.fin.fin, l.fin.heuresSup.total]), [[VEILLE + h('15:00'), 60], [h('14:30'), 30]]);
   assert.deepEqual(ls.map(l => [l.coince.arrivages, l.coince.attenteMax]), [[1, null], [1, null]]);
   assert.deepEqual(ls.map(l => [l.sans.minutes, l.sans.apres]), [[0, 0], [0, 0]], 'les deux équipes travaillent jusqu’au bout : aucune heure sans travail');
-  // Dans le tableau : chaque ligne porte son jour, et ses propres cases de file, de fin et d'heures sup.
+  // Dans le tableau : chaque ligne porte son jour, et ses propres cases de fin et d'heures sup ; son panneau, son attente d'un arrivage.
   const html = SV.tableau(rep, ['prepa']), rangs = html.split('<tr data-service="prepa"').slice(1);
   assert.equal(rangs.length, 2);
   assert.match(rangs[0], /data-jour="-1"[\s\S]*<span class="sy-jour">veille<\/span>[\s\S]*J-1 15:00[\s\S]*1 h 00/);
   assert.match(rangs[1], /data-jour="0"[\s\S]*<span class="sy-jour">jour des vols<\/span>[\s\S]*14:30[\s\S]*30 min/);
   assert.doesNotMatch(html, /rowspan/, 'plus de case partagée entre deux jours');
-  for (const rang of rangs) assert.equal((rang.match(/class="sy-arrivage"/g) || []).length, 1);
+  for (const j of [-1, 0]) assert.match(SV.panneauService(rep, ['prepa'], 'prepa', j), /data-sy-mesure="arrivage"[\s\S]*1 arrivage/);
 });
 
 test('les mots du jour : J−2, veille, jour des vols, J+1 ; le jour des vols se dit quand le service a plusieurs lignes', () => {

@@ -215,6 +215,9 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   await nav.aller(page,'j-chiffres');
   assert.equal(await page.locator('#bilan-journee').isVisible(),true,'la synthèse : la journée entière d’abord');
   // Évolution 15 (b) : elle répond aux cinq questions — deux phrases, les cartes, le tableau des services, la courbe.
+  // (Évolution 29 a : quatre chiffres et le tableau sur la page ; les phrases, les cartes et la courbe dans « Tout le détail ».)
+  assert.equal(await page.locator('#bilan-journee .sy-chiffres .sy-chiffre').count(),4,'quatre chiffres en tête');
+  await nav.toutLeDetail(page);
   assert.equal(await page.locator('#bilan-journee .sy-tete .bilan-resume').count(),2,'deux phrases en tête');
   assert.ok(await page.locator('#bilan-journee .sy-carte').count()>=2,'où ça coince, ce qui part en retard');
   assert.ok(await page.locator('#bilan-journee .sy-table tbody tr').count()>=1,'les services');

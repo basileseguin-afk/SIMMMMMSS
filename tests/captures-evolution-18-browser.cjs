@@ -107,7 +107,8 @@ const UNITE=()=>{
     assert.equal(sy.reste,'reste à laver le lendemain : 2 vols (2 h 00 de lavage)',V+sy.reste);
     assert.ok(sy.visible&&sy.tableau&&sy.ton==='attente'&&!sy.hs,V+JSON.stringify(sy));
     await capturer('synthese-reste');
-    // La carte « Où ça coince » : la plonge y est, avec ce qu'elle laisse.
+    // La carte « Où ça coince » : la plonge y est, avec ce qu'elle laisse (évolution 29 a : dans « Tout le détail »).
+    await nav.toutLeDetail(page);
     const carte=page.locator('#bilan-journee .sy-carte',{hasText:'Où ça coince'}).first();
     await carte.scrollIntoViewIfNeeded();
     assert.match(await carte.textContent(),/laisse 2 vols à laver le lendemain, plus que l’équipe du matin ne peut en laver pendant sa présence/,V+'la carte « Où ça coince »');

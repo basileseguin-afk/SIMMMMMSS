@@ -61,11 +61,12 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
  const synthese=async()=>{
    await nav.aller(page,'j-chiffres');
    await page.waitForSelector('#bilan-journee .sy-table tr[data-service="plonge"]');
+   await nav.toutLeDetail(page);   // (évolution 29 a : les phrases et les cartes, dans « Tout le détail »)
    return page.evaluate(()=>({tete:[...document.querySelectorAll('#bilan-journee .sy-tete p')].map(p=>p.textContent),
      fin:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] td.sy-fin').textContent,
      ton:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] td.sy-fin').dataset.ton||null,
      coince:[...document.querySelectorAll('#bilan-journee .sy-carte')].map(c=>c.textContent).find(t=>/^\s*Où ça coince/.test(t))||'',
-     nom:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] .sy-service').textContent,large:document.documentElement.scrollWidth-innerWidth}));
+     nom:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] .sy-nom').textContent,large:document.documentElement.scrollWidth-innerWidth}));
  };
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);

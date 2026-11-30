@@ -252,6 +252,20 @@ async function cheminDe(page, cmd, service) {
   await page.evaluate(([c, s]) => (window.OrlyCheminsPage ? Sim.unite.chemin(c, s) : Sim.ateliers.parcours.ouvrir(c, s)), [cmd, service || '']);
   await page.waitForTimeout(250);
 }
+/* La Synthèse (évolution 29 a) : les phrases de tête, les cartes, les comptes, la courbe et la politique d'effectif se
+ * lisent dans « Tout le détail », un panneau à côté du tableau ; on l'ouvre s'il ne l'est pas. (La version 2 : rien.) */
+async function toutLeDetail(page) {
+  const b = page.locator('#bilan-journee [data-sy=detail]');
+  if (!(await b.count()) || (await b.getAttribute('aria-pressed')) === 'true') return;
+  await b.click(); await page.waitForTimeout(200);
+}
+/* Le panneau d'un service de la Synthèse (évolution 29 a) : on clique sa rangée. Son pic au travail, ses personnes sans
+ * travail, l'attente de ses arrivages et « Voir dans le planning » s'y lisent. */
+async function serviceSynthese(page, service, jour = 0) {
+  const tr = page.locator(`#bilan-journee .sy-table tbody tr[data-service="${service}"][data-jour="${jour}"]`);
+  if ((await tr.getAttribute('aria-current')) === 'true') return;
+  await tr.locator('th').click(); await page.waitForTimeout(200);
+}
 /* Ce que le calcul lit des liens entre services, et leurs alertes : en version 1 (évolution 22 d), un repli sous le
  * diagramme de « Liens entre services » ; en version 2, la page « Contrôles détaillés ». */
 async function lectureLiens(page) {
@@ -333,4 +347,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, retour, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, retour, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

@@ -84,7 +84,7 @@ const B='#pv-reel';
     /* ---- la Synthèse d'une journée, la politique gardée ------------------------------------------- */
     await page.locator(`${B} [data-cal=garder]`).click();
     await page.waitForSelector(`${B} tr[data-cal-prevu]`);
-    await nav.aller(page,'j-chiffres');
+    await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la politique et les phrases, dans « Tout le détail »)
     await page.waitForSelector('#bilan-cale tr[data-cal-jour-ligne="Plonge"]');
     await poserTheme();
     const tete=await page.locator('#bilan-journee .sy-tete p').allTextContents();

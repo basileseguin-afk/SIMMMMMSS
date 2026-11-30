@@ -131,11 +131,13 @@ test('un handling à chauffeurs : les mêmes personnes dans Présents, Matin et 
   proche(rep.personnes.total.presents, 1 + q.presents);
   const html = SV.tableau(rep, ['prepa', 'quais']);
   assert.match(html, /chauffeurs/);
-  assert.match(html, /Quais : les présents sont ses chauffeurs ; les 4 personnes saisies à l’équipe ne sont pas comptées\./);
+  // Évolution 29 (a) : la note passe au panneau du service, et à « Tout le détail ».
+  assert.match(SV.panneauService(rep, ['prepa', 'quais'], 'quais', 0), /Quais : les présents sont ses chauffeurs ; les 4 personnes saisies à l’équipe ne sont pas comptées\./);
+  assert.match(SV.panneauDetail(rep, { ordre: ['prepa', 'quais'] }), /Quais : les présents sont ses chauffeurs ; les 4 personnes saisies à l’équipe ne sont pas comptées\./);
   // Sans créneau de chauffeurs : ses personnes, comme avant, et aucune note.
   const { creneaux, chauffeurs, ...simple } = QUAIS, s = CHAUFFEURS(simple), qs = ligne(R.reponses(s.r, s.args), 'quais');
   assert.deepEqual([qs.presents, qs.chauffeurs, qs.horsCompte, qs.fixe], [4, false, 0, true]);
-  assert.doesNotMatch(SV.tableau(R.reponses(s.r, s.args), ['prepa', 'quais']), /ne sont pas comptées/);
+  assert.doesNotMatch(SV.panneauDetail(R.reponses(s.r, s.args), { ordre: ['prepa', 'quais'] }), /ne sont pas comptées/);
 });
 
 /* ---- l'écart : la couleur seulement s'il manque du monde --------------------------------------------- */

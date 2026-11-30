@@ -32,6 +32,7 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
   const synthese=async()=>{
    await nav.aller(page,'j-chiffres');
    await page.waitForSelector('#bilan-journee .sy-table tr[data-service="prepa"]');
+   await nav.toutLeDetail(page);   // (évolution 29 a : les phrases et les cartes, dans « Tout le détail »)
    return page.evaluate(()=>({fin:document.querySelector('#bilan-journee .sy-table tr[data-service="prepa"] td.sy-fin').textContent,
      avance:[...document.querySelectorAll('#bilan-journee .sy-table tr[data-service="prepa"] td.sy-fin .sy-avance')].map(e=>e.textContent),
      coince:[...document.querySelectorAll('#bilan-journee .sy-carte')].map(c=>c.textContent).find(t=>/^\s*Où ça coince/.test(t))||'',

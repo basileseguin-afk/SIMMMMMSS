@@ -158,8 +158,8 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   assert.equal(await sous(),'j-chiffres');
   assert.equal(await dernierAvis(),MOT+' : « Services et équipes » ne s’ouvre pas en lecture seule.');
   await page.evaluate(()=>document.getElementById('ls-lien-essai').remove());
-  // Un lien entre deux résultats marche comme avant.
-  await page.locator('#journee-chiffres [data-page=j-plan]:visible').first().click();await attendre(300);
+  // Un lien entre deux résultats marche comme avant (évolution 29 a : « Voir la journée en direct », en tête de la Synthèse).
+  await page.locator('#workspace [data-page=j-plan]:visible').first().click();await attendre(300);
   assert.equal(await sous(),'j-plan');
 
   /* ---- 5. « Fichiers » : « Restaurer » et « Importer » grisés, avec la raison ; les exports marchent ----------------- */

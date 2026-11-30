@@ -99,7 +99,8 @@ const SERVICE='prepa';   // le service du robot, dans l'unité fictive
     assert.match(sy.fin,/l’équipe Robot soir finit à 10:24 pour 08:30/,V+'le soir dépasse encore : '+sy.fin);
     assert.ok(sy.visible&&sy.tableau,V+'la ligne du service du robot se lit en entier : '+JSON.stringify(sy));
     await capturer('synthese-relais-insuffisant');
-    // La carte « Où ça coince » : le relais ne suffit pas, la ligne du robot y est encore.
+    // La carte « Où ça coince » : le relais ne suffit pas, la ligne du robot y est encore (évolution 29 a : dans « Tout le détail »).
+    await nav.toutLeDetail(page);
     const carte=page.locator('#bilan-journee .sy-carte',{hasText:'Où ça coince'}).first();
     await carte.scrollIntoViewIfNeeded();
     assert.match(await carte.textContent(),/Robot soir/,V+'la carte « Où ça coince » cite le robot');

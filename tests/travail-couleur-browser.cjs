@@ -128,7 +128,7 @@ const DIT_TRAVAIL=()=>{const out=[],vu=e=>e.getClientRects().length>0;
    assert.deepEqual(planning,{courbe:travail,cle:travail,barre:travail,cleBarre:travail,trait:travail,etiquette:sur},'le Planning'+T);
    assert.notEqual(await couleur('#workspace .pg-onglet[aria-pressed="true"]','color'),travail,'l’onglet choisi garde l’accent'+T);
    n+=await sansAccent('le Planning');
-   await nav.aller(page,'j-chiffres');
+   await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la courbe, dans « Tout le détail »)
    await page.waitForSelector('#workspace .sy-l-travail');
    assert.equal(await couleur('#workspace .sy-l-travail::before','borderTopColor'),travail,'la clé de la courbe de la Synthèse'+T);
    assert.equal(await couleur('#workspace .ch-travail','stroke'),travail,'la courbe de la Synthèse'+T);

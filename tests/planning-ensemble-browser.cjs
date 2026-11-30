@@ -190,13 +190,14 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     await page.locator('#at-planning [data-pg-jour="-1"]').click();await pose();
     await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
     assert.equal((await lire()).groupes.find(g=>g.service==='prepa').replie,false,V+'déplié après un changement de jour');
-    await nav.aller(page,'j-chiffres');await page.waitForSelector('#bilan-journee tr[data-service="cuisine"][data-jour="-1"] .sy-service');
+    await nav.aller(page,'j-chiffres');await page.waitForSelector('#bilan-journee tr[data-service="cuisine"][data-jour="-1"]');
     await nav.aller(page,'at-planning');await pose();
     assert.equal((await lire()).groupes.find(g=>g.service==='prepa').replie,false,V+'déplié au retour sur la page');
     assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('ory-ui-planning-deplies'))),['prepa'],V+'ce navigateur retient les services dépliés (une préférence d’affichage)');
-    // Depuis la Synthèse : un clic sur la cuisine de la veille l'ouvre ici, sur l'onglet de la veille, dépliée.
-    await nav.aller(page,'j-chiffres');
-    await page.locator('#bilan-journee tr[data-service="cuisine"][data-jour="-1"] .sy-service').click();
+    // Depuis la Synthèse : « Voir dans le planning », dans le panneau de la cuisine de la veille (évolution 29 a : la rangée
+    // ouvre son panneau), l'ouvre ici, sur l'onglet de la veille, dépliée.
+    await nav.aller(page,'j-chiffres');await nav.serviceSynthese(page,'cuisine',-1);
+    await page.locator('#bilan-journee .sy-panneau .sy-vers-planning').click();
     await page.waitForFunction(()=>document.body.dataset.sous==='at-planning'&&OrlyPlanningVue.etat.vue&&OrlyPlanningVue.etat.vue.jour===-1);await pose();
     e=await lire();
     assert.deepEqual(e.onglets.map(o=>o.choisi),[true,false],V+'la Synthèse ouvre le jour de travail de la ligne');

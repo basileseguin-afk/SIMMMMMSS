@@ -52,6 +52,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 
   // 4. La synthèse : des durées en heures, et pas de « aucun » trompeur.
   await nav.aller(page,'j-chiffres');await attendre();
+  await nav.toutLeDetail(page);   // (évolution 29 a : les comptes, dans « Tout le détail »)
   const bilan=await page.locator('#bilan-journee').innerText();
   assert.doesNotMatch(bilan,/\d{3,} min/,'plus de « 1329 min » : les longues durées s’écrivent en heures');
   // « En retard » (prête, mais tard) et « pas finie » ne se confondent plus.
