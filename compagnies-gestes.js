@@ -64,10 +64,22 @@
     return n;
   }
 
-  /** Les commandes que copie « comme une autre » : celles des classes communes, et la case de l'armement. */
-  function correspondance(modele, neuf, cabines) {
+  /**
+   * Les commandes que copie « comme une autre » : celles des classes communes, et chaque case « MODÈLE/@… » que portent
+   * les équipes (leurs lots, leurs heures propres, leurs débits) ou le barème, quel que soit le service par compagnie
+   * (retouche 40.1 c ; avant, la case de l'armement seule).
+   */
+  function correspondance(modele, neuf, cabines, etat, bareme) {
     const m = new Map(cabines.map(cab => [P().idClasse(modele, cab), P().idClasse(neuf, cab)]));
-    if (m.size) m.set(modele + '/@ARM', neuf + '/@ARM');
+    if (!m.size) return m;
+    const cases = new Set([modele + '/@ARM']);
+    const voir = id => { const [c, suite] = couper(id); if (c === modele && suite.startsWith('@')) cases.add(c + '/' + suite); };
+    for (const a of (etat && Array.isArray(etat.ateliers) ? etat.ateliers : [])) {
+      for (const l of (a && Array.isArray(a.lots) ? a.lots : [])) (Array.isArray(l) ? l : (l && l.classes) || []).forEach(voir);
+      for (const k of CHAMPS_PAR_COMMANDE) if (a && estObjet(a[k])) Object.keys(a[k]).forEach(voir);
+    }
+    for (const t of Object.values(bareme || {})) if (estObjet(t)) Object.keys(t).forEach(voir);
+    for (const id of [...cases].sort()) m.set(id, neuf + '/' + couper(id)[1]);
     return m;
   }
 
@@ -106,7 +118,7 @@
   function copier(etat, bareme, o) {
     const modele = nom(o.modele), neuf = nom(o.nom), cab = P().CABINES.filter(c => (o.cabines || []).includes(c));
     const communes = cab.filter(c => (o.classesModele || []).includes(c)), aCompleter = cab.filter(c => !communes.includes(c));
-    const ids = correspondance(modele, neuf, communes);
+    const ids = correspondance(modele, neuf, communes, etat, bareme);
     const e = clone(etat), b = clone(bareme || {});
     if (communes.length) {
       const pc = e.parcoursClasse || {};

@@ -118,11 +118,48 @@
 
   const enSet = ids => (ids instanceof Set ? ids : new Set(ids || []));
   const idDe = c => P().idClasse(c.cie, c.cabine);
+  /** Les commandes d'un lot d'équipe (une liste, ou `{ classes }`). */
+  const classesDuLot = lot => (Array.isArray(lot) ? lot : (lot && Array.isArray(lot.classes) ? lot.classes : []));
+  /** La compagnie d'une case d'un service par compagnie (« NORD/@ARM » → « NORD ») ; une commande d'un repas : null. */
+  const cieDeCase = id => { const t = String(id), i = t.indexOf('/@'); return i > 0 ? normaliser(t.slice(0, i)) : null; };
+
+  /**
+   * Les compagnies que nomme un service par compagnie (retouche 40.1 c) : une case « NOM/@… » cochée dans une équipe, ou
+   * des minutes à son nom dans les catégories d'un service.
+   */
+  function compagniesDesServices(etat) {
+    const e = etat || {}, out = new Set();
+    for (const a of Array.isArray(e.ateliers) ? e.ateliers : []) for (const l of (a && Array.isArray(a.lots) ? a.lots : []))
+      for (const id of classesDuLot(l)) { const c = cieDeCase(id); if (c) out.add(c); }
+    const cats = e.categories && typeof e.categories === 'object' ? e.categories : {};
+    for (const liste of Object.values(cats)) for (const k of (Array.isArray(liste) ? liste : []))
+      for (const c of Object.keys((k && k.minutes && typeof k.minutes === 'object') ? k.minutes : {})) if (c !== '*' && normaliser(c)) out.add(normaliser(c));
+    return out;
+  }
+
+  /**
+   * Les équipes que lit le calcul avec une liste (retouche 40.1 c) : une compagnie qui n'est pas dans la liste (`noms`) n'y
+   * garde aucune case « NOM/@… ». Un lot qui n'avait que celles-là s'en va (une équipe qui n'a plus rien à préparer, le
+   * calcul le dit). Ses réglages restent dans l'état : seul le calcul ne les lit pas. Les mêmes équipes (le même tableau)
+   * quand rien n'est retiré.
+   */
+  function equipesDeLaListe(ateliers, noms) {
+    if (!Array.isArray(ateliers)) return ateliers;
+    const hors = id => { const c = cieDeCase(id); return c !== null && !noms.has(c); };
+    if (!ateliers.some(a => a && Array.isArray(a.lots) && a.lots.some(l => classesDuLot(l).some(hors)))) return ateliers;
+    return ateliers.map(a => {
+      if (!a || !Array.isArray(a.lots) || !a.lots.some(l => classesDuLot(l).some(hors))) return a;
+      const lots = a.lots.filter(l => !classesDuLot(l).length || !classesDuLot(l).every(hors))
+        .map(l => (Array.isArray(l) ? l.filter(id => !hors(id)) : { ...l, classes: classesDuLot(l).filter(id => !hors(id)) }));
+      return { ...a, lots };
+    });
+  }
 
   /**
    * L'état que le calcul lit : sans liste, l'état lui-même ; avec une liste, ses classes retirées et ajoutées tirées de
-   * la liste et des commandes du programme (`idsProgramme`, tous ses jours). Rien n'est modifié en place ; quand la
-   * traduction ne change rien (juste après « En faire ma liste »), l'état lui-même est rendu.
+   * la liste et des commandes du programme (`idsProgramme`, tous ses jours), et ses équipes sans les cases « NOM/@… » des
+   * compagnies hors de la liste (retouche 40.1 c, `equipesDeLaListe`). Rien n'est modifié en place ; quand la traduction
+   * ne change rien (juste après « En faire ma liste »), l'état lui-même est rendu.
    */
   function etatEffectif(etat, idsProgramme) {
     if (!etat || !Array.isArray(etat.compagnies)) return etat;
@@ -139,8 +176,9 @@
       const x = P().idClasse(c.nom, cab);
       if (!prog.has(x) && !dejaA.has(x)) ajoutees.push({ cie: c.nom, cabine: cab });
     }
-    if (memes(exclues, X) && memes(ajoutees, A)) return etat;
-    return { ...etat, exclues, ajoutees };
+    const ateliers = equipesDeLaListe(etat.ateliers, new Set(etat.compagnies.map(c => c.nom)));
+    if (memes(exclues, X) && memes(ajoutees, A) && ateliers === etat.ateliers) return etat;
+    return { ...etat, exclues, ajoutees, ...(ateliers === etat.ateliers ? {} : { ateliers }) };
   }
 
   /**
@@ -163,13 +201,15 @@
    * « En faire ma liste » : la liste telle qu'elle est aujourd'hui. Les compagnies du programme (tous ses jours, départs
    * et retours) et celles des classes ajoutées, rangées par nom ; chacune avec ses commandes d'aujourd'hui — les classes
    * du programme moins les retirées, plus les ajoutées. Une compagnie dont toutes les classes sont retirées y est, sans
-   * classe : ses vols restent dans le programme (ses retours vont à la plonge).
+   * classe : ses vols restent dans le programme (ses retours vont à la plonge). Une compagnie qu'un service par compagnie
+   * nomme (une case « NOM/@… » dans une équipe, des minutes à son nom) y est aussi, même sans vol ni classe : avec la
+   * liste, sa case reste dans le calcul, et le résultat ne change pas (retouche 40.1 c).
    */
   function listeDesVols(vols, etat) {
     const e = etat || {}, X = new Set((e.exclues || []).map(String));
     const commandes = new Set([...idsDuProgramme(vols)].filter(x => !X.has(x)));
     for (const c of e.ajoutees || []) { const x = P().idClasse(c.cie, c.cabine); if (!X.has(x)) commandes.add(x); }
-    const noms = new Set([...compagniesDuProgramme(vols), ...(e.ajoutees || []).map(c => normaliser(c.cie))]);
+    const noms = new Set([...compagniesDuProgramme(vols), ...(e.ajoutees || []).map(c => normaliser(c.cie)), ...compagniesDesServices(e)]);
     return [...noms].filter(Boolean).sort().map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
   }
 
@@ -318,7 +358,9 @@
     const regles = c[CLE_REGLES] === undefined ? null : W().lireEnveloppe(c[CLE_REGLES]);
     const v = preparerVols(vols, etat, regles), eff = etatEffectif(etat, idsDuProgramme(v));
     if (eff === etat && v === vols) return { sauvegarde, vols };
-    return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees } } }, vols: v };
+    // Les équipes sans les cases des compagnies hors de la liste (retouche 40.1 c), quand il y en a.
+    const ateliers = eff.ateliers === etat.ateliers ? {} : { ateliers: eff.ateliers };
+    return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
   const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, preparerSauvegarde };

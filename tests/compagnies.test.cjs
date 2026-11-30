@@ -107,9 +107,9 @@ test('le résultat d’une journée : sans liste comme avant ; avec la liste d�
   const moins = journee(avecListe(LISTE_FICTIVE.filter(c => c.nom !== 'SUD')), vols);
   assert.ok(Object.keys(avant.parClasse).some(id => id.startsWith('SUD/')));
   // Ses vols ne se rattachent plus à la liste (évolution 26 e) : ils ne comptent pas. La case de son armement, que ses
-  // équipes ont cochée, reste, sans vol (moteur/production.js, `classesCategories`).
+  // équipes ont cochée, n'est plus dans le calcul (retouche 40.1 c ; avant : elle restait, sans vol).
   assert.ok(!Object.keys(moins.parClasse).some(id => id.startsWith('SUD/') && !id.includes('/@')), 'ses commandes ne sont plus dans la journée');
-  assert.equal(moins.parClasse['SUD/@ARM'].vols, 0, 'son armement : aucun vol');
+  assert.equal(moins.parClasse['SUD/@ARM'], undefined, 'ni son armement');
 });
 
 test('les outils lisent la liste par le même chemin : une sauvegarde d’avant rend le même résultat ; la liste d’aujourd’hui aussi', async () => {

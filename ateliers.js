@@ -1953,7 +1953,10 @@
       // L'état que le calcul lit : avec la liste des compagnies, la feuille « Classes » dit ce qu'elle retire et ajoute.
       // Les classes de la liste qu'aucun vol ne porte n'y sont pas (retouche 40.1 a) : relues, elles deviendraient des
       // classes ajoutées à la main, calculées. La liste les garde à l'import (`listeApresClasseur`).
-      const octets = T.ecrireClasseur(E.ateliersVersClasseur(this.etatPourLeCalcul(),
+      // Les équipes telles qu'elles sont réglées : une case d'une compagnie hors de la liste, que le calcul ne lit pas
+      // (retouche 40.1 c), y reste.
+      const eff = this.etatPourLeCalcul(), pourLeClasseur = eff === this.state ? eff : { ...this.state, exclues: eff.exclues, ajoutees: eff.ajoutees };
+      const octets = T.ecrireClasseur(E.ateliersVersClasseur(pourLeClasseur,
         { services: this.a.services(), classes: this.classesCalculees, resultat: this.resultat }));
       T.telecharger('ory-ateliers-' + new Date().toISOString().slice(0, 10) + '.xlsx', octets);
       this.rendre('Classeur exporté : modifiez-le dans Excel, puis « Importer ».');
