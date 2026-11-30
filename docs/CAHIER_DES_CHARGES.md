@@ -995,7 +995,10 @@ classes ; une compagnie existe sans vol. Elle est gardée avec les équipes
   sur vos vols. », avec le bouton « Programme des vols ». Sur un programme
   importé, le point compte les compagnies comme « Commandes » (celles qui ont
   des commandes ce jour-là) et, si les vols en portent d'autres, le dit :
-  « 6 compagnies dans les vols, dont 5 avec des commandes. » La liste
+  « 6 compagnies dans les vols, dont 5 avec des commandes. » Dans
+  « Commandes », le même message, avec le même bouton, prend la place de
+  « + Ajouter une compagnie » et de chaque geste qui ferait la liste
+  (évolution 27 d). La liste
   reprend aussi une compagnie qui n'a qu'une case « @ » dans une équipe, ou
   des minutes à son nom dans un service par compagnie : le résultat reste le
   même juste après le geste.
@@ -1042,8 +1045,9 @@ calcul un départ à son heure, avec sa quantité, comme une ligne du programme
 départ de cette compagnie ce jour-là, leur quantité compte, à l'heure de la
 commande fixe, même un jour décoché. Une commande fixe qui ne pèse sur aucun
 jour est un point « à corriger ». Sans commande fixe, le programme et le
-résultat sont ceux d'avant. Une commande fixe compte encore comme un vol
-(« CANTINE-FIXE » : handling, camion, retour à la plonge, vols de la Synthèse).
+résultat sont ceux d'avant. Un départ fixe (« CANTINE-FIXE ») passe au
+handling, au camion et à la plonge selon les deux cases de sa compagnie, et
+le nombre de vols affiché ne le compte pas (évolution 27, ci-dessous).
 
 **L'import rattache, il ne crée plus** (évolution 26 e). Avec une liste, chaque
 ligne du programme est rattachée à une compagnie de la liste, par les règles
@@ -1081,6 +1085,86 @@ Contrôlé par `tests/compagnies.test.cjs`, `tests/compagnies-liste-browser.cjs`
 `tests/compagnies-services.test.cjs`,
 `tests/compagnies-services-browser.cjs` et
 `tests/compagnies-defaire-browser.cjs`.
+
+### Ce que compte le calcul (version 1, évolution 27)
+
+Deux règles du calcul, tranchées le 30/11, et deux retouches de
+« Commandes ».
+
+**Un service par compagnie ne travaille que pour une compagnie qui part**
+(évolution 27 a). L'armement, la dotation, les roulés couverts : chacun
+travaille la veille du départ (J-1). Une compagnie qui n'a aucun départ dans
+la journée n'a de case « NOM/@… » dans aucun service par compagnie ce
+jour-là : ni lot, ni travail. Un départ d'une commande fixe compte. Un jour
+avec des départs, la case reste ce qu'elle était : ses minutes par vol, son
+échéance, ses équipes. La règle s'écrit à un seul endroit
+(`moteur/production.js`, `classesCategories`). La page propose toujours la
+case aux équipes, pour qu'on la coche avant le jour où la compagnie part
+(`ateliers.js`, `classesDe`). Une équipe qui n'a rien à préparer un jour,
+seulement parce que ses compagnies ne partent pas, n'est pas un point à
+corriger : « Contrôles » le dit en information (« commande absente »). Un
+robot à effectif calculé garde, pour une telle case, les minutes par vol de
+sa catégorie.
+
+**Commandes fixes : « Part en camion » et « Revient à la plonge »**
+(évolution 27 b). Une commande pour un autre site part en camion ; une
+cantine sur place, non. Le panneau d'une compagnie « Fixe, sans vol » a deux
+cases pour la compagnie, sous « Ses départs », cochées au départ ; une
+compagnie fixe d'avant les a cochées. Elles s'enregistrent dans la liste
+(`camion: false`, `plonge: false`, seulement décochées : une valeur absente
+vaut « cochée ») ; elles s'annulent, et partent avec les commandes fixes
+quand la compagnie repasse « Avec des vols ».
+
+- « Part en camion » décoché : ses départs fixes ne passent ni au handling
+  (par créneaux ou 24 h/24) ni au camion, comme une compagnie que l'on ne
+  charge pas. Leur préparation ne change pas : mêmes services, même
+  échéance.
+- « Revient à la plonge » décoché : ils ne ramènent rien à la plonge, ni par
+  la règle des retours (J+1), ni par le déchargement d'un avion au
+  handling 24 h/24.
+
+Les départs fixes portent ces deux réglages depuis la préparation des vols
+(`compagnies.js`, `departsFixes`) ; le moteur les lit sur le départ. Les deux
+cases cochées : le résultat d'avant, octet pour octet.
+
+**Le nombre de vols ne compte pas les départs fixes** (évolution 27 c).
+Partout où une page montre un nombre de vols, il ne compte pas les départs
+des commandes fixes : la Synthèse (« Vols chargés à l'heure », « Vols pas
+chargés », ce qui part en retard, le nombre de départs de la courbe),
+« Vols » (les mêmes comptes, la carte du handling, les compteurs de la
+frise, les vols repliés), « Programme des vols », l'accueil, l'étape des vols
+de « Contrôles », « Comparer », le choix du jour de la Période. Une commande
+fixe n'a pas d'avion : elle compte parmi les « Commandes sans avion », et son
+retard parmi les commandes. Là où une page liste les départs, un départ fixe
+garde sa ligne, avec le mot « fixe ». Le calcul ne change pas : seule la page
+compte autrement (`synthese-vue.js`, `sansDepartsFixes`, avec les comptes de
+`moteur/reponses.js`). Restent comptés tels quels : les nombres des modules
+communs à la version 2 (`unite.js`, `simulation.js`), le compte rendu d'un
+import (les lignes du fichier), les vols « à laver le lendemain » de la plonge
+et ceux qu'avance un robot (du travail, pas des départs), les exports.
+
+**Deux retouches de « Commandes »** (évolution 27 d).
+
+- Une unité sans liste, quand le programme chargé est celui d'exemple :
+  « + Ajouter une compagnie », et chaque geste de « Commandes » qui ferait la
+  liste (le nom, les classes, les commandes fixes, « Retirer »), laissent la
+  place au message de « Contrôles », avec son bouton « Programme des vols ».
+  Un seul texte (`compagnies.js`, `ATTENDRE_LE_PROGRAMME`). La couleur reste :
+  elle n'est pas dans la liste. Dès qu'un programme importé est chargé, ou que
+  la liste existe, la page revient telle qu'elle est.
+- « Comme une autre compagnie » propose d'abord la compagnie qui a le plus de
+  commandes ; à égalité, la première dans l'ordre alphabétique.
+
+Contrôlé par `tests/services-par-compagnie-depart.test.cjs`,
+`tests/commande-fixe-camion-plonge.test.cjs`,
+`tests/commande-fixe-depart-browser.cjs`, `tests/vols-fixes.test.cjs`,
+`tests/vols-fixes-browser.cjs`, `tests/commandes-attente.test.cjs` et
+`tests/commandes-attente-browser.cjs` (l'unité fictive de
+`tests/depart-par-compagnie-fictif.cjs`). Les captures de contrôle :
+`tests/captures-evolution-27-browser.cjs`, aux deux tailles et dans les deux
+thèmes, gardées hors du dépôt (le panneau d'une compagnie fixe et ses deux
+cases, « Commandes » sur une unité sans liste et le programme d'exemple, la
+Synthèse d'un jour avec une commande fixe).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
