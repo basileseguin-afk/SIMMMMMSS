@@ -411,7 +411,8 @@ reste figé.** Le tableau défile dans son cadre, comme avant l’évolution 23 
 sa première rangée (« Jour de travail », « Unité », les services) et sa
 première colonne (les jours) restent en place pendant le défilement. Le cadre
 n’est jamais plus haut que la zone de la page : il s’y voit en entier ; la
-zone défile encore, pour la courbe au-dessus et « Réel et calage » dessous.
+zone défile encore, pour la courbe au-dessus (« Réel et calage », dessous
+jusqu’à l’évolution 29 d, s’ouvre dans un panneau à côté du tableau).
 Une période courte ne défile pas. C’est la seule zone qui défile dans une
 autre (`docs/DESIGN_SYSTEM.md`, règle 2) : un en-tête ne se fige que dans le
 cadre qui défile.
@@ -434,6 +435,22 @@ page, un texte lisible, rien d’affiché qui ne serve pas — est résumée dan
 `tests/captures-evolution-23-browser.cjs` en fait les captures de contrôle
 (le menu, « Chemins », « Réglages », « Programme », « Contrôles » en lecture
 seule, la Synthèse ; en clair et en sombre, aux deux tailles).
+
+**Les pages « Lire » tiennent la charte** (version 1, évolution 29) : la
+Synthèse, En direct, le Planning, la Période et Comparer tiennent le budget
+de `docs/CHARTE_INTERFACE.md` (règle 8) : une phrase d’explication, le reste
+derrière un « ? », aucune section à déplier, douze boutons et sept colonnes au
+plus (huit pour la Synthèse). Ce qui sert à chaque visite reste sur la page ;
+le reste s’ouvre dans un panneau, à côté : le panneau d’un service de la
+Synthèse et « Tout le détail » ; « En ce moment », fermé à l’arrivée sur la
+scène en relief, et une ligne qui résume l’heure rejouée ; le panneau d’une
+barre du Planning, « Tableau des équipes » et « ? » ; le détail d’un jour de
+la Période, « ? » et « Réel et calage » ; le « ? » de Comparer. Rien ne se
+perd : ce qu’une page montrait et ne montre plus se lit dans un de ses
+panneaux, avec la même valeur. La légende d’« En direct » reste dans le coin
+de la scène. Le détail, page par page : `docs/CAHIER_DES_CHARGES.md`, § 9 ;
+les captures de contrôle : `tests/captures-evolution-29-browser.cjs`. Aucun
+calcul ne change.
 
 **Le rangement d’ensemble** (version 1, évolution 22) — le menu en deux
 blocs, ce que chaque page d’avant est devenue, la règle des nouvelles pages
@@ -916,8 +933,9 @@ le rouge ne sert qu’aux retards.
         travail ; l'attente d'un arrivage ; la fin et, dessous, les heures sup — ceux
         des équipes de ce jour-là. Chaque ligne dit son jour (« J−2 »,
         « veille », « J+1 » ; « jour des vols » quand le service a plusieurs
-        lignes). Un clic sur un service l'ouvre dans le planning des
-        équipes, sur ce jour-là.
+        lignes). Un clic sur un service ouvre son panneau, à côté du tableau
+        (évolution 29 a) ; « Voir dans le planning » l'ouvre dans le planning
+        des équipes, sur ce jour-là.
         - *Besoin* : « fixe » marque un poste fixe, « non mesuré » un service
           dont aucune équipe n'a de besoin mesurable : pas de besoin, pas
           d'écart ; « 3 + 2 fixes ou non mesurés », un service qui en a à
@@ -993,13 +1011,14 @@ le rouge ne sert qu’aux retards.
      chiffres de l’instant, la légende et le zoom posés sur le plan ;
      au-dessus des services, ce qui attend en stock ou à laver ; « Modifier
      le plan » — ne s’ouvre plus que par « Aller à… », sous le nom « En
-     direct, à plat ». « En ce moment »,
-     à droite, se replie (bouton dans le titre de la page) pour laisser toute
-     la largeur.
+     direct, à plat ». « En ce moment », à droite, s'ouvre et se ferme par
+     son bouton ; en relief, il est fermé à chaque arrivée sur la page, et une
+     ligne sous la scène résume l'heure rejouée (évolution 29 b).
    - *Planning des équipes* : qui travaille quand — d'abord toute l'unité sur
      un écran, une ligne de 32 px par service (son nom, ses équipes, « pic au
      travail / présents », sa courbe de charge, un trait par lot), de l'amont
-     vers l'aval ; un clic déplie un service en lignes d'équipe de 28 px. Un
+     vers l'aval, ses équipes dessous, toujours visibles (évolution 29 c :
+     plus rien ne se déplie ; avant, un clic dépliait un service). Un
      onglet par jour de travail qui a des lots ; trois zooms, par boutons et
      par Ctrl + molette : « Toute la chaîne » (tous les jours), « Un jour »
      (le défaut : du premier lot moins 30 min au dernier plus 30 min, dans la
@@ -1008,8 +1027,9 @@ le rouge ne sert qu’aux retards.
      Le planning prend la hauteur qui reste, l'axe et les noms toujours à la
      vue ; « Plein écran » recouvre le menu et l'en-tête. Le détail des
      barres, de la marge et de la légende : « Lire le plan rejoué et le
-     planning », plus bas. Dessous, le tableau des équipes, replié, et
-     « Exporter la charge (Excel) ».
+     planning », plus bas. Un clic sur une barre ouvre son panneau, à côté ;
+     « Tableau des équipes » y ouvre le tableau de la charge, avec son lien
+     vers « Fichiers » (évolution 29 c ; avant, dessous, replié).
    - *Détails* (évolution 15 c) : une seule entrée du menu, quatre onglets en tête
      de page, dans cet ordre — Commandes, Vols, Stocks et retours, Heures sup et
      renforts ; l’entrée rouvre le dernier onglet ouvert, les flèches du clavier
@@ -1723,7 +1743,9 @@ Sur un portable (1 366 × 768), la scène passe avant ce qui l'entoure :
   Ce n'est pas le plein écran du navigateur ; quitter la page ou passer « À
   plat » en sort aussi.
 - **Sous 1 500 px de large, « En ce moment » est replié à l'ouverture** de la
-  scène en relief (sous 1 200 px pour le plan dessiné, comme avant). Son
+  scène en relief (sous 1 200 px pour le plan dessiné, comme avant). Depuis
+  l'évolution 29 (b), il est fermé à chaque arrivée sur la scène en relief,
+  quelle que soit la largeur. Son
   bouton l'ouvre et le choix est retenu dans ce navigateur ; choisir un
   service l'ouvre aussi, pour la visite, sans rien retenir.
 - **Les étiquettes couvrent moins de 15 % de la toile** à l'ouverture : le nom
@@ -1766,7 +1788,8 @@ vue « En relief » est décrite plus haut.
 travaille quand : d'abord toute l'unité sur un écran, puis le détail d'un
 service.
 
-- **La vue d'ensemble** : à l'ouverture, tous les services sont repliés — une
+- **La vue d'ensemble** (jusqu'à l'évolution 29 c ; depuis, chaque service
+  a ses équipes dessous, toujours visibles) : à l'ouverture, tous les services sont repliés — une
   ligne par service, de l'amont vers l'aval, avec son nom, le nombre de ses
   équipes et « pic au travail / présents » ; sur l'axe du temps, sa courbe de
   charge (présents en trait, au travail en aire, le pic marqué) et un trait
@@ -1787,10 +1810,12 @@ service.
   au survol, « avance pour … : n vols », « repris par … à hh:mm » sur la
   part de l'équipe qui avance, « avancé par … : n vols, de hh:mm à hh:mm »
   sur celle de l'équipe qui reprend.
-- **Déplier** : un clic sur la ligne d'un service montre son résumé en entier,
+- **Déplier** (jusqu'à l'évolution 29 c) : un clic sur la ligne d'un service montre son résumé en entier,
   puis ses équipes, une ligne chacune, avec leur nombre de personnes ; « Tout
   déplier », « Tout replier ». Le navigateur retient les services dépliés.
-- **« Sans lot ce jour (n) »** : en bas, repliée, la ligne des équipes qui
+  Depuis, rien ne se déplie : le résumé d'un service se lit dans le panneau
+  d'une de ses barres.
+- **« Sans lot ce jour (n) »** : en bas, repliée (dépliée depuis l'évolution 29 c), la ligne des équipes qui
   n'ont aucun lot le jour affiché — mises à disposition, équipes d'appui,
   équipes sans commande, services entiers compris.
 - **Un jour à la fois** : un onglet par jour de travail qui a des lots
@@ -1811,7 +1836,10 @@ service.
 - **La place** : le planning prend toute la hauteur qui reste dans la
   fenêtre ; « Plein écran » recouvre le menu et l'en-tête, Échap en sort. La
   légende, sur la ligne des boutons, ne montre que les signes présents à
-  l'écran ; son bouton la replie. La colonne des noms s'élargit jusqu'à
+  l'écran ; son bouton la replie. (Évolution 29 c : elle tient sur une ligne,
+  sous les boutons, sans bouton — les classes, le temps sans travail avant le
+  premier lot, l'attente, les heures sup ; les autres signes sont derrière
+  « ? ».) La colonne des noms s'élargit jusqu'à
   260 px ; un nom coupé se lit en entier au survol.
 - **Une barre** est un lot (3 px de large au moins) : pleine, l'équipe
   prépare ; la bande fine devant, le lot attend le service d'avant ; un trou,

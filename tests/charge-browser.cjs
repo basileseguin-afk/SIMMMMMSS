@@ -29,7 +29,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
 const J=require('../moteur/journee.js'),PE=require('../moteur/periode.js'),I=require('../moteur/indicateurs.js'),P=require('../moteur/production.js');
-const OrlyPV=require('../periode-vue.js');
+const VuePeriode=require('../periode-vue.js');
 const ER=require('../echanges-reponses.js'),REP=require('../moteur/reponses.js');
 const T=require('../tableur.js'),EC=require('../echanges-charge.js');
 const REF=require('./non-regression.attendu.json');
@@ -249,7 +249,7 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
     }else assert.equal(await page.locator('#journee-periode tr.pv-cumul:not(.pv-moyenne)').count(),0,m+' : pas de total de personnes');
     assert.deepEqual(await moyenne.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),true)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],true):null))],m+' : la moyenne');
     // Sa note (évolution 29 d) : l'infobulle du choix de la mesure, et « ? » ; plus sous le tableau.
-    const note=OrlyPV.MESURES.find(x=>x.id===m).note;
+    const note=VuePeriode.MESURES.find(x=>x.id===m).note;
     assert.equal(await page.locator('#periode-mesure').getAttribute('title'),note);
     assert.equal(await page.locator('#journee-periode .pv-tableau .pv-note-mesure').count(),0);
   }
