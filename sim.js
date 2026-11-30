@@ -1007,7 +1007,8 @@ function pointsDesCompagnies(){
   return out;
 }
 /** Un geste fait dans « Contrôles » (évolution 26). Rend vrai s'il a été fait. */
-function gesteControles(action,valeur,p){
+function gesteControles(action,valeur,p){return unGeste(()=>gesteControlesSeul(action,valeur,p));}
+function gesteControlesSeul(action,valeur,p){
   if(action==='faire-liste')return faireMaListe();
   if(action==='complete')return completerCommande(valeur);
   if(action==='ajouter-cie')return ajouterDepuisLImport(valeur);
@@ -1042,7 +1043,7 @@ function ignorerCode(code){
 /* Les règles d'import qu'un geste écrit (« La rattacher à… », « L'ignorer », un nom qui change) se défont par « Annuler » :
  * leur historique, `regles-import`, rejoint ceux d'un même geste (notifications.js). On garde les règles d'avant, telles
  * qu'écrites (rien : les règles par défaut). La section des règles se redessine, et le calcul suit. */
-const histoireRegles={version:0,avant:[]};
+const histoireRegles={version:0,avant:[],apres:[]};
 function inscrireHistoireRegles(){
   if(window.OrlyNotif)OrlyNotif.inscrire('regles-import',{version:()=>histoireRegles.version,defaire:defaireReglesImport});
 }
@@ -1052,19 +1053,29 @@ function ecrireReglesImport(regles,phrase,suivre=true){
   const avant=reglesImportBrutes();
   try{enregistrerReglesWinrest(regles);}
   catch(err){toast('Refusé : '+(window.OrlyWinrestVue?OrlyWinrestVue.raison(err.message):err.message));return false;}
-  histoireRegles.avant.push(avant);histoireRegles.version++;
+  histoireRegles.avant.push({brut:avant});histoireRegles.apres.length=0;histoireRegles.version++;
   if(window.OrlyNotif)OrlyNotif.marquer('regles-import');
   if(suivre)suivreReglesImport(true);else redessinerReglesImport();
   if(phrase)toast(phrase);
   return true;
 }
 /** Les règles changées à la main, dans leur section : un « Annuler » d'un geste d'avant ne les efface pas — sa notification
- *  dit qu'il n'y a plus rien à annuler ici. */
-function reglesChangeesALaMain(){ histoireRegles.version++; if(window.OrlyNotif)OrlyNotif.bouger(); }
+ *  dit qu'il n'y a plus rien à annuler ici ; ↶ et ↷, en haut, non plus (retouche 40.1 d). */
+function reglesChangeesALaMain(){ histoireRegles.version++; histoireRegles.avant.length=0; histoireRegles.apres.length=0; if(window.OrlyNotif)OrlyNotif.bouger(); }
+/** Des règles écrites, remises telles quelles (rien : les règles par défaut). */
+function poserReglesImport(brut){try{if(brut===null)localStorage.removeItem(CLE_WINREST);else localStorage.setItem(CLE_WINREST,brut);}catch(e){/* stockage indisponible */}}
 function defaireReglesImport(){
   if(!histoireRegles.avant.length)return;
-  const avant=histoireRegles.avant.pop();histoireRegles.version++;
-  try{if(avant===null)localStorage.removeItem(CLE_WINREST);else localStorage.setItem(CLE_WINREST,avant);}catch(e){/* stockage indisponible */}
+  const e=histoireRegles.avant.pop();histoireRegles.apres.push({brut:reglesImportBrutes()});histoireRegles.version++;
+  poserReglesImport(e.brut);
+  suivreReglesImport(true);
+}
+/** ↷ : les règles qu'un « Annuler » avait défaites (retouche 40.1 d). */
+function refaireReglesImport(){
+  if(!histoireRegles.apres.length)return;
+  const e=histoireRegles.apres.pop();histoireRegles.avant.push({brut:reglesImportBrutes()});histoireRegles.version++;
+  poserReglesImport(e.brut);
+  if(window.OrlyNotif)OrlyNotif.bouger();
   suivreReglesImport(true);
 }
 /** Les règles d'import ont changé : la section se redessine (`redessiner`), le programme préparé se refait, le calcul suit. */
@@ -1098,7 +1109,7 @@ function initDernierReglage(){
   const N=window.OrlyNotif;if(!N||N.marquer.suivi)return;
   const marquer=N.marquer,notifier=N.notifier;let enCours=null;
   const garder=()=>{try{localStorage.setItem(CLE_DERNIER_REGLAGE,JSON.stringify(dernierReglage));}catch(e){/* stockage indisponible */}};
-  N.marquer=nom=>{dernierReglage=enCours={a:Date.now(),domaine:nom,texte:''};setTimeout(()=>{enCours=null;},0);garder();return marquer(nom);};
+  N.marquer=nom=>{dernierReglage=enCours={a:Date.now(),domaine:nom,texte:''};setTimeout(()=>{enCours=null;},0);garder();entreeFaite(nom);return marquer(nom);};
   N.marquer.suivi=true;
   N.notifier=(texte,o={})=>{
     if(enCours&&texte&&!o.consigne&&!N.REFUS.test(String(texte))){enCours.texte=String(texte).trim();garder();}
@@ -1259,11 +1270,13 @@ function initCommandes(){
     cheminHabituel:cab=>{const st=at().state,id=(st.parcoursCabine||{})[cab];return nomDuChemin((st.parcours||[]).find(x=>x.id===id));},
     classesDe:classesDeLaCompagnie,
     verrou:()=>lectureSeule,
-    ajouter:ajouterCompagnie, renommer:renommerCompagnie, retirer:retirerCompagnie, classe:classeCompagnie,
-    couleur:(nom,rang)=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);},
+    // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d).
+    ajouter:b=>unGeste(()=>ajouterCompagnie(b)), renommer:(a,n)=>unGeste(()=>renommerCompagnie(a,n)),
+    retirer:n=>unGeste(()=>retirerCompagnie(n)), classe:(n,c,d)=>unGeste(()=>classeCompagnie(n,c,d)),
+    couleur:(nom,rang)=>unGeste(()=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);}),
     // Les commandes fixes (évolution 26 d).
     fixeDe:(nom,cab)=>OrlyCompagniesGestes.fixeDe((at().compagnies||[]).find(c=>c.nom===nom),cab),
-    type:typeCompagnie, fixe:fixeCompagnie
+    type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o))
   });
 }
 function initUnite(){
@@ -1663,20 +1676,85 @@ const HISTOIRES=[
 ];
 /* Dans « Services et équipes », on règle les équipes (une histoire) et les temps par vol (une autre) : depuis l'évolution
  * 22 (b), ceux-ci ne se règlent plus que là. « Annuler » y défait le dernier geste, quelle que soit son histoire ;
- * « Rétablir », le dernier annulé. On retient donc l'ordre des gestes des deux histoires, recalé à chaque changement sur
- * la longueur de leurs piles (un geste de plus s'ajoute au bout, un geste de moins retire le dernier de son histoire). */
-const DEUX_HISTOIRES={at:['at-undo','at-redo'],rg:['rg-undo','rg-redo']};
+ * « Rétablir », le dernier annulé. On retient donc l'ordre des gestes des historiques, recalé à chaque changement sur
+ * la longueur de leurs piles (un geste de plus s'ajoute au bout, un geste de moins retire le dernier de son histoire).
+ * « Commandes » et « Contrôles » (retouche 40.1 d) : les gestes sur les compagnies touchent aussi les couleurs et les
+ * règles d'import ; ces deux pages défont et refont les quatre historiques. */
+const PILES={
+  ri:{pile:()=>({faits:histoireRegles.avant,refaits:histoireRegles.apres}),etat:()=>String(reglesImportBrutes()),entree:e=>String(e.brut),
+    jouer:r=>(r?refaireReglesImport:defaireReglesImport)()},
+  rg:{pile:()=>(Sim.reglages?{faits:Sim.reglages.undo,refaits:Sim.reglages.redo}:null),etat:()=>JSON.stringify(Sim.reglages.etat),entree:e=>JSON.stringify(e),
+    jouer:r=>Sim.reglages.histoire(r)},
+  co:{pile:()=>(window.OrlyPastilles&&OrlyPastilles.pile?OrlyPastilles.pile():null),etat:()=>JSON.stringify(OrlyPastilles.choix()),entree:e=>JSON.stringify(e.choix),
+    jouer:r=>{(r?OrlyPastilles.refaire:OrlyPastilles.defaire)();if(window.OrlyNotif)OrlyNotif.bouger();}},
+  at:{pile:()=>(Sim.ateliers?{faits:Sim.ateliers.undo,refaits:Sim.ateliers.redo}:null),etat:()=>JSON.stringify(Sim.ateliers.state),entree:e=>JSON.stringify(e),
+    jouer:r=>Sim.ateliers.histoire(r)}
+};
+/** Le nom qu'un historique donne à notifications.js, et sa clé ici. */
+const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at'};
+/** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
+const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
+  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg']};
 const ordreGestes={faits:[],defaits:[]};
+const longueurPile=(k,refaire)=>{const p=PILES[k].pile();return p?(refaire?p.refaits:p.faits).length:0;};
+const dessusPile=(k,refaire)=>{const p=PILES[k].pile(),l=p?(refaire?p.refaits:p.faits):[];return l[l.length-1];};
 function suivreGestes(){
-  const piles={at:Sim.ateliers,rg:Sim.reglages};
-  const caler=(liste,longueur)=>{for(const k of ['at','rg']){
-    let ecart=longueur(k)-liste.filter(x=>x===k).length;
+  const caler=(liste,refaire)=>{for(const k of Object.keys(PILES)){
+    let ecart=longueurPile(k,refaire)-liste.filter(x=>x===k).length;
     for(;ecart>0;ecart--)liste.push(k);
     for(;ecart<0;ecart++)liste.splice(liste.lastIndexOf(k),1);}};
-  caler(ordreGestes.faits,k=>(piles[k]&&piles[k].undo?piles[k].undo.length:0));
-  caler(ordreGestes.defaits,k=>(piles[k]&&piles[k].redo?piles[k].redo.length:0));
+  caler(ordreGestes.faits,false);
+  caler(ordreGestes.defaits,true);
 }
-/** Les boutons Annuler et Rétablir de la zone que la page ouverte modifie, ou rien. */
+/* UN GESTE, UN PAS (retouche 40.1 d). Un geste qui touche plusieurs historiques — ajouter une compagnie « comme une autre » :
+ * ses temps par vol, ses couleurs, ses équipes — est un seul pas : ↶ le défait en entier, ↷ le refait en entier. Chaque
+ * geste retient ses entrées, historique par historique, dans l'ordre où elles se sont faites ; l'entrée du dessus de chacun,
+ * pour savoir qu'il est encore le dernier fait ; et l'état de chacun après sa première entrée, pour savoir, une fois défait
+ * (par ↶, ou par le « Annuler » de sa notification), qu'il est le dernier défait. */
+const GESTES_GARDES=80;
+const gestesComposes=[];let gesteEnCours=null;
+/** Fait `fn`, un geste de l'utilisateur ; s'il touche plusieurs historiques (ou plusieurs fois le même), il est retenu. */
+function unGeste(fn){
+  if(gesteEnCours)return fn();
+  const g=gesteEnCours={parts:[],apres:{}};
+  try{return fn();}
+  finally{
+    gesteEnCours=null;
+    if(g.parts.length>1||g.parts.some(p=>p[1]>1)){
+      g.haut=Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,false)]));
+      gestesComposes.push(g);if(gestesComposes.length>GESTES_GARDES)gestesComposes.shift();
+    }
+    majAnnuler();
+  }
+}
+/** Une entrée vient d'entrer dans un historique (`OrlyNotif.marquer`) : l'ordre des gestes, et le geste en cours. */
+function entreeFaite(nom){
+  const k=CLE_DE_L_HISTOIRE[nom];if(!k)return;
+  ordreGestes.faits.push(k);
+  if(!gesteEnCours)return;
+  const p=gesteEnCours.parts.find(x=>x[0]===k);
+  if(p)p[1]++;else{gesteEnCours.parts.push([k,1]);gesteEnCours.apres[k]=PILES[k].etat();}
+}
+const gesteFait=g=>!!g.haut&&g.parts.every(([k,n])=>longueurPile(k,false)>=n&&dessusPile(k,false)===g.haut[k]);
+const gesteDefait=g=>!gesteFait(g)&&g.parts.every(([k,n])=>longueurPile(k,true)>=n&&PILES[k].entree(dessusPile(k,true))===g.apres[k]);
+/** Le pas que ↶ (ou ↷, `refaire`) ferait ici : un geste entier, ou la dernière entrée de l'un des historiques `cles`. */
+function pasDuHaut(cles,refaire){
+  suivreGestes();
+  const liste=(refaire?ordreGestes.defaits:ordreGestes.faits).filter(k=>cles.includes(k)),k=liste[liste.length-1];
+  if(!k||!longueurPile(k,refaire))return null;
+  for(let i=gestesComposes.length-1;i>=0;i--){
+    const g=gestesComposes[i];
+    if(g.parts.some(p=>p[0]===k)&&(refaire?gesteDefait(g):gesteFait(g)))return {geste:g};
+  }
+  return {cle:k};
+}
+function jouerPas(p,refaire){
+  if(p.cle){PILES[p.cle].jouer(refaire);return;}
+  const g=p.geste;
+  for(const [k,n] of refaire?g.parts:[...g.parts].reverse())for(let i=0;i<n;i++)PILES[k].jouer(refaire);
+  g.haut=refaire?Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,false)])):null;
+}
+/** Les boutons Annuler et Rétablir de la zone que la page ouverte modifie, les historiques qu'elle défait (`{cles}`), ou rien. */
 function boutonsAnnuler(){
   if(editMode)return ['pe-undo','pe-redo'];
   // En lecture seule (évolution 22 f), rien ne se défait ni ne se refait : ce serait changer un réglage.
@@ -1685,11 +1763,8 @@ function boutonsAnnuler(){
   // « Disposer les zones » (évolution 20 b) règle la disposition, gardée avec les équipes : tant que son panneau est
   // ouvert, dans « En direct », le bouton du haut annule et rétablit ses gestes — et eux seuls (`gesteDeDisposition`).
   if(document.body.classList.contains('direct-dispose'))return ['at-undo','at-redo'];
-  // « Commandes » (évolution 26 c) règle aussi les équipes et les temps par vol : les deux histoires, comme « Services et équipes ».
-  if(document.body.dataset.sous==='mu-services'||document.body.dataset.sous==='mu-commandes'){
-    suivreGestes();
-    return [DEUX_HISTOIRES[ordreGestes.faits.at(-1)||'at'][0],DEUX_HISTOIRES[ordreGestes.defaits.at(-1)||'at'][1]];
-  }
+  const cles=HISTOIRES_DES_PAGES[document.body.dataset.sous];
+  if(cles)return {cles};
   const h=HISTOIRES.find(([pages])=>pages.includes(document.body.dataset.sous));
   return h?[h[1],h[2]]:null;
 }
@@ -1704,14 +1779,17 @@ function majAnnuler(){
   const ids=boutonsAnnuler();
   [['btn-annuler','Annuler (Ctrl Z)','Rien à annuler sur cette page'],['btn-retablir','Rétablir (Ctrl Maj Z)','Rien à rétablir sur cette page']].forEach(([id,titre,rien],k)=>{
     const b=document.getElementById(id);if(!b)return;
-    const c=ids&&document.getElementById(ids[k]),off=!c||c.disabled||!gesteDeDisposition(k===1),t=ids?titre:rien;
+    const c=ids&&!ids.cles&&document.getElementById(ids[k]),t=ids?titre:rien;
+    const off=ids&&ids.cles?!pasDuHaut(ids.cles,k===1):!c||c.disabled||!gesteDeDisposition(k===1);
     // Seulement ce qui change : le bouton du haut observe les « disabled » de la page, et lui-même en est un.
     if(b.disabled!==off)b.disabled=off;
     if(b.title!==t)b.title=t;
   });
 }
 function annulerOuRetablir(refaire){
-  const ids=boutonsAnnuler(),c=ids&&document.getElementById(ids[refaire?1:0]);
+  const ids=boutonsAnnuler();
+  if(ids&&ids.cles){const p=pasDuHaut(ids.cles,refaire);if(p){jouerPas(p,refaire);suivreGestes();}majAnnuler();return;}
+  const c=ids&&document.getElementById(ids[refaire?1:0]);
   if(c&&!c.disabled&&gesteDeDisposition(refaire))c.click();
   majAnnuler();
 }

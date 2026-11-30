@@ -317,7 +317,8 @@
   /* ---- les choix : les garder, les défaire ------------------------------------------------------------------------- */
 
   let version = 0;
-  const histoire = [];   // les choix d'avant chaque geste, pour « Annuler »
+  const histoire = [];   // les choix d'avant chaque geste, pour « Annuler » : { choix }
+  const refaits = [];    // les choix d'avant chaque « Annuler », pour « Rétablir » (retouche 40.1 d) : { choix }
 
   /** Écrit les choix (aucun : l'entrée disparaît, la sauvegarde redevient celle d'avant) ; les pastilles suivent. */
   function ecrire(nouveaux) {
@@ -330,13 +331,19 @@
   function changer(nouveaux, phrase) {
     const avant = choix;
     try { ecrire(nouveaux); } catch (e) { if (root.OrlyNotif) root.OrlyNotif.notifier('Couleurs non enregistrées : ' + e.message, { cle: 'couleurs', ton: 'retard' }); return; }
-    histoire.push(avant); version++;
+    histoire.push({ choix: avant }); refaits.length = 0; version++;
     if (root.OrlyNotif) { root.OrlyNotif.marquer('couleurs'); root.OrlyNotif.notifier(phrase, { cle: 'couleurs' }); }
   }
   function defaire() {
     if (!histoire.length) return;
-    const avant = histoire.pop(); version++;
-    try { ecrire(avant); } catch (e) { /* stockage indisponible : les choix restent ceux de la page */ }
+    const e = histoire.pop(); refaits.push({ choix }); version++;
+    try { ecrire(e.choix); } catch (err) { /* stockage indisponible : les choix restent ceux de la page */ }
+  }
+  /** « Rétablir » : les choix qu'un « Annuler » avait défaits (retouche 40.1 d). */
+  function refaire() {
+    if (!refaits.length) return;
+    const e = refaits.pop(); histoire.push({ choix }); version++;
+    try { ecrire(e.choix); } catch (err) { /* stockage indisponible : les choix restent ceux de la page */ }
   }
 
   const verrouille = () => d.body.dataset.lecture === 'seule';
@@ -535,6 +542,8 @@
     teintesHTML, clavierTeintes, reecrire,
     brancher, poserCarte, relire: () => { relire(); rafraichir(); },
     choix: () => ({ ...choix }), rang: nom => unite().rangs.get(cle(nom)) || null,
-    choisirCouleur, garderCouleurs, revenirAuxAutomatiques
+    choisirCouleur, garderCouleurs, revenirAuxAutomatiques,
+    // L'historique des couleurs, que « Annuler » et « Rétablir », en haut, défont et refont avec les autres (retouche 40.1 d).
+    defaire, refaire, pile: () => ({ faits: histoire, refaits })
   });
 })(typeof window !== 'undefined' ? window : globalThis);
