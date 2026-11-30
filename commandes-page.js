@@ -195,9 +195,27 @@
       + `<thead><tr><th scope="col">Classe</th><th scope="col">Par jour</th><th scope="col">Départ</th></tr></thead>${cabs.map(rangee).join('')}</table>`;
   }
 
-  /** Le panneau d'une compagnie : son nom, ses classes, ses commandes (avec des vols, ou fixes), sa couleur, la retirer. */
+  /**
+   * Le message qui attend l'import (évolution 27 d) : celui du point de « Contrôles » (compagnies.js,
+   * `ATTENDRE_LE_PROGRAMME`), avec son bouton.
+   */
+  function attente(m) {
+    return `<div class="co-attente" role="note"><p><b>${esc(m.titre)}</b> ${esc(m.detail)}</p>`
+      + `<button type="button" class="btn btn-play" data-page="${esc(m.page)}">${esc(m.bouton)} →</button></div>`;
+  }
+
+  /**
+   * Le panneau d'une compagnie : son nom, ses classes, ses commandes (avec des vols, ou fixes), sa couleur, la retirer.
+   * Une unité sans liste, sur le programme d'exemple (`o.attente`, évolution 27 d) : le message à la place de chaque geste
+   * qui ferait la liste ; sa couleur reste (elle n'est pas dans la liste).
+   */
   function panneauCompagnie(c, o) {
     const verrou = o.verrou ? ' disabled' : '', refus = c.refus ? `<p class="co-refus" role="alert">${esc(c.refus)}</p>` : '';
+    if (o.attente) return `<aside class="co-panneau" data-co-panneau="compagnie" data-co-nom="${esc(c.nom)}" aria-labelledby="co-p-titre">
+      <h3 id="co-p-titre" class="co-p-titre"><span class="co-nom">${esc(c.nom)}</span></h3>${attente(o.attente)}
+      <fieldset class="co-choix co-couleur"><legend>Sa couleur</legend>${o.teintes || ''}</fieldset>
+      <div class="co-actions"><button type="button" class="btn" data-co-action="fermer">Fermer</button></div>
+    </aside>`;
     return `<aside class="co-panneau" data-co-panneau="compagnie" data-co-nom="${esc(c.nom)}" aria-labelledby="co-p-titre">
       <h3 id="co-p-titre" class="co-p-titre"><span class="co-nom">${esc(c.nom)}</span></h3>
       <label class="co-champ"><span>Nom</span><input data-co-champ="renommer" value="${esc(c.nom)}" maxlength="40" autocomplete="off" spellcheck="false"${verrou}></label>${refus}
@@ -213,7 +231,8 @@
   /**
    * La page entière.
    * @param {{groupes:object[], panneau:object|null, prevues?:object[], verrou?:boolean, apercu?:string, teintes?:string,
-   *          noms?:string[], compagnie?:object}} o
+   *          noms?:string[], compagnie?:object, attente?:object}} o  attente : le message qui attend l'import (évolution
+   *          27 d), à la place de « + Ajouter une compagnie »
    */
   function html(o) {
     const gs = o.groupes || [], n = gs.reduce((k, g) => k + g.commandes.length, 0), pan = o.panneau, ajout = pan && pan.genre === 'ajout';
@@ -223,14 +242,26 @@
           <thead><tr><th scope="col">Compagnie</th><th scope="col">Classe</th><th scope="col">Chemin</th><th scope="col">État</th></tr></thead>
           ${rangeesPrevues(o.prevues || [])}${gs.map(g => rangees(g, ouverte)).join('')}</table>`
       : '<p class="co-aucune">Aucune compagnie pour l’instant.</p>';
-    const panneau = ajout ? panneauAjout(pan, o) : ouverte && o.compagnie ? panneauCompagnie({ ...o.compagnie, refus: pan.refus }, o) : '';
+    const panneau = ajout && !o.attente ? panneauAjout(pan, o) : ouverte && o.compagnie ? panneauCompagnie({ ...o.compagnie, refus: pan.refus }, o) : '';
+    // Le message de « Contrôles » à la place de l'ajout (évolution 27 d) ; dans un panneau ouvert, il y est déjà.
+    const action = o.attente ? (ouverte && o.compagnie ? '' : attente(o.attente))
+      : `<button type="button" class="btn${ajout ? '' : ' btn-play'} co-ajouter" data-co-action="ouvrir-ajout"${o.verrou ? ' disabled' : ''} aria-pressed="${!!ajout}">+ Ajouter une compagnie</button>`;
     return `<div class="co-cadre${panneau ? ' avec-panneau' : ''}"><div class="co-principal">
         <div class="co-entete"><span class="co-compte">${esc(compte(n, gs.length))}</span>
-          <button type="button" class="btn${ajout ? '' : ' btn-play'} co-ajouter" data-co-action="ouvrir-ajout"${o.verrou ? ' disabled' : ''} aria-pressed="${!!ajout}">+ Ajouter une compagnie</button></div>
+          ${action}</div>
         <div class="co-liste">${table}</div></div>${panneau}</div>`;
   }
 
-  const api = { compte, etatDe, groupes, prevues, action, bilan, html };
+  /**
+   * Le modèle que propose « Comme une autre compagnie » (évolution 27 d) : la compagnie qui a le plus de commandes ; à
+   * égalité, la première dans l'ordre alphabétique. `commandes(nom)` : son nombre de commandes.
+   */
+  function modeleParDefaut(noms, commandes) {
+    const n = nom => commandes(nom) || 0;
+    return (noms || []).slice().sort((a, b) => n(b) - n(a) || (a > b) - (a < b))[0] || '';
+  }
+
+  const api = { compte, etatDe, groupes, prevues, action, bilan, html, modeleParDefaut };
   if (NODE) { module.exports = api; return; }
 
   const d = root.document;
@@ -257,6 +288,8 @@
 
     hote() { return d.getElementById('mu-commandes'); }
     verrouille() { return !!(this.a.verrou && this.a.verrou()); }
+    /** Le message qui attend l'import, ou null (évolution 27 d). */
+    attente() { return (this.a.attente && this.a.attente()) || null; }
 
     noms() { const l = this.a.liste(); return l ? l.map(c => c.nom) : [...new Set((this.a.classes() || []).map(c => c.cie))].sort(); }
 
@@ -270,7 +303,7 @@
     donnees() {
       const liste = this.a.liste(), pan = this.panneau;
       const gs = groupes({ liste, classes: this.a.classes(), avis: this.a.avis(), cheminDe: this.a.cheminDe, libelle: id => P().libelleClasse(id) });
-      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms() };
+      const o = { groupes: gs, panneau: pan, verrou: this.verrouille(), noms: this.noms(), attente: this.attente() };
       if (pan && pan.genre === 'ajout') {
         o.apercu = this.apercu(pan.nom);
         o.prevues = prevues(pan, { classesDe: this.a.classesDe, cheminDe: this.a.cheminDe, cheminHabituel: this.a.cheminHabituel });
@@ -310,7 +343,10 @@
     ouvrirAjout(o = {}) {
       if (this.verrouille()) return;
       const noms = this.noms(), cabines = (o.cabines || []).length ? o.cabines.slice() : ['YC'];
-      this.panneau = { genre: 'ajout', nom: String(o.nom || ''), fixe: false, cabines, mode: noms.length ? 'modele' : 'zero', modele: noms[0] || '' };
+      // Une unité sans liste, sur le programme d'exemple : l'ajout ferait la liste ; le message le dit (évolution 27 d).
+      if (this.attente()) { this.panneau = null; this.rendre(); const b = this.hote().querySelector('.co-attente [data-page]'); if (b) b.focus(); return; }
+      this.panneau = { genre: 'ajout', nom: String(o.nom || ''), fixe: false, cabines, mode: noms.length ? 'modele' : 'zero',
+        modele: modeleParDefaut(noms, nom => (this.a.classesDe(nom) || []).length) };
       this.rendre();
       const l = this.hote().querySelector('.co-liste'); if (l) l.scrollTop = 0;   // les commandes à créer, en tête, se voient
       const champ = this.hote().querySelector('[data-co-champ="nom"]'); if (champ) champ.focus();

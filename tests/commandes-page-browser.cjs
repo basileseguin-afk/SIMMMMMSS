@@ -190,7 +190,12 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   await nav.aller(page,'mu-commandes');await attendre(300);
   await page.locator('#mu-commandes [data-co-action="ouvrir-ajout"]').click();await attendre(200);
   await page.keyboard.type('cantine');await panneau.locator('[data-co-champ="type"][value="fixe"]').check();
-  assert.equal(await panneau.locator('[data-co-champ="modele"]').inputValue(),'EST');
+  // Évolution 27 (d) : le modèle proposé est la compagnie qui a le plus de commandes (à égalité, la première dans l'ordre
+  // alphabétique) ; CANTINE se fait comme EST.
+  assert.equal(await panneau.locator('[data-co-champ="modele"]').inputValue(),await page.evaluate(()=>{const n=x=>Sim.commandes.a.classesDe(x).length;
+    return Sim.commandes.noms().filter(x=>x!=='CANTINE').sort((a,b)=>n(b)-n(a)||(a>b)-(a<b))[0];}));
+  assert.notEqual(await panneau.locator('[data-co-champ="modele"]').inputValue(),'EST','pas la première dans l’ordre alphabétique');
+  await panneau.locator('[data-co-champ="modele"]').selectOption('EST');await attendre(200);
   await panneau.locator('[data-co-action="valider"]').click();await attendre(600);
   const rangeeCantine=page.locator('#mu-commandes tbody[data-co-compagnie="CANTINE"] tr');
   assert.deepEqual(await rangeeCantine.evaluateAll(l=>l.map(t=>[...t.querySelectorAll('td')].map(c=>c.textContent.replace(/\s+/g,' ').trim()))),

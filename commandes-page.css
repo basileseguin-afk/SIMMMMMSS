@@ -81,3 +81,11 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 @media (max-width:900px){
   .co-cadre.avec-panneau{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Une unité sans liste, sur le programme d'exemple (évolution 27 d) : le message de « Contrôles » à la place de l'ajout,
+ * et de chaque geste qui ferait la liste, avec son bouton. */
+.co-attente{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border:1px solid var(--ds-bordure);
+  border-radius:var(--ds-r-2);background:var(--ds-surface-2);font-size:var(--ds-t-14)}
+.co-entete>.co-attente{margin-left:auto;max-width:640px}
+.co-attente p{margin:0;flex:1 1 240px;color:var(--ds-texte-2)}
+.co-attente b{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}

@@ -962,6 +962,11 @@ function avecSitePret(src){
  * viennent encore des vols — une information, et le geste « En faire ma liste ». */
 /** Le programme chargé est celui d'exemple (le jeu de démonstration), pas un programme importé. */
 function programmeDExemple(){return dataSource==='Jeu de démonstration';}
+/** Une unité sans liste, sur le programme d'exemple : la liste attend l'import ; le message de « Contrôles », ou null
+ *  (évolution 27 d : « Commandes » le montre à la place de chaque geste qui ferait la liste). */
+function attenteDeLImport(){
+  return Sim.ateliers&&!Sim.ateliers.compagnies&&programmeDExemple()&&window.OrlyCompagnies?OrlyCompagnies.ATTENDRE_LE_PROGRAMME:null;
+}
 /** Les compagnies que compte « Commandes » sans liste : celles des commandes de la journée (retouche 40.1 b). */
 function compagniesDeCommandes(){
   const at=Sim.ateliers,classes=at?at.classes:[];
@@ -976,8 +981,8 @@ function pointsDesCompagnies(){
     // Retouche 40.1 (b) : sur le programme d'exemple, la liste prendrait ses compagnies et ses classes ; le point demande
     // d'abord le programme de l'unité. Une fois un programme importé, il compte comme « Commandes », et dit à part les
     // compagnies des vols sans commande (que la liste gardera).
-    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols.',
-      detail:'Importez d’abord votre programme : votre liste se fera sur vos vols.',page:'v-programme',bouton:'Programme des vols'});
+    // Évolution 27 (d) : le même texte que « Commandes » (compagnies.js).
+    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',...OrlyCompagnies.ATTENDRE_LE_PROGRAMME});
     else if(n){
       const m=compagniesDeCommandes();
       out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols : '+(m?m+(m>1?' trouvées.':' trouvée.'):'aucune avec des commandes.'),
@@ -1186,6 +1191,8 @@ function garderLesCouleurs(f){
 const idsDuBrut=()=>OrlyCompagnies.idsDuProgramme(Sim.dataCourante||SAMPLE);
 /** Un geste sur la liste : les temps par vol d'abord (s'ils changent), les couleurs, puis les équipes, qui disent la phrase. */
 function gesteSurLaListe(etat,bareme,phrase,couleurs){
+  // Sur le programme d'exemple, une unité sans liste attend l'import (évolution 27 d) : le geste ne fait pas la liste.
+  const attente=attenteDeLImport();if(attente)return attente.detail;
   const rg=Sim.reglages;
   if(bareme&&rg&&JSON.stringify(bareme)!==JSON.stringify(rg.etat.bareme))rg.changer(()=>{rg.etat.bareme=bareme;},'');
   garderLesCouleurs(couleurs);
@@ -1294,6 +1301,8 @@ function initCommandes(){
     classesDe:classesDeLaCompagnie,
     verrou:()=>lectureSeule,
     // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d).
+    // Un geste qui ferait la liste attend l'import du programme (évolution 27 d) : la page montre le message à sa place.
+    attente:attenteDeLImport,
     ajouter:b=>unGeste(()=>ajouterCompagnie(b)), renommer:(a,n)=>unGeste(()=>renommerCompagnie(a,n)),
     retirer:n=>unGeste(()=>retirerCompagnie(n)), classe:(n,c,d)=>unGeste(()=>classeCompagnie(n,c,d)),
     couleur:(nom,rang)=>unGeste(()=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);}),
@@ -1761,7 +1770,13 @@ function entreeFaite(nom){
   if(p)p[1]++;else{gesteEnCours.parts.push([k,1]);gesteEnCours.apres[k]=PILES[k].etat();}
 }
 const gesteFait=g=>!!g.haut&&g.parts.every(([k,n])=>longueurPile(k,false)>=n&&dessusPile(k,false)===g.haut[k]);
-const gesteDefait=g=>!gesteFait(g)&&g.parts.every(([k,n])=>longueurPile(k,true)>=n&&PILES[k].entree(dessusPile(k,true))===g.apres[k]);
+// L'effectif calculé, que la page reporte dans les équipes après le calcul sans entrée d'historique, ne fait pas oublier
+// un geste défait (évolution 27 d, où le modèle proposé peut avoir des équipes à effectif calculé). Défait par ↶
+// (`jouerPas`), un geste retient le dessus de chaque pile « à refaire » (`g.bas`) ; défait par le « Annuler » de sa
+// notification, l'état d'après sa première entrée, les équipes lues sans ce que le calcul y écrit (etat-sauvegarde.js).
+const memeEtat=(k,a,b)=>a===b||(k==='at'&&!!window.OrlyEtatSauvegarde&&!OrlyEtatSauvegarde.compte('ory-ateliers-v1',a,b));
+const gesteDefait=g=>!gesteFait(g)&&g.parts.every(([k,n])=>longueurPile(k,true)>=n
+  &&(g.bas?dessusPile(k,true)===g.bas[k]:memeEtat(k,PILES[k].entree(dessusPile(k,true)),g.apres[k])));
 /** Le pas que ↶ (ou ↷, `refaire`) ferait ici : un geste entier, ou la dernière entrée de l'un des historiques `cles`. */
 function pasDuHaut(cles,refaire){
   suivreGestes();
@@ -1778,6 +1793,7 @@ function jouerPas(p,refaire){
   const g=p.geste;
   for(const [k,n] of refaire?g.parts:[...g.parts].reverse())for(let i=0;i<n;i++)PILES[k].jouer(refaire);
   g.haut=refaire?Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,false)])):null;
+  g.bas=refaire?null:Object.fromEntries(g.parts.map(([k])=>[k,dessusPile(k,true)]));
 }
 /** Les boutons Annuler et Rétablir de la zone que la page ouverte modifie, les historiques qu'elle défait (`{cles}`), ou rien. */
 function boutonsAnnuler(){

@@ -364,6 +364,14 @@
   }
 
   /**
+   * La liste se fait sur le programme de l'unité, jamais sur le programme d'exemple (retouche 40.1 b, évolution 27 d) : le
+   * message, le même dans « Contrôles » (son point) et dans « Commandes » (à la place de « + Ajouter une compagnie » et
+   * de tout geste qui ferait la liste), avec son bouton.
+   */
+  const ATTENDRE_LE_PROGRAMME = Object.freeze({ titre: 'Les compagnies de cette unité viennent encore des vols.',
+    detail: 'Importez d’abord votre programme : votre liste se fera sur vos vols.', page: 'v-programme', bouton: 'Programme des vols' });
+
+  /**
    * Les départs des commandes fixes d'un programme préparé (évolution 27 c) : chaque départ d'une compagnie « Fixe, sans
    * vol » de la liste — `preparerVols` a remplacé ses lignes par ses commandes fixes. Le nombre de vols affiché ne les
    * compte pas ; une page qui liste les départs leur garde leur ligne, avec le mot « fixe ». Rend leurs identifiants ;
@@ -397,7 +405,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

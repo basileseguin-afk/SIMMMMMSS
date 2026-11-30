@@ -2,7 +2,8 @@
  * l'historique : ↶ (Ctrl Z) le défait en entier, ↷ le refait en entier, quels que soient les historiques qu'il touche (les
  * équipes, les temps par vol, les couleurs, les règles d'import). Pour chaque geste, sur l'unité fictive : le geste puis ↶
  * donne la sauvegarde d'avant (sans sa date) ; puis ↷, celle d'après le geste. Le « Annuler » de sa notification défait
- * aussi le geste entier, et ↷ le refait.
+ * aussi le geste entier, et ↷ le refait — même quand le calcul reporte ensuite un effectif calculé dans les équipes
+ * (évolution 27 d).
  * Unité, vols et compagnies fictifs ; NEUVE, une compagnie fictive des vols importés, n'est pas dans la liste. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -110,6 +111,12 @@ const changees=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter
     await pointImport().locator('[data-ct-action="ajouter-cie"]').click();await attendre(400);
     await ajout.locator('[data-co-action="valider"]').click();
   });
+  // Évolution 27 (d) : le modèle proposé (la compagnie qui a le plus de commandes, NORD) a des équipes à effectif calculé,
+  // que la page reporte après le calcul sans entrée d'historique ; défait par sa notification, ↷ refait le geste en entier.
+  await pas('« L’ajouter », « Annuler » de la notification','mu-pas',async()=>{
+    await pointImport().locator('[data-ct-action="ajouter-cie"]').click();await attendre(400);
+    await ajout.locator('[data-co-action="valider"]').click();
+  },{notification:'NEUVE ajoutée'});
   await pas('« La rattacher à… »','mu-pas',async()=>{await pointImport().locator('select[data-ct-action="rattacher"]').selectOption('SUD');});
   await pas('« L’ignorer »','mu-pas',async()=>{await pointImport().locator('[data-ct-action="ignorer"]').click();});
   await site.effacer();
