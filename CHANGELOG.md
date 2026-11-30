@@ -5,6 +5,45 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-11-30 — Prompt 42 : évolution 28, la fiche d'une commande
+
+- **(a) « Commandes » montre la liste, pas la journée.** Avec une liste des
+  compagnies, toutes les classes de chaque compagnie, quel que soit le jour
+  affiché ; une colonne « Ce jour » (« 4 vols », « aucun vol ce jour »,
+  « fixe ») ; le compte de la page est celui de la liste ; l'état d'une
+  commande se lit dans ses réglages, avec les mots de « Contrôles », et ne
+  dépend plus du jour ; le panneau d'une compagnie coche ses classes de la
+  liste. Sans liste, la page d'avant (`commandes-page.js`).
+- **(b) Une compagnie fixe ne regarde plus le programme.** Aucune ligne de
+  départ du programme à son nom ne compte, ni pour la quantité, ni pour
+  l'heure, ni pour les jours ; ses départs sont ceux de ses commandes fixes.
+  Ces lignes sont rattachées à leur compagnie et comptées à part à l'import.
+  Sans compagnie fixe, rien ne change (`compagnies.js`, `departsFixes`,
+  `avecLesFixes`, `rattacher` ; `sim.js`).
+- **(c) « Part en camion », un seul réglage.** La case d'une compagnie fixe
+  et la ligne « Compagnies sans chargement » du handling sont la même liste,
+  `sansChargement` ; le calcul la lit. Une sauvegarde d'avant qui portait
+  `camion: false` met la compagnie sur la ligne ; l'export ne l'écrit plus
+  (`compagnies.js`, `compagnies-gestes.js`, `commandes-page.js`, `sim.js`).
+- **(d) La fiche d'une commande.** Un clic sur une rangée de « Commandes »
+  ouvre sa fiche, à droite de la liste resserrée : son chemin, une rangée par
+  étape (l'équipe, ou « à compléter » ; le temps par vol ; les fournisseurs ;
+  la journée), les totaux, « Copier d'une autre commande », « Retirer »,
+  « Comparer avec les autres commandes » (`commande-fiche.js`, neuf ;
+  `commandes-page.js`, `sim.js`).
+- **(e) Le récap des temps.** « Commandes » a deux vues, « Liste » et « Récap
+  des temps ». Le récap est le tableau de tous les temps par vol, le même
+  panneau et les mêmes champs, dessiné une rangée par commande de la liste ;
+  il n'existe qu'à cet endroit : l'entrée « Tous les temps par vol » de
+  « Services et équipes » et « Aller à… » (« Temps par vol », « Temps par vol
+  par service ») y mènent (`commandes-recap.js`, neuf ; `commandes-page.js`,
+  `sim.js`, `services-page.js`, `onglets.js`). Les tests de l'ancien tableau
+  le suivent dans « Commandes ».
+- **(f) Les décisions et le contrôle.** Les lignes de l'évolution 28 dans
+  `docs/decisions.md` ; `docs/CAHIER_DES_CHARGES.md` (« La fiche d'une
+  commande »), le README ; `tests/captures-evolution-28-browser.cjs`, les
+  captures aux deux tailles et dans les deux thèmes, hors du dépôt.
+
 ## 2026-11-30 — Prompt 41 : évolution 27, ce que compte le calcul
 
 - **(a) Un service par compagnie ne travaille que pour une compagnie qui
