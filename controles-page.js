@@ -74,9 +74,13 @@
     return { page: p.page };
   }
 
-  /** Le bouton d'un avis, nommé par sa destination : « Régler dans Chemins » ; une information se lit (« Voir dans Synthèse »). */
+  /**
+   * Le bouton d'un avis, nommé par sa destination : « Régler dans Chemins » ; une information se lit (« Voir dans
+   * Synthèse »). Un point qui nomme son bouton (`bouton`, retouche 40.1 b : « Programme des vols ») le garde.
+   */
   function bouton(p, nomPage) {
     const d = destination(p); if (!d) return null;
+    if (p.bouton) return { ...d, texte: String(p.bouton) };
     const nom = typeof nomPage === 'function' ? nomPage(d.page) : d.page;
     return { ...d, texte: (AV.estProbleme(p) ? 'Régler dans ' : 'Voir dans ') + nom + (d.lieu === 'fournisseurs' ? ' › Fournisseurs' : '') };
   }

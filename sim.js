@@ -947,13 +947,30 @@ function avecSitePret(src){
 }
 /* Les points de la liste des compagnies (évolution 26), en tête de « Contrôles ». Une unité sans liste : ses compagnies
  * viennent encore des vols — une information, et le geste « En faire ma liste ». */
+/** Le programme chargé est celui d'exemple (le jeu de démonstration), pas un programme importé. */
+function programmeDExemple(){return dataSource==='Jeu de démonstration';}
+/** Les compagnies que compte « Commandes » sans liste : celles des commandes de la journée (retouche 40.1 b). */
+function compagniesDeCommandes(){
+  const at=Sim.ateliers,classes=at?at.classes:[];
+  if(window.OrlyCommandesPage&&OrlyCommandesPage.groupes)return OrlyCommandesPage.groupes({liste:null,classes}).length;
+  return new Set(classes.filter(c=>MoteurProduction.CABINES.includes(c.cabine)).map(c=>c.cie)).size;
+}
 function pointsDesCompagnies(){
   const at=Sim.ateliers;if(!at||!window.OrlyCompagnies)return [];
   const out=[];
   if(!at.compagnies){
     const n=OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,at.state).length;
-    if(n)out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols : '+n+(n>1?' trouvées.':' trouvée.'),
-      page:'mu-pas',gestes:[{action:'faire-liste',texte:'En faire ma liste'}]});
+    // Retouche 40.1 (b) : sur le programme d'exemple, la liste prendrait ses compagnies et ses classes ; le point demande
+    // d'abord le programme de l'unité. Une fois un programme importé, il compte comme « Commandes », et dit à part les
+    // compagnies des vols sans commande (que la liste gardera).
+    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols.',
+      detail:'Importez d’abord votre programme : votre liste se fera sur vos vols.',page:'v-programme',bouton:'Programme des vols'});
+    else if(n){
+      const m=compagniesDeCommandes();
+      out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols : '+(m?m+(m>1?' trouvées.':' trouvée.'):'aucune avec des commandes.'),
+        ...(n>m?{detail:n+(n>1?' compagnies':' compagnie')+' dans les vols, dont '+(m||'aucune')+' avec des commandes.'}:{}),
+        page:'mu-pas',gestes:[{action:'faire-liste',texte:'En faire ma liste'}]});
+    }
   }
   // Une classe créée « comme une autre » que le modèle n'avait pas (évolution 26 c) : à compléter, dans son chemin.
   const PC=window.OrlyParcours,P=window.MoteurProduction;
@@ -1064,7 +1081,8 @@ function completerCommande(id){
 }
 /** « En faire ma liste » : la liste des compagnies telle qu'elle est aujourd'hui (compagnies.js). Le résultat ne change pas. */
 function faireMaListe(){
-  const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies)return false;
+  // Sur le programme d'exemple, pas de liste (retouche 40.1 b) : elle se fait sur le programme de l'unité.
+  const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies||programmeDExemple())return false;
   const liste=OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,at.state),n=liste.reduce((k,c)=>k+c.classes.length,0);
   return at.changer(()=>{at.state.compagnies=liste;},'Votre liste des compagnies est faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
     +n+(n>1?' commandes':' commande')+'. Le résultat ne change pas.');

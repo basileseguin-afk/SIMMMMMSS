@@ -267,3 +267,13 @@ test('correction 23 (c) : ce que la journée montre dans un service s’ouvre su
   assert.deepEqual(l.map(C.destination), [{ page: 'j-chiffres', service: 'montage' }, { page: 'j-chiffres' }]);
   assert.equal(C.bouton(l[0], nomPage).texte, 'Voir dans Synthèse');
 });
+
+test('retouche 40.1 (b) : un point peut nommer son bouton (« Programme des vols ») ; il mène à sa page', () => {
+  const [p] = A.lister({ points: [{ niveau: 'information', cle: 'liste', titre: 'Les compagnies de cette unité viennent encore des vols.',
+    detail: 'Importez d’abord votre programme : votre liste se fera sur vos vols.', page: 'v-programme', bouton: 'Programme des vols' }] });
+  assert.deepEqual(C.bouton(p, nomPage), { page: 'v-programme', texte: 'Programme des vols' });
+  assert.deepEqual(C.boutons(p, nomPage), [{ page: 'v-programme', texte: 'Programme des vols' }]);
+  assert.match(C.html([p], { etat: 'ok', nomPage }), /data-ct-page="v-programme">Programme des vols →<\/button>/);
+  // Sans nom propre, le bouton d'avant : nommé par sa destination.
+  assert.equal(C.bouton({ ...p, bouton: undefined }, nomPage).texte, 'Voir dans Programme des vols');
+});
