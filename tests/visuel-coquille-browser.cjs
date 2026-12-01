@@ -166,8 +166,11 @@ const JETONS=['ds-nav-fond','ds-nav-repere','ds-nav-texte-1','ds-nav-actif','ds-
     const autreZoom=page.locator('#at-planning .pg-zooms .btn[aria-pressed="false"]').first();
     await autreZoom.click();await attendre(400);
     verifierChoix(await pastilles('#at-planning .pg-zooms .btn'),'les zooms, après un clic',3);
+    // (Évolution 28 e : « Par vol / Sur la journée » a quitté le tableau de tous les temps, devenu le récap des temps de
+    // « Commandes » ; la page choisit sa vue, « Liste » ou « Récap des temps », par deux pastilles.)
     await nav.aller(page,'mu-services');await page.locator('#mu-services .se-tous-temps').click();await attendre(500);
-    verifierChoix(await pastilles('#mu-services .rg-mode .btn'),'« Par vol / Sur la journée »',2);
+    verifierChoix(await pastilles('#mu-commandes .co-vues .btn'),'« Liste / Récap des temps »',2);
+    await page.locator('#mu-commandes [data-co-vue="liste"]').click();await attendre(300);
 
     /* ---- 6. un tableau ------------------------------------------------------------------------------------------------ */
     await nav.aller(page,'v-programme');await attendre();

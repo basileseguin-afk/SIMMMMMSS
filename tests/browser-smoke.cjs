@@ -74,11 +74,19 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   assert.match(bande,/commandes prêtes jusqu’ici : 3 sur 3, dont 3 en retard/);
   assert.doesNotMatch(bande,/en retard à cette heure/,'sortie, elle n’est plus « en retard à venir »');
   // Le panneau de droite résume la journée entière et nomme qui attend.
-  const bilan=await page.locator('#bilan-journee').textContent();
+  // Évolution 29 (a) : la Synthèse montre quatre chiffres ; ses phrases, ses comptes et ses exceptions sont dans « Tout le détail ».
+  await nav.aller(page,'j-chiffres');
+  const vols=page.locator('#bilan-journee .sy-chiffre[data-chiffre=vols]');
+  assert.equal(await vols.locator('dt').textContent(),'Vols chargés à l’heure');
+  assert.equal(await vols.locator('.sy-chiffre-v').textContent(),'—','le handling ne suit aucun vol de cette journée');
+  assert.equal(await vols.locator('.sy-chiffre-p').textContent(),'3 commandes en retard','sous le chiffre, les commandes en retard');
+  await nav.toutLeDetail(page);
+  const bilan=await page.locator('#sy-panneau').textContent();
   // Évolution 15 (b) : la Synthèse répond d'abord « combien de personnes » ; ses comptes et ses exceptions suivent.
   // Évolution 15 (c) : un compteur dit son périmètre (les commandes de repas).
   assert.match(bilan,/Commandes de repas à l’heure0 sur 3/);assert.match(bilan,/Ce qui part en retard/);
-  assert.match(bilan,/^Il faut \d+ personnes?, /,'les phrases en tête (évolution 15 b)');
+  assert.match(await page.locator('#sy-panneau .sy-tete').textContent(),/^Il faut \d+ personnes?, /,'les phrases en tête (évolution 15 b)');
+  await nav.aller(page,'j-plan');
   await page.locator('#zone-picker').selectOption('prepa');
   assert.match(await page.locator('#goulot-info').textContent(),/TX · Économie/,'le service choisi liste ce qu’il prépare, en clair');
   await page.locator('#zone-picker').selectOption('');

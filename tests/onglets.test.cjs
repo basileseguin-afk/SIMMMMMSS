@@ -108,13 +108,15 @@ test('chaque page est dans un seul espace, et garde son nom et ses anciens noms'
  * reprend « Contrôles détaillés », et garde le nom d'avant de sa page (« Prêt à simuler ? ») et celui du panneau
  * « Problèmes », sous deux clés qui ne sont pas des pages. */
 test('les pages reprises par « Services et équipes », « Chemins » et « Contrôles » : leur nom et leur identifiant y mènent, au bon endroit', () => {
-  const REPRISES = { 'mu-services': ['organisation', 'Services et équipes'], 'mu-flux': ['organisation', 'Chemins'], 'mu-pas': ['reglages', 'Contrôles'] };
+  const REPRISES = { 'mu-services': ['organisation', 'Services et équipes'], 'mu-flux': ['organisation', 'Chemins'], 'mu-pas': ['reglages', 'Contrôles'],
+    'mu-commandes': ['commandes', 'Commandes'] };
   assert.deepEqual(Object.entries(O.ANCIENNES).map(([id, a]) => [id, a.nom, a.ancien || '', a.vers, a.lieu]), [
     ['at-recap', 'Horaires des équipes', '', 'mu-services', 'equipes'],
     ['at-equipes', 'Équipes une par une', 'Les cases · Ateliers de travail', 'mu-services', 'equipes'],
-    // Correction 23 (g) : « Temps par vol » ouvre l'entrée « Tous les temps par vol » (avant : la section d'un service).
-    ['rg-recap', 'Temps par vol', 'Heures de travail', 'mu-services', 'tous'],
-    ['rg-minutes', 'Temps par vol par service', 'Barème par service', 'mu-services', 'temps'],
+    // Correction 23 (g) : « Temps par vol » ouvrait l'entrée « Tous les temps par vol ». Évolution 28 (e) : le tableau
+    // n'existe plus que dans « Commandes », sa vue « Récap des temps » ; ses deux noms y mènent.
+    ['rg-recap', 'Temps par vol', 'Heures de travail', 'mu-commandes', 'recap'],
+    ['rg-minutes', 'Temps par vol par service', 'Barème par service', 'mu-commandes', 'recap'],
     ['u-services', 'Liste des services', '', 'mu-services', 'liste'],
     ['mu-carte', 'Vue d’ensemble', '', 'mu-flux', 'liste'],
     ['mu-flux:avant', 'Chemins de production', '', 'mu-flux', 'liste'],
@@ -138,15 +140,17 @@ test('les pages reprises par « Services et équipes », « Chemins » et « Con
   // L'ouvrir ouvre la page qui l'a reprise, puis l'endroit ; un lien peut demander un autre endroit.
   const vus = [];
   const s = new O.SousOnglets({ hote: () => null, vue: () => 'ateliers', lieu: (id, lieu) => vus.push([id, lieu]) });
+  // « Temps par vol » : le récap des temps de « Commandes » (évolution 28 e).
   s.choisir('rg-recap');
-  assert.equal(s.page, 'mu-services');
-  assert.deepEqual([s.choix.organisation, s.parVue.ateliers], ['mu-services', 'mu-services'], 'c’est la page nouvelle qui est retenue');
+  assert.equal(s.page, 'mu-commandes');
+  assert.deepEqual([s.choix.commandes, s.parVue.ateliers], ['mu-commandes', 'mu-commandes'], 'c’est la page nouvelle qui est retenue');
   s.choisir('u-services');
+  assert.deepEqual([s.choix.organisation, s.parVue.ateliers], ['mu-services', 'mu-services'], 'c’est la page nouvelle qui est retenue');
   s.choisir('at-equipes');
   s.choisir('mu-services', undefined, false, 'supprimes');
   s.choisir('u-services', undefined, false, 'supprimes');
   s.choisir('mu-services');
-  assert.deepEqual(vus, [['mu-services', 'tous'], ['mu-services', 'liste'], ['mu-services', 'equipes'], ['mu-services', 'supprimes'], ['mu-services', 'supprimes']]);
+  assert.deepEqual(vus, [['mu-commandes', 'recap'], ['mu-services', 'liste'], ['mu-services', 'equipes'], ['mu-services', 'supprimes'], ['mu-services', 'supprimes']]);
   // Les pages que « Chemins » a reprises : la liste des chemins, ou le tableau d'une étape.
   vus.length = 0;
   for (const id of ['mu-carte', 'at-chemins', 'at-grille', 'mu-flux:avant', 'mu-flux']) { s.choisir(id); assert.equal(s.page, 'mu-flux', id); }

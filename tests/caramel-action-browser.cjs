@@ -9,6 +9,8 @@
  *   3. Aucun lien n'a la couleur de l'accent au repos : l'encre du texte (`--ds-lien`), souligné d'un trait fin
  *      (`--ds-bordure-forte`) ; au survol et au focus, le texte et le trait passent à l'accent.
  *   4. Un bouton de carte a le fond de carte et un trait ; il garde ses 13 px et sa hauteur.
+ * La fiche d'une commande (évolution 28 d) s'y ajoute : un seul bouton plein, ses liens à l'encre ; et le récap des temps
+ * de « Commandes » (évolution 28 e) : un seul bouton plein.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -96,6 +98,18 @@ const RELEVE=()=>{
    await page.evaluate(()=>Sim.unite.ouvrirEquipe('cu1'));
    await page.waitForFunction(()=>!!document.querySelector('#workspace [data-at-action]'));
    await ecran('la fiche d’une équipe');
+   // La fiche d'une commande (évolution 28 d) : « + Ajouter une compagnie » reste le seul bouton plein ; ses liens, à l'encre.
+   await nav.aller(page,'mu-commandes');await page.locator('#mu-commandes tr[data-co-commande="NORD/BC"] td').last().click();
+   await page.waitForFunction(()=>!!document.querySelector('#mu-commandes .co-fiche .cf-lien'));
+   const cf=await ecran('la fiche d’une commande');
+   assert.deepEqual(pleinsDe(cf),['+ Ajouter une compagnie'],'la fiche d’une commande'+T+' : « + Ajouter une compagnie » reste le bouton plein');
+   assert.ok(cf.liens.some(l=>/cf-lien/.test(l.classe)),'la fiche d’une commande montre ses liens'+T);
+   await page.keyboard.press('Escape');
+   // Le récap des temps (évolution 28 e) : « + Ajouter une compagnie » reste le seul bouton plein.
+   await page.locator('#mu-commandes [data-co-vue="recap"]').click();
+   await page.waitForFunction(()=>!!document.querySelector('#mu-commandes #rg-recap table'));
+   assert.deepEqual(pleinsDe(await ecran('le récap des temps')),['+ Ajouter une compagnie'],'le récap des temps'+T+' : un seul bouton plein');
+   await page.locator('#mu-commandes [data-co-vue="liste"]').click();
 
    // 2. « Contrôles » : l'unité fictive a un point bloquant, des points à corriger et des informations.
    await nav.aller(page,'mu-pas');
@@ -126,6 +140,6 @@ const RELEVE=()=>{
   }
   assert.ok(liensVus>=60,'des liens ont été vus sur les pages : '+liensVus);
   assert.deepEqual(erreurs,[],'aucune erreur de script : '+erreurs.join(' | '));
-  console.log('OK caramel-action : dans les deux thèmes, sur '+pages.length+' pages du menu, « En direct » à plat, la fiche d’un service et celle d’une équipe — au plus un bouton plein par écran ; « Simuler la période » plein dans « Période » seulement, une fois ; « Importer des vols », « Rejouer », « + Ajouter une équipe » pleins ; « + Ajouter un service », « + Ajouter un chemin » en boutons de carte ; « Contrôles » : plein pour un point bloquant seulement ('+bilan.join(' ; ')+') ; '+liensVus+' liens à l’encre du texte, soulignés du trait fin, à l’accent au survol et au focus');
+  console.log('OK caramel-action : dans les deux thèmes, sur '+pages.length+' pages du menu, « En direct » à plat, la fiche d’un service, celle d’une équipe, celle d’une commande et le récap des temps — au plus un bouton plein par écran ; « Simuler la période » plein dans « Période » seulement, une fois ; « Importer des vols », « Rejouer », « + Ajouter une équipe » pleins ; « + Ajouter un service », « + Ajouter un chemin » en boutons de carte ; « Contrôles » : plein pour un point bloquant seulement ('+bilan.join(' ; ')+') ; '+liensVus+' liens à l’encre du texte, soulignés du trait fin, à l’accent au survol et au focus');
  }finally{site.effacer();await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

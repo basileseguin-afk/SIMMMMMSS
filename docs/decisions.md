@@ -77,7 +77,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-24 — Deux classes d'une même compagnie peuvent suivre des chemins différents.
 - 2026-11-17 — Certaines commandes n'ont pas de handling (par exemple une commande fixe) : c'est voulu et se déclare comme tel.
 - 2026-11-26 — Une commande fixe (une cantine, par exemple) existe sans vol : une quantité par jour, les jours où elle existe (tous par défaut, au choix pour une autre unité), l'heure où elle doit être prête.
-- 2026-11-26 — Si l'export porte aussi une ligne pour une commande fixe, l'export gagne pour la quantité, jamais pour l'heure.
+- 2026-11-30 — Une fois une compagnie déclarée « Fixe, sans vol », le programme importé n'est plus regardé pour elle : ses lignes ne comptent ni pour la quantité, ni pour l'heure, ni pour les jours. Remplace la règle du 2026-11-26 (« l'export gagne pour la quantité »).
 - 2026-11-05 — Export de l'ERP : une livraison = un vol ; aucun prix n'est gardé.
 - 2026-11-09 — Les lignes de l'export qui ne sont pas des productions (lignes techniques, besoins internes, lignes payantes) sont exclues par les règles d'import ; les vols passés sous un autre compte restent comptés.
 - 2026-11-11 — Le planificateur automatique de la prépa-montage sert de comparaison, jamais de source de règles.
@@ -94,12 +94,13 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-26 — Une compagnie peut se créer « comme une autre » : elle reprend chemins, équipes, temps et fournisseurs, classe par classe.
 - 2026-11-26 — Une classe absente de la compagnie modèle prend le chemin habituel de sa classe, est marquée « à compléter » et devient un point de « Contrôles ».
 - 2026-11-26 — Une unité sans liste de compagnies garde le comportement d'avant jusqu'au geste « En faire ma liste », qui ne change pas le résultat. [À CONFIRMER]
-- 2026-11-26 — Un jour non coché d'une commande fixe où l'export porte une ligne : la ligne compte, à l'heure de la commande fixe. [À CONFIRMER]
-- 2026-11-30 — Une commande fixe passe au handling et au camion si « Part en camion » est coché, et revient à la plonge si « Revient à la plonge » est coché ; les deux sont cochés au départ. Une commande pour un autre site part en camion ; une cantine sur place, non.
+- 2026-11-30 — Une commande fixe passe au handling et au camion si « Part en camion » est coché, et revient à la plonge si « Revient à la plonge » est coché ; les deux sont cochés au départ. Une cantine sur place ne part pas en camion ; une commande que le camion d'un autre site vient chercher non plus.
+- 2026-11-30 — « Part en camion » et la liste des compagnies que le handling ne charge pas sont un seul réglage, rangé à un seul endroit.
 - 2026-11-30 — Le nombre de vols affiché ne compte pas les départs des commandes fixes.
 - 2026-11-30 — Avec une liste, une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne porte ne se calcule pas ; les classes ajoutées à la main avant la liste se calculent comme avant.
-- 2026-11-30 — La liste des compagnies se fait sur le programme de l'unité, jamais sur le programme d'exemple : « En faire ma liste » et tout geste de « Commandes » qui ferait la liste attendent l'import.
+- 2026-11-30 — La liste des compagnies se fait sur les réglages de l'unité (ce que ses équipes préparent, ses chemins, ses temps par vol), sans attendre aucun vol ; le programme d'exemple n'y entre jamais. Remplace la règle du même jour (« attendent l'import »).
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
+- 2026-11-30 — « Commandes » montre toutes les classes de la liste, avec ou sans vol le jour affiché ; la fiche d'une commande réunit son chemin, l'équipe et le temps par vol de chaque étape ; le récap des temps n'existe que dans « Commandes ».
 - 2026-11-24 — Le tableau de tous les temps et la fiche d'équipe montrent le même champ : une valeur changée ici se lit là-bas.
 - 2026-11-24 — Un temps par vol qui ne sert plus (la commande a quitté le chemin) est retiré.
 - 2026-11-24 — Ce retrait épargne les commandes absentes du programme chargé et les valeurs « toutes compagnies ». [À CONFIRMER]

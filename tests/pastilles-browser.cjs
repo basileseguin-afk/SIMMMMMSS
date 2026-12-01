@@ -68,8 +68,9 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   for(const id of pages){await nav.aller(page,id);vues[id]=await pose();}
   await nav.aller(page,'mu-services');await page.evaluate(()=>Sim.unite.ouvrir('cuisine'));vues['fiche d’un service']=await pose();
   await page.evaluate(()=>Sim.unite.ouvrirEquipe('cu1'));vues['fiche d’une équipe']=await pose();
-  await page.locator('#mu-services .se-tous-temps').click();await page.waitForTimeout(300);
-  await page.locator('.rg-cie-btn').first().click();vues['tous les temps']=await pose();
+  // Le tableau de tous les temps : depuis l'évolution 28 (e), le récap des temps de « Commandes ».
+  await page.locator('#mu-services .se-tous-temps').click();
+  await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');vues['tous les temps']=await pose();
   return {pages,vues};
  };
  const sauvegarder=async page=>{
@@ -161,6 +162,7 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   await nav.aller(page,'v-programme');await page.waitForTimeout(300);
   assert.equal(await page.locator(CARTE).count(),0,'plus de carte au bas du programme des vols');
   await nav.aller(page,'mu-commandes');await page.waitForTimeout(300);
+  await page.locator('#mu-commandes [data-co-vue="liste"]').click();await page.waitForTimeout(300);   // la page garde sa vue : la liste
   const panneau=page.locator('#mu-commandes .co-panneau[data-co-panneau="compagnie"]');
   const ouvrirPanneau=async nom=>{if(await panneau.count()&&await panneau.getAttribute('data-co-nom')===nom)return;
     await page.locator('#mu-commandes [data-co-ouvrir="'+nom+'"]').click();await page.locator('#mu-commandes .co-panneau[data-co-nom="'+nom+'"]').waitFor();};

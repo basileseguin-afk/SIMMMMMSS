@@ -517,8 +517,8 @@ Trois règles :
 |---|---|
 | Horaires des équipes | L'heure et le jour d'une équipe, les heures d'ouverture d'une mise à disposition, les vagues d'un handling : la fiche de l'équipe, dans « Services et équipes ». Le classeur : « Fichiers ». |
 | Équipes une par une | Tous les réglages d'une équipe : sa fiche (« Plus de réglages »). « + Équipe hors chemin » : « Ajouter une équipe », dans la fiche du service. |
-| Temps par vol | La valeur d'une commande dans un service : la fiche du service (« + Valeur propre à une compagnie × classe », ou la grille par compagnie) ; le débit d'un robot : la fiche de son équipe. Le classeur : « Fichiers ». **Correction 23 (g) : le tableau lui-même est revenu**, sous l'entrée « Tous les temps par vol » de « Services et équipes » — voir plus bas. |
-| Temps par vol par service | Les temps d'un service : sa fiche, « Ses temps par vol ». Le classeur de l'étude : « Fichiers ». « Remettre les temps par vol d'exemple » : « Réglages ». |
+| Temps par vol | La valeur d'une commande dans un service : la fiche du service (« + Valeur propre à une compagnie × classe », ou la grille par compagnie) ; le débit d'un robot : la fiche de son équipe. Le classeur : « Fichiers ». **Correction 23 (g) : le tableau lui-même est revenu**, sous l'entrée « Tous les temps par vol » de « Services et équipes » — voir plus bas ; **depuis l'évolution 28 (e), c'est le récap des temps de « Commandes »**, où « Temps par vol » mène. |
+| Temps par vol par service | Les temps d'un service : sa fiche, « Ses temps par vol ». Le classeur de l'étude : « Fichiers ». « Remettre les temps par vol d'exemple » : « Réglages ». Depuis l'évolution 28 (e), « Aller à… » mène par ce nom au récap des temps de « Commandes ». |
 | Liste des services | Le nom : l'en-tête de la fiche ; le rattachement, la place sur le plan, « Supprimer » : « Réglages avancés » ; « Ajouter un service » : la tête de la liste ; les services supprimés : le bas de la liste. |
 | Vue d'ensemble (des chemins) | La liste des chemins, à gauche de « Chemins » ; « Ajouter une étape » dans le chemin choisi. |
 | Chemins de production | La même chose, à droite de « Chemins » : le chemin choisi, et « Qui le suit ». |
@@ -576,7 +576,10 @@ temps par vol » de chaque fiche — une valeur changée ici se lit là-bas, et
 l'inverse ; les deux écrivent la même donnée. « Aller à… » : « Temps par
 vol » ouvre cette entrée. L'import et l'export du classeur restent dans
 « Fichiers ». En lecture seule, comme le reste de « Régler »
-(`tests/tous-les-temps-browser.cjs`).
+(`tests/tous-les-temps-browser.cjs`). **Depuis l'évolution 28 (e)**, ce
+tableau est le récap des temps de « Commandes », le seul endroit où il
+existe ; l'entrée « Tous les temps par vol » y mène (voir « La fiche d'une
+commande », plus bas).
 
 Correction 23 (h) — **« En direct » : les chiffres cumulés à l'heure
 rejouée.** Seule la vue à plat les montrait, dans sa bande au-dessus du
@@ -984,24 +987,13 @@ classes ; une compagnie existe sans vol. Elle est gardée avec les équipes
   (`ajoutees`), qui gardent celles d'avant la liste.
 - **Sans liste** (une unité d'avant), rien ne change, champ par champ : le
   même résultat, la même sauvegarde restaurée puis exportée. « Contrôles » le
-  dit en information (« Les compagnies de cette unité viennent encore des
-  vols : 5 trouvées. »), avec « En faire ma liste » : la liste s'écrit telle
-  qu'elle est, sans changer le résultat, et s'annule.
-- **La liste se fait sur le programme de l'unité** (retouche 40.1 b). Une
-  sauvegarde ne garde pas le programme importé : restaurée, l'unité tourne
-  sur le programme d'exemple. Tant que c'est lui, « Contrôles » ne propose
-  pas « En faire ma liste », mais : « Les compagnies de cette unité viennent
-  encore des vols. Importez d'abord votre programme : votre liste se fera
-  sur vos vols. », avec le bouton « Programme des vols ». Sur un programme
-  importé, le point compte les compagnies comme « Commandes » (celles qui ont
-  des commandes ce jour-là) et, si les vols en portent d'autres, le dit :
-  « 6 compagnies dans les vols, dont 5 avec des commandes. » Dans
-  « Commandes », le même message, avec le même bouton, prend la place de
-  « + Ajouter une compagnie » et de chaque geste qui ferait la liste
-  (évolution 27 d). La liste
-  reprend aussi une compagnie qui n'a qu'une case « @ » dans une équipe, ou
-  des minutes à son nom dans un service par compagnie : le résultat reste le
-  même juste après le geste.
+  dit en information (« Votre liste des compagnies n'est pas encore faite :
+  5 compagnies trouvées dans vos réglages. »), avec « En faire ma liste » : la
+  liste s'écrit, et s'annule.
+- **La liste se fait sur les réglages de l'unité** (retouche 42.1 g, qui
+  remplace la retouche 40.1 b et l'attente de l'import de l'évolution 27 d) :
+  voir « La liste se fait sur les réglages », section « La fiche d'une
+  commande (version 1, évolution 28) ». Le geste n'attend aucun vol.
 - « Retirer », « Rétablir » et « + Ajouter » tiennent la liste à jour. La
   feuille « Classes » du classeur des équipes la mène à l'import
   (`docs/FORMATS_EXCEL.md`).
@@ -1041,9 +1033,9 @@ aussi sur « Contrôles ».
 cantine, par exemple) ne dépend d'aucun vol : chaque classe a sa quantité par
 jour, ses jours et son heure de départ. Chaque jour coché, elle donne au
 calcul un départ à son heure, avec sa quantité, comme une ligne du programme
-(`preparerVols`, avant le calcul). Si le programme porte aussi des lignes de
-départ de cette compagnie ce jour-là, leur quantité compte, à l'heure de la
-commande fixe, même un jour décoché. Une commande fixe qui ne pèse sur aucun
+(`preparerVols`, avant le calcul). Le programme importé n'est plus regardé
+pour elle (évolution 28 b, plus bas : la règle d'avant, « l'export gagne pour
+la quantité », est remplacée). Une commande fixe qui ne pèse sur aucun
 jour est un point « à corriger ». Sans commande fixe, le programme et le
 résultat sont ceux d'avant. Un départ fixe (« CANTINE-FIXE ») passe au
 handling, au camion et à la plonge selon les deux cases de sa compagnie, et
@@ -1107,13 +1099,15 @@ robot à effectif calculé garde, pour une telle case, les minutes par vol de
 sa catégorie.
 
 **Commandes fixes : « Part en camion » et « Revient à la plonge »**
-(évolution 27 b). Une commande pour un autre site part en camion ; une
-cantine sur place, non. Le panneau d'une compagnie « Fixe, sans vol » a deux
-cases pour la compagnie, sous « Ses départs », cochées au départ ; une
-compagnie fixe d'avant les a cochées. Elles s'enregistrent dans la liste
-(`camion: false`, `plonge: false`, seulement décochées : une valeur absente
-vaut « cochée ») ; elles s'annulent, et partent avec les commandes fixes
-quand la compagnie repasse « Avec des vols ».
+(évolution 27 b). Une cantine sur place ne part pas en camion ; une commande
+que le camion d'un autre site vient chercher non plus. Le panneau d'une
+compagnie « Fixe, sans vol » a deux cases pour la compagnie, sous « Ses
+départs », cochées au départ ; une compagnie fixe d'avant les a cochées.
+« Revient à la plonge » s'enregistre dans la liste (`plonge: false`, seulement
+décochée : une valeur absente vaut « cochée ») ; « Part en camion » est, depuis
+l'évolution 28 (c), la ligne « Compagnies sans chargement » du handling (voir
+plus bas). Elles s'annulent, et partent avec les commandes fixes quand la
+compagnie repasse « Avec des vols ».
 
 - « Part en camion » décoché : ses départs fixes ne passent ni au handling
   (par créneaux ou 24 h/24) ni au camion, comme une compagnie que l'on ne
@@ -1151,7 +1145,9 @@ et ceux qu'avance un robot (du travail, pas des départs), les exports.
   place au message de « Contrôles », avec son bouton « Programme des vols ».
   Un seul texte (`compagnies.js`, `ATTENDRE_LE_PROGRAMME`). La couleur reste :
   elle n'est pas dans la liste. Dès qu'un programme importé est chargé, ou que
-  la liste existe, la page revient telle qu'elle est.
+  la liste existe, la page revient telle qu'elle est. (Retiré par la
+  retouche 42.1 g : la liste se fait sur les réglages, le geste n'attend plus
+  aucun vol, et ce message n'existe plus.)
 - « Comme une autre compagnie » propose d'abord la compagnie qui a le plus de
   commandes ; à égalité, la première dans l'ordre alphabétique.
 
@@ -1165,6 +1161,175 @@ Contrôlé par `tests/services-par-compagnie-depart.test.cjs`,
 thèmes, gardées hors du dépôt (le panneau d'une compagnie fixe et ses deux
 cases, « Commandes » sur une unité sans liste et le programme d'exemple, la
 Synthèse d'un jour avec une commande fixe).
+
+### La fiche d'une commande (version 1, évolution 28)
+
+Deux défauts relevés sur une vraie unité, une règle tranchée le 30/11, et la
+décision du 25/11 : une fiche par commande, avec un récap des temps toujours
+accessible.
+
+**« Commandes » montre la liste, pas la journée** (évolution 28 a). Avec une
+liste des compagnies, la page montre toutes les classes de chaque compagnie,
+quel que soit le jour affiché ; une colonne « Ce jour » dit ce que la commande
+vaut ce jour-là : « 4 vols », « aucun vol ce jour », « fixe ». Le compte de la
+page est celui de la liste ; l'état d'une commande se lit dans ses réglages
+(son chemin, les équipes qui la préparent, les points de la liste dans
+« Contrôles »), avec les mots de « Contrôles », et ne dépend pas du jour. Le
+panneau d'une compagnie coche ses classes de la liste. Sans liste, la page
+d'avant (`commandes-page.js`).
+
+**Une compagnie fixe ne regarde plus le programme** (évolution 28 b, décision
+du 30/11, qui remplace la règle du 26/11 « l'export gagne pour la
+quantité »). Dès qu'une compagnie est « Fixe, sans vol », aucune ligne de
+départ du programme importé à son nom ne compte : ni pour la quantité, ni pour
+l'heure, ni pour les jours. Ses départs sont ceux de ses commandes fixes, et
+eux seuls ; un jour décoché n'en donne aucun (`compagnies.js`,
+`departsFixes`, `avecLesFixes`). À l'import, ces lignes sont rattachées à leur
+compagnie, sans point dans « Contrôles », et comptées à part : « 22 vols
+rattachés à votre liste · 2 lignes de commandes fixes, non comptées ». Les
+jours de la période restent ceux du programme entier ; les lignes retour
+restent telles quelles. Repassée « Avec des vols », ses lignes comptent de
+nouveau, sans réimport. Sans compagnie fixe, le programme et le résultat
+d'avant.
+
+**« Part en camion », un seul réglage** (évolution 28 c). « Part en camion »
+(le panneau d'une compagnie fixe) et la ligne « Compagnies sans chargement »
+de la fiche du handling sont un seul réglage, rangé à un seul endroit : la
+liste `sansChargement` des équipes. Décocher la case met la compagnie sur la
+ligne ; l'en ôter recoche la case ; chacun est un seul pas d'historique. Le
+calcul lit la liste (`departsFixes` marque `camion: false` les départs d'une
+compagnie fixe qui y figure). Une sauvegarde d'avant qui portait
+`camion: false` met la compagnie sur la ligne ; l'export ne l'écrit plus.
+Une compagnie déjà sur la ligne, déclarée « Fixe, sans vol », a sa case
+décochée d'emblée.
+
+**La fiche d'une commande** (évolution 28 d). Un clic sur une rangée de
+« Commandes » (ou Entrée au clavier) ouvre sa fiche ; la page prend la forme
+de « Services et équipes » : la liste resserrée à gauche (la compagnie, la
+classe, ce jour), la fiche à droite. La pastille d'une compagnie ouvre
+toujours son panneau, à la place de la fiche. La fiche réunit ce qui se
+réglait dans « Chemins » puis dans chaque équipe (`commande-fiche.js`) :
+
+- l'en-tête : la pastille et la compagnie, l'étiquette de la classe, et ce
+  qu'elle vaut le jour affiché (« 4 vols ce jour, prête avant 09:30 »,
+  « aucun vol ce jour », « fixe : 80 par jour, départ 11:00 ») ;
+- « Son chemin » (la liste de « Chemins »), combien d'autres commandes le
+  suivent, « Voir ce chemin » qui l'ouvre dans « Chemins » ;
+- une rangée par étape de son chemin, dans l'ordre : « Équipe qui la
+  prépare » (le nom, un lien vers sa fiche ; sans équipe, « Choisir une
+  équipe… » et l'étape « à compléter », avec les mots de « Contrôles ») ;
+  « Temps par vol » (le champ même du récap des temps et de « Ses temps par
+  vol » du service, en heures ; celui de toutes les compagnies de sa classe
+  se lit « comme les autres Business », avec « modifier » ; un fournisseur
+  « toujours ouvert » ; le handling « les camions, réglés par compagnie ») ;
+  « Se fournit chez » (un lien vers Chemins › Fournisseurs) ; « Sur la
+  journée » ;
+- sous le tableau, « Total par vol » et « Sur la journée » ;
+- trois gestes, chacun un seul pas de « ↶ » : « Copier d'une autre
+  commande » (son chemin, ses équipes à chaque étape, ses temps par vol) ;
+  « Retirer » (le geste du panneau de la compagnie : la classe quitte la
+  liste) ; le lien « Comparer avec les autres commandes », qui ouvre le récap
+  des temps sur sa rangée.
+
+« Copier d'une autre commande » ne reprend pas l'équipe des services rangés
+par compagnie (l'armement : elle vaut pour toute la compagnie), ni la place de
+la commande modèle dans un lot fusionné (la commande copiée est seule dans son
+lot), ni les fournisseurs, qui se règlent dans « Chemins ». Un nom tapé dans
+« Ajouter » n'est pas perdu par un clic sur une rangée ; Échap dans un champ
+de la fiche ne la ferme pas. Aucun calcul ne change.
+
+**Le récap des temps** (évolution 28 e). « Commandes » a deux vues,
+« Liste » et « Récap des temps ». Le récap est le tableau de tous les temps
+par vol : le même panneau, les mêmes champs (`data-rg-champ`), que
+`reglages.js` écoute comme avant ; seul son dessin change
+(`commandes-recap.js`) : une rangée par commande de la liste, dans son ordre,
+avec ou sans vol le jour affiché ; une colonne par service (le temps par vol,
+en heures ; celui de toutes les compagnies de sa classe, repris en italique
+gris ; un service par compagnie, un champ par compagnie sur ses rangées ; un
+robot, son débit ; une valeur fixée dans une équipe se lit) ; puis « Total
+par vol », « Vols » (« aucun vol ») et « Sur la journée » ; une ligne de
+total par service. Ses valeurs sont celles des fiches : le même calcul
+(`recapManMinutes`), sur les commandes de la liste. Il n'existe qu'à cet
+endroit : l'entrée « Tous les temps par vol » de « Services et équipes »,
+« Aller à… » (« Temps par vol », « Temps par vol par service ») et
+« Comparer avec les autres commandes » y mènent. La grille de tous les temps
+reste l'exception de la charte à la limite de sept colonnes. Le classeur des
+temps par vol (« Fichiers ») ne change pas.
+
+**La liste se fait sur les réglages** (retouche 42.1 g ; décision du 30/11,
+qui remplace la règle du même jour « attendent l'import »). Sur une unité sans
+liste, « En faire ma liste » la fait à partir de ses réglages, sans attendre
+aucun vol (`compagnies.js`, `listeDesReglages`) :
+
+- chaque compagnie × classe qu'une équipe prépare (ses lots), qui a un chemin à
+  elle (`parcoursClasse`) ou un temps par vol à elle (le barème des temps par
+  vol, une clé « NOM/CLASSE »), ou qui est une classe ajoutée à la main ;
+- chaque compagnie qui a une case (« NOM/@… ») ou des minutes à son nom dans
+  un service par compagnie, même sans classe ;
+- les classes retirées n'y entrent pas ;
+- si un programme importé est chargé, ses compagnies (toutes ses lignes,
+  départs et retours) et ses commandes, moins les retirées, s'y ajoutent :
+  juste après le geste, le résultat est le même, octet pour octet ;
+- le programme d'exemple n'y entre jamais, chargé ou non. Sur lui, juste après
+  le geste, seuls comptent les vols des compagnies de la liste, et de leurs
+  classes de la liste : les vols d'exemple des autres ne comptent plus.
+
+Les autres endroits des réglages qui nomment une compagnie (les durées et les
+listes de compagnies du handling, les minutes par compagnie d'une équipe hors
+tunnel, les durées par vol d'une plonge, la règle ⚡ d'une équipe, l'équipe
+d'un service pour certaines compagnies, les compagnies sans chargement, les
+couleurs, les règles d'import) ne font pas entrer une compagnie dans la liste.
+
+Le geste n'attend plus rien : « En faire ma liste » dans « Contrôles »,
+« + Ajouter une compagnie » et chaque geste du panneau d'une compagnie dans
+« Commandes » sont là dès la restauration d'une sauvegarde d'avant ; le
+message « Importez d'abord votre programme » et son bouton ont disparu des
+deux pages. Sans liste, sur le programme d'exemple, « Commandes » ne montre que
+les commandes de la liste que le geste fera (sa liste, le récap des temps, la
+fiche, les compagnies modèles d'un ajout) : aucun geste n'y porte sur une
+compagnie que la liste n'aura pas. Le point de « Contrôles » d'une unité sans liste dit : « Votre
+liste des compagnies n'est pas encore faite : 6 compagnies trouvées dans vos
+réglages. », avec « En faire ma liste » ; il compte les compagnies de la liste
+que le geste fera, et ne parle plus des vols. Sans compagnie trouvée, pas de
+point. Une classe de la liste sans équipe ou sans chemin garde les mots de
+« Contrôles » (« à compléter »). Une unité qui a déjà sa liste la garde telle
+quelle : rien ne la refait ni ne la complète (restauration, import, ouverture
+d'une page), même si ses réglages nomment une compagnie que la liste n'a pas.
+
+**La liste lisible à côté de la fiche** (retouche 42.1 h). Fiche ouverte, la
+liste de gauche garde trois colonnes : la compagnie, la classe, et ce que vaut
+la commande le jour affiché. Sa largeur suit ce qu'elle montre
+(`commandes-page.css`), jusqu'à près de la moitié de la page : chaque texte
+s'y lit en entier à 1 366 × 768, sur une grande liste aussi ; la fiche prend le
+reste. Le chemin et l'état se lisent dans la fiche. Fiche fermée, la liste ne
+change pas (cinq colonnes).
+
+**Depuis le Planning** (retouche 42.2). Le panneau d'une barre du Planning
+(évolution 29 c) a, sous « Ouvrir l'équipe », « Ouvrir la commande » : il
+ouvre « Commandes » sur la fiche de la commande de la barre, dans la vue
+« Liste », sa rangée choisie. Une barre qui porte plusieurs commandes (un lot
+fusionné) a un bouton par commande, nommée (« Ouvrir NORD · Business ») ; une
+barre qui n'en porte aucune que « Commandes » montre (un vol, une case
+« @ ») n'en a pas. Contrôlé par `tests/planning-commande-browser.cjs`.
+
+Contrôlé par `tests/commandes-liste.test.cjs`,
+`tests/commandes-liste-browser.cjs`,
+`tests/compagnies-fixes-programme.test.cjs`,
+`tests/fixes-programme-browser.cjs`, `tests/camion-sans-chargement.test.cjs`,
+`tests/camion-sans-chargement-browser.cjs`, `tests/commande-fiche.test.cjs`,
+`tests/commande-fiche-browser.cjs`, `tests/commandes-recap.test.cjs` et
+`tests/commandes-recap-browser.cjs` ; la liste faite sur les réglages par
+`tests/liste-reglages.test.cjs` et `tests/liste-reglages-browser.cjs` ; la
+liste à côté de la fiche par `tests/commandes-fiche-liste-browser.cjs`, sur
+une grande liste fictive (`tests/commandes-grande-liste-fictive.cjs`) ; la
+charte par `tests/charte-budget-browser.cjs` (la fiche et le récap, sans
+dette) et `tests/caramel-action-browser.cjs`. Les captures de contrôle :
+`tests/captures-evolution-28-browser.cjs`, aux deux tailles et dans les deux
+thèmes, gardées hors du dépôt (la fiche d'une commande complète, une fiche
+avec une étape « à compléter », la fiche d'une commande fixe, « Commandes »
+un jour où une compagnie ne part pas, le récap des temps ; depuis la
+retouche 42.1, « Contrôles » et « Commandes » sur une unité sans liste, et la
+fiche ouverte sur la grande liste fictive).
 
 ### Les pages « Lire » tiennent la charte (version 1, évolution 29)
 
@@ -1185,7 +1350,7 @@ valeur. Aucun calcul, aucune sauvegarde, aucun classeur ne change.
 |---|---|---|
 | Synthèse | Le jour, la phrase « La journée de vols, en une page », « Exporter », « Voir la journée en direct » ; le bandeau de « Contrôles » ; quatre chiffres (« Vols chargés à l'heure », « Personnes dans la journée », « Heures supplémentaires », « Où ça coince ») ; « Service par service » en huit colonnes : Service, Besoin, Présents, Écart, Matin, Après-midi, Occupation, Fin et heures sup | Une rangée (un clic, Entrée) : le pic au travail, les personnes sans travail, l'attente d'un arrivage du service (avec ce que disait leur survol), ce qui le fait coincer, « Voir dans le planning ». « Tout le détail » : les phrases de tête, par service les trois colonnes parties, les cartes et les comptes, la courbe, la politique d'effectif, le lien vers « Fichiers ». Les deux « ? » : comment lire les chiffres, et le tableau |
 | En direct | La vue en relief et la barre du temps ; à côté des commandes du temps, une ligne qui résume l'heure rejouée (les vols prêts sur le total, à l'heure ou combien en retard, les personnes au travail, les équipes qui attendent) ; la légende, dans le coin de la vue ; le choix du jour | « En ce moment › » ouvre le panneau, fermé à chaque arrivée sur la vue en relief ; « Pas à pas », « Recommencer », « Point suivant » et « Disposer les zones » sont en tête du panneau. Sur la vue en relief, « ‹ », « › » et « La période → » se cachent (le choix du jour reste). La vue à plat ne change pas |
-| Planning | Le titre, la phrase « Qui travaille, quand, sur quoi », le choix du jour ; la légende sur une ligne (les classes, le temps sans travail avant le premier lot, l'attente, les heures sup) ; les services de l'amont vers l'aval et toutes leurs équipes, toujours visibles (plus de « Tout déplier ») ; sur une grande unité, la grille défile dans son cadre | Une barre (un clic, Entrée) : l'équipe et la commande, « De 06:00 à 09:10, 2 personnes », ses attentes, les heures sup de l'équipe, ce que disait son infobulle, le résumé du service ce jour, « Ouvrir l'équipe ». « Tableau des équipes » : le tableau de la charge, rangé par service, en sept colonnes, et son lien vers « Fichiers ». « ? » : lire le planning, et tous les signes |
+| Planning | Le titre, la phrase « Qui travaille, quand, sur quoi », le choix du jour ; la légende sur une ligne (les classes, le temps sans travail avant le premier lot, l'attente, les heures sup) ; les services de l'amont vers l'aval et toutes leurs équipes, toujours visibles (plus de « Tout déplier ») ; sur une grande unité, la grille défile dans son cadre | Une barre (un clic, Entrée) : l'équipe et la commande, « De 06:00 à 09:10, 2 personnes », ses attentes, les heures sup de l'équipe, ce que disait son infobulle, le résumé du service ce jour, « Ouvrir l'équipe », et dessous « Ouvrir la commande » (sa fiche dans « Commandes », retouche 42.2). « Tableau des équipes » : le tableau de la charge, rangé par service, en sept colonnes, et son lien vers « Fichiers ». « ? » : lire le planning, et tous les signes |
 | Période | La ligne d'état (simulée ou non, les jours complets et incomplets), « Simuler la période » ou « Relancer », l'export, le choix de la mesure, la courbe de l'unité, le tableau jour × service | Un jour (un clic, Entrée) : son détail par équipe et par compagnie, ce qui lui manque s'il est incomplet, « Ouvrir sa journée de vols → » (« … dans le Planning → » pour une mesure de charge). « ? » : comment les jours sont comptés, ce qu'est un jour incomplet, le tableau et la courbe, la note de la mesure (aussi l'infobulle du choix). « Réel et calage » : tout le calage sur le réel, dans un panneau plus large, où il défile |
 | Comparer | Le titre, « Retenir comme essai A », « … B », « Effacer les essais », « J+1 contre planche retour », le tableau A contre B, la note qui dit quoi faire | « ? » : retenir A, changer, retenir B, et pourquoi toute différence vient du changement |
 

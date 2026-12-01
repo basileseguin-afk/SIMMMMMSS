@@ -210,13 +210,11 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   //     On ne lui saisit QUE son identité : passagers, vols et échéance viennent
   //     de l'import, et les redemander ouvrirait deux vérités.
   // (Évolution 26 c : elle s'ajoute dans « Commandes », à partir de zéro ; un seul champ à saisir, son nom.)
-  // (Évolution 27 d : sur le programme d'exemple, une unité sans liste attend l'import — le message de « Contrôles » à la
-  // place de l'ajout. Une unité qui a déjà sa liste, restaurée avant l'import, ajoute ici : on lui donne celle que ferait
-  // « En faire ma liste ».)
+  // (Retouche 42.1 g : sur le programme d'exemple aussi, une unité sans liste ajoute ici ; le geste fait sa liste, sur ses
+  // réglages. Avant, l'évolution 27 d montrait à la place le message « Importez d'abord votre programme ».)
   await nav.aller(page,'mu-commandes');await attendre();
-  assert.equal(await page.locator('#mu-commandes [data-co-action=ouvrir-ajout]').count(),0,'sans liste, sur le programme d’exemple : pas d’ajout');
-  assert.equal(await page.locator('#mu-commandes .co-attente').count(),1,'le message de « Contrôles »');
-  await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.compagnies=OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,Sim.ateliers.state);},''));await attendre();
+  assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'une unité sans liste, sur le programme d’exemple');
+  assert.equal(await page.locator('#mu-commandes .co-attente').count(),0,'aucun message n’attend l’import');
   await page.locator('#mu-commandes [data-co-action=ouvrir-ajout]').click();await attendre();
   const form='#mu-commandes .co-panneau[data-co-panneau=ajout]';
   assert.equal(await page.locator(`${form} input:not([type=radio]):not([type=checkbox])`).count(),1,'un seul champ à saisir : ni passagers, ni vols, ni échéance');

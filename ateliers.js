@@ -500,17 +500,20 @@
     // sauvegarde d'avant), ou vide : la disposition automatique. Sa forme est remise au propre par moteur/disposition.js.
     const DISPOSITION = root.OrlyDisposition || (typeof require === 'function' ? require('./moteur/disposition.js') : null);
     const disposition = DISPOSITION ? DISPOSITION.lire(brut.disposition) : null;
+    // La liste des compagnies de l'unité (évolution 26 b) : quand elle existe, elle fait foi. Sans elle (une unité
+    // d'avant), rien ne change : les commandes viennent du programme de vols.
+    const compagnies = CO() ? CO().lire(brut.compagnies) : null;
     // Les compagnies sans chargement par camion, et c'est voulu (évolution 21 e) : une liste de codes, vide par défaut.
-    // Elles ne lèvent plus l'avis « aucun handling ne charge cette compagnie » ; le calcul ne change pas.
-    const sansChargement = sansChargementDe(brut.sansChargement, ateliers);
+    // Elles ne lèvent plus l'avis « aucun handling ne charge cette compagnie » ; le calcul ne change pas. Évolution 28 (c) :
+    // c'est aussi « Part en camion » décochée d'une compagnie « Fixe, sans vol » — un seul réglage ; une sauvegarde d'avant
+    // qui le dit dans la liste (`camion: false`) y met la compagnie.
+    const decoches = CO() ? CO().camionsDecoches(brut.compagnies) : [];
+    const sansChargement = sansChargementDe((Array.isArray(brut.sansChargement) ? brut.sansChargement : []).concat(decoches), ateliers, fixesDe(compagnies));
     // Les clients de chaque fournisseur, cochés une fois pour toute l'unité (évolution 24 a) : { fournisseur: [clients] }.
     // Le calcul ne la lit pas : il lit les liens des chemins, que « Chemins › Fournisseurs » écrit. Sans elle (une
     // sauvegarde d'avant), rien ne change ; elle sert au service coché qui n'est encore dans aucun chemin.
     const FOURNISSEURS = fournisseursModule();
     const fournisseurs = FOURNISSEURS ? FOURNISSEURS.lire(brut.fournisseurs) : {};
-    // La liste des compagnies de l'unité (évolution 26 b) : quand elle existe, elle fait foi. Sans elle (une unité
-    // d'avant), rien ne change : les commandes viennent du programme de vols.
-    const compagnies = CO() ? CO().lire(brut.compagnies) : null;
     return { schema: 'ory-ateliers', version: 1, ateliers, exclues, ajoutees, materiel,
       parcours, parcoursCabine, parcoursClasse, ...(Object.keys(categories).length ? { categories } : {}),
       ...(Object.keys(effectifs).length ? { effectifs } : {}), ...(Object.keys(encadrement).length ? { encadrement } : {}),
@@ -526,15 +529,17 @@
   /**
    * Les compagnies sans chargement (évolution 21 e), mises au propre : des codes de compagnie, une fois chacun, dans
    * l'ordre. Une compagnie qu'un handling charge en sort d'elle-même : elle est dans sa liste de compagnies, ou un
-   * handling charge toutes les compagnies (sa liste est vide).
+   * handling charge toutes les compagnies (sa liste est vide). Une compagnie « Fixe, sans vol » (`fixes`) y reste : c'est
+   * sa case « Part en camion », décochée (évolution 28 c), que le handling pourrait charger ou non.
    */
-  function sansChargementDe(liste, ateliers) {
+  function sansChargementDe(liste, ateliers, fixes) {
     const listes = (ateliers || []).filter(a => a && a.type === 'handling').map(a => cies(a.compagnies));
-    if (listes.some(l => !l.length)) return [];
-    const chargees = new Set(listes.flat());
+    const toutes = listes.some(l => !l.length), chargees = new Set(listes.flat()), gardees = new Set(fixes || []);
     // Un code de compagnie s'écrit comme dans la liste d'un handling : sans espaces autour, en majuscules, 40 caractères au plus.
-    return cies((Array.isArray(liste) ? liste : []).filter(c => typeof c === 'string')).filter(c => !chargees.has(c)).sort();
+    return cies((Array.isArray(liste) ? liste : []).filter(c => typeof c === 'string')).filter(c => gardees.has(c) || (!toutes && !chargees.has(c))).sort();
   }
+  /** Les compagnies « Fixe, sans vol » d'une liste lue (ou aucune). */
+  function fixesDe(compagnies) { return (compagnies || []).filter(c => c && c.fixe).map(c => c.nom); }
 
   /** La durée restante d'un lavage arrêté, au plus : une journée, en minutes. */
   const RESTE_MAX = 1440;
@@ -1098,10 +1103,13 @@
     regleSansChargement(compagnie, voulu) {
       const cie = String(compagnie || '').trim().toUpperCase().slice(0, 40), oui = voulu === true, avant = this.sansChargement();
       // La liste d'après ; une compagnie qu'un handling charge n'y entre pas : rien ne change, rien à annuler.
-      const apres = sansChargementDe(avant.filter(c => c !== cie).concat(oui ? [cie] : []), this.state.ateliers);
+      const fixes = fixesDe(this.state.compagnies), fixe = fixes.includes(cie);
+      const apres = sansChargementDe(avant.filter(c => c !== cie).concat(oui ? [cie] : []), this.state.ateliers, fixes);
       if (!cie || JSON.stringify(apres) === JSON.stringify(avant)) return false;
-      return this.changer(() => { if (apres.length) this.state.sansChargement = apres; else delete this.state.sansChargement; },
-        cie + ' : ' + (oui ? 'pas de chargement par camion, c’est voulu. L’avis ne revient plus.' : 'de nouveau à charger : l’avis revient tant qu’aucun handling ne la charge.'));
+      // Une compagnie « Fixe, sans vol » : c'est sa case « Part en camion » (évolution 28 c), dite comme dans « Commandes ».
+      const phrase = fixe ? (oui ? 'ses départs ne partent pas en camion : ni handling, ni camion.' : 'ses départs partent en camion (handling, camion).')
+        : oui ? 'pas de chargement par camion, c’est voulu. L’avis ne revient plus.' : 'de nouveau à charger : l’avis revient tant qu’aucun handling ne la charge.';
+      return this.changer(() => { if (apres.length) this.state.sansChargement = apres; else delete this.state.sansChargement; }, cie + ' : ' + phrase);
     }
     /**
      * Règle « des rayonnages dans sa zone », pour `service` : ils se rangent au fond, les postes de ses équipes devant. Le

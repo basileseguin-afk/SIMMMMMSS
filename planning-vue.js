@@ -37,9 +37,10 @@
  *  — un clic sur une barre met sa commande en évidence et ouvre son panneau,
  *    à côté : l'équipe et la commande, l'heure et les personnes, ses
  *    attentes, les heures supplémentaires de l'équipe, ce que disait la
- *    barre, le résumé du service ce jour, « Ouvrir l'équipe » ; Échap le
- *    referme. Au clavier : Entrée dans le cadre mène aux barres, les flèches
- *    passent de l'une à l'autre ;
+ *    barre, le résumé du service ce jour, « Ouvrir l'équipe », et dessous
+ *    « Ouvrir la commande » (retouche 42.2 : la fiche de la commande, dans
+ *    « Commandes ») ; Échap le referme. Au clavier : Entrée dans le cadre
+ *    mène aux barres, les flèches passent de l'une à l'autre ;
  *  — « Tableau des équipes » ouvre, à côté, le tableau de la charge (sous le
  *    planning avant l'évolution 29), un service par groupe de rangées.
  *  Rien n'est calculé ici : on lit le résultat du moteur, ses indicateurs et
@@ -630,14 +631,25 @@
   }
   const titreDuPanneau = (titre, sous) => `<div class="pg-p-tete"><div class="pg-p-noms"><h3 class="pg-p-titre" id="pg-p-titre">${esc(titre)}</h3>${
     sous ? `<p class="pg-p-sous">${esc(sous)}</p>` : ''}</div>${FERMER}</div>`;
-  function htmlDuLot(f) {
+  /**
+   * Les commandes d'une barre que « Commandes » montre (retouche 42.2) : un bouton « Ouvrir la commande » pour chacune,
+   * nommée quand la barre en porte plusieurs (un lot fusionné). Un vol, une case « @ », une commande hors de la page : rien.
+   */
+  function commandesDuLot(l) {
+    const C = root.Sim && root.Sim.commandes, ids = C && C.ordre ? C.ordre() : [];
+    return (l && Array.isArray(l.classes) ? l.classes : []).filter(id => ids.includes(id));
+  }
+  function htmlDuLot(f, commandes = []) {
     const texte = x => `<p class="pg-p-texte">${esc(x)}</p>`;
+    const ouvrir = commandes.map(id => `<button type="button" class="btn btn-sm" data-pg-commande="${esc(id)}">${
+      esc(commandes.length > 1 ? 'Ouvrir ' + P().enClair(id) : 'Ouvrir la commande')}</button>`).join('');
     return titreDuPanneau(f.equipe, f.service) + `<p class="pg-p-commande">${esc(f.commande)}</p><p class="pg-p-quand">${esc(f.quand)}</p>
       <section class="pg-p-bloc"><h4>Ses attentes</h4>${f.attentes.length ? `<ul class="pg-p-liste">${f.attentes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : texte('Aucune attente.')}</section>
       <section class="pg-p-bloc"><h4>Ses heures supplémentaires</h4>${texte(f.sup)}</section>
       <section class="pg-p-bloc"><h4>Ce que dit la barre</h4>${texte(f.info)}</section>
       ${f.jour ? `<section class="pg-p-bloc"><h4>${esc(f.service)}, ce jour</h4>${texte(f.jour)}</section>` : ''}
-      <p class="pg-p-actions"><button type="button" class="btn btn-sm" data-pg-equipe="${esc(f.id)}">Ouvrir l’équipe</button></p>`;
+      <p class="pg-p-actions"><button type="button" class="btn btn-sm" data-pg-equipe="${esc(f.id)}">Ouvrir l’équipe</button></p>${
+      ouvrir ? `<p class="pg-p-actions">${ouvrir}</p>` : ''}`;
   }
 
   /**
@@ -683,14 +695,14 @@
     if (!aside || !corps) return;
     let html = '';
     const p = etat.panneau, r = etat.o && etat.o.resultat, v = etat.vue;
-    if (p && p.genre === 'lot') { const x = v && lotDe(p, r, v); if (x) html = htmlDuLot(ficheDuLot(x.t, x.a, v, r)); else etat.panneau = null; }
+    if (p && p.genre === 'lot') { const x = v && lotDe(p, r, v); if (x) html = htmlDuLot(ficheDuLot(x.t, x.a, v, r), commandesDuLot(x.l)); else etat.panneau = null; }
     else if (p && p.genre === 'tableau') html = htmlDuTableau();
     else if (p && p.genre === 'aide') html = htmlDeLAide(box);
     const genre = etat.panneau && etat.panneau.genre;
     if (aside.__html !== html) {
       // Le focus dans le panneau reste sur le même bouton quand son contenu change.
       const f = aside.contains(document.activeElement) && document.activeElement !== aside ? document.activeElement : null;
-      const garde = f && ['data-pg-fermer', 'data-pg-equipe', 'data-page'].find(n => f.hasAttribute(n));
+      const garde = f && ['data-pg-fermer', 'data-pg-equipe', 'data-pg-commande', 'data-page'].find(n => f.hasAttribute(n));
       aside.innerHTML = aside.__html = html;
       if (f) { const n = garde && aside.querySelector('[' + garde + ']'); (n || aside).focus({ preventScroll: true }); }
     }
@@ -739,6 +751,14 @@
     if (etat.plein) pleinEcran(box, false);
     S.onglets.choisir('mu-services');
     S.unite.ouvrirEquipe(id);
+  }
+  /** « Ouvrir la commande » (retouche 42.2) : sa fiche, dans « Commandes » (évolution 28 d). */
+  function ouvrirLaCommande(box, id) {
+    const S = root.Sim;
+    if (!S || !S.onglets || !S.commandes) return;
+    if (etat.plein) pleinEcran(box, false);
+    S.onglets.choisir('mu-commandes');
+    S.commandes.ouvrirFiche(id);
   }
 
   /* ---- au clavier, d'une barre à l'autre (évolution 29 c) ---------------------------------- */
@@ -809,6 +829,8 @@
       if (e.target.closest('[data-pg-fermer]')) { fermerPanneau(box, true); return; }
       const eq = e.target.closest('[data-pg-equipe]');
       if (eq) { ouvrirLEquipe(box, eq.dataset.pgEquipe); return; }
+      const co = e.target.closest('[data-pg-commande]');
+      if (co) { ouvrirLaCommande(box, co.dataset.pgCommande); return; }
       if (e.target.closest('[data-pg-plein]')) { pleinEcran(box, !etat.plein); return; }
       // Un clic dans le panneau (un lien, du texte) ne touche pas au planning.
       if (e.target.closest('.pg-panneau')) return;

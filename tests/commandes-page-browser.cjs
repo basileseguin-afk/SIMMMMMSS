@@ -1,7 +1,7 @@
 /* Évolution 26 (c) — la page « Commandes » (version 1), sur l'unité fictive, à 1 366 × 768.
  *   1. La page, première entrée de « Régler » : le compte (« 17 commandes · 5 compagnies »), une rangée par commande
  *      (sa compagnie, sa classe, son chemin, son état) ; le budget de la charte, panneaux ouverts : un seul bouton plein,
- *      12 boutons au plus (les douze teintes sont un choix, pas des boutons), aucune section à déplier, 4 colonnes.
+ *      12 boutons au plus (les douze teintes sont un choix, pas des boutons), aucune section à déplier, 5 colonnes (évolution 28 a : « Ce jour »).
  *   2. « Comme une autre » : NEUVE comme SUD, en Business, Premium, Économie et Équipage. Le panneau montre par avance,
  *      à part, les 4 commandes qui seront créées ; pour chaque classe commune, NEUVE a le chemin, les équipes à chaque
  *      étape et les temps par vol de SUD.
@@ -73,12 +73,14 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   const lignes=await page.$$eval('#mu-commandes tbody.co-groupe tr',l=>l.map(t=>[...t.querySelectorAll('td')].map(c=>c.textContent.trim())));
   assert.equal(lignes.length,17,'une rangée par commande');
   assert.deepEqual(await page.$$eval('#mu-commandes [data-co-ouvrir]',l=>l.map(e=>e.dataset.coOuvrir)),['EST','NORD','OUEST','SUD','ZEN'],'les compagnies, dans l’ordre de la liste');
-  assert.deepEqual(await page.$$eval('#mu-commandes thead th',l=>l.map(e=>e.textContent)),['Compagnie','Classe','Chemin','État']);
-  assert.deepEqual(lignes.find(l=>l[0]==='Économie'&&l[1]==='Sans cuisine'),['Économie','Sans cuisine',lignes.find(l=>l[0]==='Économie')[2]],'une rangée : sa classe, son chemin, son état');
-  assert.ok(lignes.every(l=>l[2]==='complète'||/^sans équipe à |cochée hors de son chemin|à voir dans « Contrôles »/.test(l[2])),'l’état : « complète », ou ce qui manque, en peu de mots — '+JSON.stringify(lignes.map(l=>l[2])));
+  // Évolution 28 (a) : avec la liste, chaque rangée dit aussi ce que la commande vaut le jour affiché (« Ce jour »).
+  assert.deepEqual(await page.$$eval('#mu-commandes thead th',l=>l.map(e=>e.textContent)),['Compagnie','Classe','Ce jour','Chemin','État']);
+  assert.deepEqual(lignes.find(l=>l[0]==='Économie'&&l[2]==='Sans cuisine'),['Économie',lignes.find(l=>l[0]==='Économie')[1],'Sans cuisine',lignes.find(l=>l[0]==='Économie')[3]],'une rangée : sa classe, ce jour, son chemin, son état');
+  assert.ok(lignes.every(l=>/^\d+ vols?$|^aucun vol ce jour$/.test(l[1])),'ce jour : « 4 vols », ou « aucun vol ce jour » — '+JSON.stringify(lignes.map(l=>l[1])));
+  assert.ok(lignes.every(l=>l[3]==='complète'||/^sans équipe à |cochée hors de son chemin|à voir dans « Contrôles »/.test(l[3])),'l’état : « complète », ou ce qui manque, en peu de mots — '+JSON.stringify(lignes.map(l=>l[3])));
   let b=await page.evaluate(BUDGET);
   assert.deepEqual(b.pleins,['+ Ajouter une compagnie'],'un seul bouton plein : « + Ajouter une compagnie »');
-  assert.equal(b.deplier,0,'aucune section à déplier');assert.equal(b.colonnes,4);assert.ok(b.boutons<=12,'12 boutons au plus : '+b.boutons);
+  assert.equal(b.deplier,0,'aucune section à déplier');assert.equal(b.colonnes,5);assert.ok(b.boutons<=12,'12 boutons au plus : '+b.boutons);
 
   /* 2. « Comme une autre » : NEUVE comme SUD. */
   await page.locator('#mu-commandes [data-co-action="ouvrir-ajout"]').click();await attendre(200);
@@ -93,7 +95,7 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   assert.equal(await panneau.locator('.co-bilan').textContent(),'4 commandes seront créées');
   assert.equal(await panneau.locator('[data-co-action="valider"]').textContent(),'Ajouter les 4 commandes');
   assert.deepEqual(await page.$$eval('#mu-commandes tbody.co-prevues tr',l=>l.map(t=>[...t.querySelectorAll('td')].map(c=>c.textContent.trim()))),
-    [['Business','Complet','à créer'],['Premium','Complet','à compléter'],['Économie','Sans cuisine','à créer'],['Équipage','Complet','à créer']],'les commandes qui seront créées, montrées à part, par avance');
+    [['Business','—','Complet','à créer'],['Premium','—','Complet','à compléter'],['Économie','—','Sans cuisine','à créer'],['Équipage','—','Complet','à créer']],'les commandes qui seront créées, montrées à part, par avance');
   b=await page.evaluate(BUDGET);
   assert.deepEqual(b.pleins,['Ajouter les 4 commandes'],'panneau ouvert : le seul bouton plein est le sien');
   assert.equal(b.deplier,0);assert.ok(b.boutons<=12,'panneau ouvert : '+b.boutons+' boutons');
@@ -199,7 +201,7 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   await panneau.locator('[data-co-action="valider"]').click();await attendre(600);
   const rangeeCantine=page.locator('#mu-commandes tbody[data-co-compagnie="CANTINE"] tr');
   assert.deepEqual(await rangeeCantine.evaluateAll(l=>l.map(t=>[...t.querySelectorAll('td')].map(c=>c.textContent.replace(/\s+/g,' ').trim()))),
-    [['Économie fixe',(await page.evaluate(()=>Sim.commandes.a.cheminDe('EST/YC').nom)),'ne pèse sur aucun jour']],'le mot « fixe » ; sans quantité, elle ne pèse sur aucun jour');
+    [['Économie','fixe',(await page.evaluate(()=>Sim.commandes.a.cheminDe('EST/YC').nom)),'ne pèse sur aucun jour']],'le mot « fixe » (ce jour, évolution 28 a) ; sans quantité, elle ne pèse sur aucun jour');
   assert.deepEqual(await cantine(),{pax:0,depart:null},'aucun départ tant qu’elle n’a pas de quantité');
   // Le point de « Contrôles » ; son bouton ouvre le panneau de CANTINE.
   await nav.aller(page,'mu-pas');await attendre(300);
@@ -242,7 +244,7 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   assert.equal((await cantine()).pax,80);
   await panneauCie.locator('[data-co-champ="type-cie"][value="vols"]').check();await attendre(500);
   assert.equal(await derniere(),'CANTINE : des commandes avec des vols. Ses commandes fixes sont retirées.');
-  assert.deepEqual([await panneauCie.locator('.co-fixes').count(),await rangeeCantine.locator('.co-fixe').count(),(await cantine()).pax],[0,0,0],'plus de commandes fixes : sans vol, aucune quantité');
+  assert.deepEqual([await panneauCie.locator('.co-fixes').count(),await rangeeCantine.locator('.co-jour').textContent(),(await cantine()).pax],[0,'aucun vol ce jour',0],'plus de commandes fixes : sans vol, aucune quantité');
   await page.locator('.notifs .notif').last().getByRole('button',{name:'Annuler'}).click();await attendre(500);
   assert.deepEqual([await champ('quantite').inputValue(),await panneauCie.locator('[data-co-fixe="YC"][type=checkbox]:checked').count(),(await cantine()).pax],['80',6,80],'« Annuler » : ses réglages fixes reviennent');
 

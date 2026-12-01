@@ -304,19 +304,24 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator('#at-liste, #at-new, #at-filtre, .recap-cases, #rc-filtre, #rg-recap-panneau, #rg-bareme-panneau, #services-unite, #onglets-internes:not([hidden]) [data-sous-onglet=at-recap]').count(),0,'ni leurs listes, ni leurs tableaux, ni leurs onglets');
   // (Celles que « Services et équipes » a reprises ; « Chemins » a les siennes, évolution 22 c.)
   assert.deepEqual(await page.evaluate(()=>Object.keys(OrlyOnglets.ANCIENNES).filter(id=>OrlyOnglets.resoudre(id)==='mu-services').map(id=>[id,OrlyOnglets.resoudre(id),OrlyOnglets.ANCIENNES[id].lieu])),
-    // (Correction 23 g : « Temps par vol » ouvre l'entrée « Tous les temps par vol » — avant, la section d'un service.)
-    [['at-recap','mu-services','equipes'],['at-equipes','mu-services','equipes'],['rg-recap','mu-services','tous'],['rg-minutes','mu-services','temps'],['u-services','mu-services','liste']]);
+    // (Correction 23 g : « Temps par vol » ouvrait l'entrée « Tous les temps par vol » — avant, la section d'un service.
+    // Évolution 28 e : « Temps par vol » et « Temps par vol par service » mènent au récap des temps de « Commandes ».)
+    [['at-recap','mu-services','equipes'],['at-equipes','mu-services','equipes'],['u-services','mu-services','liste']]);
+  assert.deepEqual(await page.evaluate(()=>['rg-recap','rg-minutes'].map(id=>[id,OrlyOnglets.resoudre(id),OrlyOnglets.ANCIENNES[id].lieu])),
+    [['rg-recap','mu-commandes','recap'],['rg-minutes','mu-commandes','recap']]);
   // Un lien vers une page d'avant (data-page) mène à la page nouvelle, au bon endroit : la fiche d'une équipe se referme.
   await nav.equipe(page,ids['Robot']);await nav.aller(page,'j-chiffres');
   await page.evaluate(()=>{const b=document.createElement('button');b.id='se-vieux-lien';b.dataset.page='rg-minutes';b.textContent='Temps par vol par service';document.querySelector('#view-title').after(b);});
   await page.locator('#se-vieux-lien').click();await attendre(page,300);
-  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.equipeOuverte,!!document.querySelector('#mu-services details[data-mu-section=temps][open]')]),['mu-services',null,true],'« Temps par vol par service » : la fiche du service, ses temps dépliés');
+  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.commandes.vue,!!document.querySelector('#mu-commandes .co-recap .rg-recap-table')]),['mu-commandes','recap',true],'« Temps par vol par service » : le récap des temps de « Commandes » (évolution 28 e)');
   await page.evaluate(()=>document.getElementById('se-vieux-lien').remove());
-  // Le service choisi n'a pas de temps par vol (une mise à disposition) : le premier de la liste qui en a.
+  await page.locator('#mu-commandes [data-co-vue="liste"]').click();await attendre(page,300);
+  // Les temps d'un service, dans sa fiche (`allerA('temps')`) : le service choisi n'a pas de temps par vol (une mise à
+  // disposition) : le premier de la liste qui en a.
   await nav.service(page,dispo);
   await page.evaluate(()=>Sim.unite.allerA('temps'));await attendre(page,300);
   assert.notEqual(await page.evaluate(()=>Sim.unite.choisi),dispo);
-  assert.equal(await page.locator(`${M} details[data-mu-section=temps][open]`).count(),1,'« Temps par vol par service » mène à un service qui a des temps');
+  assert.equal(await page.locator(`${M} details[data-mu-section=temps][open]`).count(),1,'les temps d’un service : un service qui a des temps');
   // Les services supprimés : le lien du bas de la liste.
   await page.evaluate(()=>Sim.unite.allerA('supprimes'));await attendre(page,300);
   assert.equal(await page.locator(`${M} .se-vers-supprimes.actif`).count(),1);

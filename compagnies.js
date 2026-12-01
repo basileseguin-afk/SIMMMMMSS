@@ -11,9 +11,10 @@
  *  Une compagnie créée « comme une autre » dont le modèle n'a pas une classe
  *  porte cette classe dans `aCompleter` (partie c). Une compagnie aux
  *  commandes fixes, sans vol, porte `fixe` : { BC: { quantite, jours, heure } }
- *  (partie d), et, décochées seulement, ses deux cases « Part en camion »
- *  (`camion: false`) et « Revient à la plonge » (`plonge: false`) (évolution
- *  27 b) : une valeur absente vaut « cochée ».
+ *  (partie d), et, décochée seulement, sa case « Revient à la plonge »
+ *  (`plonge: false`) (évolution 27 b) : une valeur absente vaut « cochée ».
+ *  « Part en camion » décochée se range dans la liste des compagnies que le
+ *  handling ne charge pas (`sansChargement`), un seul réglage (évolution 28 c).
  *
  *  Sans liste (une unité d'avant), rien ne change : les commandes viennent du
  *  programme de vols, moins les classes retirées, plus les classes ajoutées à
@@ -36,12 +37,15 @@
  *  Une classe de la liste que le programme porte un autre jour n'est pas une
  *  commande les jours où elle ne vole pas : c'est une commande « avec des vols ».
  *
- *  « En faire ma liste » (`listeDesVols`) écrit la liste telle qu'elle est : les
- *  compagnies du programme (tous ses jours, départs et retours) et celles des
- *  classes ajoutées, chacune avec ses commandes d'aujourd'hui (les classes
- *  ajoutées comprises, les classes retirées exclues). Juste après, l'état
- *  effectif est l'état lui-même : le calcul rend le même résultat, champ par
- *  champ.
+ *  « En faire ma liste » (`listeDesReglages`, retouche 42.1 g) fait la liste sur
+ *  les réglages de l'unité, sans attendre aucun vol : chaque compagnie × classe
+ *  qu'une équipe prépare, qui a un chemin ou un temps par vol à elle, ou qui est
+ *  une classe ajoutée à la main ; chaque compagnie qui a une case ou des minutes
+ *  dans un service par compagnie. Les classes retirées n'y entrent pas. Un
+ *  programme importé y ajoute ses compagnies et ses commandes (`listeDesVols`) :
+ *  juste après, l'état effectif est l'état lui-même, et le calcul rend le même
+ *  résultat, champ par champ. Le programme d'exemple n'y entre jamais.
+ *  Une unité qui a sa liste la garde : rien ne la refait ni ne la complète.
  *
  *  L'import rattache, il ne crée plus (partie e). Avec une liste, chaque ligne du
  *  programme est rattachée à une compagnie de la liste par les règles de tri de
@@ -114,6 +118,9 @@
    * Les deux cases d'une compagnie « Fixe, sans vol » (évolution 27 b) : « Part en camion » (`camion`) et « Revient à la
    * plonge » (`plonge`). Cochées au départ : une valeur absente vaut « cochée », et seule une case décochée s'écrit
    * (`false`). Une autre valeur refuse la liste en disant quoi corriger.
+   * « Part en camion » ne s'écrit plus dans la liste (évolution 28 c) : décochée, la compagnie est dans la liste des
+   * compagnies que le handling ne charge pas (`sansChargement`), un seul réglage. Une sauvegarde d'avant qui porte
+   * `camion: false` est lue en y mettant la compagnie (`camionsDecoches`) ; le champ n'est plus gardé.
    */
   const CASES_DU_DEPART = { camion: 'Part en camion', plonge: 'Revient à la plonge' };
   function lireDepart(c, nom) {
@@ -121,10 +128,20 @@
     for (const [k, libelle] of Object.entries(CASES_DU_DEPART)) {
       if (c[k] === undefined || c[k] === true) continue;
       if (c[k] !== false) throw new Error(nom + ' : « ' + libelle + ' » est cochée ou non (true ou false).');
-      out[k] = false;
+      if (k !== 'camion') out[k] = false;
     }
     return out;
   }
+  /**
+   * Les compagnies « Fixe, sans vol » d'une liste brute (une sauvegarde d'avant l'évolution 28 c) dont « Part en camion »
+   * est décochée (`camion: false`) : elles vont dans `sansChargement`. @returns {string[]} leurs noms
+   */
+  function camionsDecoches(brut) {
+    return (Array.isArray(brut) ? brut : []).filter(c => c && c.fixe && typeof c.fixe === 'object' && !Array.isArray(c.fixe) && c.camion === false)
+      .map(c => normaliser(c.nom)).filter(Boolean);
+  }
+  /** Les compagnies que le handling ne charge pas, d'un état : un ensemble de noms. */
+  const sansCamionDe = etat => new Set((etat && Array.isArray(etat.sansChargement) ? etat.sansChargement : []).map(normaliser));
 
   /** Les commandes d'une liste : « NORD/BC »… */
   const idsDeLaListe = liste => new Set((liste || []).flatMap(c => c.classes.map(cab => P().idClasse(c.nom, cab))));
@@ -217,7 +234,8 @@
   }
 
   /**
-   * « En faire ma liste » : la liste telle qu'elle est aujourd'hui. Les compagnies du programme (tous ses jours, départs
+   * La liste que fait un programme (avant la retouche 42.1 g, « En faire ma liste ») : la liste telle qu'elle est
+   * aujourd'hui. `listeDesReglages` l'ajoute aux réglages quand un programme importé est chargé. Les compagnies du programme (tous ses jours, départs
    * et retours) et celles des classes ajoutées, rangées par nom ; chacune avec ses commandes d'aujourd'hui — les classes
    * du programme moins les retirées, plus les ajoutées. Une compagnie dont toutes les classes sont retirées y est, sans
    * classe : ses vols restent dans le programme (ses retours vont à la plonge). Une compagnie qu'un service par compagnie
@@ -229,6 +247,49 @@
     const commandes = new Set([...idsDuProgramme(vols)].filter(x => !X.has(x)));
     for (const c of e.ajoutees || []) { const x = P().idClasse(c.cie, c.cabine); if (!X.has(x)) commandes.add(x); }
     const noms = new Set([...compagniesDuProgramme(vols), ...(e.ajoutees || []).map(c => normaliser(c.cie)), ...compagniesDesServices(e)]);
+    return [...noms].filter(Boolean).sort().map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
+  }
+
+  const objet = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  /** Une commande « NOM/CAB » nommée par un réglage, ou null : une case d'un service par compagnie (« NOM/@… »), une clé de
+   *  toutes les compagnies (« * »), une classe inconnue. */
+  function commandeDe(id) {
+    const t = String(id ?? ''), i = t.lastIndexOf('/');
+    if (i <= 0 || t.includes('/@')) return null;
+    const cie = normaliser(t.slice(0, i)), cab = t.slice(i + 1).trim().toUpperCase();
+    return cie && cie !== '*' && P().CABINES.includes(cab) ? P().idClasse(cie, cab) : null;
+  }
+
+  /**
+   * Les commandes que nomment les réglages d'une unité (retouche 42.1 g) : chaque compagnie × classe qu'une équipe prépare
+   * (ses lots), qui a un chemin à elle (`parcoursClasse`) ou un temps par vol à elle (le barème des temps par vol,
+   * `bareme`), ou qui est une classe ajoutée à la main. Les classes retirées n'y sont pas. Un ensemble d'identifiants.
+   */
+  function commandesDesReglages(etat, bareme) {
+    const e = etat || {}, X = new Set((Array.isArray(e.exclues) ? e.exclues : []).map(String)), out = new Set();
+    const noter = id => { const x = commandeDe(id); if (x && !X.has(x)) out.add(x); };
+    for (const a of Array.isArray(e.ateliers) ? e.ateliers : []) for (const l of (a && Array.isArray(a.lots) ? a.lots : [])) classesDuLot(l).forEach(noter);
+    Object.keys(objet(e.parcoursClasse)).forEach(noter);
+    for (const table of Object.values(objet(bareme))) Object.keys(objet(table)).forEach(noter);
+    for (const c of Array.isArray(e.ajoutees) ? e.ajoutees : []) if (c) noter(String(c.cie ?? '') + '/' + c.cabine);
+    return out;
+  }
+
+  /**
+   * « En faire ma liste » (retouche 42.1 g) : la liste se fait sur les réglages de l'unité, sans attendre aucun vol. Ses
+   * commandes sont celles que nomment ses réglages (`commandesDesReglages`) ; ses compagnies, celles de ces commandes et
+   * des classes ajoutées, et chaque compagnie qui a une case ou des minutes dans un service par compagnie
+   * (`compagniesDesServices`), même sans classe. Rangées par nom.
+   * `vols` : le programme importé chargé, ou rien — jamais le programme d'exemple, que la page ne passe pas. Ses compagnies
+   * (toutes ses lignes, départs et retours) et ses commandes moins les retirées s'y ajoutent (`listeDesVols`) : juste
+   * après le geste, l'état effectif est l'état lui-même, et le calcul rend le même résultat, champ par champ.
+   * @returns {Array<{nom:string, classes:string[]}>}
+   */
+  function listeDesReglages(etat, bareme, vols) {
+    const e = etat || {}, commandes = commandesDesReglages(e, bareme), noms = compagniesDesServices(e);
+    for (const c of Array.isArray(e.ajoutees) ? e.ajoutees : []) if (c) noms.add(normaliser(c.cie));
+    for (const c of vols ? listeDesVols(vols, e) : []) { noms.add(c.nom); for (const cab of c.classes) commandes.add(P().idClasse(c.nom, cab)); }
+    for (const x of commandes) noms.add(x.slice(0, x.lastIndexOf('/')));
     return [...noms].filter(Boolean).sort().map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
   }
 
@@ -254,10 +315,12 @@
 
   /* ---- Les commandes fixes (partie d) ------------------------------------------------------------------------------
    * Une compagnie aux commandes fixes (`fixe`) ne dépend d'aucun vol : chaque jour où elle existe, chacune de ses
-   * classes donne au calcul un départ, à son heure, avec sa quantité — comme une ligne du programme. Si le programme
-   * porte aussi une ligne de départ de cette compagnie ce jour-là, la quantité est celle du programme, l'heure celle de
-   * la commande fixe ; un jour non coché où le programme porte une ligne, la ligne compte, à l'heure de la commande fixe.
-   * Les classes de même heure partent ensemble, comme les classes d'une ligne. Les retours de ses vols restent tels quels. */
+   * classes donne au calcul un départ, à son heure, avec sa quantité — comme une ligne du programme. Les classes de même
+   * heure partent ensemble, comme les classes d'une ligne.
+   * Une fois la compagnie « Fixe, sans vol », le programme importé n'est plus regardé pour elle (évolution 28 b) : ses
+   * lignes de départ ne comptent ni pour la quantité, ni pour l'heure, ni pour les jours. Ses départs sont ceux de ses
+   * commandes fixes, et eux seuls ; un jour non coché n'en donne aucun, même si le programme porte une ligne. Les
+   * retours de ses vols (au programme ou à la planche) restent tels quels. */
   const CHAMP_PAX = { BC: 'bc', PC: 'pc', YC: 'yc', CREW: 'crew', SPML: 'spml' };
   const UN_JOUR = 864e5;
   /** Le jour de la semaine d'une date « AAAA-MM-JJ » : 1 (lundi) à 7 (dimanche). */
@@ -274,22 +337,24 @@
   }
   /**
    * Les départs d'une compagnie aux commandes fixes, un jour (`date` ; null pour un programme sans date, où la commande
-   * existe si elle a au moins un jour coché). `lignes` : les lignes de départ du programme de cette compagnie ce jour-là.
+   * existe si elle a au moins un jour coché) : sa quantité, à son heure, les jours cochés seulement. `sansCamion` : les
+   * compagnies que le handling ne charge pas (`sansChargement`) — « Part en camion » décochée (évolution 28 c).
    */
-  function departsFixes(c, date, lignes) {
+  function departsFixes(c, date, sansCamion) {
     const parHeure = new Map();
     for (const cab of c.classes) {
       const f = (c.fixe || {})[cab] || { quantite: 0, jours: JOURS, heure: HEURE_FIXE };
       const coche = date ? f.jours.includes(jourDeLaSemaine(date)) : f.jours.length > 0;
-      const q = lignes.length ? lignes.reduce((k, v) => k + (Number(v[CHAMP_PAX[cab]]) || 0), 0) : coche ? f.quantite : 0;
+      const q = coche ? f.quantite : 0;
       if (q > 0) parHeure.set(f.heure, { ...parHeure.get(f.heure), [cab]: q });
     }
     const heures = [...parHeure.keys()].sort();
     return heures.map(h => {
       const pax = parHeure.get(h), v = { id: c.nom + '-FIXE' + (heures.length > 1 ? '-' + h.replace(':', '') : ''), cie: c.nom, sens: 'DEP', avion: '', std: enMinutes(h), sta: null };
       for (const cab of P().CABINES) v[CHAMP_PAX[cab]] = pax[cab] || 0;
-      // « Part en camion », « Revient à la plonge » décochés (évolution 27 b) : le moteur les lit sur le départ.
-      if (c.camion === false) v.camion = false;
+      // « Part en camion », « Revient à la plonge » décochés (évolution 27 b) : le moteur les lit sur le départ. « Part en
+      // camion » se lit dans `sansChargement`, le seul endroit où il est rangé (évolution 28 c).
+      if (sansCamion && sansCamion.has(c.nom)) v.camion = false;
       if (c.plonge === false) v.plonge = false;
       return date ? { ...v, date } : v;
     });
@@ -310,16 +375,20 @@
    * Les lignes d'un programme rattachées à la liste. `regles` : les règles d'import (complètes), ou rien (aucune table,
    * aucun code exclu). Rend les lignes gardées (le programme lui-même quand toutes y sont déjà), leur nombre, celui des
    * lignes ignorées, et les codes non rattachés, rangés par code : { code, vols (lignes), classes (celles de leurs départs) }.
+   * Les lignes de départ d'une compagnie « Fixe, sans vol » (évolution 28 b) sont rattachées à elle, mais comptées à part
+   * (`fixes`), pas parmi les vols rattachés : elles ne comptent pas (`avecLesFixes` les retire).
    */
   function rattacher(vols, liste, regles) {
     const noms = new Set((liste || []).map(c => c.nom)), R = regles || SANS_REGLES, table = new Map();
+    const fixes = new Set((liste || []).filter(c => c && c.fixe).map(c => c.nom));
     for (const [k, v] of Object.entries(R.compagnies || {})) { const c = normaliser(k); if (c && !table.has(c)) table.set(c, normaliser(v)); }
     const exclus = new Set((R.icaoExclus || []).map(normaliser)), hors = new Map(), out = [];
-    let rattaches = 0, ignores = 0;
+    let rattaches = 0, ignores = 0, lignesFixes = 0;
+    const garder = (v, nom) => { out.push(v); if (v.sens === 'DEP' && fixes.has(nom)) lignesFixes++; else rattaches++; };
     for (const v of vols || []) {
       const code = normaliser(v && v.cie), cible = table.get(code);
-      if (noms.has(code)) { out.push(v); rattaches++; }
-      else if (cible && noms.has(cible)) { out.push({ ...v, cie: cible }); rattaches++; }
+      if (noms.has(code)) garder(v, code);
+      else if (cible && noms.has(cible)) garder({ ...v, cie: cible }, cible);
       else if (exclus.has(code)) ignores++;
       else { if (!hors.has(code)) hors.set(code, []); hors.get(code).push(v); }
     }
@@ -328,48 +397,31 @@
       return { code, vols: hors.get(code).length, classes: P().CABINES.filter(cab => ids.has(P().idClasse(code, cab))) };
     });
     const memesLignes = out.length === (vols || []).length && out.every((v, i) => v === vols[i]);
-    return { vols: memesLignes ? vols : out, rattaches, ignores, nonRattaches };
+    return { vols: memesLignes ? vols : out, rattaches, ignores, nonRattaches, fixes: lignesFixes };
   }
 
   /**
    * Le programme de vols que le calcul lit. Sans liste, le programme lui-même (le même objet). Avec une liste, ses lignes
    * rattachées à la liste (`rattacher`, d'après les règles d'import `regles`) ; puis, s'il y a des compagnies aux
-   * commandes fixes, leurs lignes de départ remplacées, jour par jour, par leurs départs fixes (à la place de leur
-   * première ligne du jour, ou à la fin). Quand rien ne change (la liste d'aujourd'hui, toutes les lignes y sont, aucune
-   * commande fixe), le programme lui-même.
+   * commandes fixes, leurs lignes de départ retirées, et leurs départs fixes ajoutés à la fin, jour par jour (évolution
+   * 28 b : le programme n'est plus regardé pour elles). Quand rien ne change (la liste d'aujourd'hui, toutes les lignes
+   * y sont, aucune commande fixe), le programme lui-même.
    */
   function preparerVols(vols, etat, regles) {
     if (!etat || !Array.isArray(etat.compagnies) || !Array.isArray(vols)) return vols;
     return avecLesFixes(rattacher(vols, etat.compagnies, regles).vols, etat);
   }
   function avecLesFixes(vols, etat) {
-    const fixes = new Map(etat.compagnies.filter(c => c && c.fixe).map(c => [c.nom, c]));
-    if (!fixes.size) return vols;
-    const estFixe = v => !!v && v.sens === 'DEP' && fixes.has(normaliser(v.cie));
-    const cle = (nom, date) => nom + '|' + (date || '');
-    const out = [], places = new Map(), lignes = new Map();
-    for (const v of vols) {
-      if (!estFixe(v)) { out.push(v); continue; }
-      const k = cle(normaliser(v.cie), v.date);
-      if (!places.has(k)) { places.set(k, out.length); out.push(null); lignes.set(k, []); }
-      lignes.get(k).push(v);
-    }
-    const fin = [];
-    for (const date of joursDuProgramme(vols)) for (const c of fixes.values()) {
-      const k = cle(c.nom, date), d = departsFixes(c, date, lignes.get(k) || []);
-      if (places.has(k)) out[places.get(k)] = d; else fin.push(...d);
-    }
-    if (!places.size && !fin.length) return vols;
-    return [...out.flatMap(x => (Array.isArray(x) ? x : [x])), ...fin];
+    const fixes = etat.compagnies.filter(c => c && c.fixe);
+    if (!fixes.length) return vols;
+    const noms = new Set(fixes.map(c => c.nom));
+    const gardes = vols.filter(v => !(v && v.sens === 'DEP' && noms.has(normaliser(v.cie))));
+    // Les jours sont ceux du programme entier : ses lignes, celles des compagnies fixes comprises, disent sa période.
+    const sansCamion = sansCamionDe(etat);
+    const fin = joursDuProgramme(vols).flatMap(date => fixes.flatMap(c => departsFixes(c, date, sansCamion)));
+    if (gardes.length === vols.length && !fin.length) return vols;
+    return [...gardes, ...fin];
   }
-
-  /**
-   * La liste se fait sur le programme de l'unité, jamais sur le programme d'exemple (retouche 40.1 b, évolution 27 d) : le
-   * message, le même dans « Contrôles » (son point) et dans « Commandes » (à la place de « + Ajouter une compagnie » et
-   * de tout geste qui ferait la liste), avec son bouton.
-   */
-  const ATTENDRE_LE_PROGRAMME = Object.freeze({ titre: 'Les compagnies de cette unité viennent encore des vols.',
-    detail: 'Importez d’abord votre programme : votre liste se fera sur vos vols.', page: 'v-programme', bouton: 'Programme des vols' });
 
   /**
    * Les départs des commandes fixes d'un programme préparé (évolution 27 c) : chaque départ d'une compagnie « Fixe, sans
@@ -393,6 +445,8 @@
     if (!brut || typeof brut !== 'object' || brut.compagnies === undefined) return { sauvegarde, vols };
     const etat = { ...brut, compagnies: lire(brut.compagnies) };
     if (!etat.compagnies) return { sauvegarde, vols };
+    // « Part en camion » décochée : dans `sansChargement` ; une sauvegarde d'avant le dit encore dans la liste (évolution 28 c).
+    etat.sansChargement = [...(Array.isArray(brut.sansChargement) ? brut.sansChargement : []).map(normaliser), ...camionsDecoches(brut.compagnies)];
     // L'état tel que la page le tient : ses retirées sans double, ses ajoutées nommées en majuscules.
     etat.exclues = [...new Set((Array.isArray(brut.exclues) ? brut.exclues : []).map(String))];
     etat.ajoutees = (Array.isArray(brut.ajoutees) ? brut.ajoutees : []).map(x => ({ cie: normaliser(x && x.cie), cabine: x && x.cabine }));
@@ -405,7 +459,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

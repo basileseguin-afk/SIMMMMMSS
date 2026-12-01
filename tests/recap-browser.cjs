@@ -4,7 +4,9 @@
  * la valeur propre à une commande aussi.
  * Correction 23 (g) : le tableau revient à la demande, par l'entrée « Tous les temps par vol » de « Services et
  * équipes » (voir tests/tous-les-temps-browser.cjs) ; « Aller à… › Temps par vol » l'ouvre. Hors de cette entrée, il
- * n'est pas à l'écran. */
+ * n'est pas à l'écran.
+ * Évolution 28 (e) : le tableau est le récap des temps de « Commandes » (tests/commandes-recap-browser.cjs) ; l'entrée et
+ * « Aller à… › Temps par vol » y mènent. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
 const T=require('../tableur.js');
@@ -36,17 +38,18 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   assert.deepEqual(feuilles[0].lignes[0].slice(0,3),['Compagnie','Classe','Vols (info)']);
   assert.ok(feuilles[0].lignes[0].length-3>=4,'des colonnes de services');
   assert.equal(await page.locator('#rg-recap, .rg-recap-table, #rg-recap-filtre, [data-rg-action=recap-vue]').count(),0,'la vue d’ensemble n’est plus à l’écran');
-  // Son ancien nom mène au tableau de tous les temps (correction 23 g ; avant, à la fiche d'un service, sur ses temps).
+  // Son ancien nom mène au tableau de tous les temps : le récap des temps de « Commandes » (évolution 28 e ; correction
+  // 23 g : l'entrée « Tous les temps par vol » de « Services et équipes » ; avant, la fiche d'un service, sur ses temps).
   await page.keyboard.press('Control+k');await page.waitForSelector('dialog.palette [role=option]');
   await page.keyboard.type('Temps par vol');await attendre();
   const options=page.locator('dialog.palette [role=option]');
   const io=(await options.evaluateAll(os=>os.map(o=>(o.querySelector('.pal-nom')||o).textContent.trim()))).indexOf('Temps par vol');
   assert.ok(io>=0,'« Aller à… » trouve encore « Temps par vol »');
   await options.nth(io).click();await attendre();
-  assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-services');
-  assert.equal(await page.evaluate(()=>document.body.dataset.partie),'organisation');
-  assert.equal(await page.locator('#mu-services .se-fiche[data-se-vue="temps"] .rg-recap-table').count(),1,'le tableau de tous les temps par vol');
-  assert.equal(await page.locator('#mu-services #rg-recap-export, #mu-services #rg-recap-import-btn').count(),0,'sans import ni export : ils restent dans « Fichiers »');
+  assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-commandes');
+  assert.equal(await page.evaluate(()=>document.body.dataset.partie),'commandes');
+  assert.equal(await page.locator('#mu-commandes .co-recap .rg-recap-table').count(),1,'le tableau de tous les temps par vol');
+  assert.equal(await page.locator('#mu-commandes #rg-recap-export, #mu-commandes #rg-recap-import-btn').count(),0,'sans import ni export : ils restent dans « Fichiers »');
 
   // 2. Une valeur propre à une compagnie × classe, dans la fiche du service ; la retirer la ramène à la commune.
   const sid='cuisine',cls='AF/BC',cle=cls;

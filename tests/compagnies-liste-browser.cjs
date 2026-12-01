@@ -1,9 +1,11 @@
 /* Évolution 26 (b) — la liste des compagnies appartient à l'utilisateur (version 1), sur l'unité fictive, à 1 366 × 768.
  *   1. L'unité d'avant, privée de sa liste : le résultat est celui du moteur seul (le calcul d'avant), et la sauvegarde,
- *      restaurée puis exportée sans aucun geste, est rendue à l'identique. « Contrôles » dit, en information : « Les
- *      compagnies de cette unité viennent encore des vols : 5 trouvées. », avec « En faire ma liste ».
- *   2. « En faire ma liste » écrit la liste telle qu'elle est (classes ajoutées comprises, classes retirées exclues) : le
- *      résultat ne change pas, champ par champ ; le point s'en va ; la notification porte « Annuler », qui défait tout.
+ *      restaurée puis exportée sans aucun geste, est rendue à l'identique. « Contrôles » dit, en information : « Votre
+ *      liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages. », avec « En faire ma liste »
+ *      (retouche 42.1 g ; avant : « Les compagnies de cette unité viennent encore des vols : 5 trouvées. »).
+ *   2. « En faire ma liste » écrit la liste, faite sur les réglages et le programme importé (classes ajoutées comprises,
+ *      classes retirées exclues) : le résultat ne change pas, champ par champ ; le point s'en va ; la notification porte
+ *      « Annuler », qui défait tout.
  *   3. Avec une liste, une compagnie sans vol est proposée dans les équipes (ce qu'une équipe prépare), les chemins (ce qui
  *      suit un chemin) et le tableau de tous les temps par vol.
  *   4. L'aller-retour de la sauvegarde garde la liste.
@@ -47,30 +49,30 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   assert.deepEqual(exportee.contenu,avant.contenu,'sans liste : la sauvegarde, restaurée puis exportée sans geste, est rendue à l’identique');
   await nav.aller(page,'mu-pas');await page.waitForTimeout(200);
   const info=await pointsInfo(page);
-  assert.equal(info[0],'Les compagnies de cette unité viennent encore des vols : 5 trouvées.','le point d’information, en tête des informations');
+  assert.equal(info[0],'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.','le point d’information, en tête des informations');
   const bouton=page.locator('#mu-pas [data-ct-action=faire-liste]');
   assert.equal(await bouton.count(),1);assert.equal((await bouton.textContent()).trim(),'En faire ma liste');
 
   /* 2. « En faire ma liste ». */
   const resultatAvant=await page.evaluate(RESULTAT);
   await bouton.click();await page.waitForTimeout(500);
-  assert.deepEqual(await page.evaluate(()=>Sim.ateliers.compagnies),LISTE,'la liste telle qu’elle est : classes ajoutées comprises, classes retirées exclues');
+  assert.deepEqual(await page.evaluate(()=>Sim.ateliers.compagnies),LISTE,'la liste des réglages et du programme : classes ajoutées comprises, classes retirées exclues');
   assert.equal(await page.evaluate(RESULTAT),resultatAvant,'« En faire ma liste » ne change pas le résultat');
-  assert.ok(!(await pointsInfo(page)).some(t=>/viennent encore des vols/.test(t)),'le point s’en va');
+  assert.ok(!(await pointsInfo(page)).some(t=>/pas encore faite/.test(t)),'le point s’en va');
   const notif=page.locator('.notifs .notif').filter({hasText:'Votre liste des compagnies est faite'});
   assert.equal(await notif.count(),1,'une notification le dit');
   assert.match(await notif.textContent(),/5 compagnies, 17 commandes\. Le résultat ne change pas\./);
   await notif.getByRole('button',{name:'Annuler'}).click();await page.waitForTimeout(500);
   assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'« Annuler » défait la liste');
   assert.equal(await page.evaluate(RESULTAT),resultatAvant);
-  assert.equal((await pointsInfo(page))[0],'Les compagnies de cette unité viennent encore des vols : 5 trouvées.','le point revient');
+  assert.equal((await pointsInfo(page))[0],'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.','le point revient');
   await site.effacer();
 
   /* 3. L'unité d'exemple, avec sa liste : une compagnie sans vol est proposée partout. */
   const site2=await F.charger(page,nav,URL_V1,{pageId:'mu-pas'});
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.unite);await page.waitForTimeout(300);
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.compagnies),LISTE,'l’unité d’exemple a sa liste');
-  assert.ok(!(await pointsInfo(page)).some(t=>/viennent encore des vols/.test(t)),'avec une liste, pas de point');
+  assert.ok(!(await pointsInfo(page)).some(t=>/pas encore faite/.test(t)),'avec une liste, pas de point');
   assert.equal(await page.evaluate(RESULTAT),resultatAvant,'avec sa liste, l’unité d’exemple rend le résultat d’avant');
   assert.deepEqual((await exporter('exemple.json')).contenu,F.sauvegardeFictive().contenu,'avec sa liste, restaurée puis exportée sans geste, la sauvegarde est rendue à l’identique');
   await nav.aller(page,'mu-pas');
@@ -129,6 +131,6 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   assert.ok(await page.evaluate(()=>!Sim.ateliers.classes.some(c=>c.id==='SUD/BC')&&Sim.ateliers.classes.some(c=>c.id==='AUTRE/PC')),'les commandes suivent');
   await site2.effacer();
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('compagnies-liste-browser : ok — sans liste, le calcul et la sauvegarde d’avant, et le point « 5 trouvées » ; « En faire ma liste » ne change rien au résultat et se défait ; avec une liste, une compagnie sans vol est proposée dans les équipes, les chemins et le tableau des temps ; la sauvegarde et le classeur des équipes gardent la liste.');
+  console.log('compagnies-liste-browser : ok — sans liste, le calcul et la sauvegarde d’avant, et le point « 5 compagnies trouvées dans vos réglages » ; « En faire ma liste » ne change rien au résultat et se défait ; avec une liste, une compagnie sans vol est proposée dans les équipes, les chemins et le tableau des temps ; la sauvegarde et le classeur des équipes gardent la liste.');
  }finally{fs.rmSync(dossier,{recursive:true,force:true});await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

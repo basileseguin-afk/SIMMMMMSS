@@ -184,7 +184,9 @@
      * équipe se referme : on arrive sur le service.
      */
     allerA(lieu) {
-      // « Temps par vol » (l'ancienne page, correction 23 g) : l'entrée « Tous les temps par vol », le clavier sur sa recherche.
+      // « Temps par vol » (l'ancienne page, correction 23 g) : le récap des temps de « Commandes » (évolution 28 e).
+      if (lieu === 'tous' && this.a.versTousLesTemps) return void this.a.versTousLesTemps();
+      // Avant lui : l'entrée « Tous les temps par vol », le clavier sur sa recherche.
       if (lieu === 'tous' && this.tousLesTemps()) {
         this.equipeOuverte = null; this.panneau = 'temps';
         this.rendreServices();
@@ -451,15 +453,19 @@
     /** Le panneau du tableau (reglages.js, commun avec la version 2) que la page garde hors de l'écran, s'il y en a un. */
     tousLesTemps() { return (this.a.tousLesTemps && this.a.tousLesTemps()) || null; }
 
-    /** Son entrée, à part, en tête de la liste, sous « Pour toute l'unité » — comme « Fournisseurs » dans « Chemins ». */
+    /**
+     * Son entrée, à part, en tête de la liste, sous « Pour toute l'unité » — comme « Fournisseurs » dans « Chemins ».
+     * Depuis l'évolution 28 (e), le tableau est le récap des temps de « Commandes » (`versTousLesTemps`) : l'entrée y mène.
+     */
     entreeTousLesTemps() {
-      if (!this.tousLesTemps()) return '';
-      const on = this.panneau === 'temps';
+      const ailleurs = !!this.a.versTousLesTemps;
+      if (!ailleurs && !this.tousLesTemps()) return '';
+      const on = !ailleurs && this.panneau === 'temps';
       return `<p class="mu-groupe">Pour toute l’unité</p>
         <button type="button" class="mu-svc se-tous-temps libre${on ? ' actif' : ''}" data-se-panneau="temps" aria-current="${on}"
-          title="Tous les temps par vol, d’un coup d’œil : un tableau pour en saisir beaucoup à la suite">
+          title="${ailleurs ? 'Le récap des temps, dans « Commandes » : tous les temps par vol, d’un coup d’œil' : 'Tous les temps par vol, d’un coup d’œil : un tableau pour en saisir beaucoup à la suite'}">
           <span class="mu-svc-ico" aria-hidden="true">${pic('chrono')}</span>
-          <span class="mu-svc-txt"><b>Tous les temps par vol</b><small>un tableau, pour saisir vite</small></span></button>
+          <span class="mu-svc-txt"><b>Tous les temps par vol</b><small>${ailleurs ? 'le récap, dans « Commandes »' : 'un tableau, pour saisir vite'}</small></span></button>
         <p class="mu-groupe">Services</p>`;
     }
 
@@ -666,6 +672,8 @@
         // Dans une ligne du tableau, un clic n'importe où ouvre la fiche ; le bouton du nom, au clavier.
         if (t.dataset.seEquipe) return void this.ouvrirEquipe(t.dataset.seEquipe, this.choisi);
         if (t.dataset.seRetour !== undefined) { this.panneau = null; return void this.ouvrirEquipe(null); }
+        // « Tous les temps par vol » : le récap des temps de « Commandes » (évolution 28 e).
+        if (t.dataset.sePanneau === 'temps' && this.a.versTousLesTemps) return void this.a.versTousLesTemps();
         if (t.dataset.sePanneau) { this.panneau = t.dataset.sePanneau; this.equipeOuverte = null; return void this.rendreServices(); }
         if (t.dataset.seResultats && this.a.resultats) this.a.resultats(t.dataset.seResultats);
       });

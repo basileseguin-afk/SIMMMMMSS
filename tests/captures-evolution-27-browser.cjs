@@ -3,8 +3,9 @@
  *   — la Synthèse d'un jour avec une commande fixe (CANTINE, que le handling charge) : les vols seuls, les commandes de
  *     la compagnie fixe parmi les « Commandes sans avion » ;
  *   — le panneau de la compagnie fixe, ses deux cases « Part en camion » (décochée ici) et « Revient à la plonge » ;
- *   — « Commandes » sur une unité sans liste et le programme d'exemple : le message de « Contrôles » à la place de
- *     « + Ajouter une compagnie », puis dans le panneau d'une compagnie.
+ *   — « Commandes » sur une unité sans liste et le programme d'exemple, puis le panneau d'une compagnie. Depuis la
+ *     retouche 42.1 (g), le message « Importez d'abord votre programme » n'y est plus : « + Ajouter une compagnie » et
+ *     chaque geste du panneau sont là (la liste se fait sur les réglages).
  * Chaque capture est vérifiée : sa taille, le thème (le fond de la page et celui du menu), ce qu'elle doit montrer, la
  * fenêtre qui ne défile pas, aucun texte sous 13 px (12 px à l'écran dans un dessin).
  * Les captures sont gardées hors du dépôt : dans $ORY_CAPTURES s'il est donné, sinon dans un dossier temporaire, dit à la
@@ -99,7 +100,8 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await nav.aller(page,'mu-commandes');await attendre(300);
     await page.locator(`${M} [data-co-ouvrir="CANTINE"]`).click();await attendre(300);
     await page.locator(`${M} [data-co-depart="camion"]`).click();await attendre(800);
-    assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies.find(c=>c.nom==='CANTINE').camion),false,V+'la case décochée s’écrit');
+    // La case décochée s'écrit dans `sansChargement` (évolution 28 c).
+    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.sansChargement()),['CANTINE'],V+'la case décochée s’écrit');
     assert.deepEqual(await page.locator(`${M} [data-co-depart]`).evaluateAll(xs=>xs.map(x=>[x.closest('label').textContent.trim(),x.checked])),
       [['Part en camion',false],['Revient à la plonge',true]],V+'les deux cases');
     await page.locator(`${M} fieldset.co-depart`).scrollIntoViewIfNeeded();await attendre(200);
@@ -107,24 +109,23 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await capturer('commandes-panneau-fixe-deux-cases');
     site.effacer();site=null;
 
-    /* ---- 3. « Commandes » sur une unité sans liste et le programme d'exemple : le message à la place de l'ajout ---------- */
+    /* ---- 3. « Commandes » sur une unité sans liste et le programme d'exemple : « + Ajouter une compagnie » (retouche 42.1 g) */
     await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive({liste:false}),'mu-commandes');
     await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes);
     await poserTheme();await nav.aller(page,'mu-commandes');await attendre(400);
     assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Jeu de démonstration/,V+'le programme d’exemple');
-    const MSG=await page.evaluate(()=>OrlyCompagnies.ATTENDRE_LE_PROGRAMME);
-    assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),0,V+'pas de « + Ajouter une compagnie »');
-    assert.equal(texte(await page.locator(`${M} .co-attente p`).innerText()),MSG.titre+' '+MSG.detail,V+'le message');
-    assert.equal(texte(await page.locator(`${M} .co-attente button`).innerText()),MSG.bouton+' →',V+'son bouton');
-    assert.equal(await page.evaluate(A_L_ECRAN,`${M} .co-attente`),true,V+'le message se voit en entier');
+    assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),1,V+'« + Ajouter une compagnie »');
+    assert.equal(await page.locator(`${M} .co-attente`).count(),0,V+'aucun message n’attend l’import');
+    assert.equal(await page.evaluate(A_L_ECRAN,`${M} [data-co-action="ouvrir-ajout"]`),true,V+'le bouton se voit en entier');
     await capturer('commandes-sans-liste-programme-exemple');
 
-    /* ---- 4. le panneau d'une compagnie : le message, sa couleur, « Fermer » ---------------------------------------------- */
+    /* ---- 4. le panneau d'une compagnie : ses gestes (retouche 42.1 g), sa couleur, « Fermer » ------------------------------ */
     // Une compagnie de l'unité fictive (NORD), pas une du programme d'exemple.
     await page.locator(`${M} [data-co-ouvrir="NORD"]`).click();await attendre(400);
     assert.equal(texte(await page.locator(`${M} .co-panneau[data-co-panneau="compagnie"]`).innerText()).startsWith('NORD'),true,V+'le panneau de NORD');
-    assert.equal(await page.locator(`${M} [data-co-champ="renommer"], ${M} [data-co-classe], ${M} [data-co-champ="type-cie"], ${M} [data-co-action="retirer"]`).count(),0,V+'aucun geste qui ferait la liste');
-    assert.equal(await page.locator(`${M} .co-attente`).count(),1,V+'le message, une fois');
+    for(const geste of ['[data-co-champ="renommer"]','[data-co-classe]','[data-co-champ="type-cie"]','[data-co-action="retirer"]'])
+      assert.ok(await page.locator(`${M} .co-panneau ${geste}`).count()>=1,V+'le panneau : '+geste);
+    assert.equal(await page.locator(`${M} .co-attente`).count(),0,V+'aucun message');
     assert.equal(await page.evaluate(A_L_ECRAN,`${M} .co-panneau[data-co-panneau="compagnie"]`),true,V+'le panneau se voit en entier');
     await capturer('commandes-sans-liste-panneau-compagnie');
 

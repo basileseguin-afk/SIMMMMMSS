@@ -115,21 +115,22 @@ const contraste=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+0
     assert.ok(inactif,V+'un champ désactivé dans « Heures supplémentaires »');
     assert.deepEqual([inactif.fond,inactif.graisse],[j['ds-surface-2'],'400'],V+'un champ désactivé : le fond en retrait, graisse normale, pas de pêche');
 
-    /* ---- 4. le tableau de tous les temps par vol -------------------------------------------------------------------- */
+    /* ---- 4. le tableau de tous les temps par vol : depuis l'évolution 28 (e), le récap des temps de « Commandes » ------ */
     await nav.aller(page,'mu-services');await page.locator('#mu-services .se-tous-temps').click();
-    await page.waitForSelector('#mu-services .se-fiche[data-se-vue="temps"] .rg-recap-table tbody tr');await attendre(500);
-    const T='#mu-services .se-fiche[data-se-vue="temps"] ';
+    await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(500);
+    const T='#mu-commandes .co-recap ';
     estSaisi(await allure(T+'td.rgr.propre input'),'une valeur propre du tableau');
     // Une cellule vide, qui montre en texte d'attente la valeur de toutes les compagnies.
     a=await allure(T+'td.rgr.commun input:placeholder-shown');
     assert.deepEqual([a.valeur,!!a.attente.trim()],['',true],V+'une cellule vide du tableau montre la valeur reprise : « '+a.attente+' »');
     estRepris(a,'une valeur reprise du tableau');attenteLisible(a,'une valeur reprise du tableau');
-    // Sa légende reprend ce code : « valeur propre » sur le fond du saisi, « toutes compagnies » en italique gris ; son aide le dit.
+    // Sa légende reprend ce code : « valeur propre » sur le fond du saisi, « toutes compagnies » en italique gris. (Évolution
+    // 28 e : l'aide « ? » du tableau d'avant, qui décrivait ses blocs dépliables, n'est plus dans le récap ; la légende le dit.)
     const legende=await page.evaluate(sel=>{const l=document.querySelector(sel+'.rg-recap-legende'),lire=c=>{const e=l.querySelector(c),s=getComputedStyle(e);return [e.textContent.trim(),s.backgroundColor,s.borderTopColor,s.fontWeight,s.fontStyle,s.color];};
-      return {propre:lire('.rgr.propre'),commun:lire('.rgr.commun'),aide:document.querySelector(sel+'.aide-corps .se-temps-code').textContent.replace(/\s+/g,' ').trim()};},T);
+      return {propre:lire('.rgr.propre'),commun:lire('.rgr.commun'),vue:!!l.getClientRects().length};},T);
+    assert.equal(legende.vue,true,V+'la légende se voit');
     assert.deepEqual(legende.propre.slice(0,4),['valeur propre',SAISI.fond,SAISI.trait,'600'],V+'la légende : « valeur propre » sur le fond du saisi');
     assert.deepEqual([legende.commun[0],legende.commun[4],legende.commun[5]],['toutes compagnies','italic',j['ds-texte-3']],V+'la légende : « toutes compagnies » en italique gris');
-    assert.match(legende.aide,/^Fond pêche : une valeur saisie ; italique gris : la valeur reprise\./,V+'l’aide du tableau dit ce code');
     // Sa recherche n'est pas une donnée : remplie, elle garde le fond de carte.
     await page.locator('#rg-recap-filtre').fill('NORD');await attendre(300);
     a=await allure('#rg-recap-filtre');

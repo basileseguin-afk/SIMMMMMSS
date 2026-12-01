@@ -4,7 +4,7 @@
  *   — chaque page du menu (« En direct » en relief, comme le menu l'ouvre), et « En direct » à plat ;
  *   — l'accueil de l'application (son bandeau au bordeaux du menu), et la page d'entrée (accueil.html) ;
  *   — la fiche d'un service par compagnie, avec des champs saisis et des champs vides (c), et les pastilles (d) ;
- *   — le tableau de tous les temps par vol, une compagnie dépliée (c, d) ;
+ *   — le tableau de tous les temps par vol (c, d) : depuis l'évolution 28 (e), le récap des temps de « Commandes » ;
  *   — « Chemins », un chemin ouvert ;
  *   — les couleurs des compagnies (d), dans le panneau d'une compagnie de « Commandes » depuis l'évolution 26 (c) ; une
  *     notification, avec « Annuler » ;
@@ -102,11 +102,12 @@ const A_L_ECRAN=sel=>{const e=document.querySelector(sel);if(!e)return null;cons
     assert.ok(await page.locator('#mu-services .mu-cat-table tbody .pa-cie').first().isVisible(),V+'chaque compagnie du service a sa pastille');
     await capturer('fiche-service-champs');
 
-    /* ---- (c, d) le tableau de tous les temps par vol, une compagnie dépliée ---------------------------------------------- */
-    await page.locator('#mu-services .se-tous-temps').click();await attendre(400);
-    await page.locator('.rg-cie-btn').first().click();await attendre(400);
-    assert.ok(await page.locator('.rg-recap-cie .pa-cie').first().isVisible()&&await page.locator('.rg-recap-classe .pa-classe').first().isVisible(),V+'la pastille d’une compagnie, l’étiquette de ses classes');
-    assert.ok(await page.locator('.rg-recap-legende').isVisible(),V+'la légende du tableau');
+    /* ---- (c, d) le tableau de tous les temps par vol : depuis l'évolution 28 (e), le récap des temps de « Commandes »,
+     *      une rangée par commande ---------------------------------------------------------------------------------------- */
+    await page.locator('#mu-services .se-tous-temps').click();
+    await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(400);
+    assert.ok(await page.locator('#mu-commandes .co-recap-table tbody .co-nom .pa-cie').first().isVisible()&&await page.locator('#mu-commandes .co-recap-table tbody .co-classe .pa-classe').first().isVisible(),V+'la pastille d’une compagnie, l’étiquette de ses classes');
+    assert.ok(await page.locator('#mu-commandes .co-recap .rg-recap-legende').isVisible(),V+'la légende du tableau');
     await capturer('tous-les-temps');
 
     /* ---- « Chemins », un chemin ouvert ------------------------------------------------------------------------------------- */
@@ -118,6 +119,7 @@ const A_L_ECRAN=sel=>{const e=document.querySelector(sel);if(!e)return null;cons
     /* ---- (d) les couleurs des compagnies (depuis l'évolution 26 c : le panneau d'une compagnie de « Commandes ») ; une
      *      notification ------------------------------------------------------------------------------------------------- */
     await nav.aller(page,'mu-commandes');await attendre(400);
+    await page.locator('#mu-commandes [data-co-vue="liste"]').click();await attendre(300);   // la page garde sa vue : la liste
     await page.locator('#mu-commandes [data-co-ouvrir="NORD"]').click();
     await page.waitForFunction(()=>document.querySelectorAll('#mu-commandes .co-panneau [data-pa-teinte]').length===12);await attendre();
     assert.equal(await page.locator('#mu-commandes [data-co-ouvrir] .pa-cie').count(),5,V+'une pastille par compagnie');

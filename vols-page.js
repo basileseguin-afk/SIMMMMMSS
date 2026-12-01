@@ -108,18 +108,28 @@
    * jour par jour (`detail` : les phrases du compte rendu d'avant) est à part : la page le replie.
    * @param {{fichier:string, reconnu?:string, lignes:number, departs:number, retours:number, periode:?object, detail?:string[]}} o
    *   periode — ce que `OrlyPeriode.decrire` rend d'un programme daté ({debut, fin, jours, parJour, sansVol}), ou rien.
-   *   rattachement — avec une liste des compagnies (évolution 26 e) : { rattaches, nonRattaches } (des vols). Quand des
+   *   rattachement — avec une liste des compagnies (évolution 26 e) : { rattaches, nonRattaches, fixes? } (des vols ;
+   *   fixes : les lignes des commandes fixes, non comptées — évolution 28 b). Quand des
    *   vols ne sont pas rattachés, le compte rendu le dit sur une ligne de plus (`rattachement`), qui mène à « Contrôles ».
-   *   Sinon (tout est rattaché, ou sans liste), le compte rendu d'avant, en deux lignes.
+   *   Quand tout est rattaché mais que des lignes sont celles d'une compagnie « Fixe, sans vol », la même ligne les compte
+   *   à part, sans mener à « Contrôles », qui n'en dit rien (`sansPoint`). Sinon (tout est rattaché, aucune ligne fixe, ou
+   *   sans liste), le compte rendu d'avant, en deux lignes.
    * @returns {{lignes:string[], alerte:string, detail:string[]}}  `alerte` : les jours sans vol, dits sans rien déplier.
    */
   function compteRendu(o) {
-    const r = o.rattachement && o.rattachement.nonRattaches > 0 ? { rattachement: phraseRattachement(o.rattachement) + '.' } : {};
+    const ra = o.rattachement, r = ra && (ra.nonRattaches > 0 || ra.fixes > 0)
+      ? { rattachement: phraseRattachement(ra) + '.', ...(ra.nonRattaches > 0 ? {} : { sansPoint: true }) } : {};
     return { ...compteRenduDAvant(o), ...r };
   }
-  /** L'import qui rattache (évolution 26 e) : « 960 vols rattachés à votre liste, 12 non rattachés ». */
+  /**
+   * L'import qui rattache (évolution 26 e) : « 960 vols rattachés à votre liste, 12 non rattachés ». Les lignes de départ
+   * d'une compagnie « Fixe, sans vol » sont comptées à part (évolution 28 b) : « · 12 lignes de commandes fixes, non
+   * comptées ».
+   */
   function phraseRattachement(x) {
-    return pl(x.rattaches, 'vol rattaché', 'vols rattachés') + ' à votre liste' + (x.nonRattaches ? ', ' + pl(x.nonRattaches, 'non rattaché', 'non rattachés') : '');
+    const f = x.fixes || 0;
+    return pl(x.rattaches, 'vol rattaché', 'vols rattachés') + ' à votre liste' + (x.nonRattaches ? ', ' + pl(x.nonRattaches, 'non rattaché', 'non rattachés') : '')
+      + (f ? ' · ' + (f > 1 ? f + ' lignes de commandes fixes, non comptées' : '1 ligne de commande fixe, non comptée') : '');
   }
   function compteRenduDAvant(o) {
     const d = o.periode, premiere = '« ' + o.fichier + ' ».' + (o.reconnu ? ' ' + o.reconnu : '');
@@ -141,9 +151,10 @@
     const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const [une, deux] = cr.lignes;
     return '<p class="vp-cr-ligne">' + e(une) + '</p><p class="vp-cr-ligne">' + e(deux) + (cr.alerte ? ' <span class="vp-cr-alerte">' + e(cr.alerte) + '</span>' : '') + '</p>'
-      // L'import qui rattache (évolution 26 e) : une ligne de plus, et ce qui n'est pas rattaché mène à « Contrôles ».
+      // L'import qui rattache (évolution 26 e) : une ligne de plus, et ce qui n'est pas rattaché mène à « Contrôles ». Des
+      // lignes de commandes fixes seules (évolution 28 b) : la ligne, sans le lien.
       + (cr.rattachement ? '<p class="vp-cr-ligne">' + e(cr.rattachement)
-        + ' <button type="button" class="lien-discret" data-page="mu-pas">Voir dans « Contrôles » →</button></p>' : '')
+        + (cr.sansPoint ? '' : ' <button type="button" class="lien-discret" data-page="mu-pas">Voir dans « Contrôles » →</button>') + '</p>' : '')
       + (cr.detail && cr.detail.length ? '<details class="vp-cr-detail"><summary>Le détail jour par jour</summary>' + cr.detail.map(l => '<p>' + e(l) + '</p>').join('') + '</details>' : '');
   }
 

@@ -958,37 +958,25 @@ function avecSitePret(src){
     points:[{niveau:'information',cle:'pret',titre:'Le site est prêt : il ne manque que les vols',
       detail:'Chaque commande a son chemin, ses équipes et ses temps.',page:'v-programme'},...src.points]};
 }
-/* Les points de la liste des compagnies (évolution 26), en tête de « Contrôles ». Une unité sans liste : ses compagnies
- * viennent encore des vols — une information, et le geste « En faire ma liste ». */
+/* Les points de la liste des compagnies (évolution 26), en tête de « Contrôles ». Une unité sans liste : sa liste n'est pas
+ * encore faite — une information, et le geste « En faire ma liste », qui la fait sur ses réglages (retouche 42.1 g). */
 /** Le programme chargé est celui d'exemple (le jeu de démonstration), pas un programme importé. */
 function programmeDExemple(){return dataSource==='Jeu de démonstration';}
-/** Une unité sans liste, sur le programme d'exemple : la liste attend l'import ; le message de « Contrôles », ou null
- *  (évolution 27 d : « Commandes » le montre à la place de chaque geste qui ferait la liste). */
-function attenteDeLImport(){
-  return Sim.ateliers&&!Sim.ateliers.compagnies&&programmeDExemple()&&window.OrlyCompagnies?OrlyCompagnies.ATTENDRE_LE_PROGRAMME:null;
-}
-/** Les compagnies que compte « Commandes » sans liste : celles des commandes de la journée (retouche 40.1 b). */
-function compagniesDeCommandes(){
-  const at=Sim.ateliers,classes=at?at.classes:[];
-  if(window.OrlyCommandesPage&&OrlyCommandesPage.groupes)return OrlyCommandesPage.groupes({liste:null,classes}).length;
-  return new Set(classes.filter(c=>MoteurProduction.CABINES.includes(c.cabine)).map(c=>c.cie)).size;
+/** Le programme importé chargé, ou null : le programme d'exemple n'entre jamais dans la liste (retouche 42.1 g). */
+function programmeImporte(){return programmeDExemple()?null:(Sim.dataCourante||null);}
+/** La liste que fait « En faire ma liste » (retouche 42.1 g) : sur les réglages de l'unité — ses équipes, ses chemins, ses
+ *  temps par vol —, sans attendre aucun vol ; plus le programme importé, s'il y en a un (compagnies.js). */
+function listeDesReglages(){
+  return OrlyCompagnies.listeDesReglages(Sim.ateliers.state,Sim.reglages?Sim.reglages.etat.bareme:null,programmeImporte());
 }
 function pointsDesCompagnies(){
   const at=Sim.ateliers;if(!at||!window.OrlyCompagnies)return [];
   const out=[];
   if(!at.compagnies){
-    const n=OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,at.state).length;
-    // Retouche 40.1 (b) : sur le programme d'exemple, la liste prendrait ses compagnies et ses classes ; le point demande
-    // d'abord le programme de l'unité. Une fois un programme importé, il compte comme « Commandes », et dit à part les
-    // compagnies des vols sans commande (que la liste gardera).
-    // Évolution 27 (d) : le même texte que « Commandes » (compagnies.js).
-    if(n&&programmeDExemple())out.push({niveau:'information',cle:'liste',...OrlyCompagnies.ATTENDRE_LE_PROGRAMME});
-    else if(n){
-      const m=compagniesDeCommandes();
-      out.push({niveau:'information',cle:'liste',titre:'Les compagnies de cette unité viennent encore des vols : '+(m?m+(m>1?' trouvées.':' trouvée.'):'aucune avec des commandes.'),
-        ...(n>m?{detail:n+(n>1?' compagnies':' compagnie')+' dans les vols, dont '+(m||'aucune')+' avec des commandes.'}:{}),
-        page:'mu-pas',gestes:[{action:'faire-liste',texte:'En faire ma liste'}]});
-    }
+    // Retouche 42.1 (g) : le point ne parle plus des vols ; il compte les compagnies de la liste que le geste fera.
+    const n=listeDesReglages().length;
+    if(n)out.push({niveau:'information',cle:'liste',titre:'Votre liste des compagnies n’est pas encore faite : '+n+(n>1?' compagnies trouvées':' compagnie trouvée')+' dans vos réglages.',
+      page:'mu-pas',gestes:[{action:'faire-liste',texte:'En faire ma liste'}]});
   }
   // Une classe créée « comme une autre » que le modèle n'avait pas (évolution 26 c) : à compléter, dans son chemin.
   const PC=window.OrlyParcours,P=window.MoteurProduction;
@@ -1000,8 +988,8 @@ function pointsDesCompagnies(){
       detail:'Sa compagnie modèle n’a pas cette classe : elle suit le chemin habituel'+(ch?' (« '+ch.nom+' »)':'')+', sans équipe ni temps propres. Choisissez ses équipes, puis « C’est complet ».',
       page:'mu-flux',gestes:[{action:'complete',valeur:id,texte:'C’est complet'}]});
   }
-  // Une commande fixe qui ne pèse sur aucun jour (évolution 26 d) : sans quantité ou sans jour coché, et sans ligne au
-  // programme. Le bouton ouvre le panneau de sa compagnie, dans « Commandes ».
+  // Une commande fixe qui ne pèse sur aucun jour (évolution 26 d) : sans quantité ou sans jour coché (une ligne au
+  // programme ne compte plus pour elle — évolution 28 b). Le bouton ouvre le panneau de sa compagnie, dans « Commandes ».
   const ids=at.compagnies&&at.compagnies.some(c=>c.fixe)?idsDuProgramme():null;
   for(const c of ids?at.compagnies:[])if(c.fixe)for(const cab of c.classes){
     const id=P.idClasse(c.nom,cab);if(ids.has(id))continue;
@@ -1108,13 +1096,13 @@ function completerCommande(id){
   const i=String(id).lastIndexOf('/'),nom=id.slice(0,i),cab=id.slice(i+1);
   return at.changer(()=>{at.state=G.complete(at.state,nom,cab);},MoteurProduction.libelleClasse(id)+' est complète.');
 }
-/** « En faire ma liste » : la liste des compagnies telle qu'elle est aujourd'hui (compagnies.js). Le résultat ne change pas. */
+/** « En faire ma liste » : la liste des compagnies, faite sur les réglages de l'unité (retouche 42.1 g, compagnies.js). Avec un
+ *  programme importé, le résultat ne change pas ; sur le programme d'exemple, seules ses commandes y comptent. */
 function faireMaListe(){
-  // Sur le programme d'exemple, pas de liste (retouche 40.1 b) : elle se fait sur le programme de l'unité.
-  const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies||programmeDExemple())return false;
-  const liste=OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,at.state),n=liste.reduce((k,c)=>k+c.classes.length,0);
+  const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies)return false;
+  const liste=listeDesReglages(),n=liste.reduce((k,c)=>k+c.classes.length,0);
   return at.changer(()=>{at.state.compagnies=liste;},'Votre liste des compagnies est faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
-    +n+(n>1?' commandes':' commande')+'. Le résultat ne change pas.');
+    +n+(n>1?' commandes':' commande')+(programmeDExemple()?'. Dans les vols d’exemple, seules ses commandes comptent.':'. Le résultat ne change pas.'));
 }
 /* Le dernier réglage changé, et son heure (évolution 22 d) : « Contrôles » le dit. Un historique qui avance (les équipes et
  * les chemins, les temps par vol, les liens, le plan) est un réglage changé ; ce que la page annonce dans le même geste dit
@@ -1173,7 +1161,9 @@ async function supprimerServiceUnite(id){
  * dont « Annuler » défait le tout (notifications.js réunit les historiques d'un même geste). Une unité d'avant reçoit
  * d'abord sa liste d'aujourd'hui (« En faire ma liste ») ; les couleurs du moment des autres compagnies sont gardées,
  * pour qu'aucune ne change quand une compagnie arrive, part ou change de nom. */
-const deLaListe=()=>(Sim.ateliers.compagnies||OrlyCompagnies.listeDesVols(Sim.dataCourante||SAMPLE,Sim.ateliers.state));
+const deLaListe=()=>(Sim.ateliers.compagnies||listeDesReglages());
+/** L'état des équipes avec sa liste : la sienne, ou, pour une unité d'avant, celle de « En faire ma liste » (retouche 42.1 g). */
+const avecLaListe=()=>(Sim.ateliers.compagnies?Sim.ateliers.state:{...Sim.ateliers.state,compagnies:listeDesReglages()});
 /** Les classes d'une compagnie : celles de la liste ; sans liste, ses commandes de la journée. */
 function classesDeLaCompagnie(nom){
   const c=deLaListe().find(x=>x.nom===nom);
@@ -1191,8 +1181,6 @@ function garderLesCouleurs(f){
 const idsDuBrut=()=>OrlyCompagnies.idsDuProgramme(Sim.dataCourante||SAMPLE);
 /** Un geste sur la liste : les temps par vol d'abord (s'ils changent), les couleurs, puis les équipes, qui disent la phrase. */
 function gesteSurLaListe(etat,bareme,phrase,couleurs){
-  // Sur le programme d'exemple, une unité sans liste attend l'import (évolution 27 d) : le geste ne fait pas la liste.
-  const attente=attenteDeLImport();if(attente)return attente.detail;
   const rg=Sim.reglages;
   if(bareme&&rg&&JSON.stringify(bareme)!==JSON.stringify(rg.etat.bareme))rg.changer(()=>{rg.etat.bareme=bareme;},'');
   garderLesCouleurs(couleurs);
@@ -1208,9 +1196,9 @@ function ajouterCompagnie(b){
   const cabines=P.CABINES.filter(c=>(b.cabines||[]).includes(c));
   if(!cabines.length)return 'Cochez au moins une classe.';
   const modele=b.modele&&noms.includes(b.modele)?b.modele:null;
-  let etat=at.state,bareme=null,aCompleter=[];
+  let etat=avecLaListe(),bareme=null,aCompleter=[];
   if(modele){const r=G.copier(etat,Sim.reglages?Sim.reglages.etat.bareme:{},{modele,nom,cabines,classesModele:classesDeLaCompagnie(modele)});etat=r.etat;bareme=r.bareme;aCompleter=r.aCompleter;}
-  etat=G.ajouterALaListe(etat,Sim.dataCourante||SAMPLE,{nom,cabines,fixe:!!b.fixe,aCompleter});
+  etat=G.ajouterALaListe(etat,programmeImporte(),{nom,cabines,fixe:!!b.fixe,aCompleter});
   const nomsCab=aCompleter.map(c=>(P.NOM_CABINE||{})[c]||c);
   return gesteSurLaListe(etat,bareme,nom+' ajoutée : '+plCmd(cabines.length)+(modele?', comme '+modele:', à partir de zéro')+'.'
     +(nomsCab.length?' '+nomsCab.join(', ')+(nomsCab.length>1?' sont':' est')+' à compléter : voir « Contrôles ».':''));
@@ -1249,7 +1237,7 @@ function retirerCompagnie(nom){
   const n=classesDeLaCompagnie(nom).length;
   // Avec une liste, ses vols de l'import ne se rattachent plus à rien (évolution 26 e) : « Contrôles » le dit.
   const aDesVols=!!at.compagnies&&(programmePrepare()||[]).some(v=>OrlyCompagnies.normaliser(v.cie)===nom);
-  return gesteSurLaListe(G.retirerDeLaListe(at.state,Sim.dataCourante||SAMPLE,nom),null,nom+' retirée de la liste'+(n?', avec '+(n>1?'ses ':'sa ')+plCmd(n):'')+'.'
+  return gesteSurLaListe(G.retirerDeLaListe(avecLaListe(),programmeImporte(),nom),null,nom+' retirée de la liste'+(n?', avec '+(n>1?'ses ':'sa ')+plCmd(n):'')+'.'
     +(aDesVols?' Ses vols de l’import ne comptent plus : voir « Contrôles ».':''));
 }
 /** Ajouter ou ôter une classe d'une compagnie de la liste. */
@@ -1257,7 +1245,7 @@ function classeCompagnie(nom,cabine,dedans){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes,P=MoteurProduction;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
   const lib=P.libelleClasse(P.idClasse(nom,cabine));
-  const etat=G.classe(at.state,Sim.dataCourante||SAMPLE,nom,cabine,dedans);
+  const etat=G.classe(avecLaListe(),programmeImporte(),nom,cabine,dedans);
   Sim.ateliers.changer(()=>{Sim.ateliers.state=G.aligner(etat,idsDuBrut());},lib+(dedans?' ajoutée.':' ôtée de la liste.'));
   return '';
 }
@@ -1265,7 +1253,7 @@ function classeCompagnie(nom,cabine,dedans){
 function typeCompagnie(nom,fixe){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
-  return gesteSurLaListe(G.typeDeCommandes(at.state,Sim.dataCourante||SAMPLE,nom,fixe),null,
+  return gesteSurLaListe(G.typeDeCommandes(avecLaListe(),programmeImporte(),nom,fixe),null,
     nom+(fixe?' : des commandes fixes, sans vol. Pour chaque classe, sa quantité par jour, ses jours et son heure de départ.'
       :' : des commandes avec des vols. Ses commandes fixes sont retirées.'));
 }
@@ -1274,7 +1262,7 @@ const NOMS_DES_JOURS=['lundi','mardi','mercredi','jeudi','vendredi','samedi','di
 function fixeCompagnie(nom,cabine,o){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes,P=MoteurProduction;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
-  let etat;try{etat=G.reglerFixe(at.state,Sim.dataCourante||SAMPLE,nom,cabine,o);}catch(e){return e.message;}
+  let etat;try{etat=G.reglerFixe(avecLaListe(),programmeImporte(),nom,cabine,o);}catch(e){return e.message;}
   const n=OrlyCompagnies.normaliser(nom),f=G.fixeDe(etat.compagnies.find(c=>c.nom===n),cabine),j=NOMS_DES_JOURS[o.jour-1];
   const quoi='quantite' in o?f.quantite+' par jour':'heure' in o?'départ à '+f.heure:(o.coche?'le '+j+' aussi':'plus le '+j);
   return gesteSurLaListe(etat,null,P.libelleClasse(P.idClasse(n,cabine))+', commande fixe : '+quoi+'.');
@@ -1283,35 +1271,107 @@ function fixeCompagnie(nom,cabine,o){
 function departCompagnie(nom,o){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
-  let etat;try{etat=G.reglerDepart(at.state,Sim.dataCourante||SAMPLE,nom,o);}catch(e){return e.message;}
+  let etat;try{etat=G.reglerDepart(avecLaListe(),programmeImporte(),nom,o);}catch(e){return e.message;}
   const n=OrlyCompagnies.normaliser(nom);
   const quoi='camion' in o?(o.camion?'ses départs partent en camion (handling, camion).':'ses départs ne partent pas en camion : ni handling, ni camion.')
     :(o.plonge?'ses départs reviennent à la plonge.':'rien ne revient à la plonge.');
   return gesteSurLaListe(etat,null,n+' : '+quoi);
+}
+/* La fiche d'une commande (évolution 28 d, commande-fiche.js) : ses valeurs viennent du récap des temps ; ses gestes
+ * sont ceux de « Chemins » (le chemin, l'équipe d'une étape) et « Copier d'une autre commande ». */
+/** Les commandes du récap : celles de la liste, avec leurs vols du jour affiché, ou aucun (zéro vol) ; sans liste, celles
+ *  de la journée. Une commande de la journée hors de la liste n'a pas de rangée (évolution 28 e). */
+function classesDuRecap(){
+  const at=Sim.ateliers,P=MoteurProduction,jour=(at&&at.classes)||[];
+  if(!at||!at.compagnies)return jour;
+  const ids=new Set(),plus=[];
+  for(const c of at.compagnies)for(const cab of P.CABINES)if((c.classes||[]).includes(cab))ids.add(P.idClasse(c.nom,cab));
+  const ont=new Set(jour.map(c=>c.id));
+  for(const id of ids)if(!ont.has(id)){const i=id.lastIndexOf('/');plus.push({id,cie:id.slice(0,i),cabine:id.slice(i+1),vols:[],pax:0});}
+  return jour.filter(c=>ids.has(c.id)).concat(plus);
+}
+/** Le récap des temps des commandes de la liste : le calcul du tableau de tous les temps (`recapManMinutes`), le même contexte. */
+function recapDeLaListe(){
+  const rg=Sim.reglages;if(!rg||!rg.contexteRecap||!window.OrlyEchanges||!Sim.ateliers)return null;
+  const classes=classesDuRecap();
+  return OrlyEchanges.recapManMinutes({...rg.contexteRecap(),classes,routes:MoteurProduction.routesDesClasses(classes,Sim.ateliers.state)});
+}
+/** Le chemin d'une commande, choisi dans sa fiche : le geste et la phrase de « Chemins » (« Qui suit ce chemin »). */
+function cheminDeLaCommande(cmd,pid){
+  const at=Sim.ateliers,PC=window.OrlyParcours;
+  if(!at||!PC||lectureSeule)return 'Paramétrage verrouillé.';
+  const q=(at.state.parcours||[]).find(x=>x.id===pid),avec=q&&!q.type?PC.commandeDu(at.state,q.id):null;
+  at.changer(()=>{PC.choisirChemin(at.state,cmd,pid);},
+    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' suit de nouveau le chemin de sa classe.')
+    +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
+  return '';
+}
+/** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
+function equipeDeLaCommande(service,cmd,v){
+  if(!Sim.unite||!Sim.unite.choisirEquipe||lectureSeule)return 'Paramétrage verrouillé.';
+  Sim.unite.choisirEquipe(service,cmd,v);
+  return '';
+}
+/** « Copier d'une autre commande » : son chemin, ses équipes à chaque étape, ses temps par vol (les temps d'abord). */
+function copierUneCommande(source,cible){
+  const at=Sim.ateliers,rg=Sim.reglages,CF=window.OrlyCommandeFiche,P=MoteurProduction;
+  if(!at||!rg||!CF||lectureSeule)return 'Paramétrage verrouillé.';
+  const r=CF.copier({etat:at.state,bareme:rg.etat.bareme,complet:rg.baremeComplet(),detail:rg.etat.detail},source,cible);
+  if(JSON.stringify([r.bareme,r.detail])!==JSON.stringify([rg.etat.bareme,rg.etat.detail]))rg.changer(()=>{rg.etat.bareme=r.bareme;rg.etat.detail=r.detail;},'');
+  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' prend le chemin, les équipes et les temps par vol de '+P.libelleClasse(source)+'.');
+  return '';
+}
+/** Les commandes que montre « Commandes » : celles de la journée ; sans liste, sur le programme d'exemple, seulement celles
+ *  de la liste que fera « En faire ma liste » (retouche 42.1 g) — le programme d'exemple n'y entre jamais, et aucun geste
+ *  ne porte sur une compagnie que la liste n'aura pas. */
+function commandesDeLaPage(){
+  const at=Sim.ateliers;
+  if(at.compagnies||!programmeDExemple()||!window.OrlyCompagnies)return at.classes;
+  const P=MoteurProduction,ids=new Set(listeDesReglages().flatMap(c=>c.classes.map(cab=>P.idClasse(c.nom,cab))));
+  return at.classes.filter(c=>ids.has(c.id));
 }
 function initCommandes(){
   if(!window.OrlyCommandesPage||!OrlyCommandesPage.PageCommandes||!Sim.ateliers||!window.OrlyCompagniesGestes)return;
   const at=()=>Sim.ateliers,PC=window.OrlyParcours,nomDuChemin=p=>(p?{id:p.id,nom:p.nom}:null);
   Sim.commandes=new OrlyCommandesPage.PageCommandes({
     liste:()=>at().compagnies,
-    classes:()=>at().classes,
+    classes:commandesDeLaPage,
     avis:()=>(Sim.problemes?Sim.problemes.liste:[]),
     cheminDe:id=>{const c=at().classes.find(x=>x.id===id)||id;return nomDuChemin(PC?PC.fluxDe(at().state,c):null);},
     cheminHabituel:cab=>{const st=at().state,id=(st.parcoursCabine||{})[cab];return nomDuChemin((st.parcours||[]).find(x=>x.id===id));},
     classesDe:classesDeLaCompagnie,
+    // L'état d'une commande de la liste se lit dans les réglages, quel que soit le jour (évolution 28 a).
+    etat:()=>at().state, nomsDesServices:()=>nomsDesServices(),
     verrou:()=>lectureSeule,
-    // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d).
-    // Un geste qui ferait la liste attend l'import du programme (évolution 27 d) : la page montre le message à sa place.
-    attente:attenteDeLImport,
+    // Chaque geste est un seul pas de l'historique, quels que soient les historiques qu'il touche (retouche 40.1 d). Sur
+    // une unité sans liste, le premier fait la liste, sur ses réglages (retouche 42.1 g) : il n'attend aucun vol.
     ajouter:b=>unGeste(()=>ajouterCompagnie(b)), renommer:(a,n)=>unGeste(()=>renommerCompagnie(a,n)),
     retirer:n=>unGeste(()=>retirerCompagnie(n)), classe:(n,c,d)=>unGeste(()=>classeCompagnie(n,c,d)),
     couleur:(nom,rang)=>unGeste(()=>{if(window.OrlyPastilles)OrlyPastilles.choisirCouleur(nom,rang);}),
     // Les commandes fixes (évolution 26 d).
     fixeDe:(nom,cab)=>OrlyCompagniesGestes.fixeDe((at().compagnies||[]).find(c=>c.nom===nom),cab),
     type:(n,f)=>unGeste(()=>typeCompagnie(n,f)), fixe:(n,c,o)=>unGeste(()=>fixeCompagnie(n,c,o)),
-    // « Part en camion », « Revient à la plonge » (évolution 27 b).
-    depart:(n,o)=>unGeste(()=>departCompagnie(n,o))
+    // « Part en camion », « Revient à la plonge » (évolution 27 b). « Part en camion » se lit dans la liste des compagnies
+    // que le handling ne charge pas, la même que la ligne « Compagnies sans chargement » du handling (évolution 28 c).
+    depart:(n,o)=>unGeste(()=>departCompagnie(n,o)), sansChargement:()=>at().sansChargement(),
+    // La fiche d'une commande (évolution 28 d) : ses valeurs, ses gestes (chacun un seul pas), où mènent ses liens.
+    recap:recapDeLaListe, constantes:()=>at().constantes(), fournisseurs:()=>(Sim.unite&&Sim.unite.optionsFournisseurs?Sim.unite.optionsFournisseurs():null),
+    chemin:(id,pid)=>unGeste(()=>cheminDeLaCommande(id,pid)), equipe:(s,id,v)=>unGeste(()=>equipeDeLaCommande(s,id,v)),
+    copier:(source,cible)=>unGeste(()=>copierUneCommande(source,cible)),
+    ouvrirEquipe:id=>{const a=(at().state.ateliers||[]).find(x=>x.id===id);if(a)ouvrirEquipe(a);},
+    voirChemin:id=>{const p=PC?PC.fluxDe(at().state,id):null;if(p&&Sim.unite&&Sim.unite.ouvrirFlux)Sim.unite.ouvrirFlux(p.id);},
+    voirFournisseurs:()=>{if(Sim.unite&&Sim.unite.ouvrirFournisseurs)Sim.unite.ouvrirFournisseurs();},
+    // Le récap des temps (évolution 28 e) : le panneau du tableau de tous les temps, que la page pose dans sa vue.
+    recapPanneau:()=>Sim.tousLesTemps||null, rendreRecap:()=>{if(Sim.reglages)Sim.reglages.rendreRecap();}
   });
+  // Le temps par vol d'une étape, dans la fiche d'une commande, et le récap : les champs du tableau de tous les temps,
+  // écoutés comme lui.
+  const box=document.getElementById('mu-commandes');
+  if(box&&Sim.reglages)Sim.reglages.ecouter(box);
+  // Le tableau de tous les temps se dessine par commande de la liste (commandes-recap.js) : le même panneau, les mêmes champs.
+  if(window.OrlyCommandesRecap&&Sim.reglages)OrlyCommandesRecap.installer(Sim.reglages,{recap:recapDeLaListe,
+    ordre:()=>(Sim.commandes?Sim.commandes.ordre():[]),choisie:()=>(Sim.commandes?Sim.commandes.recapChoisie:null),verrou:()=>lectureSeule,
+    icone:sv=>(window.OrlyIcones?OrlyIcones.ico(OrlyIcones.icoService(sv.id,sv.nom)):'')});
 }
 function initUnite(){
   if(!window.OrlyUnite||!Sim.ateliers)return;
@@ -1319,8 +1379,9 @@ function initUnite(){
   const Page=(window.OrlyControlesPage&&OrlyControlesPage.PageControles)||(window.OrlyCheminsPage&&OrlyCheminsPage.PageChemins)||(window.OrlyServicesPage&&OrlyServicesPage.PageServices)||OrlyUnite.MonUnite;
   Sim.unite=new Page({
     resultats:voirDansLesResultats, rattachement:rattachementService, supprimes:servicesSupprimes, jouent:()=>window.OrlyJouent||null,
-    // Le tableau de tous les temps par vol (correction 23 g), que la page pose quand on ouvre son entrée.
-    tousLesTemps:()=>Sim.tousLesTemps||null,
+    // Le tableau de tous les temps par vol (correction 23 g) : depuis l'évolution 28 (e), le récap des temps de
+    // « Commandes » ; l'entrée de la page y mène.
+    versTousLesTemps:()=>allerPage('mu-commandes','recap'),
     at:()=>Sim.ateliers, rg:()=>Sim.reglages,
     services:servicesDisponibles,
     parent:id=>{const a=annexes().find(z=>z.id===id);return a?a.parent:null;},
@@ -1516,6 +1577,8 @@ function initOnglets(){
       if(id==='u-sauvegarde'&&lieu==='classeurs'){const t=document.getElementById('fichiers-classeurs');if(t)t.scrollIntoView({block:'start'});return;}
       // « Ajouter une première compagnie » (l'accueil d'une unité vide, évolution 26 f) : le panneau d'ajout, ouvert.
       if(id==='mu-commandes'&&lieu==='ajout'&&Sim.commandes&&!lectureSeule){Sim.commandes.ouvrirAjout();return;}
+      // Le récap des temps (évolution 28 e) : « Temps par vol », « Temps par vol par service », l'entrée de « Services ».
+      if(id==='mu-commandes'&&lieu==='recap'&&Sim.commandes){Sim.commandes.voir('recap');return;}
       if(!Sim.unite)return;
       if(id==='mu-services'&&Sim.unite.allerA)Sim.unite.allerA(lieu);
       if(id==='mu-flux'&&Sim.unite.allerChemins)Sim.unite.allerChemins(lieu);},
@@ -1618,8 +1681,8 @@ function initFichiers(){
   const remise=document.querySelector('#rg-bareme-panneau .rg-reset-ligne'),ailleurs=document.querySelector('#rg-modele .rg-ailleurs');
   if(remise&&ailleurs){remise.dataset.sous='rg-simulation';ailleurs.before(remise);}
   // Correction 23 (g) : le tableau de tous les temps par vol revient. Son panneau (reglages.js, commun avec la version 2,
-  // non modifié) est gardé hors de la page ; « Services et équipes » le pose quand on ouvre son entrée. L'import et
-  // l'export du classeur restent dans « Fichiers » : le panneau ne les porte plus, ni la phrase d'aide qui en parlait.
+  // non modifié) est gardé hors de la page ; « Commandes » le pose dans sa vue « Récap des temps » (évolution 28 e). L'import
+  // et l'export du classeur restent dans « Fichiers » : le panneau ne les porte plus, ni la phrase d'aide qui en parlait.
   const tous=document.getElementById('rg-recap-panneau');
   if(tous){
     tous.remove();tous.removeAttribute('data-sous');
@@ -3985,7 +4048,8 @@ function direImport(report,reconnu,data,nom){
   const texte=remplacerProgramme(data,nom);
   report.classList.remove('error');
   // Avec une liste, l'import rattache (évolution 26 e) : combien de vols sont rattachés, combien ne le sont pas.
-  const ra=rattachementDeLImport(),rattachement=ra?{rattaches:ra.rattaches,nonRattaches:volsNonRattaches(ra)}:null;
+  // Les lignes d'une compagnie « Fixe, sans vol » sont comptées à part, non comptées (évolution 28 b).
+  const ra=rattachementDeLImport(),rattachement=ra?{rattaches:ra.rattaches,nonRattaches:volsNonRattaches(ra),...(ra.fixes?{fixes:ra.fixes}:{})}:null;
   if(!window.OrlyVolsPage||!OrlyVolsPage.compteRendu){report.textContent=reconnu+'\n'+texte;return;}
   if(ra)direRattachement(rattachement);
   report.innerHTML=OrlyVolsPage.compteRenduHTML(OrlyVolsPage.compteRendu({fichier:nom,reconnu,lignes:data.length,departs:data.filter(f=>f.sens==='DEP').length,
@@ -4479,7 +4543,7 @@ function suivreDemo(){
   const st=Sim.ateliers.state,liste=Array.isArray(st.compagnies)?st.compagnies.flatMap(c=>c.classes.map(cabine=>({cie:c.nom,cabine}))):[];
   const cies=OrlyDemo.compagniesUtilisees(liste.length?{...st,ajoutees:[...(st.ajoutees||[]),...liste]}:st);
   // Une compagnie « Fixe, sans vol » (évolution 26 d) ne reçoit pas de vols d'essai : ses départs sont ses commandes
-  // fixes, et des départs d'essai, pris pour des lignes du programme, remplaceraient sa quantité par la leur.
+  // fixes ; des départs d'essai ne compteraient pas pour elle (évolution 28 b), et se compteraient à part à l'import.
   if(Array.isArray(st.compagnies))for(const c of st.compagnies)if(c.fixe)cies.delete(String(c.nom).trim().toUpperCase());
   const data=OrlyDemo.completer(SAMPLE,cies);
   const cle=data.map(v=>v.id).join(',');

@@ -169,13 +169,13 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
      assert.equal(await page.evaluate(A_L_ECRAN,'#mu-services .mu-lien-handling'),true,V+'l’encart est à l’écran');
      await capturer('e-fiche-service-par-compagnie');
 
-     // (g) « Tous les temps par vol ».
+     // (g) « Tous les temps par vol » : depuis l'évolution 28 (e), l'entrée mène au récap des temps de « Commandes ».
      await page.locator('#mu-services .se-tous-temps').click();
-     await page.waitForSelector('#mu-services .se-fiche[data-se-vue="temps"] .rg-recap-table tbody tr');await attendre(500);
-     const t=await page.evaluate(()=>{const f=document.querySelector('#mu-services .se-fiche[data-se-vue="temps"]'),sc=f.querySelector('.rg-recap-scroll');
-       return {lignes:f.querySelectorAll('.rg-recap-table tbody tr').length,recherche:!!f.querySelector('#rg-recap-filtre'),cadre:sc.scrollHeight>sc.clientHeight,entree:document.querySelector('#mu-services .se-tous-temps').getAttribute('aria-current')};});
+     await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(500);
+     const t=await page.evaluate(()=>{const f=document.querySelector('#mu-commandes .co-recap'),sc=f.querySelector('.rg-recap-scroll');
+       return {lignes:f.querySelectorAll('.rg-recap-table tbody tr').length,recherche:!!f.querySelector('#rg-recap-filtre'),cadre:sc.scrollHeight>sc.clientHeight};});
      assert.ok(t.lignes>=5&&t.recherche,V+'le tableau, sa recherche : '+JSON.stringify(t));
-     assert.equal(await page.evaluate(A_L_ECRAN,'#mu-services .rg-recap-table thead th'),true,V+'son en-tête est à l’écran');
+     assert.equal(await page.evaluate(A_L_ECRAN,'#mu-commandes .rg-recap-table thead th'),true,V+'son en-tête est à l’écran');
      await capturer('g-tous-les-temps-par-vol');
 
      // (j) « Chemins » : les pastilles au nom entier ; la ligne des fournisseurs et l'interrupteur au-dessus du schéma.

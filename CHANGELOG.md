@@ -5,6 +5,107 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-01 — Retouche 42.2 : le raccord avec le PROMPT 43 ; « Ouvrir la commande » depuis le Planning
+
+- **(r) Le raccord.** La branche par défaut (le PROMPT 43, fusion `a8f04eb`)
+  est fusionnée dans la branche du PROMPT 42 par un commit de fusion. Trois
+  fichiers étaient en conflit, et chacun garde les deux changements :
+  `index.html` (les balises des deux côtés, puis les empreintes refaites),
+  ce journal (les deux entrées, entières), `docs/CAHIER_DES_CHARGES.md` (les
+  deux sections : la fiche d'une commande, les pages « Lire »). `README.md`,
+  `tests/charte-dette.json`, `tests/captures-evolution-27-browser.cjs` et
+  `tests/menu-browser.cjs` se sont fusionnés seuls, les deux changements
+  gardés. Aucun autre fichier du PROMPT 43 ne change.
+- **(r) « Ouvrir la commande ».** Le panneau d'une barre du Planning a, sous
+  « Ouvrir l'équipe », « Ouvrir la commande » : il ouvre « Commandes » sur la
+  fiche de la commande de la barre ; une barre qui en porte plusieurs a un
+  bouton par commande, nommée. Fichiers : `planning-vue.js`, `index.html` ;
+  test `planning-commande-browser.cjs` (neuf) ; le README et le cahier des
+  charges.
+- **(s) Le test de fumée (retouche 42.3).** `tests/browser-smoke.cjs` ouvre
+  « Tout le détail » de la Synthèse avant d'y lire les comptes, « Ce qui part
+  en retard » et la phrase de tête, que le PROMPT 43 y a portés (mêmes
+  valeurs) ; il lit aussi, sur la page, « Vols chargés à l’heure » et les
+  commandes en retard.
+
+Aucun calcul ne change ; `moteur/` et `v2/` ne changent pas ; la sauvegarde
+ne change pas de format.
+
+## 2026-12-01 — Retouche 42.1 : la liste se fait sur les réglages ; la liste lisible à côté de la fiche
+
+- **(g) La liste se fait sur les réglages, sans aucun vol.** Sur une unité sans
+  liste, « En faire ma liste » la fait à partir de ses réglages
+  (`compagnies.js`, `commandesDesReglages`, `listeDesReglages`) : chaque
+  compagnie × classe qu'une équipe prépare, qui a un chemin ou un temps par vol
+  à elle, ou qui est une classe ajoutée à la main ; chaque compagnie qui a une
+  case ou des minutes dans un service par compagnie ; jamais une classe
+  retirée. Un programme importé y ajoute ses compagnies et ses commandes : le
+  résultat est le même, octet pour octet. Le programme d'exemple n'y entre
+  jamais ; sur lui, après le geste, seuls comptent les vols des compagnies de
+  la liste. Le message « Importez d'abord votre programme » et son bouton
+  disparaissent de « Contrôles » et de « Commandes » ; le point dit « Votre
+  liste des compagnies n'est pas encore faite : N compagnies trouvées dans vos
+  réglages. ». Sans liste, sur le programme d'exemple, « Commandes » ne montre
+  que les commandes de la liste que fera le geste (un second commit, « g,
+  suite »). Une unité qui a sa liste la garde telle quelle. Fichiers :
+  `compagnies.js`, `compagnies-gestes.js`, `sim.js`, `commandes-page.js`,
+  `commandes-page.css`, `index.html` ; tests `liste-reglages.test.cjs`,
+  `liste-reglages-browser.cjs` (neufs), et ceux qui attendaient le message.
+- **(h) La liste lisible à côté de la fiche.** Fiche ouverte, la liste garde
+  trois colonnes (la compagnie, la classe, ce jour) et prend la largeur de ce
+  qu'elle montre, jusqu'à près de la moitié de la page : rien n'y est coupé à
+  1 366 × 768, sur une grande liste aussi. Fiche fermée, la liste ne change
+  pas. Fichiers : `commandes-page.css`, `index.html` ; tests
+  `commandes-fiche-liste-browser.cjs` et `commandes-grande-liste-fictive.cjs`
+  (neufs).
+- **La doc.** `docs/decisions.md` (la règle du 30/11 sur la liste, remplacée
+  par celle du prompt), `docs/CAHIER_DES_CHARGES.md`, le README, ce journal ;
+  les captures de contrôle de l'évolution 28 ajoutent « Contrôles » et
+  « Commandes » sur une unité sans liste, et la fiche ouverte sur la grande
+  liste fictive.
+
+Aucun calcul ne change ; `moteur/` et `v2/` ne changent pas ; la sauvegarde
+ne change pas de format.
+
+## 2026-11-30 — Prompt 42 : évolution 28, la fiche d'une commande
+
+- **(a) « Commandes » montre la liste, pas la journée.** Avec une liste des
+  compagnies, toutes les classes de chaque compagnie, quel que soit le jour
+  affiché ; une colonne « Ce jour » (« 4 vols », « aucun vol ce jour »,
+  « fixe ») ; le compte de la page est celui de la liste ; l'état d'une
+  commande se lit dans ses réglages, avec les mots de « Contrôles », et ne
+  dépend plus du jour ; le panneau d'une compagnie coche ses classes de la
+  liste. Sans liste, la page d'avant (`commandes-page.js`).
+- **(b) Une compagnie fixe ne regarde plus le programme.** Aucune ligne de
+  départ du programme à son nom ne compte, ni pour la quantité, ni pour
+  l'heure, ni pour les jours ; ses départs sont ceux de ses commandes fixes.
+  Ces lignes sont rattachées à leur compagnie et comptées à part à l'import.
+  Sans compagnie fixe, rien ne change (`compagnies.js`, `departsFixes`,
+  `avecLesFixes`, `rattacher` ; `sim.js`).
+- **(c) « Part en camion », un seul réglage.** La case d'une compagnie fixe
+  et la ligne « Compagnies sans chargement » du handling sont la même liste,
+  `sansChargement` ; le calcul la lit. Une sauvegarde d'avant qui portait
+  `camion: false` met la compagnie sur la ligne ; l'export ne l'écrit plus
+  (`compagnies.js`, `compagnies-gestes.js`, `commandes-page.js`, `sim.js`).
+- **(d) La fiche d'une commande.** Un clic sur une rangée de « Commandes »
+  ouvre sa fiche, à droite de la liste resserrée : son chemin, une rangée par
+  étape (l'équipe, ou « à compléter » ; le temps par vol ; les fournisseurs ;
+  la journée), les totaux, « Copier d'une autre commande », « Retirer »,
+  « Comparer avec les autres commandes » (`commande-fiche.js`, neuf ;
+  `commandes-page.js`, `sim.js`).
+- **(e) Le récap des temps.** « Commandes » a deux vues, « Liste » et « Récap
+  des temps ». Le récap est le tableau de tous les temps par vol, le même
+  panneau et les mêmes champs, dessiné une rangée par commande de la liste ;
+  il n'existe qu'à cet endroit : l'entrée « Tous les temps par vol » de
+  « Services et équipes » et « Aller à… » (« Temps par vol », « Temps par vol
+  par service ») y mènent (`commandes-recap.js`, neuf ; `commandes-page.js`,
+  `sim.js`, `services-page.js`, `onglets.js`). Les tests de l'ancien tableau
+  le suivent dans « Commandes ».
+- **(f) Les décisions et le contrôle.** Les lignes de l'évolution 28 dans
+  `docs/decisions.md` ; `docs/CAHIER_DES_CHARGES.md` (« La fiche d'une
+  commande »), le README ; `tests/captures-evolution-28-browser.cjs`, les
+  captures aux deux tailles et dans les deux thèmes, hors du dépôt.
+
 ## 2026-11-30 — Prompt 43 : évolution 29, les pages « Lire » tiennent la charte
 
 Les cinq pages tiennent le budget de la règle 8 de

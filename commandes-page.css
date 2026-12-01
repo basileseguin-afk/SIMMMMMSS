@@ -31,7 +31,9 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
  * sont ceux d'un onglet choisi). */
 .co-groupe.choisie>tr>*{background:var(--ds-accent-pale)}
 .co-groupe.choisie>tr>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
-.co-fixe{margin-left:6px;color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+/* Ce que la commande vaut le jour affiché (évolution 28 a) : « 4 vols », « fixe » ; « aucun vol ce jour », plus discret. */
+.co-jour{white-space:nowrap;font-variant-numeric:tabular-nums}
+.co-jour.sans{color:var(--ds-texte-3)}
 .co-chemin{white-space:nowrap}
 .co-etat{color:var(--ds-texte-2)}
 .co-etat.manque{color:var(--ds-attente-texte)}
@@ -82,10 +84,94 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
   .co-cadre.avec-panneau{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Une unité sans liste, sur le programme d'exemple (évolution 27 d) : le message de « Contrôles » à la place de l'ajout,
- * et de chaque geste qui ferait la liste, avec son bouton. */
-.co-attente{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border:1px solid var(--ds-bordure);
-  border-radius:var(--ds-r-2);background:var(--ds-surface-2);font-size:var(--ds-t-14)}
-.co-entete>.co-attente{margin-left:auto;max-width:640px}
-.co-attente p{margin:0;flex:1 1 240px;color:var(--ds-texte-2)}
-.co-attente b{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
+/* La fiche d'une commande (évolution 28 d) : la page prend la forme de « Services et équipes » — la liste à gauche,
+ * resserrée (la compagnie, la classe, ce qu'elle vaut le jour affiché), la fiche à droite ; chacune défile seule. */
+.co-cadre.avec-fiche{grid-template-columns:fit-content(46%) minmax(0,1fr)}
+/* Retouche 42.1 (h) : la liste prend la largeur de ses trois colonnes, jusqu'à 46 % de la page, pour que chaque texte s'y
+ * lise en entier ; l'en-tête de la page (titre, choix du jour, boutons) ne l'élargit pas ; la place de la barre de
+ * défilement est gardée, pour qu'elle ne couvre pas la dernière colonne. */
+.co-cadre.avec-fiche .co-entete{contain:inline-size}
+.co-cadre.avec-fiche .co-liste{scrollbar-gutter:stable}
+.co-table.compacte td,.co-table.compacte tbody th{padding:5px 8px}
+.co-table.compacte thead th{padding:8px}
+.co-table tr[data-co-commande]{cursor:pointer}
+.co-table tr[data-co-commande]:hover>td{background:var(--ds-survol)}
+.co-table tr[data-co-commande]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+/* La commande choisie : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.co-table tr.choisie>td{background:var(--ds-accent-pale)}
+.co-table tr.choisie>td:first-of-type{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.co-fiche{min-height:0;overflow:auto;padding:12px 16px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1);
+  font-size:var(--ds-t-14)}
+.cf{display:flex;flex-direction:column;gap:10px}
+.cf-titre{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort)}
+.cf-titre:focus{outline:none}
+.cf-titre:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
+.cf-jour{margin:0;color:var(--ds-texte-2)}
+.cf-chemin,.cf-gestes{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.cf-chemin label,.cf-gestes label{display:inline-flex;align-items:center;gap:8px}
+.cf-chemin label{font-weight:var(--ds-g-moyen)}
+#mu-commandes .cf select{width:auto;max-width:300px;min-height:30px}
+.cf-note{color:var(--ds-texte-3)}
+.cf small{font-size:var(--ds-t-13)}
+.cf-table{width:100%;border-collapse:collapse}
+.cf-table th,.cf-table td{padding:5px 8px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ds-bordure)}
+.cf-table thead th{font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.cf-table tbody th{font-weight:var(--ds-g-moyen)}
+.cf-table .cf-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cf-temps{min-width:150px}
+/* Une étape « à compléter » : les mots de « Contrôles », la couleur de ce qui attend, un trait à gauche. */
+.cf-trou>th{box-shadow:inset 3px 0 0 var(--ds-attente-texte)}
+.cf-afaire{color:var(--ds-attente-texte)}
+/* Saisi, repris, calculé (règle 14) : le temps à elle, au fond du saisi, en gras ; celui de toutes les compagnies de sa
+ * classe, au fond de carte, en italique gris ; « Sur la journée », du texte. */
+#view-ateliers #mu-commandes input.cf-saisi{width:76px;min-height:30px;padding:3px 8px;border:1px solid var(--ds-saisi-bord);border-radius:8px;
+  background:var(--ds-saisi-fond);color:var(--ds-texte-1);font:inherit;font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums}
+.cf-repris{display:inline-block;min-width:60px;padding:3px 8px;border:1px solid var(--ds-bordure);border-radius:8px;background:var(--ds-surface-1);
+  color:var(--ds-texte-2);font-style:italic;font-variant-numeric:tabular-nums}
+/* Les liens de la fiche : l'encre du texte, un trait fin ; l'accent au survol et au focus (règle 13). */
+.cf-lien{color:var(--ds-lien);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--ds-bordure-forte)}
+.cf-lien:is(:hover,:focus-visible){color:var(--ds-accent-texte);text-decoration-color:currentColor}
+.cf-lien:focus-visible{outline:none;box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
+.cf-total{margin:0;color:var(--ds-texte-2)}
+.cf-total b{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+
+@media (max-width:900px){
+  .co-cadre.avec-fiche{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---- Les deux vues, « Liste » et « Récap des temps » (évolution 28 e) ---------------------------------------------- */
+/* Les mêmes pastilles que « Par vol / Sur la journée » : la vue montrée, sur les jetons du choix. */
+.co-vues{display:inline-flex;gap:4px}
+.co-vues .btn{margin:0;border:1px solid var(--ds-bordure-forte);border-radius:999px;background:var(--ds-surface-1);box-shadow:none;
+  color:var(--ds-texte-2);font-weight:var(--ds-g-moyen)}
+.co-vues .btn:hover:not([aria-pressed="true"]):not(:disabled){background:var(--ds-survol);color:var(--ds-texte-1)}
+.co-vues .btn[aria-pressed="true"]{background:var(--ds-choix-fond);border-color:var(--ds-choix-trait);color:var(--ds-choix-texte)}
+.co-vues .btn:focus-visible{box-shadow:var(--ds-focus);border-color:var(--ds-accent)}
+/* Le récap : le panneau du tableau de tous les temps prend la place de la liste ; seul le tableau défile. Son titre, son
+ * « ? » et « Par vol / Sur la journée » ne servent pas ici : la vue porte son nom, le tableau ses deux totaux. */
+.co-recap{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.co-recap>#rg-recap-panneau{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;max-width:none;margin:0;padding:0;border:0;
+  border-radius:0;background:none;box-shadow:none}
+.co-recap>#rg-recap-panneau>*{flex:none;margin-top:0;margin-bottom:0}
+.co-recap .titre-aide,.co-recap .se-temps-dit,.co-recap .rg-mode,.co-recap .rg-recap-legende .somme,.co-recap .rg-recap-legende .robot{display:none}
+.co-recap .rg-recap-legende{gap:4px 6px;font-size:var(--ds-t-13)}
+.co-recap .rg-recap-legende .rgr{padding:1px 6px;white-space:nowrap}
+.co-recap #rg-recap{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.co-recap #rg-recap>*{flex:none;margin-top:0;margin-bottom:0}
+.co-recap #rg-recap>.rg-recap-scroll{flex:1 1 0;min-height:120px;max-height:none}
+.co-recap-fichiers{flex:none;margin:0;font-size:var(--ds-t-13)}
+.co-recap-table :is(th,td){padding-top:2px;padding-bottom:2px;font-size:var(--ds-t-13)}
+.co-recap-table thead th{vertical-align:bottom}
+.co-recap-table small{font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.co-recap-table .rg-recap-svc{font-size:var(--ds-t-13)}
+.co-recap-table tbody th[scope="row"]{white-space:nowrap}
+.co-recap-table input{height:28px;min-height:28px;padding-top:0;padding-bottom:0}
+.co-recap-table .rgr.constant{font-size:var(--ds-t-13)}
+.co-recap-table .rgr.hors{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--ds-texte-3) 8%,transparent) 6px 7px)}
+.co-recap-table .co-recap-cie{vertical-align:middle}
+/* Une compagnie, un groupe de rangées : un trait plus marqué entre deux compagnies. */
+.co-recap-groupe+.co-recap-groupe>tr:first-child>*{border-top:1px solid var(--ds-bordure-forte)}
+.co-recap-table .rg-recap-vols.aucun{color:var(--ds-texte-3);font-style:italic}
+/* La commande venue de sa fiche : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.co-recap-table tr.choisie>*{background:var(--ds-accent-pale)}
+.co-recap-table tr.choisie>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
