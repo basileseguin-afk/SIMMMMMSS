@@ -86,7 +86,12 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 
 /* La fiche d'une commande (évolution 28 d) : la page prend la forme de « Services et équipes » — la liste à gauche,
  * resserrée (la compagnie, la classe, ce qu'elle vaut le jour affiché), la fiche à droite ; chacune défile seule. */
-.co-cadre.avec-fiche{grid-template-columns:minmax(280px,330px) minmax(0,1fr)}
+.co-cadre.avec-fiche{grid-template-columns:fit-content(46%) minmax(0,1fr)}
+/* Retouche 42.1 (h) : la liste prend la largeur de ses trois colonnes, jusqu'à 46 % de la page, pour que chaque texte s'y
+ * lise en entier ; l'en-tête de la page (titre, choix du jour, boutons) ne l'élargit pas ; la place de la barre de
+ * défilement est gardée, pour qu'elle ne couvre pas la dernière colonne. */
+.co-cadre.avec-fiche .co-entete{contain:inline-size}
+.co-cadre.avec-fiche .co-liste{scrollbar-gutter:stable}
 .co-table.compacte td,.co-table.compacte tbody th{padding:5px 8px}
 .co-table.compacte thead th{padding:8px}
 .co-table tr[data-co-commande]{cursor:pointer}
