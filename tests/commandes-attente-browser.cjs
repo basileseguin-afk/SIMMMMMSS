@@ -1,9 +1,9 @@
 /* Évolution 27 (d) — « Commandes » dans la page (v1), à 1 366 × 768.
- *   1. Une sauvegarde d'avant la liste des compagnies, restaurée sur le programme d'exemple : pas de « + Ajouter une
- *      compagnie », le message de « Contrôles » (le même texte) avec son bouton, qui mène à « Programme des vols » ; le
- *      panneau d'une compagnie n'a aucun geste qui ferait la liste ; la liste n'est pas faite.
- *   2. Après l'import d'un programme daté fictif : le bouton revient ; « Comme une autre compagnie » propose la
- *      compagnie qui a le plus de commandes (à égalité, la première dans l'ordre alphabétique).
+ *   1. Retouche 42.1 (g) : une sauvegarde d'avant la liste des compagnies, restaurée sur le programme d'exemple :
+ *      « + Ajouter une compagnie » est là, et le panneau d'une compagnie a ses gestes ; le message « Importez d'abord votre
+ *      programme » (évolution 27 d) n'existe plus. Ouvrir un panneau ne fait pas la liste.
+ *   2. Après l'import d'un programme daté fictif : « Comme une autre compagnie » propose la compagnie qui a le plus de
+ *      commandes (à égalité, la première dans l'ordre alphabétique).
  * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -28,36 +28,28 @@ const M='#mu-commandes';
   assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Jeu de démonstration/,'le programme d’exemple');
   assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'une unité sans liste');
   await commandes();
-  assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),0,'pas de « + Ajouter une compagnie »');
-  const texte=await page.locator(`${M} .co-attente p`).innerText();
-  const M27=await page.evaluate(()=>OrlyCompagnies.ATTENDRE_LE_PROGRAMME);
-  assert.equal(texte,M27.titre+' '+M27.detail,'le message');
-  // Le même texte que le point de « Contrôles ».
-  const point=await page.evaluate(()=>Sim.problemes.liste.find(p=>p.cle==='liste'));
-  assert.deepEqual([point.titre,point.detail,point.page,point.bouton],[M27.titre,M27.detail,'v-programme','Programme des vols'],'le point de « Contrôles » dit la même chose');
-  assert.equal(await page.locator(`${M} .btn-play`).count(),1,'un seul bouton plein');
-  // Le panneau d'une compagnie : ni nom, ni classes, ni commandes fixes, ni « Retirer » ; le message, sa couleur.
+  assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),1,'« + Ajouter une compagnie »');
+  assert.equal(await page.locator(`${M} .co-attente`).count(),0,'aucun message n’attend l’import');
+  assert.equal((await page.locator(M).innerText()).includes('Importez d’abord'),false);
+  assert.equal(await page.evaluate(()=>'ATTENDRE_LE_PROGRAMME' in OrlyCompagnies),false);
+  // Le panneau d'une compagnie : son nom, ses classes, ses commandes, « Retirer », sa couleur.
   const cie=await page.locator(`${M} [data-co-ouvrir]`).first().getAttribute('data-co-ouvrir');
   await page.locator(`${M} [data-co-ouvrir="${cie}"]`).click();await attendre(300);
   assert.equal(await page.locator(`${M} [data-co-panneau="compagnie"]`).count(),1);
-  assert.equal(await page.locator(`${M} [data-co-champ="renommer"], ${M} [data-co-classe], ${M} [data-co-champ="type-cie"], ${M} [data-co-action="retirer"]`).count(),0,'aucun geste qui ferait la liste');
-  assert.equal(await page.locator(`${M} .co-attente`).count(),1,'le message, une fois');
-  assert.equal(await page.locator(`${M} .co-couleur`).count(),1,'sa couleur reste');
-  // Un geste demandé quand même (le lien « ajout » d'une autre page) : rien ne s'ouvre, la liste n'est pas faite.
+  for(const geste of ['[data-co-champ="renommer"]','[data-co-classe="YC"]','[data-co-champ="type-cie"]','[data-co-action="retirer"]','.co-couleur'])
+    assert.ok(await page.locator(`${M} [data-co-panneau="compagnie"] ${geste}`).count()>=1,'le panneau : '+geste);
+  await page.locator(`${M} [data-co-action="fermer"]`).click();await attendre(300);
+  // Le panneau d'ajout s'ouvre ; l'ouvrir ne fait pas la liste.
   await page.evaluate(()=>Sim.commandes.ouvrirAjout());await attendre(300);
-  assert.equal(await page.locator(`${M} [data-co-panneau="ajout"]`).count(),0);
+  assert.equal(await page.locator(`${M} [data-co-panneau="ajout"]`).count(),1);
+  await page.locator(`${M} [data-co-panneau="ajout"] [data-co-action="annuler"]`).click();await attendre(300);
   assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'la liste n’est pas faite');
-  assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.dataset.page),'v-programme','le clavier sur le bouton du message');
-  // Le bouton mène à « Programme des vols ».
-  await page.locator(`${M} .co-attente [data-page="v-programme"]`).click();await attendre(400);
-  assert.equal(await page.evaluate(()=>document.body.dataset.sous),'v-programme');
 
   /* ---- 2. après l'import d'un programme daté fictif ---------------------------------------------------------------- */
   const fichier=(nom,t)=>{const f=path.join(dossier,nom);fs.writeFileSync(f,t);return f;};
   await F.importerVols(page,nav,fichier,'vols-dates.csv',F.volsDatesCsv(2,'2031-03-03'));
   await commandes();
-  assert.equal(await page.locator(`${M} .co-attente`).count(),0,'le message part');
-  assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),1,'le bouton revient');
+  assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),1,'le bouton, toujours');
   await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).click();await attendre(300);
   // Le modèle proposé : la compagnie qui a le plus de commandes ; à égalité, la première dans l'ordre alphabétique.
   const attendu=await page.evaluate(()=>{const noms=Sim.commandes.noms(),n=x=>Sim.commandes.a.classesDe(x).length;
@@ -66,6 +58,6 @@ const M='#mu-commandes';
   assert.notEqual(attendu.choix,attendu.noms[0][0],'pas la première de la liste : '+JSON.stringify(attendu.noms));
   assert.equal(await page.locator(`${M} select[data-co-champ="modele"]`).inputValue(),attendu.choix);
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('commandes-attente-browser : ok — sans liste, sur le programme d’exemple : le message de « Contrôles » à la place de l’ajout et des gestes qui feraient la liste, son bouton mène à « Programme des vols » ; après l’import, le bouton revient ; le modèle proposé est la compagnie qui a le plus de commandes');
+  console.log('commandes-attente-browser : ok — sans liste, sur le programme d’exemple : « + Ajouter une compagnie » et les gestes du panneau d’une compagnie, aucun message n’attend l’import ; après l’import, le modèle proposé est la compagnie qui a le plus de commandes');
  }finally{fs.rmSync(dossier,{recursive:true,force:true});await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

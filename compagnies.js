@@ -37,12 +37,15 @@
  *  Une classe de la liste que le programme porte un autre jour n'est pas une
  *  commande les jours où elle ne vole pas : c'est une commande « avec des vols ».
  *
- *  « En faire ma liste » (`listeDesVols`) écrit la liste telle qu'elle est : les
- *  compagnies du programme (tous ses jours, départs et retours) et celles des
- *  classes ajoutées, chacune avec ses commandes d'aujourd'hui (les classes
- *  ajoutées comprises, les classes retirées exclues). Juste après, l'état
- *  effectif est l'état lui-même : le calcul rend le même résultat, champ par
- *  champ.
+ *  « En faire ma liste » (`listeDesReglages`, retouche 42.1 g) fait la liste sur
+ *  les réglages de l'unité, sans attendre aucun vol : chaque compagnie × classe
+ *  qu'une équipe prépare, qui a un chemin ou un temps par vol à elle, ou qui est
+ *  une classe ajoutée à la main ; chaque compagnie qui a une case ou des minutes
+ *  dans un service par compagnie. Les classes retirées n'y entrent pas. Un
+ *  programme importé y ajoute ses compagnies et ses commandes (`listeDesVols`) :
+ *  juste après, l'état effectif est l'état lui-même, et le calcul rend le même
+ *  résultat, champ par champ. Le programme d'exemple n'y entre jamais.
+ *  Une unité qui a sa liste la garde : rien ne la refait ni ne la complète.
  *
  *  L'import rattache, il ne crée plus (partie e). Avec une liste, chaque ligne du
  *  programme est rattachée à une compagnie de la liste par les règles de tri de
@@ -231,7 +234,8 @@
   }
 
   /**
-   * « En faire ma liste » : la liste telle qu'elle est aujourd'hui. Les compagnies du programme (tous ses jours, départs
+   * La liste que fait un programme (avant la retouche 42.1 g, « En faire ma liste ») : la liste telle qu'elle est
+   * aujourd'hui. `listeDesReglages` l'ajoute aux réglages quand un programme importé est chargé. Les compagnies du programme (tous ses jours, départs
    * et retours) et celles des classes ajoutées, rangées par nom ; chacune avec ses commandes d'aujourd'hui — les classes
    * du programme moins les retirées, plus les ajoutées. Une compagnie dont toutes les classes sont retirées y est, sans
    * classe : ses vols restent dans le programme (ses retours vont à la plonge). Une compagnie qu'un service par compagnie
@@ -243,6 +247,49 @@
     const commandes = new Set([...idsDuProgramme(vols)].filter(x => !X.has(x)));
     for (const c of e.ajoutees || []) { const x = P().idClasse(c.cie, c.cabine); if (!X.has(x)) commandes.add(x); }
     const noms = new Set([...compagniesDuProgramme(vols), ...(e.ajoutees || []).map(c => normaliser(c.cie)), ...compagniesDesServices(e)]);
+    return [...noms].filter(Boolean).sort().map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
+  }
+
+  const objet = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  /** Une commande « NOM/CAB » nommée par un réglage, ou null : une case d'un service par compagnie (« NOM/@… »), une clé de
+   *  toutes les compagnies (« * »), une classe inconnue. */
+  function commandeDe(id) {
+    const t = String(id ?? ''), i = t.lastIndexOf('/');
+    if (i <= 0 || t.includes('/@')) return null;
+    const cie = normaliser(t.slice(0, i)), cab = t.slice(i + 1).trim().toUpperCase();
+    return cie && cie !== '*' && P().CABINES.includes(cab) ? P().idClasse(cie, cab) : null;
+  }
+
+  /**
+   * Les commandes que nomment les réglages d'une unité (retouche 42.1 g) : chaque compagnie × classe qu'une équipe prépare
+   * (ses lots), qui a un chemin à elle (`parcoursClasse`) ou un temps par vol à elle (le barème des temps par vol,
+   * `bareme`), ou qui est une classe ajoutée à la main. Les classes retirées n'y sont pas. Un ensemble d'identifiants.
+   */
+  function commandesDesReglages(etat, bareme) {
+    const e = etat || {}, X = new Set((Array.isArray(e.exclues) ? e.exclues : []).map(String)), out = new Set();
+    const noter = id => { const x = commandeDe(id); if (x && !X.has(x)) out.add(x); };
+    for (const a of Array.isArray(e.ateliers) ? e.ateliers : []) for (const l of (a && Array.isArray(a.lots) ? a.lots : [])) classesDuLot(l).forEach(noter);
+    Object.keys(objet(e.parcoursClasse)).forEach(noter);
+    for (const table of Object.values(objet(bareme))) Object.keys(objet(table)).forEach(noter);
+    for (const c of Array.isArray(e.ajoutees) ? e.ajoutees : []) if (c) noter(String(c.cie ?? '') + '/' + c.cabine);
+    return out;
+  }
+
+  /**
+   * « En faire ma liste » (retouche 42.1 g) : la liste se fait sur les réglages de l'unité, sans attendre aucun vol. Ses
+   * commandes sont celles que nomment ses réglages (`commandesDesReglages`) ; ses compagnies, celles de ces commandes et
+   * des classes ajoutées, et chaque compagnie qui a une case ou des minutes dans un service par compagnie
+   * (`compagniesDesServices`), même sans classe. Rangées par nom.
+   * `vols` : le programme importé chargé, ou rien — jamais le programme d'exemple, que la page ne passe pas. Ses compagnies
+   * (toutes ses lignes, départs et retours) et ses commandes moins les retirées s'y ajoutent (`listeDesVols`) : juste
+   * après le geste, l'état effectif est l'état lui-même, et le calcul rend le même résultat, champ par champ.
+   * @returns {Array<{nom:string, classes:string[]}>}
+   */
+  function listeDesReglages(etat, bareme, vols) {
+    const e = etat || {}, commandes = commandesDesReglages(e, bareme), noms = compagniesDesServices(e);
+    for (const c of Array.isArray(e.ajoutees) ? e.ajoutees : []) if (c) noms.add(normaliser(c.cie));
+    for (const c of vols ? listeDesVols(vols, e) : []) { noms.add(c.nom); for (const cab of c.classes) commandes.add(P().idClasse(c.nom, cab)); }
+    for (const x of commandes) noms.add(x.slice(0, x.lastIndexOf('/')));
     return [...noms].filter(Boolean).sort().map(nom => ({ nom, classes: P().CABINES.filter(cab => commandes.has(P().idClasse(nom, cab))) }));
   }
 
@@ -377,14 +424,6 @@
   }
 
   /**
-   * La liste se fait sur le programme de l'unité, jamais sur le programme d'exemple (retouche 40.1 b, évolution 27 d) : le
-   * message, le même dans « Contrôles » (son point) et dans « Commandes » (à la place de « + Ajouter une compagnie » et
-   * de tout geste qui ferait la liste), avec son bouton.
-   */
-  const ATTENDRE_LE_PROGRAMME = Object.freeze({ titre: 'Les compagnies de cette unité viennent encore des vols.',
-    detail: 'Importez d’abord votre programme : votre liste se fera sur vos vols.', page: 'v-programme', bouton: 'Programme des vols' });
-
-  /**
    * Les départs des commandes fixes d'un programme préparé (évolution 27 c) : chaque départ d'une compagnie « Fixe, sans
    * vol » de la liste — `preparerVols` a remplacé ses lignes par ses commandes fixes. Le nombre de vols affiché ne les
    * compte pas ; une page qui liste les départs leur garde leur ligne, avec le mot « fixe ». Rend leurs identifiants ;
@@ -420,7 +459,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, ATTENDRE_LE_PROGRAMME, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

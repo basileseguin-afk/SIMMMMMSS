@@ -181,13 +181,17 @@
     return eff === etat ? etat : { ...etat, exclues: eff.exclues.slice(), ajoutees: eff.ajoutees.map(c => ({ ...c })) };
   }
 
-  /** La liste d'un état : la sienne, ou, pour une unité d'avant, celle d'aujourd'hui (« En faire ma liste »). */
+  /**
+   * La liste d'un état : la sienne, ou, pour une unité d'avant, celle de « En faire ma liste », faite sur ses réglages
+   * (retouche 42.1 g, `listeDesReglages`). `vols` : le programme importé, ou rien (jamais le programme d'exemple). La page
+   * passe l'état avec cette liste déjà faite, temps par vol compris (sim.js) ; ici, sans le barème, ils n'y entrent pas.
+   */
   function listeDe(etat, vols) {
-    return Array.isArray(etat.compagnies) ? etat.compagnies : CO().listeDesVols(vols || [], etat);
+    return Array.isArray(etat.compagnies) ? etat.compagnies : CO().listeDesReglages(etat, null, vols || null);
   }
 
   /**
-   * Ajouter une compagnie à la liste, avec ses classes. Une unité d'avant reçoit d'abord sa liste d'aujourd'hui.
+   * Ajouter une compagnie à la liste, avec ses classes. Une unité d'avant reçoit d'abord sa liste (`listeDe`).
    * @param {{nom:string, cabines:string[], fixe?:boolean, aCompleter?:string[]}} o
    */
   function ajouterALaListe(etat, vols, o) {
