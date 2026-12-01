@@ -17,7 +17,9 @@ metadata:
   - la batterie complète se joue aussi dans un clone propre, sans les fichiers ignorés
     (outils/batterie.cjs, banc d'essai, correction 15) ;
   - les tests à lancer, batterie comprise, dépendent de la catégorie de la livraison
-    (.claude/rules/simms.md, section « Les tests », retouche 00.2).
+    (.claude/rules/simms.md, section « Les tests », retouche 00.2) ;
+  - la batterie complète joue plusieurs tests navigateur à la fois (--a-la-fois auto,
+    retouche 48.1).
 -->
 
 # Verification Loop Skill
@@ -80,7 +82,7 @@ Report:
 ### Phase 4b: Full Battery in a Clean Clone
 Only when the category of the delivery calls for it (section « Les tests » of
 `.claude/rules/simms.md`): once per delivery, on the head of the branch, after its last
-commit (`node outils/batterie.cjs --commit HEAD`); never at each part or before each
+commit (`node outils/batterie.cjs --commit HEAD --a-la-fois auto`); never at each part or before each
 commit. Otherwise skip this phase and report `Battery: not run (category)`.
 
 The repository is public: a clone has no `plan-prive/`, no saves, no real data — nothing
@@ -89,22 +91,32 @@ every clone. Run the whole battery (Node tests, then every browser test) in a cl
 outside the repository:
 ```bash
 # The working tree, without the ignored files (before the commit)
-node outils/batterie.cjs
+node outils/batterie.cjs --a-la-fois auto
 # Or a commit, in a git worktree (after the commit)
-node outils/batterie.cjs --commit HEAD
+node outils/batterie.cjs --commit HEAD --a-la-fois auto
 ```
 
-It prints one line per test and ends with `FIN n OK, m ÉCHEC`; exit code 1 if any test
+`--a-la-fois auto` runs several browser tests at once, each in its own process and browser:
+one and a half times the number of cores, rounded, between 1 and 8. The lines stay in the
+order of the list. A test that fails among others is replayed alone, once, at the end:
+`OK, rejoué seul : …` if it passes alone (it counts OK), `ÉCHEC, rejoué seul : …` if not.
+`--tranche K/N` also exists, to share a battery between several threads: an occasional tool.
+
+It prints one line per test and ends with `FIN n OK, m ÉCHEC` (at several at once, followed
+by the number of tests replayed alone); exit code 1 if any test
 fails, 2 if the battery cannot run, 130 if interrupted. The logs stay in a temporary
 folder. A test that needs a background plan uses the fictive tile of
 `tests/plan-fictif.cjs`, never `plan-prive/`. Before the commit, the working-tree copy
 also carries new files that are not ignored; after it, `--commit HEAD` reveals a file
 forgotten at `git add`. Playwright comes from the environment (global install or
 `NODE_PATH`): a `node_modules/` in the repository is ignored, so the copy lacks it. The
-battery takes about an hour and a quarter: run it in the background while reviewing the diff.
+battery takes about 20 minutes on 4 cores with `--a-la-fois auto` (about an hour and a half one
+by one): run it in the background while reviewing the diff.
 
 Report:
-- Battery: X OK, Y failed (with the failing tests)
+- Battery: X OK, Y failed (with the failing tests); how many tests at once, the duration, the
+  final line, and the list of the tests replayed alone (a test replayed alone is a fragile
+  test, even if it passed: report it)
 
 ### Phase 5: Security Scan
 ```bash
@@ -140,7 +152,7 @@ Build:     [PASS/FAIL] (fingerprints)
 Types:     [PASS/FAIL] (X syntax errors)
 Lint:      n/a (no linter)
 Tests:     [PASS/FAIL/not run] (X/Y passed; not run for documents only)
-Battery:   [PASS/FAIL/not run] (clean clone: X OK, Y failed; not run when the category does not call for it)
+Battery:   [PASS/FAIL/not run] (clean clone, N at once: X OK, Y failed, R replayed alone; not run when the category does not call for it)
 Security:  [PASS/FAIL] (X issues)
 Diff:      [X files changed]
 

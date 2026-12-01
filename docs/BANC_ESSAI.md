@@ -3184,9 +3184,12 @@ son absence, et exige la même mise en page.
 `verification-loop`, phase 4b) :
 
 ```
-node outils/batterie.cjs                  # la copie de travail, sans les fichiers ignorés
-node outils/batterie.cjs --commit HEAD    # un commit, dans un worktree Git
+node outils/batterie.cjs --a-la-fois auto                  # la copie de travail, sans les fichiers ignorés
+node outils/batterie.cjs --commit HEAD --a-la-fois auto    # un commit, dans un worktree Git
 ```
+
+(`--a-la-fois auto` : plusieurs tests navigateur à la fois, plus bas, « Plusieurs
+tests à la fois ».)
 
 L'outil copie le dépôt hors de lui-même, sans ce que `.gitignore` refuse, y
 joue les tests Node puis chaque test navigateur, écrit une ligne par test et
