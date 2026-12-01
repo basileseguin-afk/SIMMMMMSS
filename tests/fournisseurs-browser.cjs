@@ -307,6 +307,11 @@ const MODULE=/\/fournisseurs\.js(\?|$)/;
   assert.deepEqual([fige.defile,fige.dernierVu],[true,true],'le dernier service se voit en défilant');
   // Coché plus bas, le tableau reste où il était.
   const dernierService=await p3.evaluate(()=>document.querySelector('#mu-flux .fo-table tbody tr:last-child').dataset.foService);
+  // La notification de l'ouverture (« … vols rattachés à votre liste. ») reste quelques secondes en bas à droite, sur la
+  // case : cliquée à travers elle, Playwright réessaie en faisant défiler le cadre, et le cadre finit où il l'a laissé,
+  // pas où la page le garde. On attend que rien ne la couvre plus, comme on attendrait à la main.
+  await p3.waitForFunction(s=>{const i=document.querySelector(`#mu-flux input[data-fo-client="${s}"][data-fo-fournisseur="magasin"]`),r=i.getBoundingClientRect();
+    const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!e&&!e.closest('#notifs');},dernierService);
   const hautAvant=await p3.evaluate(()=>document.querySelector('#mu-flux .fo-cadre').scrollTop);
   await coche(p3,dernierService,'magasin').check();await attendre(p3);
   assert.equal(await p3.evaluate(()=>document.querySelector('#mu-flux .fo-cadre').scrollTop),hautAvant,'redessiné, le cadre garde sa place');
