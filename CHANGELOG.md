@@ -5,6 +5,42 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-01 — Retouche 42.1 : la liste se fait sur les réglages ; la liste lisible à côté de la fiche
+
+- **(g) La liste se fait sur les réglages, sans aucun vol.** Sur une unité sans
+  liste, « En faire ma liste » la fait à partir de ses réglages
+  (`compagnies.js`, `commandesDesReglages`, `listeDesReglages`) : chaque
+  compagnie × classe qu'une équipe prépare, qui a un chemin ou un temps par vol
+  à elle, ou qui est une classe ajoutée à la main ; chaque compagnie qui a une
+  case ou des minutes dans un service par compagnie ; jamais une classe
+  retirée. Un programme importé y ajoute ses compagnies et ses commandes : le
+  résultat est le même, octet pour octet. Le programme d'exemple n'y entre
+  jamais ; sur lui, après le geste, seuls comptent les vols des compagnies de
+  la liste. Le message « Importez d'abord votre programme » et son bouton
+  disparaissent de « Contrôles » et de « Commandes » ; le point dit « Votre
+  liste des compagnies n'est pas encore faite : N compagnies trouvées dans vos
+  réglages. ». Sans liste, sur le programme d'exemple, « Commandes » ne montre
+  que les commandes de la liste que fera le geste (un second commit, « g,
+  suite »). Une unité qui a sa liste la garde telle quelle. Fichiers :
+  `compagnies.js`, `compagnies-gestes.js`, `sim.js`, `commandes-page.js`,
+  `commandes-page.css`, `index.html` ; tests `liste-reglages.test.cjs`,
+  `liste-reglages-browser.cjs` (neufs), et ceux qui attendaient le message.
+- **(h) La liste lisible à côté de la fiche.** Fiche ouverte, la liste garde
+  trois colonnes (la compagnie, la classe, ce jour) et prend la largeur de ce
+  qu'elle montre, jusqu'à près de la moitié de la page : rien n'y est coupé à
+  1 366 × 768, sur une grande liste aussi. Fiche fermée, la liste ne change
+  pas. Fichiers : `commandes-page.css`, `index.html` ; tests
+  `commandes-fiche-liste-browser.cjs` et `commandes-grande-liste-fictive.cjs`
+  (neufs).
+- **La doc.** `docs/decisions.md` (la règle du 30/11 sur la liste, remplacée
+  par celle du prompt), `docs/CAHIER_DES_CHARGES.md`, le README, ce journal ;
+  les captures de contrôle de l'évolution 28 ajoutent « Contrôles » et
+  « Commandes » sur une unité sans liste, et la fiche ouverte sur la grande
+  liste fictive.
+
+Aucun calcul ne change ; `moteur/` et `v2/` ne changent pas ; la sauvegarde
+ne change pas de format.
+
 ## 2026-11-30 — Prompt 42 : évolution 28, la fiche d'une commande
 
 - **(a) « Commandes » montre la liste, pas la journée.** Avec une liste des

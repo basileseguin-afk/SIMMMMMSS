@@ -98,7 +98,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-30 — « Part en camion » et la liste des compagnies que le handling ne charge pas sont un seul réglage, rangé à un seul endroit.
 - 2026-11-30 — Le nombre de vols affiché ne compte pas les départs des commandes fixes.
 - 2026-11-30 — Avec une liste, une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne porte ne se calcule pas ; les classes ajoutées à la main avant la liste se calculent comme avant.
-- 2026-11-30 — La liste des compagnies se fait sur le programme de l'unité, jamais sur le programme d'exemple : « En faire ma liste » et tout geste de « Commandes » qui ferait la liste attendent l'import.
+- 2026-11-30 — La liste des compagnies se fait sur les réglages de l'unité (ce que ses équipes préparent, ses chemins, ses temps par vol), sans attendre aucun vol ; le programme d'exemple n'y entre jamais. Remplace la règle du même jour (« attendent l'import »).
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
 - 2026-11-30 — « Commandes » montre toutes les classes de la liste, avec ou sans vol le jour affiché ; la fiche d'une commande réunit son chemin, l'équipe et le temps par vol de chaque étape ; le récap des temps n'existe que dans « Commandes ».
 - 2026-11-24 — Le tableau de tous les temps et la fiche d'équipe montrent le même champ : une valeur changée ici se lit là-bas.

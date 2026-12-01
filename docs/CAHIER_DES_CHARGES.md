@@ -987,24 +987,13 @@ classes ; une compagnie existe sans vol. Elle est gardée avec les équipes
   (`ajoutees`), qui gardent celles d'avant la liste.
 - **Sans liste** (une unité d'avant), rien ne change, champ par champ : le
   même résultat, la même sauvegarde restaurée puis exportée. « Contrôles » le
-  dit en information (« Les compagnies de cette unité viennent encore des
-  vols : 5 trouvées. »), avec « En faire ma liste » : la liste s'écrit telle
-  qu'elle est, sans changer le résultat, et s'annule.
-- **La liste se fait sur le programme de l'unité** (retouche 40.1 b). Une
-  sauvegarde ne garde pas le programme importé : restaurée, l'unité tourne
-  sur le programme d'exemple. Tant que c'est lui, « Contrôles » ne propose
-  pas « En faire ma liste », mais : « Les compagnies de cette unité viennent
-  encore des vols. Importez d'abord votre programme : votre liste se fera
-  sur vos vols. », avec le bouton « Programme des vols ». Sur un programme
-  importé, le point compte les compagnies comme « Commandes » (celles qui ont
-  des commandes ce jour-là) et, si les vols en portent d'autres, le dit :
-  « 6 compagnies dans les vols, dont 5 avec des commandes. » Dans
-  « Commandes », le même message, avec le même bouton, prend la place de
-  « + Ajouter une compagnie » et de chaque geste qui ferait la liste
-  (évolution 27 d). La liste
-  reprend aussi une compagnie qui n'a qu'une case « @ » dans une équipe, ou
-  des minutes à son nom dans un service par compagnie : le résultat reste le
-  même juste après le geste.
+  dit en information (« Votre liste des compagnies n'est pas encore faite :
+  5 compagnies trouvées dans vos réglages. »), avec « En faire ma liste » : la
+  liste s'écrit, et s'annule.
+- **La liste se fait sur les réglages de l'unité** (retouche 42.1 g, qui
+  remplace la retouche 40.1 b et l'attente de l'import de l'évolution 27 d) :
+  voir « La liste se fait sur les réglages », section « La fiche d'une
+  commande (version 1, évolution 28) ». Le geste n'attend aucun vol.
 - « Retirer », « Rétablir » et « + Ajouter » tiennent la liste à jour. La
   feuille « Classes » du classeur des équipes la mène à l'import
   (`docs/FORMATS_EXCEL.md`).
@@ -1156,7 +1145,9 @@ et ceux qu'avance un robot (du travail, pas des départs), les exports.
   place au message de « Contrôles », avec son bouton « Programme des vols ».
   Un seul texte (`compagnies.js`, `ATTENDRE_LE_PROGRAMME`). La couleur reste :
   elle n'est pas dans la liste. Dès qu'un programme importé est chargé, ou que
-  la liste existe, la page revient telle qu'elle est.
+  la liste existe, la page revient telle qu'elle est. (Retiré par la
+  retouche 42.1 g : la liste se fait sur les réglages, le geste n'attend plus
+  aucun vol, et ce message n'existe plus.)
 - « Comme une autre compagnie » propose d'abord la compagnie qui a le plus de
   commandes ; à égalité, la première dans l'ordre alphabétique.
 
@@ -1265,19 +1256,72 @@ endroit : l'entrée « Tous les temps par vol » de « Services et équipes »,
 reste l'exception de la charte à la limite de sept colonnes. Le classeur des
 temps par vol (« Fichiers ») ne change pas.
 
+**La liste se fait sur les réglages** (retouche 42.1 g ; décision du 30/11,
+qui remplace la règle du même jour « attendent l'import »). Sur une unité sans
+liste, « En faire ma liste » la fait à partir de ses réglages, sans attendre
+aucun vol (`compagnies.js`, `listeDesReglages`) :
+
+- chaque compagnie × classe qu'une équipe prépare (ses lots), qui a un chemin à
+  elle (`parcoursClasse`) ou un temps par vol à elle (le barème des temps par
+  vol, une clé « NOM/CLASSE »), ou qui est une classe ajoutée à la main ;
+- chaque compagnie qui a une case (« NOM/@… ») ou des minutes à son nom dans
+  un service par compagnie, même sans classe ;
+- les classes retirées n'y entrent pas ;
+- si un programme importé est chargé, ses compagnies (toutes ses lignes,
+  départs et retours) et ses commandes, moins les retirées, s'y ajoutent :
+  juste après le geste, le résultat est le même, octet pour octet ;
+- le programme d'exemple n'y entre jamais, chargé ou non. Sur lui, juste après
+  le geste, seuls comptent les vols des compagnies de la liste, et de leurs
+  classes de la liste : les vols d'exemple des autres ne comptent plus.
+
+Les autres endroits des réglages qui nomment une compagnie (les durées et les
+listes de compagnies du handling, les minutes par compagnie d'une équipe hors
+tunnel, les durées par vol d'une plonge, la règle ⚡ d'une équipe, l'équipe
+d'un service pour certaines compagnies, les compagnies sans chargement, les
+couleurs, les règles d'import) ne font pas entrer une compagnie dans la liste.
+
+Le geste n'attend plus rien : « En faire ma liste » dans « Contrôles »,
+« + Ajouter une compagnie » et chaque geste du panneau d'une compagnie dans
+« Commandes » sont là dès la restauration d'une sauvegarde d'avant ; le
+message « Importez d'abord votre programme » et son bouton ont disparu des
+deux pages. Sans liste, sur le programme d'exemple, « Commandes » ne montre que
+les commandes de la liste que le geste fera (sa liste, le récap des temps, la
+fiche, les compagnies modèles d'un ajout) : aucun geste n'y porte sur une
+compagnie que la liste n'aura pas. Le point de « Contrôles » d'une unité sans liste dit : « Votre
+liste des compagnies n'est pas encore faite : 6 compagnies trouvées dans vos
+réglages. », avec « En faire ma liste » ; il compte les compagnies de la liste
+que le geste fera, et ne parle plus des vols. Sans compagnie trouvée, pas de
+point. Une classe de la liste sans équipe ou sans chemin garde les mots de
+« Contrôles » (« à compléter »). Une unité qui a déjà sa liste la garde telle
+quelle : rien ne la refait ni ne la complète (restauration, import, ouverture
+d'une page), même si ses réglages nomment une compagnie que la liste n'a pas.
+
+**La liste lisible à côté de la fiche** (retouche 42.1 h). Fiche ouverte, la
+liste de gauche garde trois colonnes : la compagnie, la classe, et ce que vaut
+la commande le jour affiché. Sa largeur suit ce qu'elle montre
+(`commandes-page.css`), jusqu'à près de la moitié de la page : chaque texte
+s'y lit en entier à 1 366 × 768, sur une grande liste aussi ; la fiche prend le
+reste. Le chemin et l'état se lisent dans la fiche. Fiche fermée, la liste ne
+change pas (cinq colonnes).
+
 Contrôlé par `tests/commandes-liste.test.cjs`,
 `tests/commandes-liste-browser.cjs`,
 `tests/compagnies-fixes-programme.test.cjs`,
 `tests/fixes-programme-browser.cjs`, `tests/camion-sans-chargement.test.cjs`,
 `tests/camion-sans-chargement-browser.cjs`, `tests/commande-fiche.test.cjs`,
 `tests/commande-fiche-browser.cjs`, `tests/commandes-recap.test.cjs` et
-`tests/commandes-recap-browser.cjs` ; la charte par
-`tests/charte-budget-browser.cjs` (la fiche et le récap, sans dette) et
-`tests/caramel-action-browser.cjs`. Les captures de contrôle :
+`tests/commandes-recap-browser.cjs` ; la liste faite sur les réglages par
+`tests/liste-reglages.test.cjs` et `tests/liste-reglages-browser.cjs` ; la
+liste à côté de la fiche par `tests/commandes-fiche-liste-browser.cjs`, sur
+une grande liste fictive (`tests/commandes-grande-liste-fictive.cjs`) ; la
+charte par `tests/charte-budget-browser.cjs` (la fiche et le récap, sans
+dette) et `tests/caramel-action-browser.cjs`. Les captures de contrôle :
 `tests/captures-evolution-28-browser.cjs`, aux deux tailles et dans les deux
 thèmes, gardées hors du dépôt (la fiche d'une commande complète, une fiche
 avec une étape « à compléter », la fiche d'une commande fixe, « Commandes »
-un jour où une compagnie ne part pas, le récap des temps).
+un jour où une compagnie ne part pas, le récap des temps ; depuis la
+retouche 42.1, « Contrôles » et « Commandes » sur une unité sans liste, et la
+fiche ouverte sur la grande liste fictive).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

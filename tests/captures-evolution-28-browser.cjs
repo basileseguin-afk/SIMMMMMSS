@@ -5,13 +5,19 @@
  *   — la fiche d'une commande fixe (CANTINE · Économie, « Fixe, sans vol ») ;
  *   — « Commandes » un jour où une compagnie ne part pas (EST, le deuxième jour) : ses rangées restent, « aucun vol ce
  *     jour » ;
- *   — le récap des temps, ce même jour : une rangée par commande de la liste, EST avec « aucun vol ».
+ *   — le récap des temps, ce même jour : une rangée par commande de la liste, EST avec « aucun vol » ;
+ *   — retouche 42.1 (g) : « Contrôles » sur une unité sans liste, le programme d'exemple chargé (« Votre liste des
+ *     compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages. », « En faire ma liste ») ;
+ *   — retouche 42.1 (g) : « Commandes » sur cette unité (« + Ajouter une compagnie », aucun message qui attend l'import,
+ *     les seules compagnies de la liste que fera le geste) ;
+ *   — retouche 42.1 (h) : la fiche ouverte sur une grande liste fictive (tests/commandes-grande-liste-fictive.cjs) : la
+ *     liste garde trois colonnes, rien n'y est coupé.
  * Chaque capture est vérifiée : sa taille, le thème (le fond de la page et celui du menu), ce qu'elle doit montrer, la
  * fenêtre et le menu qui ne défilent pas, aucun texte sous 13 px (12 px à l'écran dans un dessin).
  * Les captures sont gardées hors du dépôt : dans $ORY_CAPTURES s'il est donné, sinon dans un dossier temporaire, dit à la
  * fin. Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
-const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
+const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),G=require('./commandes-grande-liste-fictive.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
@@ -21,7 +27,7 @@ fs.mkdirSync(dossier,{recursive:true});
 /** Le visuel de chaque thème : le fond de la page, celui du menu. */
 const THEMES={clair:{fond:'rgb(251, 248, 246)',menu:'rgb(46, 15, 26)'},sombre:{fond:'rgb(22, 17, 19)',menu:'rgb(30, 23, 25)'}};
 const TAILLES=[[1366,768],[1920,1080]];
-const VUES=5;
+const VUES=8;
 /** Trois jours de vols fictifs, à partir d'un lundi ; le deuxième, EST ne part pas. */
 const JOUR2='2031-03-04';
 const CSV=F.volsDatesCsv(3,'2031-03-03').split('\n').filter(l=>!(l.startsWith(JOUR2+',')&&l.split(',')[2]==='EST')).join('\n');
@@ -89,10 +95,12 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
      await page.locator(`${M} .cf[data-cf="${id}"]`).waitFor();await attendre(400);
      assert.equal(await page.evaluate(A_L_ECRAN,`${M} .co-fiche .cf-titre`),true,V+id+' : le titre de sa fiche se voit');
    };
+   /** Le thème de la capture : une restauration vide le stockage, il se repose après chacune. */
+   const poserTheme=async()=>{if(theme==='sombre')await page.evaluate(()=>{localStorage.setItem('ory-ui-theme','sombre');document.documentElement.dataset.theme='sombre';});};
    try{
     site=await F.charger(page,nav,URL_V1,{sauvegarde:SAUVEGARDE,csv:CSV,pageId:'mu-commandes'});
     await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.ateliers.resultat.ok&&Sim.commandes&&Sim.problemes);
-    if(theme==='sombre'){await page.evaluate(()=>{localStorage.setItem('ory-ui-theme','sombre');document.documentElement.dataset.theme='sombre';});}
+    await poserTheme();
     await nav.aller(page,'mu-commandes');await attendre(400);
     assert.equal(await page.evaluate(()=>Sim.jourVols),'2031-03-03',V+'le premier jour');
 
@@ -143,12 +151,47 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     assert.deepEqual((await page.locator(`${M} .co-recap-table thead th`).allInnerTexts()).slice(-3).map(texte),['Total par vol','Vols','Sur la journée'],V+'les trois dernières colonnes');
     assert.equal(await page.evaluate(A_L_ECRAN,`${M} .co-recap-table thead th`),true,V+'l’en-tête du récap se voit');
     await capturer('recap-des-temps');
+    site.effacer();site=null;
+
+    /* ---- 6. retouche 42.1 (g) : « Contrôles » sur une unité sans liste, le programme d'exemple chargé ------------------ */
+    await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive({liste:false}),'mu-pas');
+    await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes&&Sim.problemes);
+    await poserTheme();await nav.aller(page,'mu-pas');await attendre(400);
+    assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Jeu de démonstration/,V+'le programme d’exemple');
+    assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,V+'une unité sans liste');
+    const point=page.locator('#mu-pas .ct-point',{hasText:'Votre liste des compagnies'});
+    assert.equal(texte(await point.locator('b').first().innerText()),'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.',V+'le point');
+    assert.equal(texte(await point.locator('[data-ct-action="faire-liste"]').innerText()),'En faire ma liste',V+'le geste');
+    assert.equal(await page.evaluate(A_L_ECRAN,'#mu-pas [data-ct-action="faire-liste"]'),true,V+'le geste se voit en entier');
+    assert.equal((await page.locator('#mu-pas').innerText()).includes('Importez d’abord'),false,V+'plus de message qui attend l’import');
+    await capturer('controles-sans-liste');
+
+    /* ---- 7. retouche 42.1 (g) : « Commandes » sur cette unité ----------------------------------------------------------- */
+    await nav.aller(page,'mu-commandes');await attendre(400);
+    if(await page.locator(`${M} [data-co-vue="liste"][aria-pressed="false"]`).count()){await page.locator(`${M} [data-co-vue="liste"]`).click();await attendre(300);}
+    assert.equal(await page.evaluate(A_L_ECRAN,`${M} [data-co-action="ouvrir-ajout"]`),true,V+'« + Ajouter une compagnie » se voit');
+    assert.equal(await page.locator(`${M} .co-attente`).count(),0,V+'aucun message qui attend l’import');
+    // Les compagnies de la liste que fera le geste ; aucune du seul programme d'exemple (retouche 42.1, g suite).
+    assert.equal(texte(await page.locator(`${M} .co-compte`).innerText()),'17 commandes · 5 compagnies',V+'le compte');
+    assert.deepEqual(await page.locator(`${M} [data-co-ouvrir]`).evaluateAll(bs=>bs.map(b=>b.dataset.coOuvrir)),['EST','NORD','OUEST','SUD','ZEN'],V+'les compagnies de la liste à venir');
+    await capturer('commandes-sans-liste');
+
+    /* ---- 8. retouche 42.1 (h) : la fiche ouverte sur une grande liste fictive ------------------------------------------ */
+    site=await F.charger(page,nav,URL_V1,{sauvegarde:G.sauvegarde(),csv:G.volsDatesCsv(3,'2031-03-03'),pageId:'mu-commandes'});
+    await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes&&Sim.problemes);
+    await poserTheme();await nav.aller(page,'mu-commandes');await attendre(400);
+    if(await page.locator(`${M} [data-co-vue="liste"][aria-pressed="false"]`).count()){await page.locator(`${M} [data-co-vue="liste"]`).click();await attendre(300);}
+    await ouvrir('NORD/BC');
+    assert.deepEqual((await page.locator(`${M} .co-table thead th`).allInnerTexts()).map(texte),['Compagnie','Classe','Ce jour'],V+'la liste, trois colonnes');
+    assert.equal(await page.evaluate(()=>{const L=document.querySelector('#mu-commandes .co-liste');return L.scrollWidth<=L.clientWidth+1&&[...L.querySelectorAll('tbody th, tbody td')].every(c=>c.scrollWidth<=c.clientWidth+1);}),true,V+'rien de coupé dans la liste');
+    assert.ok(await page.locator(`${M} tbody.co-groupe`).count()>=10,V+'une grande liste');
+    await capturer('fiche-grande-liste');
 
     assert.equal(rang,VUES,V+rang+' captures');
     assert.deepEqual(erreurs,[],V+'aucune erreur de page : '+erreurs.join(' | '));
    }finally{if(site)site.effacer();await ctx.close();}
   }
   assert.equal(faites.length,VUES*4,VUES+' vues, deux tailles, deux thèmes');
-  console.log('OK captures de l’évolution 28 : '+faites.length+' captures dans '+dossier+' — '+VUES+' vues (la fiche d’une commande complète ; une fiche avec une étape « à compléter » ; la fiche d’une commande fixe ; « Commandes » un jour où une compagnie ne part pas ; le récap des temps), à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : le thème, la fenêtre et le menu qui ne défilent pas, aucun texte sous 13 px');
+  console.log('OK captures de l’évolution 28 : '+faites.length+' captures dans '+dossier+' — '+VUES+' vues (la fiche d’une commande complète ; une fiche avec une étape « à compléter » ; la fiche d’une commande fixe ; « Commandes » un jour où une compagnie ne part pas ; le récap des temps ; « Contrôles » et « Commandes » sur une unité sans liste ; la fiche ouverte sur une grande liste), à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : le thème, la fenêtre et le menu qui ne défilent pas, aucun texte sous 13 px');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
