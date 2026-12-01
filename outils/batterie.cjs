@@ -25,12 +25,14 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync, spawnSync, spawn } = require('node:child_process');
 
 const RACINE = path.resolve(__dirname, '..');
-const USAGE = 'Usage : node outils/batterie.cjs [--commit <révision>] [--garder] [--racine <dépôt>]';
+const USAGE = 'Usage : node outils/batterie.cjs [--commit <révision>] [--garder] [--racine <dépôt>] [--a-la-fois <N>|auto] [--tranche <K>/<N>] [--lister]';
 // Un test navigateur qui dépasse un quart d'heure est bloqué : compté en échec.
 const DELAI_NAVIGATEUR = 15 * 60 * 1000;
+// « --a-la-fois auto » : les cœurs de la machine moins un, au moins 1, au plus 6.
+const A_LA_FOIS_AUTO_MAX = 6;
 /* Les durées des tests navigateur, en secondes, mesurées un par un sur le commit a8f04eb (PROMPT 48 a, 2026-12-01 ;
  * une machine à 4 cœurs et 16 Go). Elles servent à partager la liste en tranches équilibrées. Un test absent de la
  * table compte pour la médiane des mesures ; la suite Node compte pour DUREE_NODE. Pour les remesurer : une passe un
@@ -110,9 +112,34 @@ function lireArguments(argv) {
     if (argv[i] === '--garder') o.garder = true;
     else if (argv[i] === '--commit') o.commit = valeur(i++);
     else if (argv[i] === '--racine') o.racine = path.resolve(valeur(i++));
+    else if (argv[i] === '--a-la-fois') o.aLaFois = lireALaFois(valeur(i++));
+    else if (argv[i] === '--tranche') o.tranche = lireTranche(valeur(i++));
+    else if (argv[i] === '--lister') o.lister = true;
     else throw new Error(USAGE);
   }
   return o;
+}
+
+/** « --a-la-fois N » : un nombre entier, 1 ou plus, ou « auto ». */
+function lireALaFois(v) {
+  if (v === 'auto') return 'auto';
+  if (!/^[1-9]\d*$/.test(v)) throw new Error('--a-la-fois attend un nombre entier, 1 ou plus, ou « auto » (reçu : « ' + v + ' »).\n' + USAGE);
+  return Number(v);
+}
+
+/** « --tranche K/N » : la tranche K des N, avec 1 ≤ K ≤ N. */
+function lireTranche(v) {
+  const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(v);
+  if (!m || Number(m[1]) > Number(m[2])) throw new Error('--tranche attend K/N, avec 1 ≤ K ≤ N (reçu : « ' + v + ' »).\n' + USAGE);
+  return { k: Number(m[1]), n: Number(m[2]) };
+}
+
+const coeurs = () => (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length);
+
+/** Combien de tests navigateur à la fois : sans l'option, un ; « auto », les cœurs moins un, au moins 1, au plus 6. */
+function nombreALaFois(v, nCoeurs = coeurs()) {
+  if (v === 'auto') return Math.min(A_LA_FOIS_AUTO_MAX, Math.max(1, nCoeurs - 1));
+  return v || 1;
 }
 
 /** Les fichiers d'une copie propre : suivis par Git, ou nouveaux mais pas ignorés ; jamais ce que .gitignore refuse. */
@@ -131,6 +158,35 @@ function testsDe(racine) {
     node: liste('tests', /\.test\.cjs$/).concat(liste('tests/v2', /\.test\.cjs$/)),
     navigateur: liste('tests', /^browser-smoke\.cjs$/).concat(liste('tests', /-browser\.cjs$/))
   };
+}
+
+/** La durée attendue d'un test navigateur, en secondes : sa mesure, sinon la médiane des mesures. */
+function dureesAttendues(durees = DUREES) {
+  const connues = Object.values(durees).sort((a, b) => a - b);
+  const defaut = connues.length ? connues[Math.floor((connues.length - 1) / 2)] : 1;
+  return f => (Object.prototype.hasOwnProperty.call(durees, path.basename(f)) ? durees[path.basename(f)] : defaut);
+}
+
+/** Les N tranches des tests navigateur, stables et équilibrées d'après les durées mesurées. Du plus long au plus court
+ *  (à durée égale, dans l'ordre des noms), chaque test va à la tranche la moins chargée (à charge égale, la première) ;
+ *  la tranche 1 porte d'avance la durée de la suite Node (`node`, en secondes). Chaque tranche garde l'ordre de la
+ *  liste ; mises bout à bout, les N tranches font la liste entière, sans doublon ni oubli. */
+function tranches(navigateur, n, { durees = DUREES, node = 0 } = {}) {
+  const duree = dureesAttendues(durees), charge = Array.from({ length: n }, (_, k) => (k === 0 ? node : 0)), de = new Map();
+  const parDuree = [...navigateur].sort((a, b) => duree(b) - duree(a) || (a < b ? -1 : a > b ? 1 : 0));
+  for (const f of parDuree) {
+    let k = 0;
+    for (let i = 1; i < n; i++) if (charge[i] < charge[k]) k = i;
+    de.set(f, k); charge[k] += duree(f);
+  }
+  return Array.from({ length: n }, (_, k) => navigateur.filter(f => de.get(f) === k));
+}
+
+/** Les tests à jouer : tous, ou ceux d'une tranche (la suite Node n'est que dans la tranche 1). */
+function choisir(tous, tranche) {
+  if (!tranche) return tous;
+  const parts = tranches(tous.navigateur, tranche.n, { node: tous.node.length ? DUREE_NODE : 0 });
+  return { node: tranche.k === 1 ? tous.node : [], navigateur: parts[tranche.k - 1] };
 }
 
 /** Copie un fichier de la liste : un lien reste un lien ; un dossier (sous-module) n'est pas un fichier, il ne suit pas. */
@@ -167,6 +223,14 @@ function environnement() {
   return env;
 }
 
+/** À plusieurs, chaque test écrit chez lui : un dossier de captures demandé ($ORY_CAPTURES, commun à tous les tests de
+ *  captures) devient, pour chacun, un sous-dossier à son nom. Le reste est déjà à part (voir docs/BANC_ESSAI.md). */
+function environnementAPart(nom) {
+  const env = environnement();
+  if (env.ORY_CAPTURES) env.ORY_CAPTURES = path.join(env.ORY_CAPTURES, nom.replace(/\.cjs$/, ''));
+  return env;
+}
+
 /** Un test lancé dans la copie : sa sortie va dans son journal. */
 function jouer(dossier, journaux, nom, args, delai) {
   const debut = Date.now();
@@ -176,15 +240,42 @@ function jouer(dossier, journaux, nom, args, delai) {
   return { ok: r.status === 0, secondes: Math.round((Date.now() - debut) / 1000), sortie };
 }
 
+/** Un test lancé dans la copie sans l'attendre, dans son propre processus : sa sortie va dans son journal ; la promesse
+ *  rend son résultat. Le délai est le même qu'un par un. */
+function lancer(dossier, journaux, nom, args, delai, env) {
+  return new Promise(resoudre => {
+    const debut = Date.now();
+    let sortie = '', erreurs = '', motif = '', fini = false;
+    const finir = code => {
+      if (fini) return;
+      fini = true;
+      const texte = sortie + erreurs + (motif ? '\n' + motif : '');
+      fs.writeFileSync(path.join(journaux, nom + '.log'), texte);
+      resoudre({ ok: code === 0, secondes: Math.round((Date.now() - debut) / 1000), sortie: texte });
+    };
+    const p = spawn(process.execPath, args, { cwd: dossier, env, stdio: ['ignore', 'pipe', 'pipe'], timeout: delai });
+    p.stdout.setEncoding('utf8').on('data', d => { sortie += d; });
+    p.stderr.setEncoding('utf8').on('data', d => { erreurs += d; });
+    p.on('error', e => { motif = e.message; if (p.pid === undefined) finir(null); });
+    p.on('close', (code, signal) => {
+      if (signal && !motif) motif = p.killed ? 'délai de ' + delai / 60000 + ' min dépassé : arrêté (' + signal + ')' : 'arrêté par ' + signal;
+      finir(code);
+    });
+  });
+}
+
+/** La suite Node, d'un seul tenant : sa ligne. */
+function jouerNode(dossier, journaux, fichiers) {
+  const n = jouer(dossier, journaux, 'node', ['--test', '--test-reporter=tap', ...fichiers], DELAI_NAVIGATEUR * 2);
+  const nombre = m => Number((n.sortie.match(new RegExp('^# ' + m + ' (\\d+)', 'm')) || [])[1] || 0);
+  return { ok: n.ok, ligne: 'NODE ' + (n.ok ? 'OK' : 'ÉCHEC') + ' (' + nombre('pass') + ' réussis, ' + nombre('fail') + ' en échec)' };
+}
+
 /** Les tests, l'un après l'autre ; `arreter()` dit s'il faut s'arrêter (Ctrl-C). */
-function jouerTout(dossier, journaux, ecrire, arreter) {
-  const t = testsDe(dossier), compte = { ok: 0, echecs: 0 };
+function jouerTout(dossier, journaux, t, ecrire, arreter) {
+  const compte = { ok: 0, echecs: 0 };
   const noter = (ok, ligne) => { ecrire(ligne); if (ok) compte.ok++; else compte.echecs++; };
-  if (t.node.length) {
-    const n = jouer(dossier, journaux, 'node', ['--test', '--test-reporter=tap', ...t.node], DELAI_NAVIGATEUR * 2);
-    const nombre = m => Number((n.sortie.match(new RegExp('^# ' + m + ' (\\d+)', 'm')) || [])[1] || 0);
-    noter(n.ok, 'NODE ' + (n.ok ? 'OK' : 'ÉCHEC') + ' (' + nombre('pass') + ' réussis, ' + nombre('fail') + ' en échec)');
-  }
+  if (t.node.length) { const n = jouerNode(dossier, journaux, t.node); noter(n.ok, n.ligne); }
   for (const f of t.navigateur) {
     if (arreter()) { ecrire('Interrompue.'); compte.interrompue = true; break; }
     const nom = path.basename(f), r = jouer(dossier, journaux, nom, [f], DELAI_NAVIGATEUR);
@@ -193,34 +284,135 @@ function jouerTout(dossier, journaux, ecrire, arreter) {
   return compte;
 }
 
-/** La batterie complète dans une copie propre ; chaque ligne passe par `ecrire`. */
-function lancerBatterie({ racine = RACINE, commit = null, garder = false, ecrire = l => process.stdout.write(l + '\n'), arreter = () => false } = {}) {
+/** Les tests navigateur, `n` à la fois, chacun dans son processus et son navigateur. Une ligne par test, dans l'ordre de
+ *  la liste (pas dans l'ordre d'arrivée), dès que les tests d'avant ont la leur. `arreter()` vrai : plus aucun test ne
+ *  part, ceux qui tournent finissent. */
+function jouerEnsemble(dossier, journaux, liste, n, ecrire, arreter) {
+  return new Promise(fini => {
+    const resultats = [];
+    let partis = 0, enCours = 0, ecrits = 0, arrete = false;
+    const suivre = () => {
+      while (ecrits < partis && resultats[ecrits]) {
+        const r = resultats[ecrits++];
+        ecrire(r.ok ? 'OK   ' + r.nom + ' (' + r.secondes + ' s)'
+          : 'À REJOUER ' + r.nom + ' (' + r.secondes + ' s) : en échec à plusieurs, rejoué seul à la fin');
+      }
+      while (enCours < n && partis < liste.length && !(arrete = arrete || arreter())) {
+        const i = partis++, nom = path.basename(liste[i]);
+        enCours++;
+        lancer(dossier, journaux, nom, [liste[i]], DELAI_NAVIGATEUR, environnementAPart(nom))
+          .then(r => { resultats[i] = { fichier: liste[i], nom, ...r }; enCours--; suivre(); });
+      }
+      if (enCours === 0) fini({ resultats: resultats.slice(0, partis), interrompue: partis < liste.length });
+    };
+    suivre();
+  });
+}
+
+/** À plusieurs : la suite Node seule, comme un par un ; puis les tests navigateur `n` à la fois ; puis, un par un, chaque
+ *  test en échec à plusieurs, rejoué seul une fois : OK seul, il compte OK ; en échec seul, il compte ÉCHEC. */
+async function jouerAPlusieurs(dossier, journaux, t, n, ecrire, arreter) {
+  const compte = { ok: 0, echecs: 0, rejoues: [] };
+  const noter = (ok, ligne) => { ecrire(ligne); if (ok) compte.ok++; else compte.echecs++; };
+  if (t.node.length) { const r = jouerNode(dossier, journaux, t.node); noter(r.ok, r.ligne); }
+  const ensemble = await jouerEnsemble(dossier, journaux, t.navigateur, n, ecrire, arreter);
+  const aRejouer = ensemble.resultats.filter(r => !r.ok);
+  compte.ok += ensemble.resultats.length - aRejouer.length;
+  for (let i = 0; i < aRejouer.length; i++) {
+    if (ensemble.interrompue || arreter()) {
+      ecrire('Interrompue.'); compte.interrompue = true; compte.echecs += aRejouer.length - i; break;
+    }
+    const { fichier, nom } = aRejouer[i];
+    const r = await lancer(dossier, journaux, nom + '.seul', [fichier], DELAI_NAVIGATEUR, environnementAPart(nom));
+    compte.rejoues.push({ nom, ok: r.ok, secondes: r.secondes });
+    noter(r.ok, (r.ok ? 'OK, rejoué seul : ' : 'ÉCHEC, rejoué seul : ') + nom + ' (' + r.secondes + ' s)');
+  }
+  if (ensemble.interrompue && !compte.interrompue) { ecrire('Interrompue.'); compte.interrompue = true; }
+  return compte;
+}
+
+/** La première ligne : la copie ; avec les options, la tranche et le nombre de tests à la fois. */
+function entete(copie, { tranche, tous, t, aLaFois }) {
+  let ligne = 'Batterie dans une copie propre : ' + copie.dossier + ' (' + copie.quoi + ')';
+  if (tranche) ligne += ' ; tranche ' + tranche.k + '/' + tranche.n + ' : ' + t.navigateur.length + ' tests navigateur sur '
+    + tous.navigateur.length + (t.node.length ? ', avec la suite Node' : ', sans la suite Node');
+  const n = nombreALaFois(aLaFois);
+  if (aLaFois !== undefined) ligne += ' ; ' + n + (n > 1 ? ' tests navigateur' : ' test navigateur') + ' à la fois' + (aLaFois === 'auto' ? ' (auto : ' + coeurs() + ' cœurs)' : '');
+  return ligne;
+}
+
+/** La dernière ligne : « FIN n OK, m ÉCHEC », la tranche s'il y en a une, le nombre de tests rejoués seuls à plusieurs. */
+function ligneFin(compte, tranche, journaux) {
+  const r = compte.rejoues ? compte.rejoues.length : null;
+  return 'FIN ' + (tranche ? 'tranche ' + tranche.k + '/' + tranche.n + ' : ' : '') + compte.ok + ' OK, ' + compte.echecs + ' ÉCHEC'
+    + (r === null ? '' : ', ' + r + (r > 1 ? ' rejoués seuls' : ' rejoué seul')) + ' — journaux : ' + journaux;
+}
+
+/** Range la copie, sauf `garder` ; si elle ne s'efface pas, on le dit (le bilan ne change pas). */
+function ranger(copie, garder, ecrire) {
+  if (!garder) try { copie.effacer(); } catch (e) { ecrire('Copie non effacée (' + copie.dossier + ') : ' + e.message); }
+}
+
+const bilan = (compte, copie, journaux) => ({ ok: compte.echecs === 0 && !compte.interrompue, interrompue: !!compte.interrompue,
+  reussis: compte.ok, echecs: compte.echecs, ...(compte.rejoues ? { rejoues: compte.rejoues } : {}), copie: copie.dossier, journaux });
+
+/** La batterie complète dans une copie propre, un test à la fois (ou la tranche `tranche`) ; chaque ligne passe par `ecrire`. */
+function lancerBatterie({ racine = RACINE, commit = null, garder = false, tranche = null, aLaFois, ecrire = l => process.stdout.write(l + '\n'), arreter = () => false } = {}) {
   const copie = preparer(racine, commit);
   let journaux = null, compte = { ok: 0, echecs: 0 };
   try {
     journaux = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-batterie-journaux-'));
-    ecrire('Batterie dans une copie propre : ' + copie.dossier + ' (' + copie.quoi + ')');
-    compte = jouerTout(copie.dossier, journaux, ecrire, arreter);
-    ecrire('FIN ' + compte.ok + ' OK, ' + compte.echecs + ' ÉCHEC — journaux : ' + journaux);
-  } finally {
-    // La copie effacée ne change pas le bilan ; si elle ne s'efface pas, on le dit.
-    if (!garder) try { copie.effacer(); } catch (e) { ecrire('Copie non effacée (' + copie.dossier + ') : ' + e.message); }
-  }
-  return { ok: compte.echecs === 0 && !compte.interrompue, interrompue: !!compte.interrompue, reussis: compte.ok, echecs: compte.echecs, copie: copie.dossier, journaux };
+    const tous = testsDe(copie.dossier), t = choisir(tous, tranche);
+    ecrire(entete(copie, { tranche, tous, t, aLaFois }));
+    compte = jouerTout(copie.dossier, journaux, t, ecrire, arreter);
+    ecrire(ligneFin(compte, tranche, journaux));
+  } finally { ranger(copie, garder, ecrire); }
+  return bilan(compte, copie, journaux);
+}
+
+/** La même batterie, `aLaFois` tests navigateur à la fois (un nombre, ou « auto ») ; rend une promesse. */
+async function lancerBatterieAPlusieurs({ racine = RACINE, commit = null, garder = false, tranche = null, aLaFois = 'auto', ecrire = l => process.stdout.write(l + '\n'), arreter = () => false } = {}) {
+  const copie = preparer(racine, commit);
+  let journaux = null, compte = { ok: 0, echecs: 0, rejoues: [] };
+  try {
+    journaux = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-batterie-journaux-'));
+    const tous = testsDe(copie.dossier), t = choisir(tous, tranche);
+    ecrire(entete(copie, { tranche, tous, t, aLaFois }));
+    compte = await jouerAPlusieurs(copie.dossier, journaux, t, nombreALaFois(aLaFois), ecrire, arreter);
+    ecrire(ligneFin(compte, tranche, journaux));
+  } finally { ranger(copie, garder, ecrire); }
+  return bilan(compte, copie, journaux);
+}
+
+/** « --lister » : les tests navigateur de la tranche (sans tranche, de toute la liste), un par ligne, sans rien jouer. */
+function listerBatterie({ racine = RACINE, commit = null, garder = false, tranche = null, ecrire = l => process.stdout.write(l + '\n') } = {}) {
+  const copie = preparer(racine, commit);
+  try {
+    const tous = testsDe(copie.dossier), t = choisir(tous, tranche), duree = dureesAttendues();
+    const secondes = t.navigateur.reduce((s, f) => s + duree(f), t.node.length ? DUREE_NODE : 0);
+    ecrire((tranche ? 'Tranche ' + tranche.k + '/' + tranche.n : 'Toute la liste') + ' (' + copie.quoi + ') : ' + t.navigateur.length
+      + ' tests navigateur sur ' + tous.navigateur.length + ', ' + (t.node.length ? 'avec' : 'sans') + ' la suite Node ; environ '
+      + Math.round(secondes / 60) + ' min un par un, d’après les durées mesurées');
+    for (const f of t.navigateur) ecrire(path.basename(f));
+    return { ok: true, interrompue: false, tests: t.navigateur.map(f => path.basename(f)), node: t.node.length > 0, secondes };
+  } finally { ranger(copie, garder, ecrire); }
 }
 
 if (require.main === module) {
   let interrompre = false;
-  // Ctrl-C arrête aussi le test en cours (même groupe de processus) ; arrêtée ainsi ou par SIGTERM, la batterie
-  // s'arrête après lui et range sa copie.
+  // Ctrl-C arrête aussi les tests en cours (même groupe de processus) ; arrêtée ainsi ou par SIGTERM, la batterie
+  // s'arrête après eux et range sa copie.
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { interrompre = true; });
-  try {
-    const b = lancerBatterie({ ...lireArguments(process.argv.slice(2)), arreter: () => interrompre });
-    process.exitCode = b.interrompue ? 130 : b.ok ? 0 : 1;
-  } catch (e) {
-    process.stderr.write('Batterie impossible : ' + e.message + '\n');
-    process.exitCode = 2;
-  }
+  (async () => {
+    try {
+      const o = { ...lireArguments(process.argv.slice(2)), arreter: () => interrompre };
+      const b = o.lister ? listerBatterie(o) : nombreALaFois(o.aLaFois) > 1 ? await lancerBatterieAPlusieurs(o) : lancerBatterie(o);
+      process.exitCode = b.interrompue ? 130 : b.ok ? 0 : 1;
+    } catch (e) {
+      process.stderr.write('Batterie impossible : ' + e.message + '\n');
+      process.exitCode = 2;
+    }
+  })();
 }
 
-module.exports = { lireArguments, fichiersPropres, testsDe, lancerBatterie, USAGE };
+module.exports = { lireArguments, fichiersPropres, testsDe, tranches, nombreALaFois, lancerBatterie, lancerBatterieAPlusieurs, listerBatterie, USAGE };
