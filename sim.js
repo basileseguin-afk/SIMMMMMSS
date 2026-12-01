@@ -1321,12 +1321,21 @@ function copierUneCommande(source,cible){
   at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' prend le chemin, les équipes et les temps par vol de '+P.libelleClasse(source)+'.');
   return '';
 }
+/** Les commandes que montre « Commandes » : celles de la journée ; sans liste, sur le programme d'exemple, seulement celles
+ *  de la liste que fera « En faire ma liste » (retouche 42.1 g) — le programme d'exemple n'y entre jamais, et aucun geste
+ *  ne porte sur une compagnie que la liste n'aura pas. */
+function commandesDeLaPage(){
+  const at=Sim.ateliers;
+  if(at.compagnies||!programmeDExemple()||!window.OrlyCompagnies)return at.classes;
+  const P=MoteurProduction,ids=new Set(listeDesReglages().flatMap(c=>c.classes.map(cab=>P.idClasse(c.nom,cab))));
+  return at.classes.filter(c=>ids.has(c.id));
+}
 function initCommandes(){
   if(!window.OrlyCommandesPage||!OrlyCommandesPage.PageCommandes||!Sim.ateliers||!window.OrlyCompagniesGestes)return;
   const at=()=>Sim.ateliers,PC=window.OrlyParcours,nomDuChemin=p=>(p?{id:p.id,nom:p.nom}:null);
   Sim.commandes=new OrlyCommandesPage.PageCommandes({
     liste:()=>at().compagnies,
-    classes:()=>at().classes,
+    classes:commandesDeLaPage,
     avis:()=>(Sim.problemes?Sim.problemes.liste:[]),
     cheminDe:id=>{const c=at().classes.find(x=>x.id===id)||id;return nomDuChemin(PC?PC.fluxDe(at().state,c):null);},
     cheminHabituel:cab=>{const st=at().state,id=(st.parcoursCabine||{})[cab];return nomDuChemin((st.parcours||[]).find(x=>x.id===id));},

@@ -2,7 +2,8 @@
  *   1. Une sauvegarde d'avant, sans liste, restaurée : le programme d'exemple est chargé. « Contrôles » dit « Votre liste
  *      des compagnies n’est pas encore faite : 8 compagnies trouvées dans vos réglages. », avec « En faire ma liste », sans
  *      bouton vers « Programme des vols » ; aucune page ne dit plus « Importez d’abord votre programme ». « Commandes » a
- *      « + Ajouter une compagnie », et le panneau d'une compagnie ses gestes.
+ *      « + Ajouter une compagnie », ne montre que les commandes de la liste que fera le geste (aucune compagnie du seul
+ *      programme d'exemple), et le panneau d'une compagnie a ses gestes.
  *   2. « En faire ma liste » : la liste faite est celle des réglages (calculée ici, hors de la page). Une compagnie que seuls
  *      les réglages nomment (SOLO : une équipe la prépare, aucun vol) y est ; aucune compagnie que seul le programme
  *      d'exemple porte ; une classe retirée n'y est pas. ↶ défait le geste en un pas : la sauvegarde d'avant.
@@ -76,6 +77,11 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   for(const ou of ['mu-pas','mu-commandes'])for(const t of ['Importez d’abord','viennent encore des vols'])await nulPart(ou,t);
   assert.equal(await page.locator('#mu-commandes .co-attente').count(),0);
   assert.equal(await page.locator('#mu-commandes [data-co-action="ouvrir-ajout"]').count(),1,'« + Ajouter une compagnie »');
+  // « Commandes » ne montre que les commandes de la liste que fera le geste : aucune du seul programme d'exemple.
+  const aura=new Set(REGLAGES.flatMap(c=>c.classes.map(cab=>c.nom+'/'+cab)));
+  const montrees=await page.locator('#mu-commandes tr[data-co-commande]').evaluateAll(rs=>rs.map(r=>r.dataset.coCommande));
+  assert.ok(montrees.length>0&&montrees.every(id=>aura.has(id)),'« Commandes » : les commandes de la liste à venir, '+montrees.join(' '));
+  for(const nom of EXEMPLE)assert.equal(await page.locator('#mu-commandes [data-co-ouvrir="'+nom+'"]').count(),0,nom+' : pas dans « Commandes »');
   await page.locator('#mu-commandes [data-co-ouvrir="NORD"]').click();await attendre(300);
   const pan=page.locator('#mu-commandes [data-co-panneau="compagnie"]');
   for(const geste of ['[data-co-champ="renommer"]','[data-co-classe="BC"]','[data-co-action="retirer"]'])
