@@ -14,6 +14,9 @@
  *          --xlsx periode.xlsx  écrit aussi le classeur de la période, celui de « Exporter les résultats »
  *          --planning planning.csv|planning.xlsx  un rejeu à effectif imposé (évolution 11 f) : chaque jour qui a
  *                             des lignes de planning se joue avec ses équipes, leurs horaires et leurs personnes
+ *          --sans-enchainer   coupe la règle d'enchaînement du moteur (évolution 31) : la période d'avant la règle,
+ *                             pour les tests et les mesures ; la sortie ne le note pas. Une journée de cette période
+ *                             se rejoue seule avec la même option de outils/simuler-journee.cjs
  *
  *  Le résultat : { periode, bilan, journees: [{ date, departs, retours, options, resultat, indicateursCharge }] } ;
  *  le bilan porte les indicateurs de charge (évolution 12), le classeur leurs feuilles « Charge » et « Créneaux ».
@@ -36,12 +39,12 @@ const Z = require('../classeur-compresse.js');
 const E = require('../mots/echanges.js');
 const EC = require('../echanges-charge.js');
 const ECal = require('../echanges-calage.js');
-const { lireJson } = require('./simuler-journee.cjs');
+const { lireJson, SANS_ENCHAINER } = require('./simuler-journee.cjs');
 const R = require('../moteur/reel.js');
 const C = require('../moteur/calage-periode.js');
 const PL = require('../moteur/planning.js');
 
-const USAGE = 'Usage : node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [options.json] [--sans-detail] [--xlsx periode.xlsx] [--planning planning.csv] > periode.json';
+const USAGE = 'Usage : node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [options.json] [--sans-detail] [--sans-enchainer] [--xlsx periode.xlsx] [--planning planning.csv] > periode.json';
 
 /**
  * Le planning d'un fichier (CSV, ou la feuille « Planning » d'un classeur), lu contre l'unité de la sauvegarde :
@@ -58,8 +61,9 @@ async function planningDuFichier(chemin, sauvegarde, options) {
   } catch (e) { throw new Error('planning : ' + e.message); }
 }
 
-/** Joue la période : rend { periode, bilan, journees } (sans les journées avec `detail: false`) ; avec un planning, un rejeu. */
-async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { detail = true, planning: cheminPlanning = null } = {}) {
+/** Joue la période : rend { periode, bilan, journees } (sans les journées avec `detail: false`) ; avec un planning, un rejeu.
+ *  `sansEnchainer` : la règle d'enchaînement du moteur coupée (évolution 31). */
+async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { detail = true, planning: cheminPlanning = null, sansEnchainer = false } = {}) {
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
   const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('options : un objet JSON est attendu.');
@@ -71,7 +75,7 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
   const pret = CO.preparerSauvegarde(sauvegarde, vols);
   vols = pret.vols;
   const planning = cheminPlanning ? await planningDuFichier(cheminPlanning, sauvegarde, options) : null;
-  const p = PE.depuisSauvegarde(pret.sauvegarde, vols, options, { detail, ...(planning ? { planning } : {}) });
+  const p = PE.depuisSauvegarde(pret.sauvegarde, vols, options, { detail, ...(planning ? { planning } : {}), ...(sansEnchainer ? { enchainer: false } : {}) });
   // Une politique d'effectif dans la sauvegarde (banc d'essai, évolution 11 d) : le prévu calé de chaque jour, même sans réel.
   const prevu = prevuDeLaSauvegarde(sauvegarde, p.bilan);
   return {
@@ -130,14 +134,16 @@ if (require.main === module) {
     else if (brut[i] === '--planning') { planning = brut[++i] || ''; drapeaux.push('--planning'); }
     else (brut[i].startsWith('--') ? drapeaux : fichiers).push(brut[i]);
   }
-  const inconnus = drapeaux.filter(d => d !== '--sans-detail' && d !== '--xlsx' && d !== '--planning');
+  const inconnus = drapeaux.filter(d => d !== '--sans-detail' && d !== '--xlsx' && d !== '--planning' && d !== '--sans-enchainer');
+  const sansEnchainer = drapeaux.includes('--sans-enchainer');
   if (inconnus.length || fichiers.length < 2 || fichiers.length > 3 || xlsx === '' || (xlsx && !/\.xlsx$/i.test(xlsx)) || planning === '') { console.error(USAGE); process.exit(2); }
   const debut = Date.now();
-  simulerPeriode(fichiers[0], fichiers[1], fichiers[2], { detail: !drapeaux.includes('--sans-detail'), planning })
+  simulerPeriode(fichiers[0], fichiers[1], fichiers[2], { detail: !drapeaux.includes('--sans-detail'), planning, sansEnchainer })
     .then(sortie => {
       if (xlsx) fs.writeFileSync(xlsx, classeurDeLaPeriode(sortie));
       ecrireJson(sortie, process.stdout);
       if (xlsx) console.error('Classeur de la période : ' + xlsx + '.');
+      if (sansEnchainer) console.error(SANS_ENCHAINER);
       const p = sortie.periode;
       if (p.rejeu) console.error('Rejeu à effectif imposé : ' + p.rejeu.joursAvecPlanning + ' jour' + (p.rejeu.joursAvecPlanning > 1 ? 's' : '') + ' de vols avec leur planning (' + p.planning + ').');
       for (const d of p.joursSansVol) console.error('Aucun vol le ' + PE.dateLongue(d) + ' : jour sans vol ou oubli ?');

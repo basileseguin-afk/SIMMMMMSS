@@ -2450,6 +2450,11 @@
     // L'ordre souple (correction du banc d'essai, option) : un lot prêt n'attend pas un lot en retard. La règle
     // du modèle ; une équipe peut la changer pour elle (`ordreSouple` : true ou false). Sans elle, l'ordre strict.
     const SOUPLE = !!(opts.ordreSouple && opts.ordreSouple.actif === true);
+    // L'enchaînement (évolution 31, décision du 01/12) : une équipe enchaîne les commandes d'une même compagnie tant
+    // que cela ne met aucune autre commande en retard ; sinon son ordre reste celui d'avant. La règle joue par défaut,
+    // sans réglage dans la page ; `enchainer: false` la coupe (les tests et les mesures : `--sans-enchainer` des
+    // outils), et la journée est alors celle d'avant, champ par champ.
+    const ENCHAINER = opts.enchainer !== false;
     // Les cabines dont chaque service prépare les repas spéciaux (banc d'essai, évolution 7) ; sans réglage, toutes.
     const SPML = opts.spmlCabines && typeof opts.spmlCabines === 'object' && !Array.isArray(opts.spmlCabines) ? opts.spmlCabines : null;
     // Les renforts (banc d'essai, évolution 5) : une équipe qui a fini tous ses lots
@@ -4397,6 +4402,58 @@
       // Pose la ligne d'un lot au journal et dans la liste de l'équipe. Une commande que l'équipe d'avant a entamée
       // sur la ligne du robot (`rel`, évolution 21) a déjà sa ligne : la part de cette équipe s'y ajoute.
       const poser = (ligne, rel) => { if (rel) reprendreRelais(rel, ligne, vue); else { journal.push(ligne); vue.lots.push(ligne); } };
+      /*
+       * L'ENCHAÎNEMENT (évolution 31). L'équipe vient de finir un lot, et celui que son ordre prendrait maintenant
+       * (`u` : le suivant de sa liste ; en ordre souple, le premier prêt) est prêt. Soit `c` le premier lot prêt, dans
+       * cet ordre, qui a une compagnie en commun avec le lot qu'elle vient de finir (un lot de plusieurs compagnies est
+       * de chacune). Si `c` existe et n'est pas `u`, elle prend `c`, à une condition : en faisant `c` puis les autres
+       * lots prêts dans son ordre, aucun ne finit après son échéance alors qu'il aurait fini avant dans son ordre.
+       * Sinon elle prend `u`. Elle juge avec ce qu'elle sait à cet instant : ses lots prêts, leur durée avec ses
+       * personnes présentes (ses renforts arrivés compris), ses pauses, la fin de son poste. Elle ne connaît ni un lot
+       * qui sera prêt plus tard, ni l'attente de son matériel ou de sa ligne. Une durée qu'elle ne sait pas dire (pas
+       * assez de monde) : son ordre. Quand son ordre la ferait attendre (le lot suivant pas prêt), elle attend.
+       */
+      let faites = null;   // les compagnies du lot qu'elle vient de finir ; null tant qu'elle n'a rien fait
+      const compagniesDuLot = ids => new Set(ids.map(id => String(id).slice(0, String(id).lastIndexOf('/'))));
+      const echeanceDuLot = ids => Math.min(...ids.map(id => (parClasse.get(id) || {}).echeance).filter(Number.isFinite), Infinity);
+      const relaisDe = x => (a.type === 'robot' ? entame(a, x) : null);
+      /** La durée qu'aurait le lot de rang `x` commencé maintenant : celle de la tâche, renforts présents compris. */
+      const dureePrevue = x => {
+        const w = travailDuLot(a, aFaire[x], relaisDe(x)), ap = R ? apport(R, env.maintenant) : null;
+        if (!ap || !ap.personnes) return w.duree;
+        if (a.type === 'robot') return a.personnes + ap.personnes >= R.mini ? w.base : Infinity;
+        return w.base / (a.personnes + ap.efficace);
+      };
+      /** L'heure où finirait chaque lot, faits dans cet ordre à partir de maintenant ; Infinity pour ceux que son poste ne finit pas. */
+      const finsPrevues = (ordre, durees) => {
+        const fins = new Map(), deja = new Set(prises);
+        let t = env.maintenant, travail = cumul, partie = false;
+        for (const x of ordre) {
+          const f = partie || t >= finPoste ? null : executerTache({ depart: t, duree: durees.get(x), cumul: travail, prises: deja, pauses, regime, finPoste });
+          if (!f || f.tronque) { partie = true; fins.set(x, Infinity); continue; }
+          fins.set(x, f.fin); t = f.fin; travail = f.cumul;
+        }
+        return fins;
+      };
+      /** Le lot à prendre quand son ordre prendrait `u` : `c`, s'il s'enchaîne sans mettre aucun lot prêt en retard ; sinon `u`. */
+      const lotEnchaine = u => {
+        const deLaCompagnie = x => [...compagniesDuLot(aFaire[x])].some(k => faites.has(k));
+        // Aucun autre lot de la compagnie dans ce qui lui reste : son ordre, sans chercher lesquels sont prêts.
+        if (!restants.some(x => x !== u && deLaCompagnie(x))) return u;
+        // Une commande que l'équipe d'avant a avancée en entier sur la ligne du robot n'est plus à faire.
+        const aFaireEncore = x => { const rel = relaisDe(x); return !(rel && rel.faits >= rel.unites.length); };
+        const prets = restants.filter(x => pret(aFaire[x]) && aFaireEncore(x));
+        const c = prets.find(deLaCompagnie);
+        if (prets[0] !== u || c === undefined || c === u) return u;
+        const durees = new Map(prets.map(x => [x, dureePrevue(x)]));
+        if ([...durees.values()].some(d => !Number.isFinite(d))) return u;
+        const avant = finsPrevues(prets, durees), apres = finsPrevues([c].concat(prets.filter(x => x !== c)), durees);
+        for (const x of prets) {
+          const e = echeanceDuLot(aFaire[x]);
+          if (avant.get(x) <= e + 1e-9 && apres.get(x) > e + 1e-9) return u;
+        }
+        return c;
+      };
       let j = 0;   // le rang du lot en cours, parmi les lots non vides
       const processus = env.processus(function* () {
         if (env.maintenant < depart) yield env.delai(depart - env.maintenant);
@@ -4424,6 +4481,9 @@
               yield env.unDe(evs);
             }
           }
+          // L'enchaînement (évolution 31) : un lot prêt de la compagnie qu'elle vient de faire passe devant, s'il ne
+          // met aucun lot prêt en retard.
+          if (ENCHAINER && faites && restants.length > 1 && pret(aFaire[rang])) rang = lotEnchaine(rang);
           j = rang;
           const ids = aFaire[rang];
           const nom = ids.join(' + ');
@@ -4568,6 +4628,7 @@
           vue.fin = env.maintenant;
           horloge = env.maintenant;
           restants.splice(restants.indexOf(rang), 1);
+          faites = compagniesDuLot(ids);
         }
         // Tous ses lots sont faits. Sur la ligne d'un robot, elle avance d'abord les commandes de l'équipe suivante,
         // tant que celle-ci n'est pas arrivée (évolution 21).

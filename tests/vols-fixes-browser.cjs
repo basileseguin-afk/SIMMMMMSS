@@ -36,6 +36,9 @@ async function textes(page){
 
 async function ouvrir(browser,url,sauvegarde){
   const page=await browser.newPage({viewport:{width:1366,height:768}}),erreurs=[];
+  // L'empreinte du texte des pages date d'avant la règle d'enchaînement (évolution 31, qui joue par défaut) : la page la
+  // joue coupée.
+  await require('./enchainement-fictif.cjs').couperDansLaPage(page);
   page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
   const site=await F.charger(page,nav,url,{sauvegarde,csv:CSV,pageId:'j-chiffres'});
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.ateliers.resultat.ok);await page.waitForTimeout(400);

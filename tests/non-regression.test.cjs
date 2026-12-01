@@ -85,6 +85,10 @@ function ecarts(attendu, obtenu, chemin = '', motif = '', out = []) {
   return out;
 }
 const json = x => JSON.parse(JSON.stringify(x));
+// Évolution 31 : la règle d'enchaînement (une équipe enchaîne les commandes d'une même compagnie) joue par défaut, sans
+// réglage ; la référence date d'avant elle. Coupée par l'interrupteur du moteur (`enchainer: false`), la journée est la
+// même, champ par champ (tests/enchainement.test.cjs dit ce que la règle change).
+const sansEnchainer = args => ({ ...args, enchainer: false });
 
 for (const s of REF.scenarios) {
   test(s.nom + ' — la sauvegarde donne les arguments que la page passait au moteur', () => {
@@ -92,12 +96,12 @@ for (const s of REF.scenarios) {
   });
 
   test(s.nom + ' — options désactivées, la même journée, champ par champ', () => {
-    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options))));
+    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(sansEnchainer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options)))));
     assert.deepEqual(e, [], e.join('\n'));
   });
 
   test(s.nom + ' — chaque option réglée mais désactivée : la même journée', () => {
-    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, { ...s.options, ...DESACTIVEES(s) }))));
+    const e = ecarts(sansLesCasesSansDepart(s.resultat), json(J.jouer(sansEnchainer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, { ...s.options, ...DESACTIVEES(s) })))));
     assert.deepEqual(e, [], e.join('\n'));
   });
 }

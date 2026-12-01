@@ -35,6 +35,9 @@ const OUVERTURE={de:'05:00',a:'23:00'};
   for(const theme of ['clair','sombre'])for(const [largeur,hauteur] of [[1366,768],[1920,1080]]){
    const V=theme+', '+largeur+' × '+hauteur+' : ';
    const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},colorScheme:theme==='sombre'?'dark':'light',reducedMotion:'reduce'});
+   // Le scénario « ouverture tardive » a son goulot dans la journée d'avant la règle d'enchaînement (évolution 31, qui
+   // joue par défaut) : la page la joue coupée.
+   await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
    const page=await ctx.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    const effacer=[];

@@ -21,7 +21,8 @@ const F = require('./plan-rejoue-fictif.cjs');
 
 const lire = x => (typeof x === 'string' ? JSON.parse(x) : x), empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const SAUVE = F.sauvegardeFictive(), VOLS = UI.parseFlights(F.volsCsv(), { eta: true, spmlParCabine: true, date: true });
-const ARGS = J.argumentsDeLaJournee(SAUVE, VOLS), R = P.simuler(ARGS), K = I.journee(R, ARGS), ETAT = lire(SAUVE.contenu['ory-ateliers-v1']);
+// La règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : les valeurs « d'avant » datent d'avant elle.
+const ARGS = { ...J.argumentsDeLaJournee(SAUVE, VOLS), enchainer: false }, R = P.simuler(ARGS), K = I.journee(R, ARGS), ETAT = lire(SAUVE.contenu['ory-ateliers-v1']);
 const PLAN = SAUVE.contenu['orly-plan-v3'].zones, PARENTS = S.parentsDuPlan(PLAN, Object.fromEntries(PLAN.filter(z => z.kind === 'service').map(z => [z.id, z])));
 function sceneDe(plus = {}) {
   const site = S.generer({ ateliers: ETAT.ateliers, parcours: ETAT.parcours, regime: ARGS.regime, parents: PARENTS, ...plus });

@@ -8,8 +8,10 @@
  * d'autre. Depuis l'évolution 19 (a), les classeurs écrivent les nouveaux mots
  * (« temps par vol », « cellule », « mise à disposition ») : quatre phrases,
  * aucun chiffre ; chaque feuille est comparée à son empreinte d'avant avec
- * ses mots d'avant remis (`avecLesMotsDAvant`). Aucune donnée de l'unité :
- * tout est fictif. */
+ * ses mots d'avant remis (`avecLesMotsDAvant`). Depuis l'évolution 31, une
+ * équipe enchaîne les commandes d'une même compagnie, par défaut : ces
+ * empreintes, d'avant la règle, se rejouent règle coupée
+ * (tests/empreintes-resultats.cjs). Aucune donnée de l'unité : tout est fictif. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');

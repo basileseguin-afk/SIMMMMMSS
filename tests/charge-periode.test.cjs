@@ -131,7 +131,8 @@ test('non-régression : les personnes, le besoin et les autres mesures du bilan 
   for (const [nom, attendu] of Object.entries(BASE.scenarios)) {
     const S = REF.scenarios.find(s => s.nom === nom);
     const vols = ['2026-11-02', '2026-11-03', '2026-11-04'].flatMap(d => S.args.vols.map(v => ({ ...v, date: d })));
-    const p = PE.depuisSauvegarde(S.sauvegarde, vols, S.options);
+    // La règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : la référence date d'avant elle.
+    const p = PE.depuisSauvegarde(S.sauvegarde, vols, S.options, { enchainer: false });
     const m = x => BASE.mesures.map(k => r3(x[k]));
     assert.deepEqual(p.bilan.joursTravail.map(w => ({ date: w.date, complet: w.complet, services: Object.fromEntries(Object.entries(w.services).map(([id, s]) => [id, m(s)])),
       total: m(w.total) })), attendu.joursTravail, nom);

@@ -45,6 +45,8 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const erreurs=[];
  const ctx=await browser.newContext({viewport:{width:1366,height:768}});
+ // Les avis « d'avant » datent d'avant la règle d'enchaînement (évolution 31, qui joue par défaut) : la page la joue coupée.
+ await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
  const page=await ctx.newPage();page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=300)=>page.waitForTimeout(ms);
  const sous=()=>page.evaluate(()=>document.body.dataset.sous);

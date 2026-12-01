@@ -137,7 +137,8 @@ test('un lot qui sert deux catégories d’une même compagnie : ses vols ne com
 
 test('non-régression : la journée est la même ; les indicateurs des autres équipes aussi, hors de ce que la correction change', () => {
   for (const s of REF.scenarios) {
-    const a = J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options), r = J.jouer(a), k = I.journee(r, a), avant = AVANT[s.nom];
+    // La règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : la référence date d'avant elle.
+    const a = { ...J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options), enchainer: false }, r = J.jouer(a), k = I.journee(r, a), avant = AVANT[s.nom];
     // Le résultat de la journée ne change pas : la correction ne touche pas au moteur (tests/non-regression.test.cjs le vérifie, champ par champ).
     for (const e of k.equipes) {
       const x = avant.equipes.find(y => y.id === e.id), { creneaux, ...apres } = json(e);

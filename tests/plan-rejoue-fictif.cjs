@@ -94,10 +94,14 @@ async function restaurer(page, nav, url, sauvegarde, pageId) {
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 }
 
-/** L'heure du pic de travail que la page doit ouvrir, calculée hors de la page : les mêmes modules, la même journée. */
-function heureDuPicAttendue(sauvegarde, csv) {
+/**
+ * L'heure du pic de travail que la page doit ouvrir, calculée hors de la page : les mêmes modules, la même journée.
+ * `plus` (facultatif) : des arguments du moteur en plus — `{ enchainer: false }`, la règle d'enchaînement coupée
+ * (évolution 31), pour une référence relevée avant elle. Sans lui, la journée que la page joue.
+ */
+function heureDuPicAttendue(sauvegarde, csv, plus) {
   const vols = UI.parseFlights(csv, { eta: true, spmlParCabine: true, date: true });
-  const args = J.argumentsDeLaJournee(sauvegarde, vols), r = P.simuler(args), k = I.journee(r, args);
+  const lus = J.argumentsDeLaJournee(sauvegarde, vols), args = plus ? { ...lus, ...plus } : lus, r = P.simuler(args), k = I.journee(r, args);
   const decale = g => {
     const c = g.creneaux; if (c.debut === null) return c;
     const d = g.jour * 1440, out = { debut: c.debut + d };
@@ -113,8 +117,8 @@ function heureDuPicAttendue(sauvegarde, csv) {
  * commence à coincer ; sans goulot, le pic de travail. Rend aussi `pic` (l'heure du pic), `goulot` (le premier, ou null)
  * et `lu` (la lecture de la journée, direct-lire.js).
  */
-function heureDOuvertureAttendue(sauvegarde, csv) {
-  const R = require('../moteur/reponses.js'), L = require('../direct-lire.js'), p = heureDuPicAttendue(sauvegarde, csv);
+function heureDOuvertureAttendue(sauvegarde, csv, plus) {
+  const R = require('../moteur/reponses.js'), L = require('../direct-lire.js'), p = heureDuPicAttendue(sauvegarde, csv, plus);
   const reponses = R.reponses(p.resultat, p.args, { k: p.k }), lu = L.lire({ r: p.resultat, args: p.args, k: p.k, reponses });
   return { ...p, pic: p.t, t: lu.ouverture ?? p.t, goulot: lu.goulots[0] || null, lu, reponses };
 }

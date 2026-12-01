@@ -137,6 +137,15 @@ test('des cases vides (correction 13) : le JSON et la sortie d’erreur disent l
   assert.equal(c.lignes.find(l => l.nom === 'Bureau').jours.length, 2, 'des heures supp vides : les ETP restent');
 });
 
+test('--sans-enchainer (évolution 31) : sans --travail, l’outil ne rejoue rien — la même sortie, et il le dit', () => {
+  const avec = lancer(OUTIL, f('periode.json'), f('reel.csv'), f('correspondance.json'));
+  const sans = lancer(OUTIL, f('periode.json'), f('reel.csv'), f('correspondance.json'), '--sans-enchainer');
+  assert.equal(sans.status, 0, sans.stderr);
+  assert.equal(sans.stdout, avec.stdout, 'la période lue a déjà été jouée : rien ne change');
+  assert.match(sans.stderr, /--sans-enchainer : sans --travail, cet outil ne rejoue rien/);
+  assert.doesNotMatch(avec.stderr, /enchainer/);
+});
+
 test('les erreurs : un appel mal formé (code 2), un réel mal formé refusé en nommant la ligne, une période qui n’en est pas une (code 1)', () => {
   assert.equal(lancer(OUTIL, f('periode.json'), f('reel.csv')).status, 2);
   assert.equal(lancer(OUTIL, f('periode.json'), f('reel.csv'), f('correspondance.json'), '--inconnu').status, 2);

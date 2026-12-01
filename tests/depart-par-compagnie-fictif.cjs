@@ -55,14 +55,17 @@ function sansDepart(jours, cie, rang, debut = '2031-03-03') {
 }
 
 /** La période rejouée par outils/simuler-periode.cjs de `racine` : son texte (le même nom de fichier pour chaque
- *  sauvegarde) et ses journées. */
+ *  sauvegarde) et ses journées. Depuis l'évolution 31, une équipe enchaîne les commandes d'une même compagnie, par défaut ;
+ *  les empreintes que ces tests attendent datent d'avant la règle : la période se rejoue règle coupée (`sansEnchainer`, le
+ *  `--sans-enchainer` de l'outil), et reste celle d'avant, octet pour octet. Un arbre d'avant la règle ne connaît pas
+ *  l'option : il joue sa période. */
 async function periode(sauvegarde, csv, racine = RACINE) {
   const { simulerPeriode, ecrireJson } = require(path.join(racine, 'outils/simuler-periode.cjs'));
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-depart-'));
   try {
     const fs1 = path.join(dossier, 'unite.json'), fv = path.join(dossier, 'vols.csv');
     fs.writeFileSync(fs1, JSON.stringify(sauvegarde)); fs.writeFileSync(fv, csv);
-    const o = await simulerPeriode(fs1, fv, null);
+    const o = await simulerPeriode(fs1, fv, null, { sansEnchainer: true });
     let texte = '';
     ecrireJson(o, { write: x => { texte += x; } });
     return { texte, journees: o.journees.map(j => j.resultat) };

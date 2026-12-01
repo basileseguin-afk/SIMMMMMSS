@@ -120,6 +120,7 @@
    * Le cœur des deux : `force` (sale, stock propre) remplace celui de l'état ; `volsVeille`, en « J+1 ».
    * En rejeu (évolution 11 f) : `o.planningDuJour`, les lignes du planning de ce jour (moteur/planning.js) ;
    * `o.facteurs`, le facteur de travail de chaque service (le calage du travail).
+   * `o.enchainer: false` (évolution 31) : la règle d'enchaînement du moteur coupée, pour les tests et les mesures.
    */
   function jouerForce(unite, volsJour, force, volsVeille, o) {
     const m = (unite.etat && unite.etat.materiel) || {}, j1 = Array.isArray(volsVeille);
@@ -130,7 +131,10 @@
     // Un jour du planning : ses équipes, à effectif imposé ; des heures sup jusqu'à 12 h.
     const lignes = o.planningDuJour && o.planningDuJour.length ? o.planningDuJour : null;
     const jour = lignes ? PL().argsDuJour(brut, lignes) : brut;
-    const args = o.facteurs ? PL().facteursSurArgs(jour, o.facteurs) : jour;
+    const regle = o.facteurs ? PL().facteursSurArgs(jour, o.facteurs) : jour;
+    // L'enchaînement coupé (évolution 31 : `enchainer: false`, le `--sans-enchainer` des outils) : la journée d'avant.
+    // Sans cela, les arguments sont ceux d'avant, sans rien de plus : la règle joue.
+    const args = o.enchainer === false ? { ...regle, enchainer: false } : regle;
     const entree = !force ? {} : { saleInitial: clone(etat.materiel.saleInitial ?? []),
       ...('stockInitial' in force ? { ateliers: { materiel: { stockInitial: etat.materiel.stockInitial } } } : {}), ...(j1 ? { volsVeille: clone(volsVeille) } : {}) };
     return { resultat: J().jouer(args), args, entree };
