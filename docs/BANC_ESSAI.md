@@ -3227,6 +3227,80 @@ La durée de chaque test navigateur, sur cette passe, est dans
 Pour les remesurer : une passe un par un, puis la durée de chaque ligne « OK »
 ou « ÉCHEC ». Un test absent de la table compte pour la médiane des mesures.
 
+**L'option `--a-la-fois N`.** Sans elle, rien ne change : un test après
+l'autre, les mêmes lignes, la même ligne finale, le même code de sortie. Avec
+elle, la suite Node se joue d'abord, seule, comme avant ; puis N tests
+navigateur tournent en même temps, chacun dans son propre processus et son
+propre navigateur, avec le même délai qu'un par un (un quart d'heure).
+`--a-la-fois auto` prend le nombre de cœurs de la machine moins un, au moins 1,
+au plus 6.
+
+```
+node outils/batterie.cjs --commit HEAD --a-la-fois auto
+node outils/batterie.cjs --commit HEAD --a-la-fois 6
+```
+
+Ce qu'elle garantit :
+- les mêmes tests qu'un par un, dans une copie propre, sans les fichiers
+  ignorés ;
+- une ligne par test, avec sa durée, dans l'ordre de la liste et non dans
+  l'ordre d'arrivée : la ligne d'un test s'écrit dès que ceux d'avant ont la
+  leur ;
+- la même ligne finale, « FIN n OK, m ÉCHEC », suivie du nombre de tests
+  rejoués seuls, et le même code de sortie (0, 1, 2, 130) ;
+- des tests qui ne se partagent rien (plus bas).
+
+**Quand un test est rejoué seul.** Un test en échec quand il tourne avec
+d'autres prend la ligne « À REJOUER nom (n s) : en échec à plusieurs, rejoué
+seul à la fin ». Une fois tous les tests joués, chacun de ceux-là est rejoué
+seul, une fois, l'un après l'autre. S'il passe seul, il compte OK, et la
+batterie le dit à part : « OK, rejoué seul : nom (n s) ». S'il échoue seul, il
+compte ÉCHEC : « ÉCHEC, rejoué seul : nom (n s) ». La ligne finale donne le
+nombre de tests rejoués seuls (« FIN 213 OK, 1 ÉCHEC, 3 rejoués seuls ») : un
+test qui ne passe que seul est fragile, la batterie ne le cache pas. Son
+journal à plusieurs reste (`nom.log`), à côté de celui du rejeu
+(`nom.seul.log`). Interrompue (Ctrl-C, SIGTERM), la batterie ne lance plus
+aucun test, attend ceux qui tournent, ne rejoue rien et le dit.
+
+**Rien n'est partagé.** Aucun test n'ouvre de port : les pages s'ouvrent en
+`file://`. Chacun lance son propre navigateur (`chromium.launch`, jamais un
+profil persistant) : Playwright lui crée un profil et un dossier de
+téléchargements temporaires. Les fichiers temporaires des tests sont dans un
+dossier à eux (`mkdtemp`) ou portent leur numéro de processus. La copie n'est
+que lue : le seul test qui y écrit (`tests/charte-budget-browser.cjs`, sa dette)
+ne le fait qu'avec `--reecrire`, que la batterie ne passe jamais. Reste le
+dossier des captures : les tests de captures écrivent tous dans
+`$ORY_CAPTURES` quand il est donné, et deux d'entre eux y écrivent des noms qui
+commencent pareil (« 18-… »). À plusieurs, chaque test reçoit donc, par son
+environnement, son propre sous-dossier (`$ORY_CAPTURES/<nom du test>`), sans
+que le test change. Sans `$ORY_CAPTURES`, chacun crée déjà son dossier
+temporaire.
+
+**Les tranches : `--tranche K/N`.** La batterie ne joue que la tranche K des N
+tranches de la liste des tests navigateur : une batterie se partage entre
+plusieurs fils, chacun sur sa machine. L'option se combine avec
+`--a-la-fois`. Le découpage est stable (le même pour un même commit) et
+équilibré d'après les durées mesurées (`DUREES`) : du plus long au plus court,
+chaque test va à la tranche la moins chargée. Chaque tranche garde l'ordre de
+la liste ; mises bout à bout, les N tranches font la liste entière, sans
+doublon ni oubli. La suite Node ne se joue que dans la tranche 1, qui compte sa
+durée d'avance. La ligne finale dit la tranche : « FIN tranche 2/4 : n OK,
+m ÉCHEC ». `--lister` écrit les tests navigateur de la tranche (sans tranche,
+de toute la liste), un par ligne, sans rien jouer.
+
+```
+node outils/batterie.cjs --commit HEAD --tranche 2/4 --lister
+node outils/batterie.cjs --commit HEAD --tranche 2/4 --a-la-fois auto
+```
+
+**Sur la machine de la mesure** (4 cœurs, 16 Go ; « auto » y donne 3), le
+2026-12-01, sur un même commit : un par un, 1 h 24 ; 6 à la fois, 17 min, sans
+test rejoué ; 8 à la fois, 15 min, sans test rejoué ; 10 à la fois, 14 min,
+et deux tests en échec à plusieurs, OK seuls (`calage-browser.cjs`,
+`planche-browser.cjs`) : leurs attentes fixes ne suffisent plus quand la
+machine est chargée. Au-delà de 8, des tests se mettent à échouer ; 6 garde
+une marge et prend presque tout le gain.
+
 ## 13. Les indicateurs de charge (évolution 12)
 
 Pour chaque équipe et chaque service : combien de personnes sont présentes, au

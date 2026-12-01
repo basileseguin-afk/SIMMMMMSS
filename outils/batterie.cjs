@@ -20,6 +20,35 @@
  *  elle a été interrompue (Ctrl-C, SIGTERM). L'environnement passe tel quel
  *  (CHROMIUM_EXECUTABLE_PATH, NODE_PATH…) : Playwright doit s'y trouver, pas
  *  dans un `node_modules/` du dépôt, qu'une copie propre n'a pas.
+ *
+ *  PLUSIEURS TESTS À LA FOIS (PROMPT 48). Sans option, rien ne change : un
+ *  test après l'autre, les mêmes lignes, la même ligne finale, le même code.
+ *
+ *      node outils/batterie.cjs --commit HEAD --a-la-fois auto   # les cœurs moins un, entre 1 et 6
+ *      node outils/batterie.cjs --commit HEAD --a-la-fois 6      # 6 tests navigateur à la fois
+ *      node outils/batterie.cjs --commit HEAD --tranche 2/4      # seulement la tranche 2 des 4
+ *      node outils/batterie.cjs --commit HEAD --tranche 2/4 --lister  # ses tests, sans rien jouer
+ *
+ *  --a-la-fois N : la suite Node seule d'abord, comme avant ; puis N tests
+ *  navigateur en même temps, chacun dans son processus et son navigateur,
+ *  avec le même délai qu'un par un. Ce qui est garanti : les mêmes tests,
+ *  dans une copie propre ; une ligne par test, avec sa durée, dans l'ordre
+ *  de la liste et non dans l'ordre d'arrivée ; « FIN n OK, m ÉCHEC », suivi
+ *  du nombre de tests rejoués seuls ; le même code de sortie ; rien de
+ *  partagé entre les tests ($ORY_CAPTURES, s'il est donné, devient pour
+ *  chacun un sous-dossier à son nom).
+ *  Un test en échec quand il tourne avec d'autres (« À REJOUER … ») est
+ *  rejoué seul, une fois, à la fin : s'il passe seul, il compte OK et la
+ *  batterie le dit à part (« OK, rejoué seul : … ») ; s'il échoue seul, il
+ *  compte ÉCHEC (« ÉCHEC, rejoué seul : … »). Interrompue, elle ne rejoue
+ *  rien.
+ *  --tranche K/N : seulement la tranche K des N, découpée de façon stable et
+ *  équilibrée d'après les durées mesurées (DUREES) ; mises bout à bout, les
+ *  N tranches font la liste entière, sans doublon ni oubli ; la suite Node
+ *  n'est que dans la tranche 1 ; « FIN tranche K/N : … ». Elle se combine
+ *  avec --a-la-fois. --lister écrit les tests navigateur de la tranche (ou
+ *  de toute la liste), un par ligne, sans rien jouer. Voir docs/BANC_ESSAI.md,
+ *  section 12, « Plusieurs tests à la fois ».
  * ==========================================================================*/
 'use strict';
 const fs = require('node:fs');
