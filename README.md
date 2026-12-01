@@ -1030,7 +1030,9 @@ le rouge ne sert qu’aux retards.
      Le planning prend la hauteur qui reste, l'axe et les noms toujours à la
      vue ; « Plein écran » recouvre le menu et l'en-tête. Le détail des
      barres, de la marge et de la légende : « Lire le plan rejoué et le
-     planning », plus bas. Un clic sur une barre ouvre son panneau, à côté ;
+     planning », plus bas. Un clic sur une barre ouvre son panneau, à côté
+     (« Ouvrir l'équipe » ; « Ouvrir la commande », retouche 42.2, ouvre la
+     fiche de sa commande dans « Commandes ») ;
      « Tableau des équipes » y ouvre le tableau de la charge, avec son lien
      vers « Fichiers » (évolution 29 c ; avant, dessous, replié).
    - *Détails* (évolution 15 c) : une seule entrée du menu, quatre onglets en tête
@@ -2769,6 +2771,11 @@ liste garde la compagnie, la classe et ce jour, et sa largeur suit ce qu’elle
 montre (jusqu’à près de la moitié de la page) : chaque texte s’y lit en entier
 à 1 366 × 768, sur une grande liste aussi.
 
+**Depuis le Planning** (retouche 42.2) : le panneau d’une barre a, sous
+« Ouvrir l’équipe », « Ouvrir la commande », qui ouvre « Commandes » sur la
+fiche de la commande de la barre ; une barre qui en porte plusieurs (un lot
+fusionné) a un bouton par commande, nommée (« Ouvrir NORD · Business »).
+
 **Le contrôle** (évolution 28 f, retouche 42.1). `tests/captures-evolution-28-browser.cjs`
 produit et vérifie les captures de contrôle, sur l’unité fictive, aux deux
 tailles et dans les deux thèmes (gardées hors du dépôt) : la fiche d’une
@@ -3142,6 +3149,7 @@ ouverte sur une grande liste fictive. Le détail : `docs/CAHIER_DES_CHARGES.md`,
 | `tests/commandes-attente.test.cjs` / `tests/commandes-attente-browser.cjs` | Deux retouches de « Commandes » (v1, évolution 27 d) : sur une unité sans liste et le programme d’exemple, « + Ajouter une compagnie » et les gestes du panneau d’une compagnie, sans message qui attend l’import (depuis la retouche 42.1 g ; avant, le message de « Contrôles » à leur place) ; « Comme une autre compagnie » propose la compagnie qui a le plus de commandes |
 | `tests/liste-reglages.test.cjs` / `tests/liste-reglages-browser.cjs` | La liste se fait sur les réglages (v1, retouche 42.1 g), sur l’unité fictive et des compagnies fictives que seuls les réglages nomment : les équipes, les chemins et les temps par vol propres, les classes ajoutées, les services par compagnie ; jamais une classe retirée ni une compagnie du seul programme d’exemple ; le point de « Contrôles » (« N compagnies trouvées dans vos réglages »), « En faire ma liste » et « + Ajouter une compagnie » dès la restauration ; sur le programme d’exemple, « Commandes » ne montre que les commandes de la liste à venir ; ↶ défait le geste en un pas ; avec un programme daté importé, la période rejouée par `outils/simuler-periode.cjs` est la même, octet pour octet, et la liste ne diffère que par ce que seul le programme porte ; une unité à liste la garde telle quelle (restauration, import) |
 | `tests/commandes-fiche-liste-browser.cjs` / `tests/commandes-grande-liste-fictive.cjs` | La liste lisible à côté de la fiche (v1, retouche 42.1 h), sur une grande liste fictive (treize compagnies, plus de trente commandes), à 1 366 × 768 : fiche ouverte, trois colonnes, aucun texte coupé, la liste ne défile pas de côté, le budget de la charte tenu ; fiche fermée, cinq colonnes |
+| `tests/planning-commande-browser.cjs` | « Ouvrir la commande » (v1, retouche 42.2), sur l’unité fictive et trois jours de vols datés fictifs : dans le panneau d’une barre du Planning, sous « Ouvrir l’équipe », un bouton par commande de la liste que porte la barre (« Ouvrir la commande », ou la commande nommée quand il y en a plusieurs), aucun pour une barre sans commande ; chacun ouvre « Commandes » sur la bonne fiche, depuis le récap des temps aussi |
 | `tests/captures-evolution-27-browser.cjs` | Les captures de contrôle de l’évolution 27 (v1, e), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : le panneau d’une compagnie fixe et ses deux cases, « Commandes » sur une unité sans liste et le programme d’exemple, la Synthèse d’un jour avec une commande fixe. Les captures restent hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
 | `tests/commandes-liste.test.cjs` / `tests/commandes-liste-browser.cjs` | « Commandes » montre la liste (v1, évolution 28 a), sur l’unité fictive et trois jours de vols fictifs : une rangée par classe de la liste ; un jour où une compagnie ne vole pas, ses rangées restent, « aucun vol ce jour » ; le compte et l’état de chaque commande ne changent pas d’un jour à l’autre |
 | `tests/compagnies-fixes-programme.test.cjs` / `tests/fixes-programme-browser.cjs` | Une compagnie fixe ne regarde plus le programme (v1, évolution 28 b) : ses lignes de départ ne comptent ni pour la quantité, ni pour l’heure, ni pour les jours ; rattachées, comptées à part à l’import ; repassée « Avec des vols », elles comptent de nouveau ; sans compagnie fixe, le même résultat |

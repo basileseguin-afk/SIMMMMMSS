@@ -5,6 +5,27 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-01 — Retouche 42.2 : le raccord avec le PROMPT 43 ; « Ouvrir la commande » depuis le Planning
+
+- **(r) Le raccord.** La branche par défaut (le PROMPT 43, fusion `a8f04eb`)
+  est fusionnée dans la branche du PROMPT 42 par un commit de fusion. Trois
+  fichiers étaient en conflit, et chacun garde les deux changements :
+  `index.html` (les balises des deux côtés, puis les empreintes refaites),
+  ce journal (les deux entrées, entières), `docs/CAHIER_DES_CHARGES.md` (les
+  deux sections : la fiche d'une commande, les pages « Lire »). `README.md`,
+  `tests/charte-dette.json`, `tests/captures-evolution-27-browser.cjs` et
+  `tests/menu-browser.cjs` se sont fusionnés seuls, les deux changements
+  gardés. Aucun autre fichier du PROMPT 43 ne change.
+- **(r) « Ouvrir la commande ».** Le panneau d'une barre du Planning a, sous
+  « Ouvrir l'équipe », « Ouvrir la commande » : il ouvre « Commandes » sur la
+  fiche de la commande de la barre ; une barre qui en porte plusieurs a un
+  bouton par commande, nommée. Fichiers : `planning-vue.js`, `index.html` ;
+  test `planning-commande-browser.cjs` (neuf) ; le README et le cahier des
+  charges.
+
+Aucun calcul ne change ; `moteur/` et `v2/` ne changent pas ; la sauvegarde
+ne change pas de format.
+
 ## 2026-12-01 — Retouche 42.1 : la liste se fait sur les réglages ; la liste lisible à côté de la fiche
 
 - **(g) La liste se fait sur les réglages, sans aucun vol.** Sur une unité sans
