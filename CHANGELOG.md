@@ -5,6 +5,51 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-01 — Prompt 49 : une équipe enchaîne les commandes d'une même compagnie (évolution 31)
+
+Décision du 01/12 : une équipe enchaîne les commandes d'une même compagnie
+tant que cela ne met aucune autre commande en retard ; sinon la commande la
+plus urgente passe devant.
+
+- **(b) La règle.** Dans la boucle d'une équipe qui prépare des commandes (à
+  la main, robot), `moteur/production.js` : une équipe qui vient de finir un
+  lot prend, avant le lot que sa liste lui donnait, le premier lot prêt qui a
+  une compagnie en commun avec lui, si aucun de ses lots prêts ne finit après
+  son échéance alors qu'il aurait fini avant dans l'ordre de sa liste ; elle
+  juge avec ses lots prêts, ses personnes présentes, ses pauses et la fin de
+  son poste. Un lot de plusieurs compagnies est de chacune. Le handling, ses
+  tournées, la plonge et l'avance d'un robot sur la ligne de la suivante
+  gardent leur ordre. La règle joue par défaut, sans réglage dans la page ;
+  l'interrupteur du moteur `enchainer: false` la coupe (`moteur/periode.js`
+  le porte à chaque journée d'une période), et la journée est alors celle
+  d'avant, octet pour octet. Les trois outils la coupent par
+  `--sans-enchainer` (`outils/simuler-journee.cjs`,
+  `outils/simuler-periode.cjs`, `outils/caler-periode.cjs` pour `--travail`).
+  Tests : `enchainement.test.cjs`, `enchainement-browser.cjs` et
+  `enchainement-fictif.cjs` (neufs) ; les tests qui tiennent une référence ou
+  des heures relevées avant la règle les rejouent règle coupée, sans changer
+  leur valeur attendue : les tests Node par l'interrupteur ou l'option, les
+  tests navigateur en posant l'interrupteur sur le moteur de la page
+  (`couperDansLaPage`, `enchainement-fictif.cjs`). Aucune valeur attendue ne
+  change.
+- **(c) La preuve.** L'unité fictive et la grande unité fictive, trois jours,
+  règle coupée puis en marche : les changements de compagnie baissent (7 → 6),
+  les commandes en retard (14 → 12, 16 → 14) et le plus grand retard (226,8 →
+  156,8 min) ne dépassent pas ceux d'avant ; les effectifs calculés, les
+  heures des équipes qui préparent et les heures sup ne changent pas. Le cas
+  gardé : une unité dont le Montage tient une ligne par commande (12 → 4
+  changements, mais un plus grand retard de 187,7 → 222,1 min : une commande
+  déjà en retard n'est pas protégée). Test `enchainement-preuve.test.cjs`
+  (neuf).
+- **(d) Les documents.** La décision dans `docs/decisions.md` ; la règle, sa
+  condition, ses limites, l'interrupteur et `--sans-enchainer` dans
+  `docs/CAHIER_DES_CHARGES.md` (M30 et « Une équipe enchaîne les commandes
+  d'une même compagnie ») ; le README.
+
+Le calcul change : par défaut, l'ordre des lots d'une équipe qui a de quoi
+enchaîner, et ce qui en découle. Règle coupée, rien ne change. `v2/`,
+`moteur/noyau.js` et le format de la sauvegarde ne changent pas.
+
 ## 2026-12-01 — Retouche 42.2 : le raccord avec le PROMPT 43 ; « Ouvrir la commande » depuis le Planning
 
 - **(r) Le raccord.** La branche par défaut (le PROMPT 43, fusion `a8f04eb`)

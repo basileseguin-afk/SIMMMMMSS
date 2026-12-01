@@ -68,6 +68,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-02 — Dépendent du nombre de vols : prépa, montage, armement, handling, et la cuisine à effectif fixe. Les autres services sont une charge constante.
 - 2026-11-02 — La cuisine produit à J-2, la prépa à J-1 ; la plonge reçoit le lendemain du départ.
 - 2026-11-30 — Un service par compagnie (armement, dotation, roulés couverts) ne travaille pour une compagnie que si elle a au moins un départ dans la journée ; sinon, la veille, il ne produit rien pour elle. Un départ d'une commande fixe compte.
+- 2026-12-01 — Une équipe enchaîne les commandes d'une même compagnie tant que cela ne met aucune autre commande en retard ; sinon la commande la plus urgente passe devant. La règle vaut pour toutes les équipes qui préparent des commandes ; entre compagnies, l'ordre reste celui de l'échéance la plus proche.
 - 2026-11-13 — Les fournisseurs (magasin, réception / appros) mettent à disposition à l'avance : dans la simulation ils sont « toujours ouverts » et ne mettent pas les services en retard.
 - 2026-11-19 — Un fournisseur est une mise à disposition où rien n'arrive ; ses clients se règlent une fois pour toute l'unité, pas par chemin.
 - 2026-11-24 — Un client d'un fournisseur peut avoir des exceptions, qui dépendent de la compagnie et de la classe.

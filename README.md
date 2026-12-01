@@ -2785,6 +2785,45 @@ des temps ; « Contrôles » et « Commandes » sur une unité sans liste ; la f
 ouverte sur une grande liste fictive. Le détail : `docs/CAHIER_DES_CHARGES.md`,
 « La fiche d’une commande (version 1, évolution 28) ».
 
+## Une équipe enchaîne les commandes d’une même compagnie (évolution 31)
+
+Décision du 01/12 : une équipe enchaîne les commandes d’une même compagnie
+tant que cela ne met aucune autre commande en retard ; sinon la commande la
+plus urgente passe devant.
+
+**La règle.** Elle vaut pour toutes les équipes qui préparent des commandes,
+à la main ou au robot. Une équipe qui vient de finir un lot regarde ses lots
+prêts : si l’un d’eux a une compagnie en commun avec celui qu’elle vient de
+finir, elle le prend avant le lot que sa liste lui donnait, à une condition :
+en le faisant d’abord, aucun de ses lots prêts ne finit après son échéance
+alors qu’il aurait fini avant dans l’ordre de sa liste. Sinon elle suit sa
+liste, comme avant. Un lot de plusieurs compagnies (« + ») est de chacune ;
+entre deux lots de la même compagnie, l’ordre de la liste ; une équipe de
+plusieurs personnes fait un lot à la fois et enchaîne comme une seule. Le
+handling, ses tournées et la plonge gardent leur ordre.
+
+**Ce que l’équipe sait.** Elle juge avec ses lots prêts, ses personnes
+présentes (ses renforts arrivés compris), ses pauses et la fin de son poste.
+Deux limites : une commande déjà en retard dans l’ordre de la liste n’est pas
+protégée (elle peut finir plus tard, et des vols suivants de sa compagnie
+avec elle) ; une commande pas encore prête non plus (l’équipe ne la connaît
+pas).
+
+**Sans réglage.** La règle joue par défaut ; la page n’a rien à régler et la
+sauvegarde ne change pas. Pour les tests et les mesures, un interrupteur du
+moteur la coupe (`enchainer: false`), et les outils par `--sans-enchainer` :
+`node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv`,
+`node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-enchainer`,
+et `outils/caler-periode.cjs` pour le calage du travail qu’il rejoue
+(`--travail`). Coupée, la journée est celle d’avant, octet pour octet.
+
+**La mesure.** `node tests/enchainement-fictif.cjs` joue trois unités
+fictives sur trois jours, règle coupée puis en marche, et imprime les
+changements de compagnie de chaque équipe, les retards, les effectifs, les
+heures et les attentes. Le détail, les limites et le tableau des mesures :
+`docs/CAHIER_DES_CHARGES.md`, « Une équipe enchaîne les commandes d’une même
+compagnie (version 1, évolution 31) ».
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -2818,9 +2857,9 @@ ouverte sur une grande liste fictive. Le détail : `docs/CAHIER_DES_CHARGES.md`,
 | `moteur/journee.js` | L’assemblage du calcul de la journée, d’un seul chemin pour la page et le banc d’essai : une sauvegarde relue comme « Restaurer », les commandes, les équipes resynchronisées, les liens, le barème, l’effectif calculé, les noms. Voir [le banc d’essai](docs/BANC_ESSAI.md) |
 | `moteur/indicateurs.js` | Les indicateurs de charge (évolution 12, [§ 13 du banc d’essai](docs/BANC_ESSAI.md)) : il lit le résultat d’une journée et rend, par créneau de 15 min et par service, présents, au travail, en pause, sans travail, en file et terminés ; par équipe, l’occupation, le consommé sur disponible, le débit, la file la plus longue ; par service, ETP présents, heures au travail, pics, occupation pondérée ; sans objet dit, pas mis à 0 |
 | `plan-base.js` | Le plan de base : les services du plan d’origine (ordre, noms, emplacements), ses stockages et ses liens d’origine, lus par la page et par le banc d’essai |
-| `outils/simuler-journee.cjs` | Jouer une journée hors du navigateur : `node outils/simuler-journee.cjs sauvegarde.json vols.csv [options.json]` rend la journée que la page aurait calculée, et ses indicateurs de charge ; `--xlsx charge.xlsx`, le classeur de la charge de la journée ([le banc d’essai](docs/BANC_ESSAI.md)) |
+| `outils/simuler-journee.cjs` | Jouer une journée hors du navigateur : `node outils/simuler-journee.cjs sauvegarde.json vols.csv [options.json]` rend la journée que la page aurait calculée, et ses indicateurs de charge ; `--xlsx charge.xlsx`, le classeur de la charge de la journée ([le banc d’essai](docs/BANC_ESSAI.md)) ; `--sans-enchainer` coupe la règle d’enchaînement (évolution 31) |
 | `moteur/periode.js` | Une période : un programme de vols daté joué jour après jour (le sale, le stock propre et, en « J+1 », les départs de la veille passent au lendemain), le bilan par jour de travail, par mois et sur la période ; pour la page et pour `outils/simuler-periode.cjs` ([le banc d’essai](docs/BANC_ESSAI.md), § 9) |
-| `outils/simuler-periode.cjs` | Jouer une période hors du navigateur : `node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv [options.json] > periode.json` rend la période, son bilan et chaque journée, comme la page les calcule ; `--sans-detail` ; `--xlsx periode.xlsx`, le classeur de la page ; une sauvegarde qui a une politique d’effectif rend aussi `prevuCale`, le prévu calé de chaque jour ([le banc d’essai](docs/BANC_ESSAI.md), § 9 et § 10) ; `--planning planning.csv`, un rejeu à effectif imposé (évolution 11 f) |
+| `outils/simuler-periode.cjs` | Jouer une période hors du navigateur : `node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv [options.json] > periode.json` rend la période, son bilan et chaque journée, comme la page les calcule ; `--sans-detail` ; `--xlsx periode.xlsx`, le classeur de la page ; une sauvegarde qui a une politique d’effectif rend aussi `prevuCale`, le prévu calé de chaque jour ([le banc d’essai](docs/BANC_ESSAI.md), § 9 et § 10) ; `--planning planning.csv`, un rejeu à effectif imposé (évolution 11 f) ; `--sans-enchainer` coupe la règle d’enchaînement (évolution 31) |
 | `periode-vue.js` / `periode.css` | La période dans la page (v1) : le bandeau de la journée de vols affichée (depuis l’évolution 23 b, seulement sur les pages où le jour compte : `avecJour`, `onglets.js`) et « Simuler la période » (par étapes, Annuler, « à relancer »), la page Résultats › Période ; rien sans programme daté ; dessous, « Réel et calage » (évolution 11) ; la colonne « Unité », les personnes en moyenne par jour, la première colonne collante (évolution 15 d) ; « Unité » en première colonne de chiffres, les jours incomplets expliqués une fois, le détail dépliable (correction 17 d) |
 | `moteur/ordre-services.js` | L'ordre des services, de l'amont vers l'aval (v1, correction 17 b), tiré de tous les chemins à la fois : un service après tous ceux qui l'alimentent, à égalité l'ordre du premier chemin, les services hors chemin à la fin, une boucle sans effet ; pour la Synthèse, le planning des équipes et la page Période |
 | `echanges-reponses.js` | La feuille « Réponses » du classeur de la journée (v1, évolution 15 e) : les cinq réponses du module, dans l’ordre du contrat ; la page et l’outil `simuler-journee --xlsx` l’écrivent ; les autres feuilles ne changent pas |
@@ -3234,6 +3273,10 @@ ouverte sur une grande liste fictive. Le détail : `docs/CAHIER_DES_CHARGES.md`,
 | `tests/plan-flux-browser.cjs` | Le plan rejoué : ce qui se passe à l’heure rejouée (évolution 14 b), sur un plan et des vols fictifs, en thème clair et sombre : les quatre états en remplissage franc et leurs contrastes (3:1 sur la toile, 4,5:1 pour le texte), « au travail / présents » et « en file » égaux aux indicateurs de charge, « Ce qui circule » par défaut (un trait par paire, l’épaisseur qui suit la quantité, trois étiquettes, aucun trait quand rien n’attend, jamais plus de 8), les points pendant la lecture seulement et jamais en reduced-motion, les choix d’avant qui dessinent comme avant, les véhicules du handling |
 | `tests/plan-rejoue-browser.cjs` | Le plan rejoué : le cadrage et les commandes (évolution 14 a), sur un plan et des vols fictifs (`tests/plan-rejoue-fictif.cjs`), à 1 280 et 1 920 px, sans fond et avec une tuile fictive : l’ouverture au pic de travail, le plan entier qui tient, « Tout voir » et « Cadrer », aucun texte sous 11 px, les noms entre 12 et 16 px, la bande des chiffres au-dessus du plan sans recouvrir de zone, une seule barre de commandes dans l’ordre, les repères du curseur, l’heure gardée tant que la journée ne change pas, « Fond de plan » seulement avec un fond |
 | `tests/annexe-browser.cjs` | Zone de production annexe (« Armement 2 ») : création, rattachement, aménagement, effectif ; elle survit au rechargement — chaque étape attend son effet, pas un délai (correction 18 c) |
+| `tests/enchainement.test.cjs` | Une équipe enchaîne les commandes d’une même compagnie (v1, évolution 31), sur des journées fictives calculées à la main : trois commandes de deux compagnies, des échéances larges (elle enchaîne) ou serrée (l’ordre de la liste, aucun retard) ; un lot de deux compagnies ; une équipe de deux personnes ; les pauses, la fin du poste, les heures sup, un renfort présent ; l’ordre strict et l’ordre souple ; un robot et le relais sur sa ligne ; les deux limites (une commande déjà en retard, une commande pas encore prête) ; le handling, ses tournées et la plonge comme avant ; l’interrupteur ; `--sans-enchainer` des outils ; la règle coupée rend le résultat de la base, octet pour octet, sur les deux unités fictives et leur programme de trois jours |
+| `tests/enchainement-preuve.test.cjs` | La preuve de l’évolution 31 (c) : l’unité fictive et la grande unité fictive sur trois jours, règle coupée puis en marche — les changements de compagnie baissent, les commandes en retard et le plus grand retard ne dépassent pas ceux d’avant, les effectifs calculés, les heures des équipes qui préparent et les heures sup ne changent pas, les attentes ne montent pas ; le cas gardé d’une unité dont le Montage tient une ligne par commande, où le plus grand retard dépasse |
+| `tests/enchainement-browser.cjs` | Dans la page (v1, évolution 31) : sans réglage, la page joue la règle — sa journée de l’unité fictive est celle du moteur, champ par champ, et le Montage enchaîne ; l’interrupteur du moteur, posé par un test (`couperDansLaPage`), lui fait jouer la journée d’avant la règle, champ par champ |
+| `tests/enchainement-fictif.cjs` | Les unités fictives de l’évolution 31, leur programme de trois jours joué par les outils, la mesure (les changements de compagnie de chaque équipe, les retards, les effectifs, les heures, les attentes) et les empreintes de la règle coupée ; `couperDansLaPage`, pour un test navigateur qui tient une référence relevée avant la règle : la page la joue coupée ; `node tests/enchainement-fictif.cjs` imprime les mesures, `--empreintes [arbre]` les empreintes |
 | `BUGS.md` | Registre des bugs connus — à lire avant de coder, à compléter après chaque revue |
 
 Tests purs, avec Node : `node --test tests/*test.cjs`.
