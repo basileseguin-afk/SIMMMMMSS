@@ -3207,6 +3207,26 @@ worktree retiré ensuite, l'interruption, et les codes de sortie de l'outil
 `tests/rejeu-browser.cjs` : sans le plan privé et avec la tuile fictive. La
 batterie complète, dans un clone propre.
 
+### Plusieurs tests à la fois (PROMPT 48)
+
+**Ce qui prend le temps.** Mesurée un par un le 2026-12-01, sur une machine à
+4 cœurs et 16 Go, la batterie dure 1 h 24 : la suite Node, une demi-minute
+(1 603 tests, que `node --test` joue déjà à plusieurs) ; les 213 tests
+navigateur, tout le reste (83,7 min ; médiane 16 s, moyenne 24 s, le plus long
+175 s). Dans un test navigateur moyen, le lancement du navigateur, avec
+l'ouverture et la fermeture des pages, ne prend que 0,2 s (1 %) ; le
+chargement des pages, 1,5 s (6 %) ; les attentes fixes (`waitForTimeout`),
+15,4 s (65 %) ; le reste, 6,5 s (28 %) : les attentes d'une condition, les
+calculs dans la page, les clics, Node et Playwright. Un test attend bien plus
+qu'il ne calcule : une machine à plusieurs cœurs peut en jouer plusieurs à la
+fois.
+
+La durée de chaque test navigateur, sur cette passe, est dans
+`outils/batterie.cjs` (`DUREES`), celle de la suite Node aussi
+(`DUREE_NODE`) : elles servent à partager la liste en tranches équilibrées.
+Pour les remesurer : une passe un par un, puis la durée de chaque ligne « OK »
+ou « ÉCHEC ». Un test absent de la table compte pour la médiane des mesures.
+
 ## 13. Les indicateurs de charge (évolution 12)
 
 Pour chaque équipe et chaque service : combien de personnes sont présentes, au
