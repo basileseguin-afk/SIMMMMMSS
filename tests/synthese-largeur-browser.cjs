@@ -23,7 +23,9 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 
 /** La marge demandée entre la largeur du cadre et la plus petite largeur où le tableau tient, en pixels. */
 const MARGE=100;
-const TETES=['Service','Besoin','Présents','Écart','Matin','Après-midi','Pic au travail','Occupation','Personnes sans travail','Attente d’un arrivage','Fin et heures sup'];
+// Évolution 29 (a) : huit colonnes (onze avant) ; le pic au travail, les personnes sans travail et l'attente d'un arrivage
+// se lisent dans le panneau du service.
+const TETES=['Service','Besoin','Présents','Écart','Matin','Après-midi','Occupation','Fin et heures sup'];
 /** L'unité fictive, deux services renommés en long : le tableau doit tenir quand même. */
 const nomsLongs=()=>{const s=F.sauvegardeFictive();
   for(const [id,nom] of [['cuisine','CUISINE FROIDE ET PATISSERIE DU MATIN'],['prepa','MONTAGE DES PLATEAUX LONG COURRIER']])s.contenu['orly-plan-v3'].zones.find(z=>z.id===id).nom=nom;
@@ -42,13 +44,13 @@ const nomsLongs=()=>{const s=F.sauvegardeFictive();
    return {fenetre:[innerWidth,innerHeight],tetes:th.map(x=>x.textContent.trim()),cases:[...new Set([...t.querySelectorAll('tbody tr')].map(tr=>tr.cells.length))],lignes:t.querySelectorAll('tbody tr').length,
      mini,largeurDuCadre:c.clientWidth,tableau:c.scrollWidth-c.clientWidth,page:document.documentElement.scrollWidth-innerWidth,droite:Math.max(...th.map(x=>x.getBoundingClientRect().right),...dernieres),cadre:rc.right,
      gauche:Math.min(...th.map(x=>x.getBoundingClientRect().left)),depasse:[...t.querySelectorAll('.sy-depasse')].map(x=>x.textContent),sup:[...t.querySelectorAll('.sy-hs')].map(x=>x.textContent),
-     noms:[...t.querySelectorAll('tbody th .sy-service')].map(x=>x.textContent)};});
+     noms:[...t.querySelectorAll('tbody th .sy-nom')].map(x=>x.textContent)};});
  const tient=async cas=>{
    await nav.aller(page,'j-chiffres');await page.waitForSelector('#bilan-journee .sy-table tbody tr');
    const m=await mesurer();
    assert.deepEqual(m.fenetre,[1366,768]);
-   assert.deepEqual(m.tetes,TETES,cas+' : onze colonnes, les heures sup sous la fin');
-   assert.deepEqual(m.cases,[11],cas+' : onze cases par ligne');
+   assert.deepEqual(m.tetes,TETES,cas+' : huit colonnes, les heures sup sous la fin');
+   assert.deepEqual(m.cases,[8],cas+' : huit cases par ligne');
    assert.ok(m.tableau<=1,cas+' : le tableau ne défile pas en largeur ('+m.tableau+' px de trop)');
    assert.equal(m.page,0,cas+' : la page non plus');
    assert.ok(m.mini<=m.largeurDuCadre-MARGE,cas+' : il reste de la marge — le tableau tient jusqu’à '+Math.round(m.mini)+' px, son cadre en fait '+m.largeurDuCadre);
@@ -78,6 +80,7 @@ const nomsLongs=()=>{const s=F.sauvegardeFictive();
   assert.deepEqual(m.sup.slice().sort(),attendu.sup.slice().sort(),'les heures sup, sous la fin');
   assert.ok(attendu.horaires,'la fin d’horaire d’un service : celle de ses équipes qui travaillent');
   if(attendu.goulot&&attendu.goulot.equipe){
+   await nav.toutLeDetail(page);   // (évolution 29 a : les cartes, dans « Tout le détail »)
    const e=attendu.goulot.equipe,carte=await page.locator('#bilan-journee .sy-carte[aria-label="Où ça coince"]').innerText();
    assert.ok(carte.includes('l’équipe '+e.nom+' finit à '),'la carte « Où ça coince » nomme l’équipe qui dépasse : '+carte);
   }
@@ -93,6 +96,6 @@ const nomsLongs=()=>{const s=F.sauvegardeFictive();
   assert.ok(m.lignes>=18,'les services de l’unité de 15 services, ligne par jour de travail');
 
   assert.deepEqual(errors,[],errors.join(' | '));
-  console.log('synthese-largeur-browser : ok — à 1 366 × 768, le tableau « Les services » tient sans défilement horizontal (onze colonnes, les heures sup sous la fin, l’équipe qui dépasse nommée).');
+  console.log('synthese-largeur-browser : ok — à 1 366 × 768, le tableau « Service par service » tient sans défilement horizontal (huit colonnes, les heures sup sous la fin, l’équipe qui dépasse nommée).');
  }catch(e){console.error(e);process.exitCode=1;}finally{for(const f of effacer)f();site.effacer();await browser.close();}
 })();

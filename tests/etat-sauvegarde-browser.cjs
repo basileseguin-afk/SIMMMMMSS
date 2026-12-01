@@ -87,7 +87,8 @@ const HEURE='\\d\\d:\\d\\d';
 
   // ---- 3. Une préférence d'affichage ne change pas l'état.
   await page.locator('#btn-theme').click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='sombre');
-  await page.locator('#workspace details:not([open]) > summary:visible').first().click();
+  // (Évolution 29 a : la Synthèse n'a plus de section à déplier ; un panneau qui s'ouvre est une préférence d'affichage de même.)
+  await page.locator('#bilan-journee [data-sy=detail]').click();
   await nav.aller(page,'mu-services');await page.evaluate(()=>Sim.unite.ouvrir('cuisine'));
   e=await lire(page);assert.deepEqual([e.texte,e.reste,e.poses],[sauve,false,0],'thème, section, service ouvert : des préférences');
   allure.sauvegardeSombre=await page.evaluate(ALLURE);

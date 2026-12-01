@@ -59,7 +59,8 @@ const donnees=garde=>Object.fromEntries(Object.entries(garde).filter(([k])=>Stoc
   };
   const pages=await page.evaluate(()=>OrlyOnglets.entrees().flatMap(o=>o.pages||[o.id]));
   assert.ok(pages.length>=14&&pages.includes('at-planning')&&pages.includes('j-details'),'les pages du menu : '+pages.join(' '));
-  /** Les onglets de « Détails », puis ceux du Planning : ses jours de travail, ses échelles, ses rangées. */
+  /** Les onglets de « Détails », puis ceux du Planning : ses jours de travail, ses échelles, ses panneaux (évolution 29 c :
+   *  « Tableau des équipes », « ? », le détail d'une barre ; avant, ses rangées à déplier). */
   const onglets=async(avant,tour,inverse)=>{
    const sens=l=>inverse?l.slice().reverse():l;
    await nav.aller(page,'at-repas');
@@ -76,12 +77,12 @@ const donnees=garde=>Object.fromEntries(Object.entries(garde).filter(([k])=>Stoc
     const o=page.locator('#workspace .pg-onglet').nth(i),nom=(await o.textContent()).trim();
     await o.click();await page.waitForFunction(i=>document.querySelectorAll('#workspace .pg-onglet')[i].getAttribute('aria-pressed')==='true',i);
     await constater(avant,tour+', Planning, jour de travail « '+nom+' »');}
-   for(const nom of sens(['Toute la chaîne','6 h','Un jour','Tout replier','Tout déplier','Légende'])){
-    await page.locator('#workspace button.btn-sm',{hasText:new RegExp('^'+nom+'$')}).first().click();
+   for(const nom of sens(['Toute la chaîne','6 h','Un jour','Tableau des équipes','?'])){
+    await page.locator('#at-planning button.btn-sm',{hasText:new RegExp('^'+nom.replace('?','\\?')+'$')}).first().click();
     await constater(avant,tour+', Planning, « '+nom+' »');}
-   const rangees=await page.locator('#workspace .pg-replier').count();
-   for(const i of sens([...Array(Math.min(rangees,6)).keys()])){await page.locator('#workspace .pg-replier').nth(i).click();await constater(avant,tour+', Planning, la rangée '+(i+1));}
-   await page.evaluate(REGARDER);await constater(avant,tour+', Planning, sections dépliées et survol');
+   const barres=await page.locator('#workspace .pg-lot').count();
+   for(const i of sens([...Array(Math.min(barres,6)).keys()])){await page.locator('#workspace .pg-lot').nth(i).dispatchEvent('click');await constater(avant,tour+', Planning, le détail de la barre '+(i+1));}
+   await page.evaluate(REGARDER);await constater(avant,tour+', Planning, panneau ouvert et survol');
   };
   /** Toutes les pages du menu, une à une, puis les onglets ; à la fin, le temps qu'une écriture tardive se montre. */
   const tour=async(avant,nom,inverse)=>{

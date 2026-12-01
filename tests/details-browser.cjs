@@ -65,7 +65,8 @@ const tropDeMinutes=texte=>[...String(texte).matchAll(/(\d[\d   ]*) ?min\b/g)
 
   // 3. Les compteurs : les mêmes nombres, avec les mêmes mots, sur la Synthèse et dans « Détails ».
   const comptes=sel=>page.evaluate(sel=>Object.fromEntries([...document.querySelectorAll(sel+' .sy-comptes>div')].map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent])),sel);
-  await nav.aller(page,'j-chiffres');const synthese=await comptes('#bilan-journee');
+  // (Évolution 29 a : sur la Synthèse, les comptes sont dans « Tout le détail ».)
+  await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);const synthese=await comptes('#bilan-journee');
   await nav.aller(page,'at-repas');const commandes=await comptes('#at-classes');
   await nav.aller(page,'v-departs');const vols=await comptes('#vols-comptes');
   assert.ok(Object.keys(commandes).length>=2&&Object.keys(vols).length>=1,JSON.stringify({commandes,vols}));

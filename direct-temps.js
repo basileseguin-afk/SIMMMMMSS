@@ -13,6 +13,9 @@
  *      flèches du clavier (15 min ; Maj : 1 h ; Début, Fin).
  *  Ce module ne calcule rien : la page lui donne la frise lue dans la journée
  *  (direct-lire.js) et l'heure rejouée ; il dessine et rend l'heure choisie.
+ *  Évolution 29 (b) : à côté des commandes du temps, une ligne de résumé à
+ *  l'heure rejouée (direct-etat.js) : les vols prêts, les personnes au
+ *  travail, les équipes qui attendent.
  *  Couleurs : les jetons de ds.css (direct.css).
  * ==========================================================================*/
 (function (root) {
@@ -28,6 +31,45 @@
   const hhmm = t => { const m = ((Math.round(t) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   /** « J 09:20 », « J−1 22:00 » : l'heure, avec son jour. */
   const quand = t => { const j = Math.floor(Math.round(t) / 1440); return (j === 0 ? 'J' : 'J' + (j > 0 ? '+' : '−') + Math.abs(j)) + ' ' + hhmm(t); };
+
+  /* ---- la ligne de résumé (évolution 29 b) ---------------------------------------------------------------------- */
+
+  /** La ligne, en HTML : trois morceaux, chacun le sien, séparés d'un point médian (que les lecteurs d'écran taisent). */
+  const ligneDuResume = mots => mots.map(m => '<span class="dr-morceau">' + esc(m) + '</span>').join('<span class="dr-sep" aria-hidden="true">·</span>');
+  /**
+   * Ce que la page rejoue, lu par `window.Sim` (sim.js n'est pas touché par ce prompt) : la journée que dessine la scène
+   * (`Sim.direct.journee` : celle de l'essai montré s'il y en a un), l'heure rejouée (`Sim.vue`), et les départs des
+   * commandes fixes de la liste des compagnies (`OrlyCompagnies.idsDesDepartsFixes`, comme `departsFixesDuJour`), gardés
+   * tant que la journée et la liste ne changent pas. Null sans journée à rejouer.
+   */
+  function lireLaPage() {
+    const S = root.Sim, j = S && S.direct && S.direct.journee, v = S && S.vue;
+    if (!j || !j.r || !v || v.vide || !fini(v.t)) return null;
+    const liste = S.ateliers && S.ateliers.compagnies, C = root.OrlyCompagnies;
+    if (lireLaPage.j !== j || lireLaPage.liste !== liste) {
+      lireLaPage.j = j; lireLaPage.liste = liste;
+      lireLaPage.fixes = C && C.idsDesDepartsFixes ? C.idsDesDepartsFixes(j.r.vols || [], liste) : null;
+    }
+    return { j, t: v.t, fixes: lireLaPage.fixes };
+  }
+  /** La ligne de résumé, posée une fois dans le lecteur, après l'heure ; seulement dans la vue en relief (`direct-seul`). */
+  function ligneDansLeLecteur() {
+    const doc = root.document; if (!doc) return null;
+    let p = doc.getElementById('direct-resume');
+    if (p) return p;
+    const lecteur = doc.getElementById('lecteur'), heure = lecteur && lecteur.querySelector('.pr-heure');
+    if (!heure) return null;
+    p = doc.createElement('p'); p.id = 'direct-resume'; p.className = 'direct-resume direct-seul';
+    p.setAttribute('aria-label', 'À l’heure rejouée');
+    heure.after(p);
+    return p;
+  }
+  /** Réécrit la ligne si elle change : les vols prêts, les personnes au travail, les équipes qui attendent. */
+  function resumer(p, x) {
+    const E = root.OrlyDirectEtat;
+    const html = x && E ? ligneDuResume(E.motsDuResume(E.resume(x.j, x.t, x.fixes))) : '';
+    if (p.dataset.html !== html) { p.dataset.html = html; p.innerHTML = html; }
+  }
 
   /**
    * La géométrie de la barre pour une largeur (sans navigateur) : l'échelle du temps (`x(t)`, `tDe(x)`), le tracé de
@@ -96,7 +138,7 @@
    */
   function creer(hote, a) {
     const piste = hote.querySelector('.dt-piste') || hote, curseur = hote.querySelector('.dt-curseur'), bulle = hote.querySelector('.dt-bulle');
-    const b = { frise: null, t: null, g: null, largeur: 0 };
+    const b = { frise: null, t: null, g: null, largeur: 0 }, resume = ligneDansLeLecteur();
     let glisse = false;
 
     function dessiner() {
@@ -123,6 +165,7 @@
       const change = x.frise !== b.frise || Math.round(piste.clientWidth) !== b.largeur;
       b.frise = x.frise || null; b.t = x.t;
       if (change) dessiner(); else placer();
+      if (resume) resumer(resume, a.resume ? a.resume() : lireLaPage());
     }
 
     const tSous = e => (b.g ? b.g.tDe(e.clientX - piste.getBoundingClientRect().left) : null);
@@ -156,7 +199,7 @@
     return { rendre, etat };
   }
 
-  const api = { MARGE, BANDES, HAUTEUR, PAS_CLAVIER, GRAND_PAS, geometrie, valeursA, enClair, quand, svg, creer };
+  const api = { MARGE, BANDES, HAUTEUR, PAS_CLAVIER, GRAND_PAS, geometrie, valeursA, enClair, quand, svg, creer, ligneDuResume };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectTemps = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

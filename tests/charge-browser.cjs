@@ -1,20 +1,22 @@
 /* Banc d'essai, évolution 12 (c) — la vue « Charge » dans la page Planning (v1) ;
  * depuis l'évolution 14 (c), les courbes en tête de chaque groupe du planning ;
  * depuis la correction 18 (b), sur la ligne de chaque service qui a des lots
- * (le planning s'ouvre replié, sur un jour de travail : le test passe à
- * « Toute la chaîne » et déplie le montage).
+ * (le planning s'ouvre sur un jour de travail : le test passe à « Toute la
+ * chaîne ») ; depuis l'évolution 29 (c), le tableau des équipes s'ouvre à côté
+ * du planning, dans le panneau « Tableau des équipes ».
  * Une unité fictive (celle de la référence de non-régression : une cuisine à
  * J−1, un montage, un robot, une plonge, une mise à disposition, une équipe
  * d'appui, un handling) et ses vols fictifs :
  *   1. la courbe de chaque service est en tête de son groupe, dans le planning
  *      des équipes, sur la même échelle que ses barres ; le tableau des
- *      équipes, sous le planning ; l'intro de la page le dit ;
+ *      équipes, dans son panneau, qui le dit ;
  *   2. par service, la courbe présents / au travail / en file, et son pic : les
  *      nombres de moteur/indicateurs.js, les mêmes que l'outil d'une journée
  *      pour la même sauvegarde (un seul chemin de calcul) ; la cuisine à J−1
  *      se place la veille ;
- *   3. le tableau des équipes : occupation, consommé sur disponible, débit, file
- *      la plus longue, attente ; « sans objet » et sa raison, pas 0 ;
+ *   3. le tableau des équipes, dans son panneau, rangé par service :
+ *      occupation, consommé sur disponible, débit, file la plus longue,
+ *      attente ; « sans objet » et sa raison, pas 0 ;
  *   4. la bulle d'un créneau ; les couleurs du design system, en clair et en
  *      sombre ; un nom d'équipe piégé (du HTML) reste du texte ;
  *   5. la page Période : par jour de travail et par service, le pic au travail
@@ -27,6 +29,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
 const J=require('../moteur/journee.js'),PE=require('../moteur/periode.js'),I=require('../moteur/indicateurs.js'),P=require('../moteur/production.js');
+const VuePeriode=require('../periode-vue.js');
 const ER=require('../echanges-reponses.js'),REP=require('../moteur/reponses.js');
 const T=require('../tableur.js'),EC=require('../echanges-charge.js');
 const REF=require('./non-regression.attendu.json');
@@ -67,23 +70,26 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
   const recharge=page.waitForEvent('load');await nav.repondre(page);await recharge;await page.waitForLoadState('load');await attendre(600);
   await importer('vols-fictifs.csv',SANS_DATE);
   await nav.aller(page,'at-planning');await attendre();
-  // Correction 18 (b) : toute la chaîne (la cuisine travaille la veille), le montage déplié.
+  // Correction 18 (b) : toute la chaîne (la cuisine travaille la veille) ; évolution 29 (c) : les équipes toujours visibles.
   await page.locator('#at-planning [data-pg-zoom="chaine"]').click();await page.waitForFunction(()=>OrlyPlanningVue.etat.vue&&OrlyPlanningVue.etat.vue.jour===null);
-  await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-replier').click();await attendre();
+  await attendre();
 
-  // 1. Sur la ligne de chaque service du planning, sur l'échelle de ses barres ; le tableau dessous, qui le dit.
-  assert.equal(await page.locator('#at-charge').count(),1,'la vue Charge est là, sous le planning');
+  // 1. Sur la ligne de chaque service du planning, sur l'échelle de ses barres ; le tableau dans son panneau, qui le dit.
+  assert.equal(await page.locator('#at-charge').count(),1,'la vue Charge est là, d’où le panneau tire son tableau');
+  assert.equal(await page.locator('#at-charge').isVisible(),false,'elle n’est plus sous le planning (évolution 29 c)');
   const boites=await page.evaluate(()=>{const g=document.querySelector('#at-planning .pg-groupe[data-service="prepa"]'),c=g.querySelector('.ch-courbe').getBoundingClientRect(),b=g.querySelector('.pg-barres').getBoundingClientRect();
-    return {courbe:[c.left,c.width,c.top],barres:[b.left,b.width,b.top],tableau:document.getElementById('at-charge').getBoundingClientRect().top>=document.getElementById('at-planning').getBoundingClientRect().bottom-1};});
+    return {courbe:[c.left,c.width,c.top],barres:[b.left,b.width,b.top]};});
   assert.ok(boites.courbe[2]<boites.barres[2],'la courbe, sur la ligne du service, au-dessus de ses équipes');
   assert.ok(Math.abs(boites.courbe[0]-boites.barres[0])<1&&Math.abs(boites.courbe[1]-boites.barres[1])<1,'même largeur, même départ : '+JSON.stringify(boites));
-  assert.ok(boites.tableau,'le tableau des équipes, sous le planning');
   /** L'échelle du planning : l'heure à x = 0, et les pixels par minute. */
   const echelle=await page.evaluate(()=>({t0:OrlyPlanningVue.etat.vue.t0,pxm:OrlyPlanningVue.etat.vue.pxh/60}));
   assert.ok((await page.locator('#at-planning .ch-courbe').count())>=3);
-  assert.equal(await page.locator('#view-intro').textContent(),'','le planning occupe sa page : pas de phrase d’introduction');
+  assert.equal(await page.locator('#view-intro').textContent(),'Qui travaille, quand, sur quoi','une phrase d’introduction (évolution 29 c)');
   assert.equal(await page.locator('#at-charge h4').count(),1);
   assert.match(await page.locator('#at-charge h4').textContent(),/la courbe de chaque service est sur sa ligne, dans le planning/);
+  await page.locator('#at-planning [data-pg-panneau="tableau"]').click();await attendre(100);
+  assert.match(await page.locator('#pg-panneau .pg-p-sous').textContent(),/la courbe de chaque service est sur sa ligne, dans le planning/,'le panneau le dit');
+  await page.locator('#pg-panneau [data-pg-fermer]').click();await attendre(100);
 
   // 2. Les nombres : ceux de moteur/indicateurs.js, pour la même sauvegarde que l'outil d'une journée.
   const sv=await sauvegarde();
@@ -105,8 +111,8 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
     assert.ok(pic&&pic.personnes>0,id);
     assert.equal(await page.locator(`#at-planning .ch-service[data-service="${id}"]`).getAttribute('data-pic'),pic.personnes+'|'+pic.debut,id+' : le pic');
     assert.equal(await page.locator(`#at-planning .ch-service[data-service="${id}"] .ch-pic`).count(),1);
-    // Son résumé, en entier, dans son panneau de détail : le pic à l'heure de son jour de travail (« veille — … » pour la cuisine).
-    assert.match(await page.locator(`#at-planning .pg-groupe[data-service="${id}"] .pg-detail-texte`).first().textContent(),
+    // Son résumé, en entier, au survol de son nom : le pic à l'heure de son jour de travail (« veille — … » pour la cuisine).
+    assert.match(await page.locator(`#at-planning .pg-groupe[data-service="${id}"] .pg-groupe-nom`).first().getAttribute('title'),
       new RegExp((pic.debut<0?'veille — ':'')+'pic '+fr(pic.personnes,1).replace(/[.,]/g,'\\$&')+' au travail à '+P.hhmm(((pic.debut%1440)+1440)%1440)+', '));
     if(id==='cuisine')assert.ok(pic.debut<0,'la cuisine travaille la veille : '+P.hhmm(pic.debut));
     // Sa marque, au milieu de son créneau sur l'échelle du planning (la veille comprise), dans le dessin.
@@ -125,42 +131,34 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
   assert.equal(await page.locator('#at-planning .ch-service[data-service="prepa"] path.ch-appui').count(),0,'pas d’appui au montage');
   assert.equal(await page.locator('#at-planning .pg-cle[data-signe="appui"]').count(),0,'la légende ne montre que les signes à l’écran');
 
-  // 3. Le tableau des équipes, replié par défaut (correction 16 d) : les courbes se voient, le tableau s'ouvre d'un clic.
-  const replie=page.locator('#at-charge details.ch-tableau');
-  assert.equal(await replie.evaluate(d=>d.open),false,'replié par défaut');
-  assert.equal(await page.locator('#at-charge details.ch-tableau > summary').textContent(),'Le tableau des équipes ('+k.equipes.length+')');
-  assert.equal(await page.locator('#at-charge table.ch-equipes').isVisible(),false);
+  // 3. Le tableau des équipes, dans son panneau (évolution 29 c ; avant, replié sous le planning) : les courbes restent
+  // visibles, le tableau s'ouvre d'un clic, à côté, rangé par service (le service, une ligne de groupe : sept colonnes).
+  assert.equal(await page.locator('#pg-panneau').isHidden(),true,'fermé à l’ouverture');
   assert.equal(await page.locator('#at-planning .ch-service').first().isVisible(),true,'les courbes restent visibles');
-  await page.locator('#at-charge details.ch-tableau > summary').click();await attendre(100);
-  assert.equal(await replie.evaluate(d=>d.open),true);
-  assert.equal(await page.evaluate(()=>localStorage.getItem('ory-ui-charge-tableau')),'ouvert','ce navigateur s’en souvient');
-  // Redessinée, la vue le garde ouvert ; refermé, il le reste.
+  await page.locator('#at-planning [data-pg-panneau="tableau"]').click();await attendre(100);
+  assert.equal(await page.locator('#pg-panneau table.ch-equipes').isVisible(),true);
+  assert.equal(await page.locator('#pg-panneau .pg-p-compte').textContent(),'Le tableau des équipes ('+k.equipes.length+')');
+  // Redessinée, la page le garde ouvert.
   await page.evaluate(()=>{Sim.ateliers.aDessiner.add('at-planning');Sim.ateliers.surOnglet('at-planning');});await attendre(100);
-  assert.equal(await page.locator('#at-charge details.ch-tableau').evaluate(d=>d.open),true);
-  await page.locator('#at-charge details.ch-tableau > summary').click();await attendre(100);
-  await page.evaluate(()=>{Sim.ateliers.aDessiner.add('at-planning');Sim.ateliers.surOnglet('at-planning');});await attendre(100);
-  assert.deepEqual([await page.locator('#at-charge details.ch-tableau').evaluate(d=>d.open),await page.evaluate(()=>localStorage.getItem('ory-ui-charge-tableau'))],[false,'replie']);
-  // Un stockage qui refuse (navigation privée) : replié, sans erreur.
-  await page.evaluate(()=>{window.__getItem=Storage.prototype.getItem;Storage.prototype.getItem=function(){throw new Error('refusé');};
-    Sim.ateliers.aDessiner.add('at-planning');Sim.ateliers.surOnglet('at-planning');Storage.prototype.getItem=window.__getItem;});await attendre(100);
-  assert.equal(await page.locator('#at-charge details.ch-tableau').evaluate(d=>d.open),false);
-  // Le test l'ouvre avant de le lire.
-  await page.locator('#at-charge details.ch-tableau > summary').click();await attendre(100);
+  assert.equal(await page.locator('#pg-panneau table.ch-equipes').isVisible(),true,'redessiné, le panneau reste ouvert');
   // Une ligne par équipe ; ses colonnes ; « sans objet » avec sa raison.
-  const entetes=await page.locator('#at-charge table.ch-equipes thead th').allTextContents();
-  assert.deepEqual(entetes,['Équipe','Service','Personnes','Occupation','Consommé sur disponible','Débit','File la plus longue','Attente']);
-  assert.deepEqual((await page.locator('#at-charge tr[data-equipe]').evaluateAll(l=>l.map(x=>x.dataset.equipe))).sort(),k.equipes.map(e=>e.id).sort());
-  const ligne=id=>page.locator(`#at-charge tr[data-equipe="${id}"] td`);
+  const entetes=await page.locator('#pg-panneau table.ch-equipes thead th').allTextContents();
+  assert.deepEqual(entetes,['Équipe','Personnes','Occupation','Consommé sur disponible','Débit','File la plus longue','Attente']);
+  assert.deepEqual((await page.locator('#pg-panneau tr[data-equipe]').evaluateAll(l=>l.map(x=>x.dataset.equipe))).sort(),k.equipes.map(e=>e.id).sort());
+  const groupes=await page.locator('#pg-panneau tr.pg-t-service th').allTextContents();
+  assert.equal(new Set(groupes).size,groupes.length,'chaque service, une seule ligne de groupe : '+groupes);
+  const ligne=id=>page.locator(`#pg-panneau tr[data-equipe="${id}"] td`);
   const mo=k.equipes.find(e=>e.id==='mo');
-  assert.equal(await ligne('mo').nth(2).innerText(),fr(mo.occupation*100,0)+' %');
-  assert.equal(await ligne('mo').nth(3).innerText(),fr(mo.consommeSurDisponible*100,0)+' %');
-  assert.equal(await ligne('mo').nth(4).innerText(),fr(mo.debit,1)+' '+mo.unite+'/h');
-  assert.equal(await ligne('mo').nth(6).innerText(),fr(mo.attente,0)+' min');
+  assert.equal(await ligne('mo').nth(1).innerText(),fr(mo.occupation*100,0)+' %');
+  assert.equal(await ligne('mo').nth(2).innerText(),fr(mo.consommeSurDisponible*100,0)+' %');
+  assert.equal(await ligne('mo').nth(3).innerText(),fr(mo.debit,1)+' '+mo.unite+'/h');
+  assert.equal(await ligne('mo').nth(5).innerText(),fr(mo.attente,0)+' min');
   for(const [id,raison] of [['h','handling'],['leg','mise à disposition'],['do','équipe d’appui']]){
-    assert.equal(await ligne(id).nth(2).innerText(),'sans objet',id);
-    assert.equal(await ligne(id).nth(2).locator('.ch-sans-objet').getAttribute('title'),raison,id);
+    assert.equal(await ligne(id).nth(1).innerText(),'sans objet',id);
+    assert.equal(await ligne(id).nth(1).locator('.ch-sans-objet').getAttribute('title'),raison,id);
   }
-  assert.match(await page.locator('#at-charge tr[data-equipe="cu1"] th').innerText(),/J−1/);
+  assert.match(await page.locator('#pg-panneau tr[data-equipe="cu1"] th').innerText(),/J−1/);
+  await page.locator('#pg-panneau [data-pg-fermer]').click();await attendre(100);
 
   // 4. La bulle d'un créneau : ses mesures.
   const cibles=page.locator('#at-planning .ch-service[data-service="prepa"] .ch-cible');
@@ -197,7 +195,7 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
   await nav.aller(page,'at-planning');await attendre();
   assert.equal(await page.locator('#at-charge img, #at-planning img').count(),0,'le nom piégé reste du texte');
   assert.equal(await page.evaluate(()=>window.__xss),undefined);
-  assert.equal(await page.locator('#at-charge tr[data-equipe="mo"] th').innerText(),PIEGE);
+  assert.equal(await page.locator('#at-charge tr[data-equipe="mo"] th').textContent(),PIEGE);
   await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id==='mo').nom='Montage';},''));await attendre(300);
   // Un nom de service piégé : dans le titre de sa courbe, son aria-label, ses bulles et le tableau, du texte aussi.
   await page.evaluate(n=>{const A=Sim.ateliers,s0=A.a.services;window.__services=s0;A.a.services=()=>s0().map(s=>(s.id==='prepa'?{...s,nom:n}:s));
@@ -250,17 +248,24 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
      assert.deepEqual(await total.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),false)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],false):null))],m+' : la période');
     }else assert.equal(await page.locator('#journee-periode tr.pv-cumul:not(.pv-moyenne)').count(),0,m+' : pas de total de personnes');
     assert.deepEqual(await moyenne.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),true)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],true):null))],m+' : la moyenne');
-    assert.ok(await page.locator('#journee-periode .pv-note-mesure').count()===1);
+    // Sa note (évolution 29 d) : l'infobulle du choix de la mesure, et « ? » ; plus sous le tableau.
+    const note=VuePeriode.MESURES.find(x=>x.id===m).note;
+    assert.equal(await page.locator('#periode-mesure').getAttribute('title'),note);
+    assert.equal(await page.locator('#journee-periode .pv-tableau .pv-note-mesure').count(),0);
   }
   assert.ok(valeur(w.services.prepa,k=>k.picAuTravail.personnes)>0,'un pic au travail au montage');
-  // Un clic sur un jour : la journée s'ouvre dans la page Planning, sa vue Charge en tête.
+  // Un clic sur un jour ouvre son détail à côté (évolution 29 d) ; de là, la journée s'ouvre dans la page Planning.
   await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
+  assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée dans le Planning →');
+  await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(300);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),[w.date,'at-planning']);
-  assert.equal(await page.locator('#at-charge').isVisible(),true);
+  assert.equal(await page.locator('#at-planning .pg-cadre').isVisible(),true);
   // Une autre mesure ouvre toujours Les chiffres, comme avant.
   await nav.aller(page,'j-periode');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(100);
-  await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
+  // Le détail du jour est resté ouvert, à côté ; son lien suit la mesure.
+  assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée de vols →');
+  await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(300);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-chiffres');
   // Le classeur de la période : ses feuilles Charge et Créneaux, après Équipes.
   await nav.aller(page,'j-periode');

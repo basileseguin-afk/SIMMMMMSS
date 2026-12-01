@@ -15,7 +15,10 @@
  *    sup), lu dans les indicateurs et les réponses ;
  *  — le temps sans travail avant le premier lot d'une équipe, et ce qu'elle
  *    attendait (les réponses, correction 18 a) ;
- *  — la largeur de la colonne des noms, jusqu'à 260 px.
+ *  — la largeur de la colonne des noms, jusqu'à 260 px ;
+ *  — pour le panneau d'une barre (évolution 29 c) : les classes de ses
+ *    commandes, ce qu'il a attendu et qui, les heures supplémentaires de
+ *    l'équipe.
  *  Rien n'est calculé ici : on lit le résultat du moteur, ses indicateurs
  *  (moteur/indicateurs.js) et les réponses (moteur/reponses.js). Sans
  *  navigateur : tout se teste sous Node.
@@ -213,8 +216,70 @@
     return pts.length ? 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') : '';
   }
 
+  /* ---- le panneau d'une barre (évolution 29 c) ----------------------------------------- */
+
+  /** Les classes dans l'ordre de la légende : Équipage, Économie, Premium, Business, repas spéciaux ; puis les catégories. */
+  const ORDRE_CABINES = ['CREW', 'YC', 'PC', 'BC', 'SPML'];
+  const rangCabine = c => { const i = ORDRE_CABINES.indexOf(c); return i < 0 ? ORDRE_CABINES.length : i; };
+  function trierCabines(liste) {
+    return [...new Set(liste)].sort((p, q) => rangCabine(p) - rangCabine(q) || (p < q ? -1 : p > q ? 1 : 0));
+  }
+  /** La classe d'une commande (« NORD/BC » : BC), lue dans le résultat (`cabines` : id → classe), sinon dans son nom. */
+  const cabineDe = (id, cabines) => (cabines && cabines.get(id)) || String(id).slice(String(id).lastIndexOf('/') + 1) || null;
+  /** Les classes des commandes d'un résultat : Map id → classe. */
+  const cabinesDe = r => new Map(((r && r.classes) || []).filter(c => c && c.id != null && c.cabine).map(c => [c.id, c.cabine]));
+  /** Les classes d'un lot, dans l'ordre de la légende ; [] sans commande (le lavage d'un vol). */
+  const cabinesDuLot = (l, cabines) => trierCabines((l.classes || []).map(id => cabineDe(id, cabines)).filter(Boolean));
+
+  /** « 2 personnes », « 1 personne ». */
+  const personnes = n => nombre(+n || 0) + (+n >= 2 ? ' personnes' : ' personne');
+  /** « De 06:00 à 09:10, 2 personnes » : le lot tel que l'équipe l'a tenu, et ses personnes. */
+  const motsDuLot = (l, a) => 'De ' + P().hhmm(l.debut) + ' à ' + P().hhmm(finDe(l)) + ', ' + personnes(a.personnes);
+
+  /**
+   * Ce qu'un lot a attendu, sa bande fine (`attente`) : de `debut − attente` à `debut`. Le service attendu : celui du lot d'un
+   * autre service qui porte une de ses commandes et finit le dernier avant qu'il commence, pendant l'attente ; sinon null
+   * (une lecture du résultat, comme la bande d'avant le premier lot). Le lavage d'un vol attend, lui, son tour. Null sans
+   * attente.
+   */
+  function attenteDuLot(l, a, r) {
+    if (!(l.attente >= 0.5) || !fini(l.debut)) return null;
+    const de = l.debut - l.attente, cl = new Set(l.classes || []);
+    let amont = null;
+    if (!l.retourVol && cl.size) for (const x of (r && r.lots) || []) {
+      if (x.service === a.service || x.dispo || !fini(x.fin) || x.fin > l.debut + EPS || !(x.classes || []).some(c => cl.has(c))) continue;
+      if (!amont || x.fin > amont.fin + EPS) amont = x;
+    }
+    return { de, a: l.debut, minutes: l.attente, service: amont && amont.fin > de + EPS ? amont.service : null, lavage: !!l.retourVol,
+      materiel: Math.min(l.attente, +l.attenteMateriel || 0) };
+  }
+  /** « Attend Cuisine 20 min, de 07:20 à 07:40 » ; « Le retour attend 5 min avant son lavage, de … à … ». */
+  function motsDeLAttente(x, nomService) {
+    const d = P().dureeLisible(x.minutes), quand = ', de ' + P().hhmm(x.de) + ' à ' + P().hhmm(x.a);
+    const dont = x.materiel >= 0.5 ? ', dont ' + P().dureeLisible(x.materiel) + ' pour son matériel' : '';
+    if (x.lavage) return 'Le retour attend ' + d + ' avant son lavage' + quand;
+    return 'Attend ' + (x.service ? ((nomService ? nomService(x.service) : x.service) || x.service) + ' ' : '') + d + quand + dont;
+  }
+
+  /**
+   * Les heures supplémentaires d'une équipe : après la fin de sa présence, `heuresSup` minutes par personne ;
+   * { de, a, minutes, personnes, total } — `total` en minutes × personnes. Null sans heure sup.
+   */
+  function heuresSupDe(a) {
+    const hs = +a.heuresSup || 0;
+    if (!(hs >= 0.5) || !fini(a.debutPoste) || !fini(a.presence)) return null;
+    const de = a.debutPoste + a.presence, n = +a.personnes || 0;
+    return { de, a: de + hs, minutes: hs, personnes: n, total: fini(a.heuresSupPersonnes) ? a.heuresSupPersonnes : hs * n };
+  }
+  /** « De 14:00 à 14:40, 2 personnes : 1 h 20 (personnes × heures) » ; sans heure sup, une phrase. */
+  function motsDesSup(x) {
+    if (!x) return 'Aucune heure supplémentaire.';
+    return 'De ' + P().hhmm(x.de) + ' à ' + P().hhmm(x.a) + ', ' + personnes(x.personnes) + ' : ' + P().dureeLisible(x.total) + ' (personnes × heures)';
+  }
+
   const api = { MARGE, PX_HEURE_JOUR, PX_HEURE_SIX, NOMS_MIN, NOMS_MAX, SANS_LOT, estUnLot, lotsDe, jourDeLEquipe, nombre, motDuJour, joursAvecLots, jourAOuvrir, jourAMontrer, cadreDuJour,
-    pxParHeure, lignes, heureDuJour, resume, motsDuPic, phraseDuResume, avantLePremierLot, motsDAvant, motsDesPersonnes, largeurDesNoms, escalier };
+    pxParHeure, lignes, heureDuJour, resume, motsDuPic, phraseDuResume, avantLePremierLot, motsDAvant, motsDesPersonnes, largeurDesNoms, escalier,
+    ORDRE_CABINES, trierCabines, cabinesDe, cabinesDuLot, personnes, motsDuLot, attenteDuLot, motsDeLAttente, heuresSupDe, motsDesSup };
   if (enNode) module.exports = api;
   else root.OrlyPlanningEnsemble = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -50,25 +50,29 @@ const critiques=page=>page.evaluate(()=>{
         cases:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>tr.cells.length),
         // Correction 18 (retouches) : les heures sup se lisent sous la fin, dans la même case ; l'équipe qui dépasse y est nommée.
         sup:ls.map(l=>(l.fin&&l.fin.heuresSup.total>1e-9?'heures sup '+D(l.fin.heuresSup.total):null)),
-        supLu:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>(tr.cells[10].querySelector('.sy-hs')||{}).textContent||null),
+        supLu:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>(tr.cells[7].querySelector('.sy-hs')||{}).textContent||null),
         depasse:ls.map(l=>(l.fin&&l.fin.equipeQuiDepasse?'l’équipe '+l.fin.equipeQuiDepasse.nom+' finit à '+MoteurProduction.hhmm(l.fin.equipeQuiDepasse.fin)+' pour '+MoteurProduction.hhmm(l.fin.equipeQuiDepasse.finHoraire):null)),
-        depasseLu:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>(tr.cells[10].querySelector('.sy-depasse')||{}).textContent||null),
-        tete:[...document.querySelectorAll('#bilan-journee .sy-tete .bilan-resume')].map(p=>p.textContent),
+        depasseLu:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>(tr.cells[7].querySelector('.sy-depasse')||{}).textContent||null),
         lignes:[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')].map(tr=>[tr.dataset.service,tr.dataset.jour,tr.cells[1].textContent,tr.cells[2].textContent])};});
+    // Évolution 29 (a) : le tableau tient sans défiler, panneau fermé ; les phrases, les cartes et la courbe se lisent dans
+    // « Tout le détail », un panneau à côté du tableau.
+    const deborde=await page.evaluate(()=>{const c=document.querySelector('.sy-cadre');return c.scrollWidth-c.clientWidth;});
+    await nav.toutLeDetail(page);
+    lu.tete=await page.locator('#bilan-journee .sy-tete .bilan-resume').allTextContents();
     assert.deepEqual(lu.tete,lu.phrases,V+'les phrases en tête');
     assert.ok(lu.lignes.length>=5,V+'les services');
     assert.deepEqual(lu.lignes,lu.attendu,V+'besoin et présents, ligne par ligne, dans l’ordre du chemin');
     assert.deepEqual(lu.jours,lu.mots,V+'chaque ligne dit son jour');
     assert.ok(lu.mots.some(m=>m==='veille'),V+'la cuisine fictive travaille la veille');
-    assert.ok(lu.cases.every(n=>n===11),V+'onze cases par ligne (correction 18 : deux colonnes à la place de « File la plus longue », les heures sup sous la fin) ; aucune case partagée entre deux jours');
+    assert.ok(lu.cases.every(n=>n===8),V+'huit cases par ligne (évolution 29 a ; onze avant) ; aucune case partagée entre deux jours');
     assert.deepEqual(lu.supLu,lu.sup,V+'les heures sup de chaque ligne, sous sa fin');
     assert.deepEqual(lu.depasseLu,lu.depasse,V+'l’équipe qui dépasse, nommée avec sa fin et son horaire');
 
     // 2. La largeur : le tableau tient, les cartes occupent la ligne entière.
     const place=await page.evaluate(()=>{const c=document.querySelector('.sy-cadre'),g=document.querySelector('.sy-cartes'),cs=[...g.children];
-      return {deborde:c.scrollWidth-c.clientWidth,cartes:cs.reduce((n,x)=>n+x.getBoundingClientRect().width,0),ligne:g.getBoundingClientRect().width,n:cs.length,
+      return {cartes:cs.reduce((n,x)=>n+x.getBoundingClientRect().width,0),ligne:g.getBoundingClientRect().width,n:cs.length,
         courbe:document.querySelector('.sy-trace svg').getBoundingClientRect().width,bloc:document.querySelector('.sy-trace').getBoundingClientRect().width};});
-    assert.ok(place.deborde<=1,V+'le tableau tient sans défiler ('+place.deborde+' px de trop)');
+    assert.ok(deborde<=1,V+'le tableau tient sans défiler ('+deborde+' px de trop)');
     assert.ok(place.cartes>place.ligne*0.95,V+'les cartes remplissent la ligne : '+JSON.stringify(place));
     assert.ok(Math.abs(place.courbe-place.bloc)<=2,V+'la courbe à la largeur de son bloc');
 
@@ -77,7 +81,9 @@ const critiques=page=>page.evaluate(()=>{
     await svg.scrollIntoViewIfNeeded();const b=await svg.boundingBox();
     await page.mouse.move(b.x+b.width/2,b.y+40);await attendre(100);
     const bulle1=await page.locator('#sy-bulle').textContent();
-    assert.match(bulle1,/^\S+–\S+ : \d+ présents?, [\d,]+ au travail, \d+ lots? à faire/,V+'la bulle : '+bulle1);
+    // (Évolution 29 a : la courbe est dans le panneau, plus étroit : le milieu du dessin tombe sur un autre créneau, où les
+    // lots à faire, une moyenne sur le quart d'heure comme avant, ne sont pas un nombre entier.)
+    assert.match(bulle1,/^\S+–\S+ : \d+ présents?, [\d,]+ au travail, [\d,]+ lots? à faire/,V+'la bulle : '+bulle1);
     await page.locator('#bilan-journee .sy-trace').focus();await page.keyboard.press('ArrowRight');await attendre(100);
     assert.notEqual(await page.locator('#sy-bulle').textContent(),bulle1,V+'la flèche avance d’un créneau');
 
@@ -93,8 +99,12 @@ const critiques=page=>page.evaluate(()=>{
         sur:[c(sur,3).dataset.ton||null,!!c(sur,3).querySelector('.sy-ecart-barre i'),c(sur,3).querySelector('.sy-v').textContent],
         chauffeurs:[c(ch,1).textContent,c(ch,2).querySelector('small').textContent,ch.horsCompte],
         notes:[...document.querySelectorAll('#bilan-journee .sy-note')].map(x=>x.textContent),
-        legende:document.querySelector('#bilan-journee .sy-legende').textContent,
         carte:document.querySelector('#bilan-journee .sy-carte[aria-label="Où ça coince"]').innerText};});
+    // (Évolution 29 a : la légende et la ligne qui explique l'occupation sont derrière le « ? » du tableau.)
+    await page.locator('#bilan-journee [data-sy=aide-tableau]').click();await attendre(150);
+    vrai.legende=await page.locator('#bilan-journee .sy-panneau .sy-legende').textContent();
+    const occupation=await page.locator('#bilan-journee .sy-panneau .sy-explique-occ').allTextContents();
+    await nav.toutLeDetail(page);
     assert.ok(vrai.total.fixes>0,V+'l’unité fictive a des postes fixes');
     assert.match(lu.tete[0],/^Il faut \d+ personnes?, [\d,]+ sont présentes, dont [\d,]+ en postes fixes ou non mesurés\.$/,V+'la phrase de tête dit les postes fixes et les besoins non mesurés');
     assert.deepEqual(vrai.fixe,['fixe','—',null],V+'un poste fixe : « fixe », pas d’écart');
@@ -106,16 +116,19 @@ const critiques=page=>page.evaluate(()=>{
     assert.deepEqual([vrai.seuils.attenteLot,vrai.seuils.ecartPersonnes],[360,3],V+'les défauts');
 
     // 4 ter. Correction 18 (a) : des attentes qui disent vrai.
-    const att=await page.evaluate(()=>{const rep=Sim.reponses(),rangs=[...document.querySelectorAll('#bilan-journee .sy-table tbody tr')];
-      const rang=l=>rangs.find(tr=>tr.dataset.service===l.service&&tr.dataset.jour===String(l.jour)),D=MoteurProduction.dureeLisible;
+    // (Évolution 29 a : les personnes sans travail et l'attente d'un arrivage ont quitté les rangées ; elles se lisent par
+    // service dans le tableau de « Tout le détail », et dans le panneau du service.)
+    const att=await page.evaluate(()=>{const rep=Sim.reponses(),rangs=[...document.querySelectorAll('#bilan-journee .sy-p-table tbody tr')];
+      const rang=l=>rangs.find(tr=>tr.dataset.syService===l.service&&tr.dataset.syJour===String(l.jour)),D=MoteurProduction.dureeLisible;
       const sans=rep.sansTravail.services.filter(x=>x.minutes!=null&&rang(x)),arr=rep.coince.services.filter(x=>x.arrivages!=null&&rang(x));
       return {tetes:[...document.querySelectorAll('#bilan-journee .sy-table thead th')].map(th=>th.textContent),
-        sans:sans.map(x=>{const td=rang(x).cells[8];return {attendu:D(x.minutes),part:Math.round(x.part*100)+' %',texte:td.textContent,titre:td.title,ton:td.dataset.ton||null,barre:!!td.querySelector('.sy-sans-barre i')};}),
-        arr:arr.map(x=>{const td=rang(x).cells[9];return {n:x.arrivages,max:x.attenteMax?D(x.attenteMax.minutes):null,texte:td.textContent,ton:td.dataset.ton||null};}),
+        sans:sans.map(x=>{const td=rang(x).cells[2];return {attendu:D(x.minutes),part:Math.round(x.part*100)+' %',texte:td.textContent,titre:td.title,ton:td.dataset.ton||null,barre:!!td.querySelector('.sy-sans-barre i')};}),
+        arr:arr.map(x=>{const td=rang(x).cells[3];return {n:x.arrivages,max:x.attenteMax?D(x.attenteMax.minutes):null,texte:td.textContent,ton:td.dataset.ton||null};}),
         goulots:rep.coince.goulots.map(g=>({nom:g.nom,depasse:g.depasse,enRetard:g.enRetard,lendemain:g.lendemain?g.lendemain.vols:0})),
         carte:document.querySelector('#bilan-journee .sy-carte[aria-label="Où ça coince"]').innerText,
-        notes:[...document.querySelectorAll('#bilan-journee .sy-explique-occ')].map(x=>x.textContent),texte:document.getElementById('bilan-journee').innerText};});
-    assert.deepEqual(att.tetes,['Service','Besoin','Présents','Écart','Matin','Après-midi','Pic au travail','Occupation','Personnes sans travail','Attente d’un arrivage','Fin et heures sup'],V+'les colonnes');
+        texte:document.getElementById('bilan-journee').innerText};});
+    att.notes=occupation;
+    assert.deepEqual(att.tetes,['Service','Besoin','Présents','Écart','Matin','Après-midi','Occupation','Fin et heures sup'],V+'les colonnes (évolution 29 a)');
     assert.ok(att.sans.length>=5,V+'des lignes avec des personnes sans travail');
     for(const x of att.sans){
      assert.ok(x.texte.includes(x.attendu)&&x.texte.includes(x.part)&&x.barre,V+'les heures, la part et la barre : '+JSON.stringify(x));
@@ -128,7 +141,7 @@ const critiques=page=>page.evaluate(()=>{
      assert.ok(x.max?x.texte.includes(x.max):x.texte.endsWith('—'),V+'l’attente la plus longue, ou « — » : '+JSON.stringify(x));
      assert.equal(x.ton,null,V+'aucun arrivage n’attend plus de 6 h : pas de couleur');
     }
-    assert.ok(att.notes.some(n=>n==='Occupation : la part du temps de présence couverte par le travail compté aux temps par vol. Elle dépend des temps par vol et des effectifs réglés.'),V+'l’occupation s’explique sous le tableau');
+    assert.ok(att.notes.some(n=>n==='Occupation : la part du temps de présence couverte par le travail compté aux temps par vol. Elle dépend des temps par vol et des effectifs réglés.'),V+'l’occupation s’explique derrière le « ? » du tableau');
     // Les mots : jamais « un lot attend » pour un lot simplement à faire, plus de « file la plus longue ».
     assert.doesNotMatch(att.texte,/un lot (y )?attend|File la plus longue|lots en file/i,V+'les mots');
     // « Où ça coince », sur les conséquences : avec ses départs en retard, l'unité fictive coince ; la carte en montre trois au plus.
@@ -147,9 +160,12 @@ const critiques=page=>page.evaluate(()=>{
     assert.ok(une.attendus>=1&&une.tons>=1,V+'un arrivage qui attend plus d’une heure est signalé : '+JSON.stringify(une));
     await page.evaluate(()=>localStorage.removeItem('ory-seuils-v1'));await page.evaluate(()=>Sim.ateliers.changer(()=>{},''));await attendre(400);
 
-    // 5. Un clic sur une ligne ouvre ce service dans le planning, déplié, à la vue.
+    // 5. Un clic sur une ligne ouvre son panneau (évolution 29 a) ; « Voir dans le planning » y ouvre ce service dans le
+    //    planning, déplié, à la vue.
     const service=await page.locator('#bilan-journee .sy-table tbody tr').nth(2).getAttribute('data-service');
-    await page.locator('#bilan-journee .sy-table tbody tr').nth(2).locator('td').first().click();await attendre(500);
+    await page.locator('#bilan-journee .sy-table tbody tr').nth(2).locator('td').first().click();await attendre(300);
+    assert.equal(await page.locator('#bilan-journee .sy-panneau [data-sy-mesure=pic]').isVisible(),true,V+'le panneau du service');
+    await page.locator('#bilan-journee .sy-panneau .sy-vers-planning').click();await attendre(500);
     assert.equal(await page.evaluate(()=>document.body.dataset.sous),'at-planning',V+'le planning des équipes');
     const g=page.locator(`#at-planning .pg-groupe[data-service="${service}"]`);
     assert.match(await g.getAttribute('class'),/\bpg-vise\b/,V+'le service visé est marqué');
@@ -161,7 +177,7 @@ const critiques=page=>page.evaluate(()=>{
     await nav.aller(page,'j-comparer');await page.locator('#snap-a').click();await attendre();
     await page.evaluate(()=>Sim.ateliers.changer(()=>{const a=Sim.ateliers.state.ateliers.find(x=>x.id==='mo');a.personnes=(a.personnes||0)+2;},''));await attendre();
     await nav.aller(page,'j-comparer');await page.locator('#snap-b').click();await attendre();
-    await nav.aller(page,'j-chiffres');await attendre();
+    await nav.aller(page,'j-chiffres');await attendre();await nav.toutLeDetail(page);
     const essai=page.locator('#bilan-journee .sy-carte[aria-label="Ce que change l’essai"]');
     assert.equal(await essai.count(),1,V+'avec deux essais');
     assert.match(await essai.innerText(),/Il faut .*personnes ;[\s\S]*Goulot : [\s\S]*Heures sup : [\s\S]*En retard : /,V+'les quatre réponses');
@@ -175,6 +191,7 @@ const critiques=page=>page.evaluate(()=>{
   const ch=await F.charger(page,nav,site.url('index.html'),{pageId:'j-chiffres',csv:F.volsSansRetardCsv()});
   try{
    assert.deepEqual(await page.evaluate(()=>Sim.reponses().exceptions),[],'la journée n’a pas de retard');
+   await nav.toutLeDetail(page);   // (évolution 29 a : les phrases et les cartes, dans « Tout le détail »)
    assert.match(await page.locator('#bilan-journee .sy-tete').innerText(),/rien ne part en retard\./);
    assert.equal(await page.locator('#bilan-journee .sy-carte[aria-label="Ce qui part en retard"] .sy-grand').textContent(),'Rien.');
    // Sans retard ni dépassement d'un quart d'heure, rien ne coince (correction 18 a). La plonge laisse 5 vols à laver le

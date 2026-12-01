@@ -2,9 +2,10 @@
  * sur une unité fictive (tests/robot-relais-fictif.cjs : rien d'une vraie
  * unité), en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 :
  *   — le planning des équipes avec un relais de robot : la commande sur les
- *     deux lignes du robot, chacune pour sa part, le repère à la jointure, la
- *     légende ; puis la même vue avec l'infobulle de la part reprise (« Avancé
- *     par … : n vols, de hh:mm à hh:mm ») ;
+ *     deux lignes du robot, chacune pour sa part, le repère à la jointure, son
+ *     signe dans le panneau « ? » (évolution 29 c) ; puis la même vue avec
+ *     l'infobulle de la part reprise (« Avancé par … : n vols, de hh:mm à
+ *     hh:mm ») ;
  *   — la Synthèse d'une journée où le relais ne suffit pas : la ligne du
  *     service du robot (qui avance, combien de vols ; l'équipe qui dépasse
  *     encore), puis la carte « Où ça coince », qui cite toujours le robot.
@@ -55,14 +56,15 @@ const SERVICE='prepa';   // le service du robot, dans l'unité fictive
     await poserTheme();
     const groupe=`#at-planning .pg-groupe[data-service="${SERVICE}"]`;
     await page.waitForSelector('#at-planning .pg-cadre '+groupe.slice('#at-planning '.length));
-    if(await page.locator(groupe+' .pg-lignes').evaluate(e=>e.hidden))await page.locator(groupe+' .pg-replier').click();
     await page.waitForSelector(groupe+' .pg-ligne[data-equipe="rb2"] g.pg-lot.en-relais');
-    await page.evaluate(g=>document.querySelector(g+' .pg-ligne[data-equipe="rb2"]').scrollIntoView({block:'center'}),groupe);
-    // La légende est une bande qui défile : on l'amène sur le signe du relais.
-    await page.evaluate(()=>document.querySelector('#at-planning .pg-legende .pg-cle[data-signe="relais"]').scrollIntoView({block:'nearest',inline:'nearest'}));
+    // Évolution 29 (c) : le signe du relais est dans le panneau « ? », à côté du planning ; puis on amène le relais à la vue.
+    await page.locator('#at-planning .pg-aide').click();
+    await page.waitForSelector('#pg-panneau .pg-cle[data-signe="relais"]');
+    await page.evaluate(g=>document.querySelector(g+' .pg-ligne[data-equipe="rb2"] g.pg-lot.en-relais').scrollIntoView({block:'center',inline:'center'}),groupe);
+    await page.evaluate(()=>document.querySelector('#pg-panneau .pg-cle[data-signe="relais"]').scrollIntoView({block:'nearest'}));
     const lire=()=>page.evaluate(groupe=>{const vu=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;};
       const g=s=>document.querySelector(groupe+' .pg-ligne[data-equipe="'+s+'"] g.pg-lot.en-relais');
-      const cle=document.querySelector('#at-planning .pg-legende .pg-cle[data-signe="relais"]');
+      const cle=document.querySelector('#pg-panneau .pg-cle[data-signe="relais"]');
       return {matin:vu(g('rb')),soir:vu(g('rb2')),passe:vu(document.querySelector(groupe+' .pg-ligne[data-equipe="rb"] path.pg-relais[data-relais="passe"]')),
         repris:vu(document.querySelector(groupe+' .pg-ligne[data-equipe="rb2"] path.pg-relais[data-relais="repris"]')),
         legende:vu(cle),mot:cle.title,parts:[g('rb').dataset.part,g('rb2').dataset.part],jointure:+g('rb2').dataset.x-+g('rb').dataset.x1,
@@ -74,8 +76,11 @@ const SERVICE='prepa';   // le service du robot, dans l'unité fictive
     assert.deepEqual(pl.noms,['Robot matin','Robot soir'],V+'les deux équipes de la ligne');
     assert.match(pl.mot,/Sur la ligne d’un robot : une équipe a avancé des vols de la suivante/,V+'la légende dit le relais du robot');
     await capturer('planning-relais-robot');
-    // L'infobulle de la part reprise, au focus clavier : qui a avancé, combien de vols, de quand à quand.
-    await page.locator(groupe+' .pg-ligne[data-equipe="rb2"] g.pg-lot.en-relais').focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+    // L'infobulle de la part reprise, au focus clavier : qui a avancé, combien de vols, de quand à quand. Évolution 29 (c) :
+    // le cadre prend le focus, Entrée mène à une barre ; on va de là à la part reprise.
+    await page.locator('#at-planning .pg-cadre').focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!!document.activeElement.closest('#at-planning .pg-lot'));
+    await page.locator(groupe+' .pg-ligne[data-equipe="rb2"] g.pg-lot.en-relais').focus();
     await page.waitForFunction(()=>{const b=document.querySelector('.pg-bulle');return !!b&&!b.hidden&&/Avancé par/.test(b.textContent);});
     const bulle=await page.evaluate(()=>{const b=document.querySelector('.pg-bulle'),r=b.getBoundingClientRect();return {texte:b.textContent,vue:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth};});
     assert.match(bulle.texte,/SUD · Économie\n07:26 → 07:54[\s\S]*\nAvancé par Robot matin : 3 vols, de 05:50 à 07:26$/,V+'l’infobulle de la part reprise : '+bulle.texte);
@@ -99,7 +104,8 @@ const SERVICE='prepa';   // le service du robot, dans l'unité fictive
     assert.match(sy.fin,/l’équipe Robot soir finit à 10:24 pour 08:30/,V+'le soir dépasse encore : '+sy.fin);
     assert.ok(sy.visible&&sy.tableau,V+'la ligne du service du robot se lit en entier : '+JSON.stringify(sy));
     await capturer('synthese-relais-insuffisant');
-    // La carte « Où ça coince » : le relais ne suffit pas, la ligne du robot y est encore.
+    // La carte « Où ça coince » : le relais ne suffit pas, la ligne du robot y est encore (évolution 29 a : dans « Tout le détail »).
+    await nav.toutLeDetail(page);
     const carte=page.locator('#bilan-journee .sy-carte',{hasText:'Où ça coince'}).first();
     await carte.scrollIntoViewIfNeeded();
     assert.match(await carte.textContent(),/Robot soir/,V+'la carte « Où ça coince » cite le robot');

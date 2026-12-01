@@ -64,10 +64,12 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-table [data-pv-total]{border-right:1px solid var(--ds-bordure-forte)}
 .pv-table tr[data-pv-jour]{cursor:pointer}
 .pv-table tr[data-pv-jour]:hover>*{background:var(--ds-survol)}
-.pv-ouvrir{all:unset;cursor:pointer;color:var(--ds-accent-texte);font-weight:var(--ds-g-moyen);text-decoration:underline;text-decoration-color:var(--ds-trait-lien);text-underline-offset:2px}
-.pv-ouvrir:focus-visible,.pv-deplier:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px;border-radius:2px}
-.pv-deplier{all:unset;cursor:pointer;display:inline-block;width:1.4em;text-align:center;color:var(--ds-texte-3)}
-.pv-deplier:hover{color:var(--ds-texte-1)}
+/* Évolution 29 (d) : une ligne de jour se choisit (un clic, Entrée) ; la choisie a son fond et son trait, comme dans la Synthèse. */
+.pv-table tr[data-pv-jour]:focus{outline:none}
+.pv-table tr[data-pv-jour]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.pv-table tr.pv-choisi>*{background:var(--ds-accent-pale)}
+.pv-table tr.pv-choisi>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.pv-jour-nom{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
 /* Un jour de travail incomplet : montré, à part des totaux et des moyennes. */
 .pv-incomplet>*{color:var(--ds-texte-3)}
 .pv-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:var(--ds-t-11);font-weight:var(--ds-g-fort);
@@ -78,9 +80,9 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-moyenne>*{font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
 .pv-table .pv-cumul th,.pv-table .pv-moyenne th{white-space:normal}
 
-/* Le détail d'un jour, déplié sous sa ligne : par équipe, puis par compagnie. */
-.pv-detail>td{padding:var(--ds-e-3) var(--ds-e-4);background:var(--ds-surface-2);cursor:default}
-.pv-detail-corps{display:flex;flex-wrap:wrap;gap:var(--ds-e-4);align-items:flex-start}
+/* Le détail d'un jour, dans le panneau (évolution 29 d ; avant, déplié sous sa ligne) : par équipe, puis par compagnie. */
+.pv-detail-corps{display:flex;flex-direction:column;gap:var(--ds-e-4);align-items:stretch;min-width:0}
+.pv-detail-corps .table-scroll{max-width:100%;overflow-x:auto}
 .pv-detail-corps table{font-size:var(--ds-t-12);border-collapse:collapse;background:var(--ds-surface-1)}
 .pv-detail-corps caption{text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);padding:0 0 6px}
 .pv-detail-corps th,.pv-detail-corps td{padding:4px 8px;border-bottom:1px solid var(--ds-bordure);white-space:nowrap}
@@ -219,3 +221,69 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-tableau[data-defile~="gauche"] .pv-table tbody th{box-shadow:6px 0 6px -4px color-mix(in srgb,var(--ds-texte-1) 22%,transparent)}
 .pv-defile-aide{display:none;margin:0 0 var(--ds-e-1)}
 .pv-tableau[data-defile~="droite"] .pv-defile-aide,.pv-tableau[data-defile~="gauche"] .pv-defile-aide{display:block}
+
+/* ---- Le panneau de la Période, à côté du tableau (évolution 29 d) ----------------------------------------------------
+   Le détail d'un jour, « ? » et « Réel et calage » s'ouvrent dans un même panneau, à droite ; la période et le panneau
+   défilent chacun dans sa colonne, la fenêtre non. */
+.pv-actions{flex-wrap:wrap}
+.pv-espace{flex:1 1 auto}
+.pv-actions [data-pv="panneau"][aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau,#journee-periode.pv-avec-panneau{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,36%);
+  grid-template-rows:minmax(0,1fr);gap:var(--ds-e-4);overflow:hidden;align-items:stretch}
+body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-large,#journee-periode.pv-avec-panneau.pv-panneau-large{grid-template-columns:minmax(0,1fr) minmax(420px,52%)}
+/* « Réel et calage » : ses tableaux et ses nuages sont larges, le tableau de la période garde ses deux premières colonnes. */
+body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-reel,#journee-periode.pv-avec-panneau.pv-panneau-reel{grid-template-columns:minmax(0,1fr) minmax(460px,58%)}
+.pv-avec-panneau>#pv-periode{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
+.pv-panneau{box-sizing:border-box;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:16px;
+  border:1px solid var(--ds-bordure-forte);border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);
+  font-size:var(--ds-t-13);line-height:1.5;color:var(--ds-texte-1)}
+.pv-panneau[hidden],.pv-panneau [hidden]{display:none}
+.pv-panneau>*{flex:none;margin:0}
+.pv-panneau:focus{outline:none}
+.pv-panneau:focus-visible{box-shadow:var(--ds-focus)}
+.pv-p-tete{display:flex;align-items:flex-start;gap:8px}
+.pv-p-noms{flex:1 1 auto;min-width:0}
+.pv-p-titre{margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);overflow-wrap:anywhere}
+.pv-p-sous{margin:2px 0 0;color:var(--ds-texte-3)}
+.pv-p-sous:empty{display:none}
+.pv-p-corps{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pv-p-corps>*{margin:0}
+.pv-p-bloc{display:flex;flex-direction:column;gap:4px}
+.pv-p-bloc>h4{margin:0;font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-3)}
+.pv-p-texte{margin:0;color:var(--ds-texte-2)}
+.pv-p-actions{display:flex;flex-wrap:wrap;gap:8px}
+/* « Réel et calage », rangé dans le panneau : son titre est celui du panneau ; ses cartes, à plat. */
+.pv-p-reel .pc-titre{display:none}
+.pv-p-reel .panneau{padding:0;border:0;box-shadow:none;background:none;max-width:none}
+.pv-p-reel .pv-reel{gap:var(--ds-e-3)}
+/* Le nuage d'une ligne du calage, plus étroit que la page : sa tête et sa légende se serrent, pour qu'une ligne amenée en
+   haut du panneau montre sa formule, son statut et son nuage en entier à 1 366 × 768. */
+.pv-p-reel .pcn{margin:var(--ds-e-2) 0}
+.pv-p-reel .pcn-tete{row-gap:2px}
+.pv-p-reel .pcn-legende{gap:var(--ds-e-1) var(--ds-e-3)}
+@media (max-width:900px){
+  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau,#journee-periode.pv-avec-panneau,
+  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-large,#journee-periode.pv-avec-panneau.pv-panneau-large,
+  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-reel,#journee-periode.pv-avec-panneau.pv-panneau-reel{display:flex;flex-direction:column;overflow:auto}
+}
+
+/* ---- La page Comparer (évolution 29 d) : « ? » ouvre son aide dans un panneau, à côté du tableau -----------------------
+   La page n'a pas de feuille à elle (son cadre est dans index.html, son tableau dans sim.js) : ses quelques règles sont ici,
+   avec celles de la Période, l'autre page « Lire » qui compare des journées. comparer-vue.js pose le bouton et le panneau. */
+.panneau-compare.cmp-avec-panneau{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,34%);column-gap:var(--ds-e-4);align-items:start}
+.panneau-compare.cmp-avec-panneau>:not(.cmp-panneau){grid-column:1}
+.panneau-compare .cmp-panneau{grid-column:2;grid-row:1 / span 6;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:12px;padding:16px;
+  border:1px solid var(--ds-bordure-forte);border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);
+  font-size:var(--ds-t-13);line-height:1.5;color:var(--ds-texte-1)}
+.panneau-compare .cmp-panneau[hidden]{display:none}
+.cmp-panneau:focus{outline:none}
+.cmp-panneau:focus-visible{box-shadow:var(--ds-focus)}
+.cmp-p-tete{display:flex;align-items:flex-start;gap:8px}
+.cmp-p-titre{flex:1 1 auto;margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.cmp-p-corps p{margin:0 0 8px;color:var(--ds-texte-2)}
+.cmp-p-corps p:last-child{margin-bottom:0}
+.panneau-compare .cmp-aide[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+@media (max-width:900px){
+  .panneau-compare.cmp-avec-panneau{display:block}
+  .panneau-compare .cmp-panneau{margin-top:var(--ds-e-4)}
+}

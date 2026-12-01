@@ -186,18 +186,24 @@ const TABLE='#fi-classeurs';
   const avecLien=[];
   for(const id of pages){
     await nav.aller(page,id);await attendre(page,250);
+    // Évolution 29 (c) : le lien du Planning vers « Fichiers » est dans le panneau « Tableau des équipes ».
+    if(id==='at-planning'){await page.locator('#at-planning [data-pg-panneau="tableau"]').click();await attendre(page,150);}
     const vus=await page.evaluate(()=>({boutons:[...document.querySelectorAll('button,label.btn,a.btn,summary.btn')].filter(b=>b.getClientRects().length&&!b.closest('#menu,.barre,dialog')&&!b.classList.contains('vers-fichiers')).map(b=>b.textContent.trim().replace(/\s+/g,' ').slice(0,50)),
       liens:[...document.querySelectorAll('.vers-fichiers')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim())}));
     const restent=vus.boutons.filter(t=>IMPORT_EXPORT.test(t));
     // L'import des vols reste sur « Programme ». Le fichier du plan (un JSON, pas un classeur) garde ses deux boutons dans
     // l'inspecteur du plan : plan-editor.js, commun avec la version 2, n'est pas modifié.
-    const GARDES={'v-programme':['Importer des vols'],'u-plan':['Exporter le plan','Importer un plan']};
+    // Évolution 29 (a) : la Synthèse a « Exporter » en tête (le classeur de la journée, celui de « Fichiers ») ; son lien
+    // vers « Fichiers » est dans « Tout le détail ».
+    const GARDES={'v-programme':['Importer des vols'],'u-plan':['Exporter le plan','Importer un plan'],'j-chiffres':['Exporter']};
     assert.deepEqual(restent,GARDES[id]||[],id+' : aucun bouton d’import ou d’export en tête de la page');
     assert.ok(vus.liens.length<=1,id+' : un seul lien vers « Fichiers » ('+vus.liens.join(' | ')+')');
     if(vus.liens.length)avecLien.push(id);
   }
   await nav.terminerPlan(page);
-  for(const id of ['v-programme','v-planche','mu-services','mu-flux','j-chiffres','at-planning','u-liens'])assert.ok(avecLien.includes(id),id+' garde son lien vers « Fichiers » : '+avecLien.join(' '));
+  for(const id of ['v-programme','v-planche','mu-services','mu-flux','at-planning','u-liens'])assert.ok(avecLien.includes(id),id+' garde son lien vers « Fichiers » : '+avecLien.join(' '));
+  await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);
+  assert.equal(await page.locator('#bilan-journee .sy-panneau .vers-fichiers').isVisible(),true,'la Synthèse : son lien vers « Fichiers », dans « Tout le détail »');
   // Le lien mène à « Fichiers », au tableau des classeurs.
   await nav.aller(page,'mu-services');await attendre(page);
   await page.locator('.vers-fichiers:visible').click();await attendre(page,400);

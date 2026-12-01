@@ -119,16 +119,17 @@ const DIT_TRAVAIL=()=>{const out=[],vu=e=>e.getClientRects().length>0;
 
    // 4. Le Planning, puis la Synthèse.
    await nav.aller(page,'at-planning');
-   await page.locator('#workspace button.btn-sm',{hasText:/^Tout déplier$/}).click();
    await page.waitForSelector('#workspace .pg-lot .pg-seg');
-   if(!(await page.locator('#workspace .pg-legende .pg-cle').first().isVisible()))await page.locator('#workspace .pg-legende-bouton').click();
+   // Évolution 29 (c) : les équipes toujours visibles ; les clés « au travail » et « travail » dans le panneau « ? ».
+   if(!(await page.locator('#pg-panneau .pg-p-signes').isVisible()))await page.locator('#workspace .pg-aide').click();
+   await page.waitForSelector('#pg-panneau .pg-ex.travail');
    const planning={courbe:await couleur('#workspace .ch-travail','stroke'),cle:await couleur('#workspace .pg-ex.autravail','borderTopColor'),
      barre:await couleur('#workspace .pg-lot .pg-seg','fill'),cleBarre:await couleur('#workspace .pg-ex.travail','backgroundColor'),
      trait:await couleur('#workspace .pg-trait:not(.retard)','stroke'),etiquette:await couleur('#workspace .pg .at-pl-etiq','fill')};
    assert.deepEqual(planning,{courbe:travail,cle:travail,barre:travail,cleBarre:travail,trait:travail,etiquette:sur},'le Planning'+T);
    assert.notEqual(await couleur('#workspace .pg-onglet[aria-pressed="true"]','color'),travail,'l’onglet choisi garde l’accent'+T);
    n+=await sansAccent('le Planning');
-   await nav.aller(page,'j-chiffres');
+   await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la courbe, dans « Tout le détail »)
    await page.waitForSelector('#workspace .sy-l-travail');
    assert.equal(await couleur('#workspace .sy-l-travail::before','borderTopColor'),travail,'la clé de la courbe de la Synthèse'+T);
    assert.equal(await couleur('#workspace .ch-travail','stroke'),travail,'la courbe de la Synthèse'+T);

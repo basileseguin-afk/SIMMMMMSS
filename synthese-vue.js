@@ -206,34 +206,35 @@
   const horsCompte = ls => ls.filter(l => l.chauffeurs && l.horsCompte > EPS).map(l => l.nom + ' : les présents sont ses chauffeurs ; '
     + (l.horsCompte >= 2 ? 'les ' + nombre(l.horsCompte) + ' personnes saisies à l’équipe ne sont pas comptées.' : 'la personne saisie à l’équipe n’est pas comptée.'));
 
+  /** Le pic au travail d'une ligne (évolution 29 a : dans son panneau) : « 3 à 07:15 », ou « — ». */
+  const picDe = l => (l.pic && l.pic.personnes > 0 ? '<span class="sy-v">' + esc(nombre(l.pic.personnes)) + '</span><span class="sy-sur"> à ' + esc(heure(l.pic.a)) + '</span>' : '—');
   /**
    * Les personnes sans travail d'une ligne (correction 18 a) : les heures (personnes × heures) et leur part de la présence,
-   * avec une barre, sans couleur d'alerte ; au survol, les trois moments et ce que l'équipe attendait. Une attente de
-   * l'ouverture d'une mise à disposition se lit sans survol : c'est un réglage à voir au premier coup d'œil.
+   * avec une barre, sans couleur d'alerte ; une attente de l'ouverture d'une mise à disposition se lit à côté. `detail` : les
+   * trois moments et ce que l'équipe attendait — le survol d'avant, écrit en clair dans le panneau du service (évolution 29 a).
    */
-  function caseSansTravail(l) {
+  function sansTravail(l) {
     const s = l.sans;
-    if (!s || !fini(s.minutes)) return '<td class="num sy-vide">—</td>';
+    if (!s || !fini(s.minutes)) return { html: '—', detail: '' };
     const pc = fini(s.part) ? Math.round(s.part * 100) : null, attendus = (s.attendait || []).map(motsDeLAttendu);
-    const moments = 'Des personnes sont sans travail — avant le premier lot : ' + duree(s.avant) + ' ; entre deux lots : ' + duree(s.entre) + ' ; après le dernier lot : ' + duree(s.apres)
+    const detail = 'Des personnes sont sans travail — avant le premier lot : ' + duree(s.avant) + ' ; entre deux lots : ' + duree(s.entre) + ' ; après le dernier lot : ' + duree(s.apres)
       + ' (personnes × heures).' + (attendus.length ? ' Avant le premier lot : ' + attendus.join(' ; ') + '.' : '');
     const ouverture = (s.attendait || []).find(a => a.quoi === 'ouverture');
-    return '<td class="num sy-sans" title="' + esc(moments) + '"><span class="sy-v">' + esc(duree(s.minutes)) + '</span>' + (pc === null ? '' : '<span class="sy-sur"> · ' + pc + ' %</span>'
+    return { detail, html: '<span class="sy-v">' + esc(duree(s.minutes)) + '</span>' + (pc === null ? '' : '<span class="sy-sur"> · ' + pc + ' %</span>'
       + '<span class="sy-sans-barre" aria-hidden="true"><i style="width:' + Math.min(100, pc) + '%"></i></span>')
-      + (ouverture ? '<small class="sy-attend">' + esc(motsDeLAttendu(ouverture)) + '</small>' : '') + '</td>';
+      + (ouverture ? '<small class="sy-attend">' + esc(motsDeLAttendu(ouverture)) + '</small>' : '') };
   }
   /**
    * L'attente d'un arrivage (correction 18 a) : le nombre d'arrivages du jour, puis l'attente la plus longue et son heure ;
-   * « — » si aucun n'a attendu ; la couleur de statut au-delà du seuil d'attente.
+   * « — » si aucun n'a attendu ; la couleur de statut au-delà du seuil d'attente (`ton`). `detail` : le survol d'avant, en clair.
    */
-  function caseArrivage(l, ton) {
+  function arrivage(l, ton) {
     const c = l.coince;
-    if (!c || !fini(c.arrivages)) return '<td class="sy-arrivage sy-vide">—</td>';
+    if (!c || !fini(c.arrivages)) return { html: '—', detail: '', ton: null };
     const a = c.attenteMax, n = '<span class="sy-v">' + esc(pluriel(c.arrivages, 'arrivage', 'arrivages')) + '</span>';
-    const titre = a ? 'Un arrivage attend ' + duree(a.minutes) + ', de ' + heure(a.de) + ' à ' + heure(a.a) + ' (' + pluriel(a.lots, 'lot', 'lots') + ', dont ' + P().enClair(a.lot || '') + ')'
+    const detail = a ? 'Un arrivage attend ' + duree(a.minutes) + ', de ' + heure(a.de) + ' à ' + heure(a.a) + ' (' + pluriel(a.lots, 'lot', 'lots') + ', dont ' + P().enClair(a.lot || '') + ')'
       + (c.file ? ' ; jusqu’à ' + pluriel(c.file.arrivages, 'arrivage attend', 'arrivages attendent') + ' en même temps, à ' + heure(c.file.a) : '') + '.' : 'Aucun arrivage n’a attendu.';
-    return '<td class="sy-arrivage"' + (ton ? '' : ' title="' + esc(titre) + '"') + marque(ton, n + '<small' + (ton ? ' title="' + esc(titre) + '"' : '') + '>'
-      + (a ? esc(duree(a.minutes)) + ' à ' + esc(heure(a.de)) : '—') + '</small>') + '</td>';
+    return { ton, detail, html: (ton ? ICONE() + '<span class="sr-only">au-delà du seuil : </span>' : '') + n + '<small>' + (a ? esc(duree(a.minutes)) + ' à ' + esc(heure(a.de)) : '—') + '</small>' };
   }
   /**
    * La case de la fin d'une ligne : la fin de son service ce jour de travail-là ; dessous, l'horaire de ses équipes qui
@@ -262,29 +263,34 @@
     return '<td class="sy-fin"' + marque(ton, fin + hs + reste + relais, x && !x.absorbe && !depasse ? 'à signaler : ' : undefined) + '</td>';
   }
 
-  /** Le tableau « Les services ». Un clic sur une ligne ouvre ce service dans « Planning des équipes ». */
+  /** Les colonnes du tableau « Service par service » (évolution 29 a) : huit, dans cet ordre (la charte, règle 8). */
+  const COLONNES = ['Service', 'Besoin', 'Présents', 'Écart', 'Matin', 'Après-midi', 'Occupation', 'Fin et heures sup'];
+  /**
+   * Le tableau « Service par service » (évolution 29 a) : huit colonnes, une rangée par service et jour de travail, de
+   * l'amont vers l'aval. Le pic au travail, les personnes sans travail et l'attente d'un arrivage ont quitté la rangée : ils
+   * se lisent dans le panneau du service, qu'ouvre un clic (ou Entrée) sur la rangée. L'aide passe derrière son « ? ».
+   */
   function tableau(rep, ordre) {
     const ls = lignes(rep, ordre), max = Math.max(0, ...ls.map(l => Math.abs(l.ecart)));
     if (!ls.length) return '<p class="mini-note">Aucun service n’a de personne ni de travail ce jour-là.</p>';
     const jour = mot => (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '');
     const ligne = l => {
-      const t = tons(l, rep.seuils), pic = l.pic && l.pic.personnes > 0 ? '<span class="sy-v">' + esc(nombre(l.pic.personnes)) + '</span><span class="sy-sur"> à ' + esc(heure(l.pic.a)) + '</span>' : '—';
-      return '<tr data-service="' + esc(l.service) + '" data-jour="' + l.jour + '"><th scope="row"><button type="button" class="sy-service" data-page="at-planning" data-pg-viser="'
-        + esc(l.service) + '" data-pg-viser-jour="' + l.jour + '" title="Voir ce service dans le planning des équipes">' + esc(l.nom) + '</button>' + jour(l.mot) + '</th>'
+      const t = tons(l, rep.seuils);
+      return '<tr data-service="' + esc(l.service) + '" data-jour="' + l.jour + '" tabindex="0" aria-controls="sy-panneau"><th scope="row"><span class="sy-nom">' + esc(l.nom) + '</span>' + jour(l.mot)
+        + '<span class="sr-only"> : ouvrir son détail</span></th>'
         + caseBesoin(l) + casePresents(l) + caseEcart(l, t.ecart, max)
-        + '<td class="num">' + moitie(l.matin) + '</td><td class="num">' + moitie(l.apresMidi) + '</td><td class="num">' + pic + '</td>'
-        + caseOccupation(l, t.occupation) + caseSansTravail(l) + caseArrivage(l, t.attente) + caseDeLaFin(l, t.fin) + '</tr>';
+        + '<td class="num">' + moitie(l.matin) + '</td><td class="num">' + moitie(l.apresMidi) + '</td>'
+        + caseOccupation(l, t.occupation) + caseDeLaFin(l, t.fin) + '</tr>';
     };
-    return '<div class="table-scroll sy-cadre"><table class="svc-table sy-table"><caption class="sr-only">Les services, de l’amont vers l’aval</caption><thead><tr>'
-      + '<th scope="col">Service</th><th scope="col" class="num">Besoin</th><th scope="col" class="num">Présents</th><th scope="col" class="num">Écart</th>'
-      + '<th scope="col" class="num" title="Avant 13:00 du jour de travail : au travail au plus / présents">Matin</th><th scope="col" class="num" title="À partir de 13:00 : au travail au plus / présents">Après-midi</th>'
-      + '<th scope="col" class="num">Pic au travail</th><th scope="col" class="num">Occupation</th>'
-      + '<th scope="col" class="num" title="Les heures (personnes × heures) sans travail, et leur part de la présence">Personnes sans travail</th>'
-      + '<th scope="col" title="Un arrivage : les lots livrés ensemble. Son attente va de sa livraison au début de son premier lot">Attente d’un arrivage</th><th scope="col" title="La fin du dernier lot ; dessous, l’horaire des équipes qui travaillent ce jour-là (ou l’équipe qui le dépasse), puis les heures sup, en personnes × heures">Fin et heures sup</th>'
-      + '</tr></thead><tbody>' + ls.map(ligne).join('') + '</tbody></table></div>'
-      // Évolution 23 (g) : l'explication longue passe derrière son bouton d'aide ; ses phrases ne changent pas.
-      + '<details class="aide bloc sy-aide"><summary>Comment lire ce tableau</summary><span class="aide-corps">'
-      + '<p class="mini-note sy-legende">Besoin : la charge du jour ÷ un poste, arrondie au service ; « fixe » : une mise à disposition, un service d’appui ou un handling, '
+    const titres = { Matin: 'Avant 13:00 du jour de travail : au travail au plus / présents', 'Après-midi': 'À partir de 13:00 : au travail au plus / présents',
+      'Fin et heures sup': 'La fin du dernier lot ; dessous, l’horaire des équipes qui travaillent ce jour-là (ou l’équipe qui le dépasse), puis les heures sup, en personnes × heures' };
+    return '<div class="table-scroll sy-cadre"><table class="svc-table sy-table"><caption class="sr-only">Service par service, de l’amont vers l’aval</caption><thead><tr>'
+      + COLONNES.map((c, i) => '<th scope="col"' + (i && c !== 'Fin et heures sup' ? ' class="num"' : '') + (titres[c] ? ' title="' + esc(titres[c]) + '"' : '') + '>' + esc(c) + '</th>').join('')
+      + '</tr></thead><tbody>' + ls.map(ligne).join('') + '</tbody></table></div>';
+  }
+  /** L'aide du tableau (évolution 23 g, puis 29 a : derrière son « ? », dans le panneau) ; ses phrases ne changent pas. */
+  function aideDuTableau(rep, ls) {
+    return '<p class="mini-note sy-legende">Besoin : la charge du jour ÷ un poste, arrondie au service ; « fixe » : une mise à disposition, un service d’appui ou un handling, '
       + 'sans besoin calculé (il ne compte pas dans « Il faut »). Présents en équivalents temps plein. Matin et après-midi : au travail au plus / présents. '
       + 'Personnes sans travail : les heures (personnes × heures) et leur part de la présence ; au survol, avant le premier lot, entre deux lots, après le dernier. '
       + 'Un arrivage : les lots livrés ensemble ; il attend de sa livraison au début de son premier lot — les lots suivants sont à faire, dans l’ordre de travail. '
@@ -294,8 +300,17 @@
       + (ls.some(l => l.coince && l.coince.lendemain) ? ' Reste à laver le lendemain : personne ne reste en heures sup, les vols du soir sont lavés le lendemain, d’abord — le fonctionnement ordinaire, sans couleur ; signalé seulement s’il y en a '
         + PLUS_QUE_LE_MATIN + '.' : '') + '</p>'
       + '<p class="mini-note sy-explique-occ">Occupation : la part du temps de présence couverte par le travail compté aux temps par vol. Elle dépend des temps par vol et des effectifs réglés.</p>'
-      + '</span></details>'
-      + horsCompte(ls).map(n => '<p class="mini-note sy-note">' + esc(n) + '</p>').join('');
+      + '<p class="mini-note">Un clic sur une rangée, ou Entrée, ouvre son service dans ce panneau : son pic au travail, ses personnes sans travail, l’attente de ses arrivages.</p>';
+  }
+  /** Le tableau du panneau « Tout le détail » : par service, ce que les rangées ne montrent plus. */
+  function tableauDuDetail(rep, ls) {
+    if (!ls.length) return '';
+    return '<div class="table-scroll"><table class="svc-table sy-p-table"><caption class="sr-only">Par service : le pic, les personnes sans travail, l’attente d’un arrivage</caption><thead><tr>'
+      + '<th scope="col">Service</th><th scope="col" class="num">Pic au travail</th><th scope="col" class="num">Personnes sans travail</th><th scope="col">Attente d’un arrivage</th></tr></thead><tbody>'
+      + ls.map(l => { const a = arrivage(l, tons(l, rep.seuils).attente), sv = sansTravail(l);
+        return '<tr data-sy-service="' + esc(l.service) + '" data-sy-jour="' + l.jour + '"><th scope="row">' + esc(l.nom) + (l.mot ? ' <span class="sy-jour">' + esc(l.mot) + '</span>' : '') + '</th>'
+          + '<td class="num">' + picDe(l) + '</td><td class="num sy-sans' + (sv.detail ? '" title="' + esc(sv.detail) : ' sy-vide') + '">' + sv.html + '</td><td class="sy-arrivage' + (a.detail ? '' : ' sy-vide') + '"' + (a.ton ? ' data-ton="' + a.ton + '"' : '') + (a.detail ? ' title="' + esc(a.detail) + '"' : '') + '>' + a.html + '</td></tr>'; }).join('')
+      + '</tbody></table></div>';
   }
 
   /* ---- la courbe de la journée ---------------------------------------------------- */
@@ -353,7 +368,8 @@
     // Le nombre de départs dit ne compte pas les départs fixes (évolution 27 c) ; leur repère reste.
     const f = fixes instanceof Set ? fixes : new Set(fixes || []), comptes = f.size ? vols.filter(v => !f.has(String(v.id))) : vols;
     if (!pt.liste.length) return '<p class="mini-note">Personne n’est présent : pas de courbe.</p>';
-    const t0 = pt.liste[0].t, t1 = pt.liste[pt.liste.length - 1].t + pas, L = Math.max(480, Math.round(largeur));
+    // Évolution 29 (a) : la courbe se lit dans le panneau « Tout le détail », plus étroit que la page.
+    const t0 = pt.liste[0].t, t1 = pt.liste[pt.liste.length - 1].t + pas, L = Math.max(240, Math.round(largeur));
     const x = t => MARGE_G + (t - t0) / (t1 - t0) * (L - MARGE_G - MARGE_D);
     const max = Math.max(1, pt.pics.presents.presents, pt.pics.auTravail.auTravail), y = v => 8 + (HAUT - 8) * (1 - v / max);
     const maxFile = Math.max(1, pt.pics.enFile.enFile), yb = HAUT + REPERES, H = HAUT + REPERES + BANDE + AXE;
@@ -503,36 +519,257 @@
       + '<button type="button" class="btn btn-sm" data-page="mu-pas">Voir dans Contrôles ' + (I ? I.ico('droite') : '→') + '</button></p>';
   }
 
+  /* ---- les quatre chiffres (évolution 29 a) ------------------------------------------------ */
+
+  /** Les heures sup de la journée : la somme des lignes (personnes × heures), et le nombre de lignes qui en ont. */
+  function heuresSup(rep) {
+    const ls = ((rep.fins || {}).services || []).filter(s => s.heuresSup && s.heuresSup.total > EPS);
+    return { total: ls.reduce((t, s) => t + s.heuresSup.total, 0), lignes: ls.length };
+  }
+  /**
+   * « Où ça coince » : parmi les services qui coincent (les goulots des réponses : un dépassement d'un quart d'heure au moins,
+   * une commande ou un vol en retard, un reste de plonge que le matin n'absorbe pas), celui dont un arrivage attend le plus
+   * longtemps ; à égalité, le premier des goulots. Sans goulot : null (« rien ne coince »).
+   */
+  function ouCaCoince(rep) {
+    const goulots = rep.coince.goulots || (rep.coince.goulot ? [rep.coince.goulot] : []);
+    if (!goulots.length) return null;
+    const att = g => (fini(g.attenteMax) ? g.attenteMax : -1);
+    return { g: goulots.reduce((m, x) => (att(x) > att(m) + EPS ? x : m), goulots[0]), autres: goulots.length - 1 };
+  }
+  /**
+   * Les quatre chiffres de la page, dans leur ordre : { cle, titre, valeur (HTML), precision (une ligne courte), ton }.
+   * Les mêmes réponses que les phrases et les cartes du panneau « Tout le détail ».
+   */
+  function chiffres(rep) {
+    const c = rep.comptes, n = compteRetards(rep.exceptions), t = rep.personnes.total, hs = heuresSup(rep), oc = ouCaCoince(rep);
+    const retards = [n.vols ? pluriel(n.vols, 'vol', 'vols') : null, n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : null].filter(Boolean);
+    const suivis = c && c.vols && c.vols.suivis;
+    const mot = oc ? REP().motDeLaLigne({ service: oc.g.service, jour: oc.g.jour || 0 }, rep.coince.services || []) : null;
+    const att = oc && fini(oc.g.attenteMax) && oc.g.attenteMax > EPS ? oc.g.attenteMax : 0;
+    return [
+      { cle: 'vols', titre: 'Vols chargés à l’heure', valeur: esc(suivis ? c.vols.aHeure + ' sur ' + c.vols.suivis : '—'),
+        precision: retards.length ? retards.join(' et ') + ' en retard' : 'rien ne part en retard', ton: retards.length ? 'retard' : 'ok' },
+      { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)),
+        precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
+      { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: esc(hs.total > EPS ? duree(hs.total) : 'aucune'),
+        precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
+      { cle: 'coince', titre: 'Où ça coince', valeur: oc ? esc(oc.g.nom) + (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '') : 'rien ne coince',
+        precision: !oc ? 'ni retard ni dépassement d’horaire' : (att ? 'attente la plus longue : ' + duree(att) : 'aucun arrivage n’y attend')
+          + (oc.autres ? ' ; ' + pluriel(oc.autres, 'autre service', 'autres services') : ''), ton: oc ? 'attente' : 'ok' }
+    ];
+  }
+  /** Un bouton « ? » : il ouvre l'aide de son bloc dans le panneau (pas une section à déplier : la charte, règle 8). */
+  const boutonAide = (quoi, nom) => '<button type="button" class="btn btn-sm sy-aide-btn" data-sy="' + quoi + '" aria-pressed="false" aria-controls="sy-panneau" aria-label="' + esc(nom) + '" title="' + esc(nom) + '">?</button>';
+  function blocDesChiffres(rep) {
+    return '<div class="sy-chiffres-bloc"><dl class="sy-chiffres">' + chiffres(rep).map(c => '<div class="sy-chiffre" data-chiffre="' + c.cle + '"' + (c.ton ? ' data-ton="' + c.ton + '"' : '')
+      + '><dt>' + esc(c.titre) + '</dt><dd class="sy-chiffre-v">' + c.valeur + '</dd><dd class="sy-chiffre-p">' + esc(c.precision) + '</dd></div>').join('') + '</dl>'
+      + boutonAide('aide-chiffres', 'Comment lire ces chiffres') + '</div>';
+  }
+  /** L'aide des quatre chiffres : ce que chacun compte ; et la phrase de la page d'avant (onglets.js). */
+  function aideDesChiffres() {
+    const O = root.OrlyOnglets, intro = O && O.page ? (O.page('j-chiffres') || {}).intro : '';
+    const d = (q, r) => '<div><dt>' + esc(q) + '</dt><dd>' + esc(r) + '</dd></div>';
+    return (intro ? '<p class="mini-note">' + esc(intro) + '</p>' : '') + '<dl class="sy-p-aide">'
+      + d('Vols chargés à l’heure', 'Les vols que le handling charge avant leur limite, sur ceux qu’il suit ; les départs des commandes fixes n’y comptent pas. Dessous : ce qui part en retard.')
+      + d('Personnes dans la journée', 'Les présents de l’unité, en équivalents temps plein. « Il en faut » : la charge du jour ÷ un poste, sans les postes fixes ni les postes non mesurés.')
+      + d('Heures supplémentaires', 'Le travail fait après l’horaire des équipes, en personnes × heures, sur toute la journée.')
+      + d('Où ça coince', 'Parmi les services qui finissent au moins ' + duree(REP().DEPASSEMENT_MIN) + ' après leur horaire ou font partir une commande ou un vol en retard, celui dont un arrivage attend le plus longtemps.')
+      + '</dl>';
+  }
+
+  /* ---- le panneau, à côté (évolution 29 a ; la charte, règle 7) ------------------------------------------------------ */
+
+  const tetePanneau = titre => '<div class="sy-p-tete"><h4 class="sy-p-titre" id="sy-p-titre">' + titre + '</h4>'
+    + '<button type="button" class="btn btn-sm sy-fermer" data-sy="fermer" aria-label="Fermer le panneau" title="Fermer (Échap)">Fermer</button></div>';
+  /**
+   * Le panneau d'un service (une ligne du tableau) : son pic au travail, ses personnes sans travail, l'attente de ses
+   * arrivages — les trois colonnes qui ont quitté la rangée, avec ce que disait leur survol — ; s'il coince, pourquoi ; ce
+   * qu'il ne compte pas ; et le lien vers le planning, qu'ouvrait le nom du service. `null` si la ligne n'existe plus.
+   */
+  function panneauService(rep, ordre, service, jour) {
+    const ls = lignes(rep, ordre), l = ls.find(x => String(x.service) === String(service) && x.jour === +jour);
+    if (!l) return null;
+    const t = tons(l, rep.seuils), sv = sansTravail(l), a = arrivage(l, t.attente);
+    const g = (rep.coince.goulots || []).find(x => x.service === l.service && (x.jour || 0) === l.jour);
+    const mesure = (cle, q, html, detail, ton) => '<div class="sy-p-mesure" data-sy-mesure="' + cle + '"><dt>' + esc(q) + '</dt><dd class="sy-p-valeur"' + (ton ? ' data-ton="' + ton + '"' : '') + '>' + html + '</dd>'
+      + (detail ? '<dd class="sy-p-detail">' + esc(detail) + '</dd>' : '') + '</div>';
+    return tetePanneau(esc(l.nom) + (l.mot ? ' <span class="sy-jour">' + esc(l.mot) + '</span>' : ''))
+      + '<dl class="sy-p-liste">' + mesure('pic', 'Pic au travail', picDe(l)) + mesure('sans', 'Personnes sans travail', sv.html, sv.detail)
+      + mesure('arrivage', 'Attente d’un arrivage', a.html, a.detail, a.ton) + '</dl>'
+      + (g ? '<p class="sy-p-coince"><b>Coince :</b> ' + esc(consequences(g, '', true)) + (g.heuresSup > EPS ? ' ; heures sup : ' + esc(duree(g.heuresSup)) + ' (personnes × heures)' : '') + '.</p>'
+        + '<p class="mini-note">Cause : ' + esc(motsDeLaCause(g.cause)) + '.</p>' : '')
+      + horsCompte([l]).map(n => '<p class="mini-note sy-note">' + esc(n) + '</p>').join('')
+      + '<p class="sy-p-lien"><button type="button" class="lien-fort sy-vers-planning" data-page="at-planning" data-pg-viser="' + esc(l.service) + '" data-pg-viser-jour="' + l.jour + '">Voir dans le planning →</button></p>';
+  }
+  /**
+   * « Tout le détail » : les chiffres de la journée qui ne sont plus sur la page — les phrases de tête, par service ce que
+   * la rangée ne montre plus, les cartes « Où ça coince », « Ce qui part en retard » (et les comptes), « Ce que change
+   * l'essai », la courbe de la journée, la politique d'effectif (#bilan-cale, posé ici), ce qu'une ligne ne compte pas, et les
+   * autres exports.
+   */
+  function panneauDetail(rep, o) {
+    const ls = lignes(rep, o.ordre), cartes = [carteCoince(rep), carteRetard(rep), carteEssai(o.essais)].filter(Boolean);
+    return tetePanneau('Toute la journée')
+      + '<div class="sy-tete">' + phrases(rep, o.prevuCale).map(p => '<p class="bilan-resume">' + esc(p) + '</p>').join('') + '</div>'
+      + '<section class="sy-p-bloc" aria-label="Par service"><h5>Par service</h5>' + tableauDuDetail(rep, ls) + '</section>'
+      + '<div class="sy-cartes" data-n="1">' + cartes.map(carte).join('') + '</div>'
+      + '<section class="sy-p-bloc sy-courbe" aria-label="La journée"><h5>La journée</h5><div class="sy-legende-courbe" aria-hidden="true"><span class="sy-l-presents">présents</span>'
+      + '<span class="sy-l-travail">au travail</span><span class="sy-l-file" title="Prêts, pas encore commencés : dans l’ordre de travail">lots à faire</span><span class="sy-l-depart">départ d’un vol</span></div>'
+      + '<div class="sy-trace" tabindex="0" aria-describedby="sy-bulle"></div><p class="mini-note sy-bulle" id="sy-bulle" role="status"></p></section>'
+      + '<div class="sy-cale-ici"></div>'
+      + horsCompte(ls).map(n => '<p class="mini-note sy-note">' + esc(n) + '</p>').join('')
+      + '<p class="sy-p-lien"><button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter les résultats : Fichiers →</button></p>';
+  }
+
+  /* ---- la page --------------------------------------------------------------------- */
+
+  /** En tête de page (évolution 29 a) : la phrase de la page, « Exporter » et « Voir la journée en direct », posés une fois. */
+  function installerTete(actif) {
+    if (typeof document === 'undefined') return;
+    const tete = document.getElementById('tete-page'), outils = document.getElementById('so-outils');
+    if (tete && !tete.querySelector('.sy-intro')) {
+      const p = document.createElement('p'); p.className = 'view-intro sy-intro'; p.dataset.sous = 'j-chiffres'; p.textContent = 'La journée de vols, en une page';
+      const ici = document.getElementById('view-intro'); if (ici) ici.after(p); else tete.append(p);
+    }
+    if (outils && !outils.querySelector('.sy-actions')) {
+      const I = root.OrlyIcones, d = document.createElement('div');
+      d.className = 'sy-actions'; d.dataset.sous = 'j-chiffres';
+      d.innerHTML = '<button type="button" class="btn btn-sm sy-exporter" title="Le classeur Excel de la journée">' + (I ? I.ico('telecharger') : '') + 'Exporter</button>'
+        + '<button type="button" class="btn btn-sm btn-play sy-en-direct" data-page="j-plan">Voir la journée en direct</button>';
+      // Le classeur de la journée, celui de « Fichiers » : la même fonction, les mêmes feuilles et les mêmes colonnes.
+      d.querySelector('.sy-exporter').addEventListener('click', () => { const A = root.Sim && root.Sim.ateliers; if (A && A.exporterCharge) A.exporterCharge(); });
+      outils.append(d);
+    }
+    const b = outils && outils.querySelector('.sy-exporter'); if (b) b.disabled = !actif;
+  }
+  /** L'état du panneau d'une Synthèse, gardé d'un dessin à l'autre : ce qui est ouvert, d'où (le focus y revient). */
+  const etat = box => box._sy || (box._sy = { ouvert: null, retour: null });
+  /** La politique d'effectif (#bilan-cale) rentre à sa place, hors du panneau, avant qu'on le redessine. */
+  function rangerLeCalage(box) {
+    const cale = typeof document !== 'undefined' && document.getElementById('bilan-cale');
+    if (cale && box.contains(cale)) box.after(cale);
+  }
+  /** Le contenu du panneau ouvert, ou null. */
+  function contenuDuPanneau(s) {
+    const q = s.ouvert, rep = s.rep, o = s.o;
+    if (!q || !rep) return null;
+    if (q === 'detail') return panneauDetail(rep, o);
+    if (q === 'aide-chiffres') return tetePanneau('Les quatre chiffres') + aideDesChiffres();
+    if (q === 'aide-tableau') return tetePanneau('Service par service') + aideDuTableau(rep, lignes(rep, o.ordre));
+    const m = /^service:(.*)\|(-?\d+)$/.exec(q);
+    return m ? panneauService(rep, o.ordre, m[1], m[2]) : null;
+  }
+  /** Le panneau, d'après l'état : ouvert à côté du tableau (la page mère reste visible), ou fermé. */
+  function peindrePanneau(box) {
+    const s = etat(box), page = box.querySelector('.sy-page'), aside = page && page.querySelector('.sy-panneau');
+    if (!aside) return;
+    rangerLeCalage(box);
+    if (s.observateur) { s.observateur.disconnect(); s.observateur = null; }
+    const html = contenuDuPanneau(s);
+    if (!html) s.ouvert = null;
+    // Un autre contenu : le panneau repart de son haut ; le même, redessiné (un calcul), garde sa place.
+    const haut = s.peint === s.ouvert ? aside.scrollTop : 0;
+    aside.innerHTML = html || ''; aside.hidden = !html; page.classList.toggle('avec-panneau', !!html); aside.scrollTop = haut; s.peint = s.ouvert;
+    page.classList.toggle('panneau-large', s.ouvert === 'detail');
+    if (s.ouvert === 'detail') {
+      s.observateur = dessinerCourbe(aside, s.o);
+      const ici = aside.querySelector('.sy-cale-ici'), cale = document.getElementById('bilan-cale');
+      if (ici && cale) ici.append(cale);
+    }
+    for (const b of page.querySelectorAll('[data-sy][aria-pressed]')) b.setAttribute('aria-pressed', String(b.dataset.sy === s.ouvert));
+    for (const tr of page.querySelectorAll('.sy-table tbody tr[data-service]')) {
+      const ici = s.ouvert === 'service:' + tr.dataset.service + '|' + tr.dataset.jour;
+      tr.classList.toggle('choisie', ici); if (ici) tr.setAttribute('aria-current', 'true'); else tr.removeAttribute('aria-current');
+    }
+  }
+  /** Ouvrir (ou refermer, si c'est déjà lui) ce que `quoi` nomme ; le focus va au panneau, et revient d'où l'on vient. */
+  function basculer(box, quoi, depuis) {
+    const s = etat(box);
+    if (s.ouvert === quoi) return fermer(box);
+    s.ouvert = quoi; s.retour = depuis || null;
+    peindrePanneau(box);
+    const aside = box.querySelector('.sy-panneau');
+    if (aside && !aside.hidden) aside.focus({ preventScroll: true });
+  }
+  function fermer(box) {
+    const s = etat(box), retour = s.retour;
+    s.ouvert = null; s.retour = null;
+    peindrePanneau(box);
+    // Le focus revient à ce qui a ouvert le panneau : le même bouton ou la même rangée, redessinés au besoin.
+    const cible = retour && (retour.isConnected ? retour : retour.dataset && retour.dataset.service
+      ? box.querySelector('.sy-table tr[data-service="' + CSS.escape(retour.dataset.service) + '"][data-jour="' + retour.dataset.jour + '"]')
+      : retour.dataset && retour.dataset.sy ? box.querySelector('[data-sy="' + retour.dataset.sy + '"]') : null);
+    if (cible) cible.focus({ preventScroll: true });
+  }
+  /** Les gestes de la page : sur sa propre boîte, avant celle de la Synthèse (sim.js n'y voit pas les clics des rangées). */
+  function ecouter(box, page) {
+    const ouvrirLigne = (tr, e) => { e.stopPropagation(); basculer(box, 'service:' + tr.dataset.service + '|' + tr.dataset.jour, tr); };
+    page.addEventListener('click', e => {
+      const b = e.target.closest('[data-sy]');
+      if (b) { e.stopPropagation(); if (b.dataset.sy === 'fermer') fermer(box); else basculer(box, b.dataset.sy, b); return; }
+      const tr = e.target.closest('.sy-table tbody tr[data-service]');
+      if (tr && !e.target.closest('button,a,input')) ouvrirLigne(tr, e);
+    });
+    page.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && etat(box).ouvert) { e.preventDefault(); e.stopPropagation(); fermer(box); return; }
+      const tr = e.target.matches && e.target.matches('.sy-table tbody tr[data-service]') ? e.target : null;
+      if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ouvrirLigne(tr, e); }
+    });
+    // « Voir ce service dans les résultats » (sim.js) marque sa rangée : son panneau s'ouvre, le focus y va.
+    if (root.MutationObserver) {
+      const corps = page.querySelector('.sy-table tbody');
+      if (corps) new root.MutationObserver(ms => {
+        for (const m of ms) if (m.target.matches && m.target.matches('tr[data-service].pal-trouvee')) {
+          const tr = m.target, q = 'service:' + tr.dataset.service + '|' + tr.dataset.jour;
+          if (etat(box).ouvert !== q) basculer(box, q, tr);
+          tr.focus({ preventScroll: true });
+        }
+      }).observe(corps, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   /**
    * La Synthèse dans `box`. `o` : { reponses, resultat, k (les indicateurs), ordre (les services, de l'amont vers l'aval),
    * essais ({ A, B } : les réponses des deux essais retenus, ou null), prevuCale (le prévu du total de l'unité d'après une
    * politique d'effectif gardée, ou null), horsListe (évolution 26 e : les compagnies de l'import hors de la liste), fixes
    * (évolution 27 c : les identifiants des départs des commandes fixes, que le nombre de vols ne compte pas) }. Sans
    * réponses : la page le dit.
+   *
+   * Évolution 29 (a) : la page tient la charte (règle 8). En tête, le bandeau de « Contrôles » ; quatre chiffres ; le tableau
+   * « Service par service », huit colonnes. Le reste s'ouvre dans un panneau à côté (règle 7) : le service d'une rangée,
+   * « Tout le détail », l'aide d'un bloc. Le panneau ouvert le reste quand la page se redessine (un réglage, un calcul).
    */
   function rendre(box, o) {
     if (!box) return;
     // Évolution 27 (c) : le nombre de vols ne compte pas les départs fixes (`o.fixes`).
-    const rep = sansDepartsFixes(o && o.reponses, o && o.resultat, o && o.fixes);
+    const rep = sansDepartsFixes(o && o.reponses, o && o.resultat, o && o.fixes), s = etat(box);
+    installerTete(!!rep);
+    rangerLeCalage(box);
+    if (s.observateur) { s.observateur.disconnect(); s.observateur = null; }
+    s.rep = rep; s.o = o;
     if (!rep) { box.innerHTML = '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
-    const k = o.resultat && o.resultat.indicateurs, cartes = [carteCoince(rep), carteRetard(rep), carteEssai(o.essais)].filter(Boolean);
-    box.innerHTML = '<div class="sy-tete">' + phrases(rep, o.prevuCale).map(p => '<p class="bilan-resume">' + esc(p) + '</p>').join('') + '</div>' + probleme(k, o.horsListe)
-      // Évolution 23 (g) : les phrases de la journée restent en tête ; les cartes, les services et la courbe défilent dans leur zone.
-      + '<div class="sy-zone page-zone"><div class="sy-cartes" data-n="' + cartes.length + '">' + cartes.map(carte).join('') + '</div>'
-      + '<section class="sy-bloc" aria-label="Les services"><h4>Les services</h4>' + tableau(rep, o.ordre) + '</section>'
-      + '<section class="sy-bloc sy-courbe" aria-label="La journée"><h4>La journée</h4><div class="sy-legende-courbe" aria-hidden="true"><span class="sy-l-presents">présents</span>'
-      + '<span class="sy-l-travail">au travail</span><span class="sy-l-file" title="Prêts, pas encore commencés : dans l’ordre de travail">lots à faire</span><span class="sy-l-depart">départ d’un vol</span></div>'
-      + '<div class="sy-trace" tabindex="0" aria-describedby="sy-bulle"></div><p class="mini-note sy-bulle" id="sy-bulle" role="status"></p></section></div>';
-    dessinerCourbe(box, o);
+    const k = o.resultat && o.resultat.indicateurs;
+    box.innerHTML = probleme(k, o.horsListe)
+      + '<div class="sy-page"><div class="sy-principal">' + blocDesChiffres(rep)
+      + '<section class="sy-bloc sy-services" aria-labelledby="sy-titre-services"><div class="sy-bloc-tete"><h4 id="sy-titre-services">Service par service</h4>'
+      + boutonAide('aide-tableau', 'Comment lire ce tableau')
+      + '<button type="button" class="btn btn-sm sy-tout" data-sy="detail" aria-pressed="false" aria-controls="sy-panneau">Tout le détail</button></div>'
+      + '<div class="sy-zone page-zone">' + tableau(rep, o.ordre) + '</div></section></div>'
+      + '<aside class="sy-panneau" id="sy-panneau" tabindex="-1" aria-labelledby="sy-p-titre" hidden></aside></div>';
+    const page = box.querySelector('.sy-page');
+    ecouter(box, page);
+    peindrePanneau(box);
   }
 
   /** La courbe, à la largeur de son cadre (redessinée quand il change de taille) ; la bulle suit la souris ou les flèches. */
   function dessinerCourbe(box, o) {
     const trace = box.querySelector('.sy-trace');
-    if (!trace || typeof document === 'undefined') return;
+    if (!trace || typeof document === 'undefined') return null;
     const peindre = () => { trace.innerHTML = courbe(o.resultat, o.k, trace.clientWidth || 960, o.fixes); };
     peindre();
-    if (root.ResizeObserver) { let l = trace.clientWidth; new root.ResizeObserver(() => { if (trace.clientWidth && trace.clientWidth !== l) { l = trace.clientWidth; peindre(); } }).observe(trace); }
+    let suivi = null;
+    if (root.ResizeObserver) { let l = trace.clientWidth; suivi = new root.ResizeObserver(() => { if (trace.clientWidth && trace.clientWidth !== l) { l = trace.clientWidth; peindre(); } }); suivi.observe(trace); }
     let ici = null;
     const montrer = t => {
       const svg = trace.querySelector('svg'), b = box.querySelector('.sy-bulle'); if (!svg || !b) return;
@@ -550,10 +787,11 @@
       const svg = trace.querySelector('svg'); if (!svg || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
       e.preventDefault(); montrer((ici ?? +svg.dataset.t0) + (e.key === 'ArrowRight' ? 1 : -1) * +svg.dataset.pas);
     });
+    return suivi;
   }
 
   const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
-    carteCoince, carteRetard, carteEssai, rendre };
+    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail };
   if (enNode) module.exports = api;
   else root.OrlySyntheseVue = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

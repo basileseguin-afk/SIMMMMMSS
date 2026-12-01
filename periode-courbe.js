@@ -16,7 +16,9 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-  const HAUT = 150, MARGE_G = 56, MARGE_D = 16, AXE = 22, LARGEUR_MIN = 480, ETIQUETTE_MIN = 44;
+  // LARGEUR_MIN : 320 px depuis l'évolution 29 (480 avant) ; un panneau ouvert à côté du tableau (« Réel et calage ») laisse
+  // à la courbe une colonne plus étroite, où elle se dessine en entier.
+  const HAUT = 150, MARGE_G = 56, MARGE_D = 16, AXE = 22, LARGEUR_MIN = 320, ETIQUETTE_MIN = 44;
   const jourCourt = d => d.slice(8, 10) + '/' + d.slice(5, 7);
   const etiquette = d => JOURS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + jourCourt(d);
   const nombre = (x, k = 1) => (Math.round(x * 10 ** k) / 10 ** k + 0).toLocaleString('fr-FR', { maximumFractionDigits: k });

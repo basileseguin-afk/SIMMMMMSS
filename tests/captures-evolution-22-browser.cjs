@@ -80,7 +80,7 @@ const MESURER=([racine,vue])=>{
 
     /* ---- le menu ------------------------------------------------------------------------------------------ */
     await nav.aller(page,'j-chiffres');await poserTheme();
-    await page.waitForSelector('#journee-chiffres .sy-service');
+    await page.waitForSelector('#journee-chiffres .sy-table tbody tr[data-service]');   // (évolution 29 a : la rangée, sans bouton)
     const menu=await page.evaluate(()=>{const O=OrlyOnglets,z=document.querySelector('#barre .barre-defile');
       return {blocs:[...document.querySelectorAll('#menu .menu-bloc:not(.menu-accueil)')].map(b=>[b.querySelector('.menu-bloc-titre').textContent,b.querySelectorAll('[data-sous-onglet]').length]),
         entrees:[...document.querySelectorAll('#menu [data-sous-onglet]')].map(b=>b.textContent.replace(/\d+$/,'').trim()),
@@ -147,7 +147,7 @@ const MESURER=([racine,vue])=>{
     assert.equal(await page.locator('#menu [data-sous-onglet]').count(),6,V+'les cinq entrées de « Lire », puis « Contrôles »');
     assert.equal(await page.locator('#btn-lecture-seule').getAttribute('aria-checked'),'true');
     assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-chiffres');
-    assert.ok(await page.locator('#journee-chiffres .sy-service').count()>=5,V+'la Synthèse est intacte');
+    assert.ok(await page.locator('#journee-chiffres .sy-table tbody tr[data-service]').count()>=5,V+'la Synthèse est intacte');
     await capturer('6-synthese-lecture-seule');
     await page.locator('#btn-lecture-seule').click();
     await page.waitForFunction(()=>document.body.dataset.lecture===undefined&&document.querySelectorAll('#menu [data-sous-onglet]').length===12);   // (évolution 26 c : « Commandes »)

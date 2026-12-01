@@ -48,7 +48,7 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
    const dessinee=async()=>{await page.waitForFunction(()=>!Sim.direct.etatVue().enMouvement);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return etat();};
    const aLHeure=async t=>{await page.evaluate(t=>{Sim.vue.pause();Sim.vue.allerA(t);},t);await page.waitForFunction(t=>Math.abs(Sim.direct.etatVue().t-t)<1e-9,t);return dessinee();};
    const prete=()=>page.waitForFunction(()=>window.Sim&&Sim.direct&&Sim.directPanneau&&Sim.direct.etatVue().images>0&&Sim.direct.etatVue().circule&&Sim.direct.etatVue().zones.length>0);
-   const replie=()=>page.evaluate(()=>({replie:document.body.classList.contains('sans-en-ce-moment'),bouton:document.getElementById('btn-en-ce-moment').getAttribute('aria-expanded'),panneau:document.getElementById('en-ce-moment').offsetParent!==null,choix:localStorage.getItem('ory-ui-en-ce-moment')}));
+   const replie=()=>page.evaluate(()=>({replie:document.body.classList.contains('sans-en-ce-moment'),bouton:document.getElementById('btn-en-ce-moment').getAttribute('aria-pressed'),panneau:document.getElementById('en-ce-moment').offsetParent!==null,choix:localStorage.getItem('ory-ui-en-ce-moment')}));
    const capturer=async nom=>{const f=path.join(dossier,'16r-'+largeur+'-'+nom+'.png');await page.screenshot({path:f});
      assert.deepEqual(taillePng(f),[largeur,hauteur],V+nom+' : la taille de la capture');assert.ok(fs.statSync(f).size>20000,V+nom);faites.push(f);};
    /** Le site cadré dans la toile : la part de la toile qu'il prend en largeur et en hauteur, sa marge du côté qui le limite. */
@@ -75,9 +75,10 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
    try{
     await prete();
 
-    // 1. À l'ouverture : sous 1 500 px, « En ce moment » est replié (aucun choix retenu) ; au-delà, ouvert.
+    // 1. À l'ouverture : « En ce moment » est fermé, à toutes les largeurs (évolution 29 b ; avant elle, ouvert au-delà de
+    //    1 500 px) ; son bouton le dit par `aria-pressed`.
     const p0=await replie();
-    assert.deepEqual([p0.replie,p0.bouton,p0.panneau,p0.choix],etroit?[true,'false',false,null]:[false,'true',true,null],V+'le panneau à l’ouverture');
+    assert.deepEqual([p0.replie,p0.bouton,p0.panneau,p0.choix],[true,'false',false,null],V+'le panneau à l’ouverture');
     const e0=await dessinee();
     assert.ok(e0.zones.length>=15,V+'une unité d’une quinzaine de services ('+e0.zones.length+' zones)');
     const parts0=cadrage(e0,V+'à l’ouverture');
@@ -125,16 +126,17 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
     const places=()=>page.evaluate(()=>{const vu=s=>{const e=document.querySelector(s);return !!e&&e.offsetParent!==null;},t=document.getElementById('direct-toile').getBoundingClientRect(),b=document.getElementById('direct-plein');
       return {plein:document.body.classList.contains('direct-plein'),menu:vu('#barre'),haut:vu('header.haut'),tete:vu('#tete-page'),toile:[Math.round(t.left),Math.round(t.top),Math.round(t.width),Math.round(t.height)],
         bouton:[b.getAttribute('aria-pressed'),b.textContent,b.offsetParent!==null],temps:vu('#direct-temps'),lecteur:vu('#lecteur')};});
-    const avantPlein=await places();
+    const avantPlein=await places(),ouvertAvant=await page.evaluate(()=>!document.body.classList.contains('sans-en-ce-moment'));
     assert.deepEqual([avantPlein.plein,avantPlein.menu,avantPlein.haut,avantPlein.tete,avantPlein.bouton],[false,true,true,true,['false','Plein écran',true]],V+'avant le plein écran');
     await page.locator('#direct-plein').click();
     await page.waitForFunction(()=>document.body.classList.contains('direct-plein')&&Sim.direct.etatVue().ecran.h===document.getElementById('direct-toile').clientHeight);
     const plein=await places();
     assert.deepEqual([plein.plein,plein.menu,plein.haut,plein.tete,plein.bouton],[true,false,false,false,['true','Quitter le plein écran',true]],V+'en plein écran : ni menu ni en-tête, le bouton reste');
-    // Depuis le coin de la fenêtre ; sur toute sa largeur, moins « En ce moment » quand il est ouvert (un écran large).
+    // Depuis le coin de la fenêtre ; sur toute sa largeur, moins « En ce moment » quand il est ouvert (fermé à l'ouverture
+    // de la page depuis l'évolution 29 b ; avant elle, ouvert sur un écran large).
     const panneauOuvert=await page.evaluate(()=>{const p=document.getElementById('en-ce-moment');return p.offsetParent!==null?Math.round(p.getBoundingClientRect().width):0;});
     assert.deepEqual(plein.toile.slice(0,3),[0,0,largeur-panneauOuvert],V+'la toile part du coin de la fenêtre et prend toute la largeur libre');
-    assert.equal(panneauOuvert>0,!etroit,V+'« En ce moment » garde son état');
+    assert.equal(panneauOuvert>0,ouvertAvant,V+'« En ce moment » garde son état');
     assert.ok(plein.toile[3]>avantPlein.toile[3]+80&&plein.temps&&plein.lecteur,V+'et plus de hauteur ('+avantPlein.toile[3]+' → '+plein.toile[3]+' px) ; la barre du temps et le lecteur restent');
     cadrage(await dessinee(),V+'en plein écran');
     await page.keyboard.press('Escape');
@@ -225,7 +227,8 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
     await page.mouse.move(2,2);
     await page.waitForFunction(()=>!Sim.direct.etatVue().survol);
 
-    // 6. Le bouton ouvre « En ce moment », et le choix est retenu : la page rechargée le garde ; replié, de même.
+    // 6. Le bouton ouvre « En ce moment », et sim.js retient le choix ; la page rechargée le ferme pourtant (évolution 29 b :
+    //    fermé à l'ouverture de la page), et le bouton le rouvre.
     const avantClic=await replie();
     await page.locator('#btn-en-ce-moment').click();
     await page.waitForFunction(o=>document.body.classList.contains('sans-en-ce-moment')!==o,avantClic.replie);
@@ -235,8 +238,9 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
     assert.equal((await replie()).choix,'ouvert');
     await page.reload();await page.waitForLoadState('load');await reimporter();
     await nav.aller(page,'j-plan',{relief:true,panneau:false});await prete();
-    assert.deepEqual([(await replie()).replie,(await replie()).panneau],[false,true],V+'rechargée, la page garde le panneau ouvert');
-    cadrage(await dessinee(),V+'rechargée, le panneau ouvert');
+    assert.deepEqual([(await replie()).replie,(await replie()).panneau,(await replie()).choix],[true,false,'ouvert'],V+'rechargée, la page ferme le panneau');
+    await page.locator('#btn-en-ce-moment').click();await page.waitForFunction(()=>!document.body.classList.contains('sans-en-ce-moment'));
+    cadrage(await dessinee(),V+'rechargée, le panneau rouvert');
 
     // 7. Le tableau « Les personnes » : la somme des trois colonnes fait les présents, pour chaque service — à trois
     //    heures, dont une où des chauffeurs du handling sont en route (présents, ni au travail, ni en pause, ni sans travail).
@@ -273,7 +277,7 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
     assert.ok(n&&+n[1]+ +n[2]+ +n[3]===+n[4],V+'le détail du service : '+mots);
     await page.locator('#direct-panneau-corps [data-direct-retour]').click();
 
-    // 8. Replié par son bouton, le choix est retenu aussi.
+    // 8. Replié par son bouton, le choix est retenu aussi ; la page rechargée est fermée.
     await page.locator('#btn-en-ce-moment').click();
     await page.waitForFunction(()=>document.body.classList.contains('sans-en-ce-moment'));
     await page.reload();await page.waitForLoadState('load');await reimporter();
@@ -284,6 +288,6 @@ const pourcent=x=>Math.round(x*1000)/10+' %';
    }finally{ch.effacer();await ctx.close();}
   }
   assert.equal(faites.length,6);
-  console.log('direct-portable-browser : ok — '+mesures.join(' ; ')+' ; le titre et « En relief / À plat » sur une ligne, la légende dans un coin de la toile, repliable ; « Plein écran » puis Échap ; « En ce moment » replié sous 1 500 px, son choix retenu ; les chiffres au survol et sur le service choisi ; six vols étiquetés au plus ; la somme des colonnes des personnes égale aux présents, des chauffeurs en route compris ; '+faites.length+' captures dans '+dossier);
+  console.log('direct-portable-browser : ok — '+mesures.join(' ; ')+' ; le titre et « En relief / À plat » sur une ligne, la légende dans un coin de la toile, repliable ; « Plein écran » puis Échap ; « En ce moment » fermé à l’ouverture, son bouton l’ouvre ; les chiffres au survol et sur le service choisi ; six vols étiquetés au plus ; la somme des colonnes des personnes égale aux présents, des chauffeurs en route compris ; '+faites.length+' captures dans '+dossier);
  }catch(e){console.error(e);process.exitCode=1;}finally{site.effacer();await browser.close();}
 })();

@@ -1,7 +1,9 @@
 /* Évolution 18 (c) — les captures de contrôle du relais à la plonge, sur une
  * unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 :
  *   — le planning des équipes avec un relais : le lot sur les deux lignes de
- *     la plonge, chacune pour sa part, le repère à la jointure, la légende ;
+ *     la plonge, chacune pour sa part, le repère à la jointure, le signe dans
+ *     le panneau « ? » (évolution 29 c : la ligne de légende ne garde que les
+ *     classes et l'attente) ;
  *   — la Synthèse avec un reste au lendemain que l'équipe du matin ne peut
  *     pas absorber (correction 19 b : un reste normal ne fait pas coincer) :
  *     la ligne de la plonge (« reste à laver le lendemain : n vols (h de
@@ -76,21 +78,23 @@ const UNITE=()=>{
     await nav.aller(page,'at-planning');
     await poserTheme();
     await page.waitForSelector('#at-planning .pg-cadre .pg-groupe[data-service="plonge"]');
-    if(await page.locator('#at-planning .pg-groupe[data-service="plonge"] .pg-lignes').evaluate(e=>e.hidden))await page.locator('#at-planning .pg-groupe[data-service="plonge"] .pg-replier').click();
     await page.waitForSelector('#at-planning .pg-ligne[data-equipe="apm"] g.pg-lot.en-relais');
-    await page.locator('#at-planning .pg-groupe[data-service="plonge"]').scrollIntoViewIfNeeded();
-    // La légende est une bande qui défile : on l'amène sur le signe du relais.
-    await page.evaluate(()=>document.querySelector('#at-planning .pg-legende .pg-cle[data-signe="relais"]').scrollIntoView({block:'nearest',inline:'nearest'}));
+    // Évolution 29 (c) : le signe du relais est dans le panneau « ? », à côté du planning ; puis on amène le relais à la vue.
+    await page.locator('#at-planning .pg-aide').click();
+    await page.waitForSelector('#pg-panneau .pg-cle[data-signe="relais"]');
+    await page.evaluate(()=>document.querySelector('#at-planning .pg-ligne[data-equipe="apm"] g.pg-lot.en-relais').scrollIntoView({block:'center',inline:'center'}));
+    await page.evaluate(()=>document.querySelector('#pg-panneau .pg-cle[data-signe="relais"]').scrollIntoView({block:'nearest'}));
     const pl=await page.evaluate(()=>{const vu=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth;};
       const g=s=>document.querySelector('#at-planning .pg-ligne[data-equipe="'+s+'"] g.pg-lot.en-relais');
       return {matin:vu(g('matin')),apm:vu(g('apm')),passe:vu(document.querySelector('#at-planning .pg-ligne[data-equipe="matin"] path.pg-relais[data-relais="passe"]')),
         repris:vu(document.querySelector('#at-planning .pg-ligne[data-equipe="apm"] path.pg-relais[data-relais="repris"]')),
-        legende:vu(document.querySelector('#at-planning .pg-legende .pg-cle[data-signe="relais"]')),parts:[g('matin').dataset.part,g('apm').dataset.part],
+        legende:vu(document.querySelector('#pg-panneau .pg-cle[data-signe="relais"]')),parts:[g('matin').dataset.part,g('apm').dataset.part],
         jointure:Math.abs(+g('matin').dataset.x1-+g('apm').dataset.x)};});
     assert.ok(pl.matin&&pl.apm&&pl.passe&&pl.repris&&pl.legende,V+'le lot en relais, ses deux repères et la légende sont à l’écran : '+JSON.stringify(pl));
     assert.deepEqual(pl.parts,['1/2','2/2'],V+'les deux parts');
     assert.ok(pl.jointure<0.5,V+'les deux parts se joignent : '+pl.jointure);
     await capturer('planning-relais');
+    await page.locator('#pg-panneau [data-pg-fermer]').click();
 
     /* ---- la Synthèse, avec un reste au lendemain ---------------------------------------------------- */
     await importer('vols-reste.csv',RESTE,'W1');
@@ -107,7 +111,8 @@ const UNITE=()=>{
     assert.equal(sy.reste,'reste à laver le lendemain : 2 vols (2 h 00 de lavage)',V+sy.reste);
     assert.ok(sy.visible&&sy.tableau&&sy.ton==='attente'&&!sy.hs,V+JSON.stringify(sy));
     await capturer('synthese-reste');
-    // La carte « Où ça coince » : la plonge y est, avec ce qu'elle laisse.
+    // La carte « Où ça coince » : la plonge y est, avec ce qu'elle laisse (évolution 29 a : dans « Tout le détail »).
+    await nav.toutLeDetail(page);
     const carte=page.locator('#bilan-journee .sy-carte',{hasText:'Où ça coince'}).first();
     await carte.scrollIntoViewIfNeeded();
     assert.match(await carte.textContent(),/laisse 2 vols à laver le lendemain, plus que l’équipe du matin ne peut en laver pendant sa présence/,V+'la carte « Où ça coince »');

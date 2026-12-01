@@ -9,6 +9,11 @@
  *  réponses des deux essais (moteur/reponses.js, comparer) ; une durée s'y
  *  écrit « 45 min » sous une heure, « 2 h 05 » au-delà ; un total d'heures
  *  de travail, en heures entières.
+ *  Évolution 29 (d) : la page n'a plus de section à déplier. Son « ? » (le
+ *  mode d'emploi : retenir A, changer, retenir B) s'ouvre dans un panneau, à
+ *  côté du tableau ; « Fermer » ou Échap le referme. Le cadre de la page est
+ *  dans index.html et son tableau dans sim.js : ce module pose le bouton et
+ *  le panneau au chargement, sans rien changer d'autre.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -117,7 +122,51 @@
     return RUBRIQUES.map((titre, i) => ({ titre, lignes: parRubrique[i] })).filter(x => x.lignes.length);
   }
 
-  const api = { RUBRIQUES, RANGEMENT, EN_MINUTES, ecrireTemps, reecrire, lignesDesReponses, rubriques };
+  /* ---- le « ? » de la page, dans un panneau à côté (évolution 29 d) ---------------------------------------------- */
+
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  /** Le titre du panneau, et le nom du bouton « ? » quand la page n'en donne pas. */
+  const TITRE_AIDE = 'Comparer deux essais';
+
+  /**
+   * Remplacer le « ? » à déplier de la page (`details.aide`) par un bouton qui ouvre, à côté du tableau, un panneau : le
+   * même texte, mot pour mot, sous le titre de la page, avec « Fermer ». Rien à faire sans page Comparer, ou si c'est fait.
+   */
+  function installerAide(doc) {
+    const cadre = doc && doc.querySelector('.panneau-compare'), d = cadre && cadre.querySelector('.titre-aide details.aide');
+    if (!d || cadre.querySelector('.cmp-panneau')) return null;
+    const resume = d.querySelector('summary'), corps = d.querySelector('.aide-corps');
+    const nom = (resume && resume.getAttribute('aria-label')) || TITRE_AIDE;
+    const b = doc.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-sm cmp-aide'; b.textContent = '?';
+    b.setAttribute('aria-label', nom); b.title = nom; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-controls', 'cmp-panneau');
+    d.replaceWith(b);
+    const a = doc.createElement('aside');
+    a.id = 'cmp-panneau'; a.className = 'cmp-panneau'; a.tabIndex = -1; a.hidden = true; a.setAttribute('aria-labelledby', 'cmp-p-titre');
+    a.innerHTML = `<div class="cmp-p-tete"><h4 class="cmp-p-titre" id="cmp-p-titre">${esc(TITRE_AIDE)}</h4><button type="button" class="btn btn-sm" data-cmp-fermer>Fermer</button></div>`;
+    const texte = doc.createElement('div');
+    texte.className = 'cmp-p-corps';
+    if (corps) while (corps.firstChild) texte.appendChild(corps.firstChild);
+    a.appendChild(texte);
+    cadre.appendChild(a);
+    const montrer = ouvert => {
+      a.hidden = !ouvert; b.setAttribute('aria-pressed', String(ouvert)); cadre.classList.toggle('cmp-avec-panneau', ouvert);
+      if (ouvert) a.focus(); else b.focus();
+    };
+    b.addEventListener('click', () => montrer(a.hidden));
+    a.addEventListener('click', e => { if (e.target.closest('[data-cmp-fermer]')) montrer(false); });
+    doc.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.defaultPrevented || a.hidden || doc.body.dataset.sous !== 'j-comparer' || doc.querySelector('dialog[open]')) return;
+      e.preventDefault(); montrer(false);
+    });
+    return { bouton: b, panneau: a };
+  }
+
+  const api = { RUBRIQUES, RANGEMENT, EN_MINUTES, ecrireTemps, reecrire, lignesDesReponses, rubriques, installerAide };
   if (enNode) module.exports = api;
-  else root.OrlyComparerVue = api;
+  else {
+    root.OrlyComparerVue = api;
+    // Les scripts sont en fin de page : son cadre est là.
+    if (root.document) installerAide(root.document);
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -20,6 +20,7 @@ async function textes(page){
   const lire=sel=>page.evaluate(s=>[...document.querySelectorAll(s)].map(e=>e.innerText.replace(/\s+/g,' ').trim()),sel);
   const o={};
   await nav.aller(page,'j-chiffres');await page.waitForTimeout(500);
+  await nav.toutLeDetail(page);   // (évolution 29 a : les phrases, les cartes et la courbe, dans « Tout le détail » ; le même texte)
   o.synthese=await lire('#bilan-journee .sy-tete, #bilan-journee .sy-cartes');
   o.courbe=await page.evaluate(()=>{const s=document.querySelector('#bilan-journee .sy-courbe-svg');return s&&s.getAttribute('aria-label');});
   await nav.aller(page,'v-programme');await page.waitForTimeout(300);

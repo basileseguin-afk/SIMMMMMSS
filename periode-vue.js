@@ -9,7 +9,12 @@
  *    — la page Résultats › Période : le tableau jour de travail × service,
  *      les totaux et moyennes par mois et sur la période, les jours
  *      incomplets marqués ; un clic sur un jour ouvre sa journée de vols ; le
- *      détail par équipe et par compagnie se déplie. Évolution 15 (d) : la
+ *      détail par équipe et par compagnie se déplie. Évolution 29 (d) : rien ne
+ *      se déplie plus ; un clic sur un jour (ou Entrée) ouvre, à côté du
+ *      tableau, son détail par équipe et par compagnie et le lien vers sa
+ *      journée de vols ; « ? » dit comment lire la page (comment les jours
+ *      sont comptés, les jours incomplets, la mesure) ; « Réel et calage »
+ *      s'ouvre dans le même panneau. Évolution 15 (d) : la
  *      colonne « Unité » (le total des services, chaque jour), la courbe de
  *      l'unité au-dessus du tableau (et le réel s'il est importé), la première
  *      colonne qui reste quand le tableau défile, les personnes en moyenne par
@@ -147,6 +152,19 @@
       explication: 'Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes.' };
   }
 
+  /** Les deux boutons du panneau, à droite de la ligne des gestes (évolution 29 d) : « Réel et calage », et « ? ». */
+  const BOUTONS_PANNEAU = '<button type="button" class="btn btn-sm" data-pv="panneau" data-genre="reel" aria-pressed="false" aria-controls="pv-panneau"'
+    + ' title="Comparer la période simulée aux heures réelles, rôle par rôle, à côté du tableau">Réel et calage</button>'
+    + '<button type="button" class="btn btn-sm pv-aide" data-pv="panneau" data-genre="aide" aria-pressed="false" aria-controls="pv-panneau"'
+    + ' aria-label="Lire la période : comment les jours sont comptés, le tableau, la mesure" title="Lire la période : comment les jours sont comptés, le tableau, la mesure">?</button>';
+  /** Comment les jours sont comptés (le texte de la correction 17 d, derrière « ? » depuis l'évolution 29 d). */
+  const motsDesJours = d => `<p class="pv-p-texte">Du ${PE().dateLongue(d.debut)} au ${PE().dateLongue(d.fin)}, ${d.jours} ${d.jours > 1 ? 'journées' : 'journée'} de vols. Chaque équipe compte au
+          jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10).</p>
+          <p class="pv-p-texte">Un jour de travail est <b>incomplet</b> quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et
+          son infobulle nomme les vols qui manquent.</p>
+          <p class="pv-p-texte">Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les
+          lots non finis ni les retards.</p>`;
+
   class VuePeriode {
     /* a = {
      *   programme()       — le programme daté, décalé comme la page le joue, ou null
@@ -163,14 +181,19 @@
      * } */
     constructor(a) {
       this.a = a; this.resultat = null; this.signature = null; this.calcul = null; this.erreur = null;
-      this.mesure = 'personnes'; this.ouverts = new Set(); this.programme = null; this.desc = null; this.commentOuvert = false;
+      // `panneau` (évolution 29 d) : ce qui est ouvert à côté du tableau — { genre: 'jour', date }, { genre: 'aide' }, { genre: 'reel' }.
+      this.mesure = 'personnes'; this.programme = null; this.desc = null; this.panneau = null;
       const bandeau = document.getElementById('periode-bandeau'), vue = document.getElementById('journee-periode');
       for (const el of [bandeau, vue]) if (el) {
         el.addEventListener('click', e => this.clic(e));
         el.addEventListener('change', e => this.choix(e));
       }
-      // « Comment les jours sont comptés » reste déplié d'un rendu à l'autre (`toggle` ne remonte pas : on l'écoute à la capture).
-      if (vue) vue.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('pv-comment')) this.commentOuvert = e.target.open; }, true);
+      // Au clavier, une ligne de jour s'ouvre par Entrée ou Espace ; Échap ferme le panneau.
+      if (vue) vue.addEventListener('keydown', e => this.touche(e));
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || e.defaultPrevented || !this.panneau || !surLaPagePeriode() || document.querySelector('dialog[open]')) return;
+        e.preventDefault(); this.fermerPanneau(true);
+      });
     }
 
     /** La période qu'on regarde : celle du programme daté. Un autre programme arrête le calcul en cours ;
@@ -213,7 +236,8 @@
         try { p.suivant(); }
         catch (e) { this.calcul = null; this.erreur = e.message; this.rendre(); return; }
         if (!p.fini) { this.rendreProgression(); setTimeout(pas, 0); return; }
-        this.resultat = p.resultat(); this.signature = c.signature; this.calcul = null; this.ouverts.clear();
+        this.resultat = p.resultat(); this.signature = c.signature; this.calcul = null;
+        if (this.panneau && this.panneau.genre === 'jour') this.panneau = null;
         // Pour le Lisez-moi du classeur : les réglages du calcul, et quand il a été fait.
         this.reglages = c.reglages; this.calculeLe = new Date();
         this.rendre(); this.a.recalculer();
@@ -234,24 +258,26 @@
     clic(e) {
       const b = e.target.closest('[data-pv]');
       if (!b) {
-        // Un clic sur un jour de travail ouvre sa journée de vols.
-        const tr = e.target.closest('tr[data-pv-jour]');
-        if (tr) this.ouvrirJour(tr.dataset.pvJour);
+        // Un clic sur un jour de travail ouvre son détail, à côté (évolution 29 d ; avant : sa journée de vols, que le panneau ouvre).
+        const tr = e.target.closest('#pv-periode tr[data-pv-jour]');
+        if (tr) this.choisirJour(tr.dataset.pvJour);
         return;
       }
       const f = b.dataset.pv;
-      if (f === 'lancer') this.lancer();
+      if (f === 'panneau') this.basculer(b.dataset.genre);
+      else if (f === 'fermer') this.fermerPanneau(true);
+      else if (f === 'lancer') this.lancer();
       else if (f === 'ouvrir') this.ouvrirJour(b.dataset.date);
       else if (f === 'exporter') { if (this.a.exporter) this.a.exporter(); }
       else if (f === 'annuler') this.annuler();
       else if (f === 'voir') this.a.allerPage('j-periode');
       else if (f === 'precedent' || f === 'suivant') this.decaler(f === 'precedent' ? -1 : 1);
-      else if (f === 'detail') {
-        e.stopPropagation();
-        const d = b.dataset.date;
-        if (this.ouverts.has(d)) this.ouverts.delete(d); else this.ouverts.add(d);
-        this.rendreVue();
-      }
+    }
+    /** Entrée ou Espace sur une ligne de jour : son détail. */
+    touche(e) {
+      const tr = e.target.closest && e.target.closest('#pv-periode tr[data-pv-jour]');
+      if (!tr || e.target !== tr || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault(); this.choisirJour(tr.dataset.pvJour);
     }
     choix(e) {
       const t = e.target;
@@ -345,34 +371,29 @@
     }
     rendreVueSeule(box) {
       const d = this.description();
-      if (!d) { dessiner(box, '<p class="mini-note">Importez un programme de vols daté (colonne date) pour simuler une période.</p>'); return; }
+      if (!d) {
+        dessiner(box, `<div class="panneau pv-tete"><p class="mini-note">Importez un programme de vols daté (colonne date) pour simuler une période.</p>
+          <div class="pv-actions"><span class="pv-espace"></span>${BOUTONS_PANNEAU}</div></div>`);
+        this.direPanneau(); return;
+      }
       const e = this.etat(), r = this.resultat;
-      // Les jours incomplets s'expliquent une seule fois, en une phrase, seulement s'il y en a ; le détail se déplie (correction 17 d).
-      const c = r && e !== 'en-cours' && !this.erreur ? comptesDesJours(r.bilan) : null;
+      // Une seule phrase visible, celle de la page (évolution 29 d) : comment les jours sont comptés et ce qu'est un jour incomplet
+      // sont derrière « ? » ; le détail d'un jour, à côté du tableau.
       const tete = `<div class="panneau pv-tete"><p class="pv-etat" role="status">${this.texteEtat(d)}</p>
-        ${c && c.incomplets ? `<p class="mini-note pv-explique">${esc(c.explication)}</p>` : ''}
-        <details class="aide bloc pv-comment"${this.commentOuvert ? ' open' : ''}><summary>Comment les jours sont comptés</summary><span class="aide-corps">
-          <p>Du ${PE().dateLongue(d.debut)} au ${PE().dateLongue(d.fin)}, ${d.jours} ${d.jours > 1 ? 'journées' : 'journée'} de vols. Chaque équipe compte au
-          jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10).</p>
-          <p>Un jour de travail est <b>incomplet</b> quand une de ses journées de vols manque, avant le premier jour ou en fin de période ; sa ligne le dit, et
-          son infobulle nomme les vols qui manquent.</p>
-          <p>Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ; pas encore les
-          lots non finis ni les retards.</p></span></details>
         <div class="pv-actions">${e === 'en-cours' ? '<button type="button" class="btn btn-sm" data-pv="annuler">Annuler</button>'
           : `<button type="button" class="btn btn-sm${e === 'a-jour' ? '' : ' btn-play'}" data-pv="lancer">${e === 'jamais' ? 'Simuler la période' : 'Relancer la période'}</button>`}
-          ${e === 'a-jour' ? '<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter la période : Fichiers →</button>' : ''}</div></div>`;
-      if (!r) { dessiner(box, tete); return; }
+          ${e === 'a-jour' ? '<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter la période : Fichiers →</button>' : ''}
+          <span class="pv-espace"></span>${BOUTONS_PANNEAU}</div></div>`;
+      if (!r) { dessiner(box, tete); this.direPanneau(); return; }
       const b = r.bilan, mesures = MESURES.filter(x => !x.office || avecOffice(b)), m = this.mesureChoisie();
       const services = servicesOrdonnes(b, this.a.ordre);
       const cellule = (x, extra = '') => `<td class="pv-n"${extra}>${x == null || (m.id !== 'retardMax' && !x) ? '<span class="pv-zero">' + (x == null ? '—' : m.ecrire(x)) + '</span>' : m.ecrire(x)}</td>`;
+      // Une ligne de jour se choisit (un clic, Entrée) : son détail s'ouvre à côté (évolution 29 d) ; plus de bouton dans la ligne.
       const ligneJour = w => {
-        const titre = w.complet ? 'Ouvrir la journée de vols du ' + PE().dateLongue(w.date) : 'Incomplet : il manque les vols du ' + w.manque.map(PE().dateLongue).join(', ');
-        const ouvert = this.ouverts.has(w.date);
-        return `<tr data-pv-jour="${w.date}" class="${w.complet ? '' : 'pv-incomplet'}" title="${esc(titre)}">
-            <th scope="row"><button type="button" class="pv-deplier" data-pv="detail" data-date="${w.date}" aria-expanded="${ouvert}" aria-label="Détail du ${PE().dateLongue(w.date)} par équipe et par compagnie">${ouvert ? '▾' : '▸'}</button>
-              <button type="button" class="pv-ouvrir" data-pv="ouvrir" data-date="${w.date}">${jourDeSemaine(w.date)} ${PE().dateCourte(w.date)}</button>${w.complet ? '' : ' <span class="pv-badge">incomplet</span>'}</th>
-            ${cellule(valeurUnite(m, [w]), ' data-pv-total')}${services.map(s => cellule(valeurService(m, s.id, null, w))).join('')}</tr>`
-          + (ouvert ? `<tr class="pv-detail"><td colspan="${services.length + 2}">${this.detail(w, b)}</td></tr>` : '');
+        const titre = (w.complet ? 'Le détail du ' + PE().dateLongue(w.date) + ', et sa journée de vols' : 'Incomplet : il manque les vols du ' + w.manque.map(PE().dateLongue).join(', '));
+        return `<tr data-pv-jour="${w.date}" class="${w.complet ? '' : 'pv-incomplet'}" title="${esc(titre)}" tabindex="0" aria-controls="pv-panneau">
+            <th scope="row"><span class="pv-jour-nom">${jourDeSemaine(w.date)} ${PE().dateCourte(w.date)}</span>${w.complet ? '' : ' <span class="pv-badge">incomplet</span>'}</th>
+            ${cellule(valeurUnite(m, [w]), ' data-pv-total')}${services.map(s => cellule(valeurService(m, s.id, null, w))).join('')}</tr>`;
       };
       // Le premier rang d'un bloc de cumul porte le trait qui le sépare des jours.
       const ligneCumul = (l, i, tous) => `<tr class="pv-cumul${l.moyenne ? ' pv-moyenne' : ''}${i === 0 || tous[i - 1].mois !== l.mois ? ' pv-tete-bloc' : ''}"><th scope="row">${esc(l.lib)}</th>${
@@ -381,17 +402,102 @@
       const corps = b.mois.map(mo => b.joursTravail.filter(w => w.date.startsWith(mo.mois)).map(ligneJour).join('')
         + rangs.filter(x => x.mois === mo.mois).map(x => x.html).join('')).join('') + rangs.filter(x => !x.mois).map(x => x.html).join('');
       dessiner(box, tete + `<div class="panneau pv-tableau">
-        <div class="pv-outils"><label>Mesure <select id="periode-mesure">${mesures.map(x => `<option value="${x.id}"${x.id === m.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label>
-          <span class="mini-note">Un clic sur un jour ouvre sa journée de vols${m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''} ; ▸ déplie son détail par équipe et par compagnie.</span></div>
-        ${m.note ? `<p class="mini-note pv-note-mesure">${esc(m.note)}</p>` : ''}
+        <div class="pv-outils"><label>Mesure <select id="periode-mesure"${m.note ? ` title="${esc(m.note)}"` : ''}>${mesures.map(x => `<option value="${x.id}"${x.id === m.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label></div>
         <figure class="pv-courbe"><div class="pv-trace" id="pv-trace" tabindex="0" aria-label="La courbe de l’unité : les flèches gauche et droite lisent un jour"></div>
           <figcaption class="pv-bulle mini-note" role="status" aria-live="polite"></figcaption></figure>
-        <p class="mini-note pv-defile-aide" aria-hidden="true">Le tableau défile sur le côté ; la colonne des jours reste.</p>
         <div class="pv-defile"><div class="table-scroll"><table class="svc-table pv-table" data-mesure="${m.id}">
           <thead><tr><th scope="col">Jour de travail</th><th scope="col" data-pv-total title="Tous les services réunis">Unité</th>${services.map(s => `<th scope="col">${esc(s.nom)}</th>`).join('')}</tr></thead>
           <tbody>${corps}</tbody></table></div></div></div>`);
       this.rendreCourbe(box);
       this.suivreDefilement(box);
+      this.direPanneau();
+    }
+
+    /* ---- le panneau, à côté du tableau (évolution 29 d) ---------------------------------------------- */
+
+    /** Une ligne de jour : son détail s'ouvre à côté ; la même ligne le referme. */
+    choisirJour(date) {
+      const p = this.panneau;
+      this.panneau = p && p.genre === 'jour' && p.date === date ? null : { genre: 'jour', date };
+      this.direPanneau();
+    }
+    /** « ? » ou « Réel et calage » : ouvre son panneau (le focus y va), ou le referme. */
+    basculer(genre) {
+      if (this.panneau && this.panneau.genre === genre) { this.fermerPanneau(true); return; }
+      this.panneau = { genre }; this.direPanneau();
+      const a = document.getElementById('pv-panneau'); if (a) a.focus();
+    }
+    /** Fermer le panneau ; `rendre` : le focus revient à ce qui l'a ouvert (la ligne du jour, le bouton). */
+    fermerPanneau(rendre) {
+      const p = this.panneau; if (!p) return;
+      this.panneau = null; this.direPanneau();
+      if (!rendre) return;
+      const box = document.getElementById('pv-periode');
+      const cible = box && (p.genre === 'jour' ? box.querySelector('tr[data-pv-jour="' + p.date + '"]') : box.querySelector('[data-pv="panneau"][data-genre="' + p.genre + '"]'));
+      if (cible) cible.focus();
+    }
+    /**
+     * Le panneau, posé une fois à côté de la boîte de la période : sa tête (le titre, une ligne, « Fermer »), son corps, et
+     * « Réel et calage » (la boîte `#pv-reel`, que calage-vue.js dessine, y est rangée telle quelle).
+     */
+    panneauDe(box) {
+      let a = document.getElementById('pv-panneau');
+      if (!a) {
+        a = document.createElement('aside');
+        a.id = 'pv-panneau'; a.className = 'pv-panneau'; a.tabIndex = -1; a.hidden = true; a.setAttribute('aria-labelledby', 'pv-p-titre');
+        a.innerHTML = '<div class="pv-p-tete"><div class="pv-p-noms"><h3 class="pv-p-titre" id="pv-p-titre"></h3><p class="pv-p-sous"></p></div>'
+          + '<button type="button" class="btn btn-sm" data-pv="fermer">Fermer</button></div><div class="pv-p-corps"></div><div class="pv-p-reel"></div>';
+        box.parentElement.insertBefore(a, box.nextSibling);
+      }
+      const reel = document.getElementById('pv-reel'), place = a.querySelector('.pv-p-reel');
+      if (reel && reel.parentElement !== place) place.appendChild(reel);
+      return a;
+    }
+    /** Le panneau à jour : ce qui est ouvert, le bouton pressé, la ligne choisie. */
+    direPanneau() {
+      const box = document.getElementById('pv-periode'); if (!box || !box.parentElement) return;
+      const a = this.panneauDe(box), zone = box.parentElement;
+      let x = null;
+      const p = this.panneau;
+      if (p && p.genre === 'jour') { x = this.ficheDuJour(p.date); if (!x) this.panneau = null; }
+      else if (p && p.genre === 'aide') x = this.aide();
+      else if (p && p.genre === 'reel') x = { titre: 'Réel et calage', sous: 'La période simulée et les heures réelles, rôle par rôle', html: '' };
+      const genre = this.panneau ? this.panneau.genre : '';
+      a.hidden = !genre; a.dataset.genre = genre;
+      zone.classList.toggle('pv-avec-panneau', !!genre);
+      zone.classList.toggle('pv-panneau-large', genre === 'jour');
+      zone.classList.toggle('pv-panneau-reel', genre === 'reel');
+      if (x) { a.querySelector('.pv-p-titre').textContent = x.titre; a.querySelector('.pv-p-sous').textContent = x.sous; }
+      const corps = a.querySelector('.pv-p-corps');
+      dessiner(corps, x ? x.html : '');
+      corps.hidden = genre === 'reel';
+      a.querySelector('.pv-p-reel').hidden = genre !== 'reel';
+      for (const b of box.querySelectorAll('[data-pv="panneau"]')) b.setAttribute('aria-pressed', String(b.dataset.genre === genre));
+      const date = genre === 'jour' ? this.panneau.date : null;
+      for (const tr of box.querySelectorAll('tr[data-pv-jour]')) tr.classList.toggle('pv-choisi', tr.dataset.pvJour === date);
+    }
+    /** Le détail d'un jour de travail, pour le panneau : { titre, sous, html } ; null s'il n'est plus dans la période simulée. */
+    ficheDuJour(date) {
+      const r = this.resultat, w = r && r.bilan.joursTravail.find(x => x.date === date);
+      if (!w) return null;
+      const m = this.mesureChoisie(), c = comptesDesJours(r.bilan);
+      return { titre: jourDeSemaine(date) + ' ' + PE().dateLongue(date),
+        sous: w.complet ? 'Jour de travail complet' : 'Incomplet : il manque les vols du ' + w.manque.map(PE().dateLongue).join(', '),
+        html: `<p class="pv-p-actions"><button type="button" class="btn btn-sm" data-pv="ouvrir" data-date="${w.date}">${m.page ? 'Ouvrir sa journée dans le Planning →' : 'Ouvrir sa journée de vols →'}</button></p>
+          ${w.complet ? '' : `<p class="pv-p-texte pv-explique">${esc(c.explication)}</p>`}${this.detail(w, r.bilan)}` };
+    }
+    /** « ? » : comment les jours sont comptés, les jours incomplets, le tableau et la courbe, la mesure choisie. */
+    aide() {
+      const d = this.description(), r = this.resultat, m = r ? this.mesureChoisie() : null;
+      const bloc = (titre, html) => `<section class="pv-p-bloc"><h4>${esc(titre)}</h4>${html}</section>`;
+      return { titre: 'Lire la période', sous: 'Les jours de travail, service par service',
+        html: (d ? bloc('Comment les jours sont comptés', motsDesJours(d)) : '')
+          + bloc('Les jours incomplets', `<p class="pv-p-texte">${esc(comptesDesJours({ joursTravail: [] }).explication)}</p>`)
+          + bloc('Le tableau et la courbe', `<p class="pv-p-texte">Un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols${
+            m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.</p>
+            <p class="pv-p-texte">Le tableau défile sur le côté ; la colonne des jours reste.</p>
+            <p class="pv-p-texte">La courbe de l’unité : les flèches gauche et droite lisent un jour.</p>`)
+          + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : `<p class="pv-p-texte">Le choix « Mesure » change le tableau et la courbe.</p>`) : '') };
     }
 
     /** La mesure choisie, parmi celles que la période montre. */
@@ -431,18 +537,18 @@
         .sort((x, y) => (nomService.get(x.service) || '').localeCompare(nomService.get(y.service) || '') || x.nom.localeCompare(y.nom));
       const cies = Object.entries(w.services).flatMap(([s, x]) => Object.entries(x.compagnies || {}).map(([cie, c]) => ({ service: s, cie, ...c })))
         .sort((x, y) => (nomService.get(x.service) || '').localeCompare(nomService.get(y.service) || '') || x.cie.localeCompare(y.cie));
-      return `<div class="pv-detail-corps"><table class="svc-table pv-equipes"><caption>Par équipe</caption>
+      return `<div class="pv-detail-corps"><div class="table-scroll"><table class="svc-table pv-equipes"><caption>Par équipe</caption>
           <thead><tr><th scope="col">Service</th><th scope="col">Équipe</th><th scope="col">Vols du</th><th scope="col">Personnes</th><th scope="col">Besoin exact</th><th scope="col">Charge (ETP)</th>
             <th scope="col">Homme-heures</th><th scope="col">Heures sup (heures × personnes)</th><th scope="col">Lots en retard</th><th scope="col">Retard max</th></tr></thead>
           <tbody>${eq.map(x => `<tr data-pv-equipe="${esc(x.id)}"><td>${esc(nomService.get(x.service) || x.service)}</td><td>${esc(x.nom)}${'ouverte' in x ? ' <small>' + (x.ouverte ? 'nuit ouverte' : 'nuit fermée') + '</small>' : ''}</td>
             <td>${PE().dateCourte(x.vols)}</td><td class="pv-n">${nombre(x.personnes, 0)}</td><td class="pv-n">${nombre(x.besoin, 1)}</td><td class="pv-n">${nombre(x.charge, 2)}</td><td class="pv-n">${heuresEntieres(x.hommeMinutes)}</td>
-            <td class="pv-n">${duree(x.heuresSup)}</td><td class="pv-n">${nombre(x.lotsEnRetard, 0)}</td><td class="pv-n">${duree(x.retardMax)}</td></tr>`).join('')}</tbody></table>
-        <table class="svc-table pv-compagnies"><caption>Par compagnie</caption>
+            <td class="pv-n">${duree(x.heuresSup)}</td><td class="pv-n">${nombre(x.lotsEnRetard, 0)}</td><td class="pv-n">${duree(x.retardMax)}</td></tr>`).join('')}</tbody></table></div>
+        <div class="table-scroll"><table class="svc-table pv-compagnies"><caption>Par compagnie</caption>
           <thead><tr><th scope="col">Service</th><th scope="col">Compagnie</th><th scope="col">Commandes</th><th scope="col">Vols</th><th scope="col">Passagers</th>
             <th scope="col">Homme-heures</th><th scope="col">Retard max</th></tr></thead>
           <tbody>${cies.map(c => `<tr data-pv-cie="${esc(c.service + '|' + c.cie)}"><td>${esc(nomService.get(c.service) || c.service)}</td><td>${esc(c.cie)}</td><td class="pv-n">${nombre(c.commandes, 0)}</td>
             <td class="pv-n">${nombre(c.vols, 0)}</td><td class="pv-n">${nombre(c.pax, 0)}</td><td class="pv-n">${heuresEntieres(c.hommeMinutes)}</td>
-            <td class="pv-n">${duree(c.retardMax)}</td></tr>`).join('')}</tbody></table></div>`;
+            <td class="pv-n">${duree(c.retardMax)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
   }
 

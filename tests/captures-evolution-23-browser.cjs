@@ -119,8 +119,9 @@ const LIRE=()=>{
     /* ---- la Synthèse ------------------------------------------------------------------------------------------ */
     await nav.aller(page,'j-chiffres');
     await page.waitForSelector('#bilan-journee .sy-zone');
-    const sy=await page.evaluate(()=>{const v=document.getElementById('journee-chiffres'),z=v.querySelector('.sy-zone');return {page:v.scrollHeight-v.clientHeight,zone:getComputedStyle(z).overflowY,tete:!!v.querySelector('.sy-tete .bilan-resume')};});
-    assert.ok(sy.page<=1&&sy.zone==='auto'&&sy.tete,V+'la Synthèse : ses phrases en tête, le reste dans sa zone, la page ne défile pas');
+    const sy=await page.evaluate(()=>{const v=document.getElementById('journee-chiffres'),z=v.querySelector('.sy-zone');return {page:v.scrollHeight-v.clientHeight,zone:getComputedStyle(z).overflowY,tete:v.querySelectorAll('.sy-chiffres .sy-chiffre').length===4};});
+    // (Évolution 29 a : en tête, les quatre chiffres ; les phrases sont dans « Tout le détail ».)
+    assert.ok(sy.page<=1&&sy.zone==='auto'&&sy.tete,V+'la Synthèse : ses quatre chiffres en tête, le tableau dans sa zone, la page ne défile pas');
     await capturer('6-synthese');
 
     assert.deepEqual(errors,[],V+'aucune erreur de page');

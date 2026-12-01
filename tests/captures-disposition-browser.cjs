@@ -148,7 +148,9 @@ const REGLAGES=['partages','disposition','attentes','rayonnages'];
     tient(e2,V+'la disposition réglée');assert.deepEqual(e2.recouvrements,[],V+'aucune étiquette n’en recouvre une autre');
     await capturer('2-quatre-colonnes-deux-rangees');
 
-    // 3. Le panneau « Disposer les zones », ouvert à côté de la scène : ses quatre colonnes, ses deux rangées.
+    // 3. Le panneau « Disposer les zones », ouvert à côté de la scène : ses quatre colonnes, ses deux rangées. Son bouton est
+    //    en tête du panneau « En ce moment » (évolution 29 b), fermé à l'ouverture de la page : on l'ouvre d'abord.
+    if(await page.evaluate(()=>document.body.classList.contains('sans-en-ce-moment')))await page.locator('#btn-en-ce-moment').click();
     await page.locator('#direct-disposer-btn').click();
     await page.waitForFunction(()=>document.body.classList.contains('direct-dispose')&&document.getElementById('direct-disposer').offsetParent!==null);
     const panneau=page.locator('#direct-disposer');

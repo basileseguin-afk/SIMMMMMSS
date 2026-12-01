@@ -351,3 +351,32 @@ body.direct-dispose[data-direct="relief"][data-sous="j-plan"] #direct-panneau{di
    services », menait à la vue à plat : il n'est plus montré (flow-center.js, commun avec la version 2, n'est pas modifié).
    La vue à plat ne s'ouvre que par « Aller à… ». */
 #fc-show-map{display:none!important}
+
+/* ==========================================================================
+ *  Évolution 29 (b) : la page tient la charte (règle 8)
+ *  ------------------------------------------------------------------------
+ *  En relief, douze boutons : la vue (la caméra, « Plein écran », la
+ *  légende), « En ce moment › », « Rejouer ». Le choix du jour garde sa
+ *  liste ; ses flèches et « La période → » laissent leur place (la période
+ *  est au menu). « Pas à pas », « Point suivant », « Recommencer » et
+ *  « Disposer les zones » sont en tête du panneau « En ce moment ».
+ * ==========================================================================*/
+body[data-direct="relief"][data-sous="j-plan"] #periode-bandeau :is([data-pv="precedent"],[data-pv="suivant"],.pj-actions),
+body[data-direct="relief"][data-sous="j-plan"] .lecteur :is(#sim-pas,#btn-reset){display:none!important}
+/* « Disposer les zones » a quitté la barre de la caméra : un seul séparateur entre deux groupes. */
+.direct-cmd .dc-sep+.dc-sep{display:none}
+.dp-chevron{margin-left:2px}
+body:not([data-direct="relief"]) :is(.dp-chevron,.dp-pastille){display:none}
+
+/* Les gestes, en tête du panneau. */
+.dp-gestes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--ds-bordure)}
+.dp-gestes:empty{display:none}
+.dp-gestes>.btn{min-height:28px;padding:0 10px;font-size:var(--ds-t-13)}
+
+/* La ligne de résumé, à côté de l'heure rejouée : trois morceaux sur une ligne ; à l'étroit (le panneau ouvert), un
+   morceau passe entier à la ligne, jamais coupé. */
+.lecteur .direct-resume{order:3;flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;row-gap:0;margin:0;
+  max-height:2.6em;overflow:hidden;line-height:1.3;font-size:var(--ds-t-13);color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
+.direct-resume .dr-morceau{white-space:nowrap}
+.direct-resume .dr-sep{color:var(--ds-texte-4)}
+.direct-resume:empty{display:none}
