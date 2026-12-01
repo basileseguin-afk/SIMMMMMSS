@@ -22,6 +22,11 @@ Le plus récent est en haut.
   bouton par commande, nommée. Fichiers : `planning-vue.js`, `index.html` ;
   test `planning-commande-browser.cjs` (neuf) ; le README et le cahier des
   charges.
+- **(s) Le test de fumée (retouche 42.3).** `tests/browser-smoke.cjs` ouvre
+  « Tout le détail » de la Synthèse avant d'y lire les comptes, « Ce qui part
+  en retard » et la phrase de tête, que le PROMPT 43 y a portés (mêmes
+  valeurs) ; il lit aussi, sur la page, « Vols chargés à l’heure » et les
+  commandes en retard.
 
 Aucun calcul ne change ; `moteur/` et `v2/` ne changent pas ; la sauvegarde
 ne change pas de format.
