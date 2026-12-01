@@ -24,11 +24,20 @@
  *  PLUSIEURS TESTS À LA FOIS (PROMPT 48). Sans option, rien ne change : un
  *  test après l'autre, les mêmes lignes, la même ligne finale, le même code.
  *
- *      node outils/batterie.cjs --commit HEAD --a-la-fois auto   # les cœurs moins un, entre 1 et 6
+ *      node outils/batterie.cjs --commit HEAD --a-la-fois auto   # 1,5 × les cœurs, arrondi, entre 1 et 8
  *      node outils/batterie.cjs --commit HEAD --a-la-fois 6      # 6 tests navigateur à la fois
  *      node outils/batterie.cjs --commit HEAD --tranche 2/4      # seulement la tranche 2 des 4
  *      node outils/batterie.cjs --commit HEAD --tranche 2/4 --lister  # ses tests, sans rien jouer
  *
+ *  La batterie complète, quand la catégorie de la livraison la demande, se
+ *  joue ainsi : `node outils/batterie.cjs --commit HEAD --a-la-fois auto`.
+ *  « auto » : une fois et demie le nombre de cœurs, arrondi, au moins 1, au
+ *  plus 8 (3 pour 2 cœurs, 6 pour 4, 8 pour 6 et plus). Un test navigateur
+ *  passe les deux tiers de son temps à attendre : il peut en tourner plus
+ *  que de cœurs. Mesuré sur 4 cœurs (PROMPT 48) : un par un, 1 h 25 ;
+ *  6 à la fois, 17 min, sans test rejoué ; 8 à la fois, 15 min, sans test
+ *  rejoué ; 10 à la fois, 14 min, et deux tests qui n'échouent qu'à
+ *  plusieurs. Au-delà de 8, des tests se mettent à échouer.
  *  --a-la-fois N : la suite Node seule d'abord, comme avant ; puis N tests
  *  navigateur en même temps, chacun dans son processus et son navigateur,
  *  avec le même délai qu'un par un. Ce qui est garanti : les mêmes tests,
@@ -57,11 +66,12 @@ const path = require('node:path');
 const { execFileSync, spawnSync, spawn } = require('node:child_process');
 
 const RACINE = path.resolve(__dirname, '..');
-const USAGE = 'Usage : node outils/batterie.cjs [--commit <révision>] [--garder] [--racine <dépôt>] [--a-la-fois <N>|auto] [--tranche <K>/<N>] [--lister]';
+const USAGE = 'Usage : node outils/batterie.cjs [--commit <révision>] [--garder] [--racine <dépôt>] [--a-la-fois <N>|auto] [--tranche <K>/<N>] [--lister]\n'
+  + '  --a-la-fois auto : une fois et demie le nombre de cœurs, arrondi, au moins 1, au plus 8.';
 // Un test navigateur qui dépasse un quart d'heure est bloqué : compté en échec.
 const DELAI_NAVIGATEUR = 15 * 60 * 1000;
-// « --a-la-fois auto » : les cœurs de la machine moins un, au moins 1, au plus 6.
-const A_LA_FOIS_AUTO_MAX = 6;
+// « --a-la-fois auto » : une fois et demie le nombre de cœurs, arrondi, au moins 1, au plus 8 (retouche 48.1).
+const A_LA_FOIS_AUTO_FACTEUR = 1.5, A_LA_FOIS_AUTO_MAX = 8;
 /* Les durées des tests navigateur, en secondes, mesurées un par un sur le commit a8f04eb (PROMPT 48 a, 2026-12-01 ;
  * une machine à 4 cœurs et 16 Go). Elles servent à partager la liste en tranches équilibrées. Un test absent de la
  * table compte pour la médiane des mesures ; la suite Node compte pour DUREE_NODE. Pour les remesurer : une passe un
@@ -165,9 +175,10 @@ function lireTranche(v) {
 
 const coeurs = () => (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length);
 
-/** Combien de tests navigateur à la fois : sans l'option, un ; « auto », les cœurs moins un, au moins 1, au plus 6. */
+/** Combien de tests navigateur à la fois : sans l'option, un ; « auto », une fois et demie les cœurs, arrondi, au moins
+ *  1, au plus 8. */
 function nombreALaFois(v, nCoeurs = coeurs()) {
-  if (v === 'auto') return Math.min(A_LA_FOIS_AUTO_MAX, Math.max(1, nCoeurs - 1));
+  if (v === 'auto') return Math.min(A_LA_FOIS_AUTO_MAX, Math.max(1, Math.round(A_LA_FOIS_AUTO_FACTEUR * nCoeurs)));
   return v || 1;
 }
 
@@ -366,7 +377,7 @@ function entete(copie, { tranche, tous, t, aLaFois }) {
   if (tranche) ligne += ' ; tranche ' + tranche.k + '/' + tranche.n + ' : ' + t.navigateur.length + ' tests navigateur sur '
     + tous.navigateur.length + (t.node.length ? ', avec la suite Node' : ', sans la suite Node');
   const n = nombreALaFois(aLaFois);
-  if (aLaFois !== undefined) ligne += ' ; ' + n + (n > 1 ? ' tests navigateur' : ' test navigateur') + ' à la fois' + (aLaFois === 'auto' ? ' (auto : ' + coeurs() + ' cœurs)' : '');
+  if (aLaFois !== undefined) ligne += ' ; ' + n + (n > 1 ? ' tests navigateur' : ' test navigateur') + ' à la fois' + (aLaFois === 'auto' ? ' (auto : 1,5 × ' + coeurs() + ' cœurs, arrondi, entre 1 et 8)' : '');
   return ligne;
 }
 

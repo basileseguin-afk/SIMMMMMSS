@@ -3232,8 +3232,10 @@ l'autre, les mêmes lignes, la même ligne finale, le même code de sortie. Avec
 elle, la suite Node se joue d'abord, seule, comme avant ; puis N tests
 navigateur tournent en même temps, chacun dans son propre processus et son
 propre navigateur, avec le même délai qu'un par un (un quart d'heure).
-`--a-la-fois auto` prend le nombre de cœurs de la machine moins un, au moins 1,
-au plus 6.
+`--a-la-fois auto` prend une fois et demie le nombre de cœurs de la machine,
+arrondi, au moins 1, au plus 8 : 3 pour 2 cœurs, 6 pour 4 cœurs, 8 pour 6 cœurs
+et plus (retouche 48.1). Un test navigateur attend pendant les deux tiers de son
+temps : il peut en tourner plus que de cœurs.
 
 ```
 node outils/batterie.cjs --commit HEAD --a-la-fois auto
@@ -3293,13 +3295,14 @@ node outils/batterie.cjs --commit HEAD --tranche 2/4 --lister
 node outils/batterie.cjs --commit HEAD --tranche 2/4 --a-la-fois auto
 ```
 
-**Sur la machine de la mesure** (4 cœurs, 16 Go ; « auto » y donne 3), le
-2026-12-01, sur un même commit : un par un, 1 h 24 ; 6 à la fois, 17 min, sans
-test rejoué ; 8 à la fois, 15 min, sans test rejoué ; 10 à la fois, 14 min,
-et deux tests en échec à plusieurs, OK seuls (`calage-browser.cjs`,
-`planche-browser.cjs`) : leurs attentes fixes ne suffisent plus quand la
-machine est chargée. Au-delà de 8, des tests se mettent à échouer ; 6 garde
-une marge et prend presque tout le gain.
+**Sur la machine de la mesure** (4 cœurs, 16 Go ; « auto » y donne 6), le
+2026-12-01, sur un même commit : un par un, 1 h 25 ; 3 à la fois, 30 min ;
+6 à la fois, 17 min, sans test rejoué ; 8 à la fois, 15 min, sans test rejoué ;
+10 à la fois, 14 min, et deux tests en échec à plusieurs, OK seuls
+(`calage-browser.cjs`, `planche-browser.cjs`) : leurs attentes fixes ne
+suffisent plus quand la machine est chargée. Au-delà de 8, des tests se mettent
+à échouer : c'est le plafond de « auto ». Sur une machine à 2 cœurs, 3 à la
+fois passent sans rejeu (35 min environ, contre 1 h 20 un par un).
 
 ## 13. Les indicateurs de charge (évolution 12)
 
