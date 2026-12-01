@@ -269,7 +269,55 @@
     return lotsEnCours(resultat, t, 1).filter(l => robots.has(l.atelier)).map(l => ({ atelier: l.atelier, debit: l.debit ?? null, lot: l.nom }));
   }
 
-  const api = { PAS, ETATS, valeurA, repartir, personnesDe, lotsEnAttente, etatA,
+  /* ---- la ligne de résumé (évolution 29 b) -------------------------------------------------------------------------
+   *  Sous la vue, une ligne à l'heure rejouée : les vols prêts sur ceux du jour, et s'ils sont à l'heure ; les personnes
+   *  au travail ; les équipes qui attendent (des présents sans travail). Rien de calculé ici : le résultat de la journée
+   *  et ses créneaux, lus à `t`, avec les mots et les règles de la page « Vols » (sim.js, `departsSuivis`).
+   * ---------------------------------------------------------------------------------------------------------------- */
+
+  /**
+   * Les vols du jour à `t` : { prets, total, enRetard, charge }. Un vol est prêt quand sa dernière commande est sortie,
+   * en retard s'il l'est après son échéance ; avec un handling, il est prêt quand il est chargé, en retard s'il l'est
+   * après sa limite (`charge` : les mots disent alors « chargé »). `fixes` : les départs des commandes fixes, que le
+   * nombre de vols ne compte pas (évolution 27 c).
+   */
+  function volsPretsA(r, t, fixes) {
+    const par = (r && r.parClasse) || {}, vols = new Map(), charges = new Map(((r && r.vols) || []).map(v => [v.id, v]));
+    for (const c of (r && r.classes) || []) for (const v of c.vols || []) {
+      if (fixes.has(String(v.id))) continue;
+      const d = vols.get(v.id) || { id: v.id, depart: v.depart, echeance: v.echeance, fins: [] };
+      d.depart = Math.min(d.depart, v.depart); d.echeance = Math.min(d.echeance, v.echeance); d.fins.push((par[c.id] || {}).fin);
+      vols.set(v.id, d);
+    }
+    let prets = 0, enRetard = 0;
+    for (const d of vols.values()) {
+      const h = charges.get(d.id), fin = h ? h.fin : d.fins.every(f => f != null) ? Math.max(...d.fins) : null;
+      const echeance = h ? h.limite ?? d.depart : d.echeance;
+      if (fin == null || !(fin <= t + 1e-9)) continue;
+      prets++; if (Math.round(fin - echeance) > 0) enRetard++;
+    }
+    return { prets, total: vols.size, enRetard, charge: charges.size > 0 };
+  }
+  /**
+   * Le résumé de la journée à `t` : { vols: volsPretsA, auTravail, attendent }. `journee` : { r, k } ; `fixes` : un
+   * ensemble (ou une liste) d'identifiants de vols.
+   */
+  function resume(journee, t, fixes) {
+    const f = fixes instanceof Set ? fixes : new Set((fixes || []).map(String));
+    const e = etatA(journee, t), equipes = Object.values(e.equipes);
+    return { vols: volsPretsA(journee && journee.r, t, f),
+      auTravail: equipes.reduce((n, p) => n + p.auTravail, 0), attendent: equipes.filter(p => p.sansTravail > 0).length };
+  }
+  /** La ligne de résumé, en trois morceaux : « 12 vols prêts sur 20, tous à l'heure », « 40 personnes au travail », « 1 équipe attend ». */
+  function motsDuResume(x) {
+    const v = x.vols, pl = (n, un, plusieurs) => n + ' ' + (n >= 2 ? plusieurs : un), mot = v.charge ? ['vol chargé', 'vols chargés'] : ['vol prêt', 'vols prêts'];
+    const vols = !v.total ? 'aucun vol ce jour-là'
+      : pl(v.prets, mot[0], mot[1]) + ' sur ' + v.total + (!v.prets ? '' : v.enRetard ? ', dont ' + v.enRetard + ' en retard' : v.prets > 1 ? ', tous à l’heure' : ', à l’heure');
+    return [vols, x.auTravail ? pl(x.auTravail, 'personne au travail', 'personnes au travail') : 'personne au travail',
+      x.attendent ? pl(x.attendent, 'équipe attend', 'équipes attendent') : 'aucune équipe n’attend'];
+  }
+
+  const api = { PAS, ETATS, valeurA, repartir, personnesDe, lotsEnAttente, etatA, volsPretsA, resume, motsDuResume,
     MARCHE, AVANT_DEPART, DECOLLAGE, TRANCHE, tranche, chariotsPour, natureDe, filesA, lotsEnCours, vehiculesA, volsDe, decollageDe, placesDesVols, volsA, lavagesA, tunnelsQuiLavent, robotsA };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectEtat = api;

@@ -81,6 +81,9 @@ const P='#en-ce-moment';
   /* ---- 3. elle reste en tête avec le détail d'un service ; elle suit le temps -------------------------------------- */
   await nav.vueDuPlan(page,'relief');await attendre(600);
   assert.equal(await page.evaluate(()=>document.body.dataset.direct),'relief');
+  // Revenue en relief, « En ce moment » est fermé (évolution 29 b) : son bouton le rouvre, et il se relit.
+  if(await page.evaluate(()=>document.body.classList.contains('sans-en-ce-moment')))await page.locator('#btn-en-ce-moment').click();
+  await attendre(300);
   await allerA(heures[5]);
   const avant=await ligne();
   assert.deepEqual(avant.chiffres,enRelief[5].chiffres,'revenu en relief : la même ligne à la même heure');

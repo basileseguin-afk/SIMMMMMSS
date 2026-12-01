@@ -128,3 +128,44 @@ test('les comptes en mots (évolution 15 c) : chacun dit son périmètre ; les m
   assert.equal(SV.listeDesComptes(rep.comptes, 'vols').includes('Commandes de repas'), false, 'les vols seuls');
   assert.deepEqual(SV.motsDesComptes(null), []);
 });
+
+/* ---- Évolution 29 (a) : quatre chiffres, huit colonnes, le reste dans le panneau -------------------------------- */
+
+test('les quatre chiffres : leur ordre, leurs valeurs tirées des réponses, une précision de moins de douze mots', () => {
+  const { rep } = fictive(), c = SV.chiffres(rep), mots = t => (t.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu) || []).length;
+  assert.deepEqual(c.map(x => x.titre), ['Vols chargés à l’heure', 'Personnes dans la journée', 'Heures supplémentaires', 'Où ça coince']);
+  assert.equal(c[0].valeur, rep.comptes.vols.aHeure + ' sur ' + rep.comptes.vols.suivis);
+  assert.equal(c[1].valeur, SV.nombre(rep.personnes.total.presents));
+  assert.ok(c[1].precision.startsWith('il en faut ' + SV.nombre(rep.personnes.total.besoin)));
+  const hs = rep.fins.services.reduce((t, s) => t + (s.heuresSup.total || 0), 0);
+  assert.equal(SV.heuresSup(rep).total, hs, 'les heures sup : la somme des lignes');
+  for (const x of c) assert.ok(mots(x.precision) < 12, x.titre + ' : ' + x.precision);
+  // Où ça coince : parmi les goulots, celui dont un arrivage attend le plus ; à égalité, le premier.
+  const g = (service, attenteMax) => ({ service, nom: service, jour: 0, depasse: 30, enRetard: 0, attenteMax });
+  const r2 = { ...rep, coince: { ...rep.coince, goulots: [g('a', 10), g('b', 50), g('c', 50)], goulot: g('a', 10) } };
+  assert.equal(SV.ouCaCoince(r2).g.service, 'b');
+  assert.equal(SV.ouCaCoince(r2).autres, 2);
+  assert.match(SV.chiffres(r2)[3].precision, /^attente la plus longue : 50 min ; 2 autres services$/);
+  const sans = { ...rep, coince: { ...rep.coince, goulots: [], goulot: null } };
+  assert.equal(SV.ouCaCoince(sans), null);
+  assert.deepEqual([SV.chiffres(sans)[3].valeur, SV.chiffres(sans)[3].precision], ['rien ne coince', 'ni retard ni dépassement d’horaire']);
+});
+
+test('le tableau a huit colonnes ; le panneau d’un service dit son pic, ses personnes sans travail, son attente', () => {
+  const { rep } = fictive(), ordre = ['cuisine', 'prepa', 'plonge'], html = SV.tableau(rep, ordre);
+  assert.deepEqual([...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(m => m[1]), SV.COLONNES);
+  assert.equal(SV.COLONNES.length, 8);
+  assert.doesNotMatch(html, /<details|<button/, 'ni section à déplier, ni bouton dans les rangées');
+  assert.match(html, /<tr data-service="prepa" data-jour="0" tabindex="0" aria-controls="sy-panneau">/, 'une rangée s’atteint au clavier');
+  const l = SV.lignes(rep, ordre).find(x => x.service === 'prepa'), p = SV.panneauService(rep, ordre, 'prepa', 0);
+  assert.match(p, /data-sy-mesure="pic"[\s\S]*<span class="sy-v">/);
+  assert.ok(p.includes(SV.sansTravail(l).html) && p.includes(SV.arrivage(l, SV.tons(l, rep.seuils).attente).html));
+  assert.match(p, /data-page="at-planning" data-pg-viser="prepa" data-pg-viser-jour="0">Voir dans le planning →/);
+  assert.equal(SV.panneauService(rep, ordre, 'inconnu', 0), null, 'une ligne qui n’existe plus : pas de panneau');
+  // « Tout le détail » : les phrases, les cartes, la courbe, le lien vers « Fichiers ».
+  const d = SV.panneauDetail(rep, { ordre });
+  for (const ph of SV.phrases(rep)) assert.ok(d.includes(ph), ph);
+  assert.match(d, /class="sy-carte"[\s\S]*Où ça coince[\s\S]*Ce qui part en retard/);
+  assert.match(d, /class="sy-trace"/);
+  assert.match(d, /data-page="u-sauvegarde" data-lieu="classeurs">Exporter les résultats : Fichiers →/);
+});

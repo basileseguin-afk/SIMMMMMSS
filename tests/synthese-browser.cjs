@@ -93,6 +93,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
  /** v1 : les comptes de la carte « Ce qui part en retard », les phrases en tête, les cartes, le problème et les liens. */
  async function synthesev1(V){
    const k=await page.evaluate(()=>Sim.ateliers.resultat.indicateurs);
+   await nav.toutLeDetail(page);   // (évolution 29 a : les comptes, les phrases et les cartes, dans « Tout le détail »)
    const comptes=await page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#bilan-journee .sy-comptes>div')].map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent])));
    // Évolution 15 (c) : un compteur dit son périmètre — les commandes de repas et, à part, celles d'équipement (« CIE/@… »).
    const par=await page.evaluate(()=>Object.values(Sim.ateliers.resultat.parClasse).filter(c=>!c.absente).map(c=>({id:c.id,aHeure:c.aHeure,fin:c.fin})));

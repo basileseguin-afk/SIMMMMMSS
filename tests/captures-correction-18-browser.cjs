@@ -7,8 +7,9 @@
  *     avec ses deux nouvelles colonnes, « Personnes sans travail » et
  *     « Attente d'un arrivage » ;
  *   — le planning des équipes (l'unité fictive de 15 services et 50 équipes,
- *     tests/unite-15-services.cjs) : replié, toute l'unité sur un écran ; un
- *     service déplié ; en plein écran.
+ *     tests/unite-15-services.cjs) : à l'ouverture, toutes les équipes sous
+ *     leur service, la grille qui défile dans son cadre (évolution 29 c : plus
+ *     rien à déplier) ; le montage et ses équipes ; en plein écran.
  * Chaque capture est vérifiée (sa taille, ce qu'elle doit montrer, la page qui
  * tient sur la largeur) et gardée hors du dépôt : dans $ORY_CAPTURES s'il est
  * donné, sinon dans un dossier temporaire, dit à la fin. Chaque étape attend
@@ -58,6 +59,8 @@ const OUVERTURE={de:'05:00',a:'23:00'};
     effacer.push((await F.charger(page,nav,site.url('index.html'),{sauvegarde:F.sauvegardeFictive(),csv:F.volsSansRetardCsv(),pageId:'j-chiffres'})).effacer);
     await page.waitForSelector('#bilan-journee .sy-table tbody tr');
     await poserTheme();
+    // (Évolution 29 a : les phrases de tête et les cartes se lisent dans « Tout le détail », un panneau à côté du tableau.)
+    await nav.toutLeDetail(page);
 
     // 1. « Rien ne coince » : ni dépassement d'un quart d'heure, ni retard. La plonge laisse des vols à laver le lendemain,
     //    que l'équipe du matin lave pendant sa présence : un reste normal, qui ne fait pas coincer (correction 19 b ; avec
@@ -82,16 +85,17 @@ const OUVERTURE={de:'05:00',a:'23:00'};
     await capturer('synthese-goulot-ouverture');
 
     // 3. Le tableau « Les services » : ses deux nouvelles colonnes, à l'écran.
-    // (Évolution 23 g : le tableau défile dans la zone de la Synthèse ; ses lignes se lisent en y défilant, et la ligne qui
-    // explique l'occupation est derrière « Comment lire ce tableau ».)
-    await page.locator('#bilan-journee .sy-table').evaluate(t=>t.scrollIntoView({block:'start'}));
-    const colonnes=await page.evaluate(()=>{const t=document.querySelector('#bilan-journee .sy-table'),th=[...t.querySelectorAll('thead th')];
-      const aide=document.querySelector('#bilan-journee .sy-aide');if(aide)aide.open=true;
-      const vu=e=>{if(e.closest('tbody'))e.scrollIntoView({block:'nearest'});const b=e.getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth;};
+    // (Évolution 29 a : elles ont quitté les rangées du tableau ; elles se lisent, par service, dans le panneau « Tout le
+    // détail », en y défilant ; la ligne qui explique l'occupation est derrière le « ? » du tableau.)
+    await page.locator('#bilan-journee [data-sy=aide-tableau]').click();
+    const occupation=await page.locator('#bilan-journee .sy-panneau .sy-explique-occ').innerText();
+    await nav.toutLeDetail(page);
+    const colonnes=await page.evaluate(()=>{const t=document.querySelector('#bilan-journee .sy-panneau .sy-p-table'),th=[...t.querySelectorAll('thead th')];
+      const vu=e=>{e.scrollIntoView({block:'nearest'});const b=e.getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth;};
       const col=n=>th.find(x=>x.textContent.trim()===n);
       return {tetes:th.map(x=>x.textContent.trim()),sans:!!col('Personnes sans travail')&&vu(col('Personnes sans travail')),arrivage:!!col('Attente d’un arrivage')&&vu(col('Attente d’un arrivage')),
-        attend:[...t.querySelectorAll('.sy-attend')].filter(vu).map(x=>x.innerText),arrivages:[...t.querySelectorAll('.sy-arrivage:not(.sy-vide)')].filter(vu).map(x=>x.innerText.replace(/\s+/g,' ')),
-        occupation:(document.querySelector('#bilan-journee .sy-explique-occ')||{}).innerText||''};});
+        attend:[...t.querySelectorAll('.sy-attend')].filter(vu).map(x=>x.innerText),arrivages:[...t.querySelectorAll('.sy-arrivage:not(.sy-vide)')].filter(vu).map(x=>x.innerText.replace(/\s+/g,' '))};});
+    colonnes.occupation=occupation;
     assert.ok(colonnes.tetes.includes('Personnes sans travail')&&colonnes.tetes.includes('Attente d’un arrivage')&&!colonnes.tetes.includes('File la plus longue'),V+'les colonnes : '+colonnes.tetes);
     assert.ok(colonnes.sans&&colonnes.arrivage,V+'les deux nouvelles colonnes sont à l’écran');
     assert.ok(colonnes.attend.some(x=>/attend l’ouverture de .+, à 05:00/.test(x)),V+'une ligne nomme la mise à disposition attendue : '+colonnes.attend);
@@ -113,21 +117,23 @@ const OUVERTURE={de:'05:00',a:'23:00'};
       const stable=window.__pgCle===cle;window.__pgCle=cle;return stable;},null,{polling:100});
     await pose();
 
-    // 4. Replié : toute l'unité sur un écran.
+    // 4. À l'ouverture : toutes les équipes sous leur service ; la grille défile dans son cadre, la fenêtre non (évolution 29 c).
     let p=await planning();
     assert.equal(p.groupes.filter(x=>!x.sansLot).length,15,V+'15 lignes de service');
-    assert.ok(p.groupes.every(x=>x.replie&&x.vu),V+'toutes repliées, toutes à l’écran : '+JSON.stringify(p.groupes.filter(x=>!x.vu)));
-    assert.ok(p.part>=0.6&&p.defile===0,V+'le planning fait '+Math.round(p.part*100)+' % de la hauteur, sans défilement');
-    await capturer('planning-replie');
+    assert.ok(p.groupes.every(x=>!x.replie&&x.lignes>0),V+'rien n’est replié, chaque service a ses équipes');
+    assert.ok(p.groupes[0].vu,V+'la première ligne de service à l’écran');
+    assert.ok(p.part>=0.6&&p.defile>0,V+'le planning fait '+Math.round(p.part*100)+' % de la hauteur ; la grille défile dans son cadre');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),V+'la fenêtre ne défile pas');
+    await capturer('planning-ouverture');
 
-    // 5. Un service déplié : ses équipes.
-    await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-replier').click();
-    await page.waitForFunction(()=>!document.querySelector('#at-planning .pg-groupe[data-service="prepa"]').classList.contains('replie'));await pose();
+    // 5. Le montage : ses équipes, la bande hachurée avant le premier lot, amenés à la vue dans le cadre.
+    await page.evaluate(()=>{const c=document.querySelector('#at-planning .pg-cadre'),g=document.querySelector('#at-planning .pg-groupe[data-service="prepa"]');
+      c.scrollTop+=g.getBoundingClientRect().top-c.getBoundingClientRect().top-40;});await pose();
     p=await planning();
     const montage=p.groupes.find(x=>x.service==='prepa');
-    assert.ok(!montage.replie&&montage.lignes>=2,V+'le montage déplié : '+JSON.stringify(montage));
+    assert.ok(!montage.replie&&montage.lignes>=2&&montage.vu,V+'le montage et ses équipes : '+JSON.stringify(montage));
     assert.equal(await page.locator('#at-planning .pg-groupe[data-service="prepa"] .pg-avant').count()>=1,true,V+'la bande hachurée avant le premier lot');
-    await capturer('planning-service-deplie');
+    await capturer('planning-montage');
 
     // 6. En plein écran : le menu et l'en-tête recouverts ; Échap en sort.
     await page.locator('#at-planning [data-pg-plein]').click();
@@ -142,6 +148,6 @@ const OUVERTURE={de:'05:00',a:'23:00'};
    }finally{for(const f of effacer)f();await ctx.close();}
   }
   assert.equal(faites.length,24,'six captures par thème et par taille');
-  console.log('captures-correction-18-browser : ok — '+faites.length+' captures (Synthèse : rien ne coince, un goulot dû à une mise à disposition fermée, les deux nouvelles colonnes ; planning : replié, un service déplié, plein écran ; 1 366 × 768 et 1 920 × 1 080, clair et sombre) dans '+dossier);
+  console.log('captures-correction-18-browser : ok — '+faites.length+' captures (Synthèse : rien ne coince, un goulot dû à une mise à disposition fermée, les deux nouvelles colonnes ; planning : à l’ouverture, le montage, plein écran ; 1 366 × 768 et 1 920 × 1 080, clair et sombre) dans '+dossier);
  }catch(e){console.error(e);process.exitCode=1;}finally{site.effacer();await browser.close();}
 })();

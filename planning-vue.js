@@ -2,15 +2,15 @@
  *  LE PLANNING DES ÉQUIPES (version 1, évolution 14 c, correction 18 b —
  *  README, « Lire le plan rejoué et le planning »)
  *  ------------------------------------------------------------------------
- *  D'abord toute l'unité sur un écran, puis le détail d'un service :
- *  — à l'ouverture, tous les services sont repliés : une ligne de 32 px par
- *    service, dans l'ordre des chemins, avec son nom, le nombre de ses
- *    équipes, « pic au travail / présents », et sur l'axe du temps sa courbe
- *    de charge (présents, au travail) et un trait fin par lot ; un clic sur
- *    un service le déplie (son résumé en entier, puis ses équipes) ; « Tout
- *    déplier », « Tout replier » ; la page se souvient du choix ;
+ *  Qui travaille, quand, sur quoi (évolution 29 c : la page n'a plus rien à
+ *  déplier) :
+ *  — en haut, la phrase de la page et le choix du jour ; la grille : les
+ *    services dans l'ordre des chemins, de l'amont vers l'aval, chacun sur
+ *    une ligne de 32 px — son nom, le nombre de ses équipes, « pic au
+ *    travail / présents », sa courbe de charge (présents, au travail) et un
+ *    trait fin par lot — et ses équipes dessous, toujours visibles ;
  *  — les services et les équipes sans lot le jour affiché se rangent en bas,
- *    sous une ligne repliée « Sans lot ce jour (n) » ;
+ *    sous « Sans lot ce jour (n) » ;
  *  — un jour de travail à la fois, par onglets (les jours qui ont des lots) ;
  *    trois zooms : « Toute la chaîne » (tous les jours, dans la largeur
  *    visible), « Un jour » (du premier lot moins 30 min au dernier plus
@@ -20,16 +20,28 @@
  *  — l'axe des heures reste en haut, sur deux niveaux (le jour, les heures),
  *    et les noms à gauche (jusqu'à 260 px, chaque équipe avec son nombre de
  *    personnes), pendant les défilements ; le cadre prend la hauteur qui
- *    reste ; « Plein écran » recouvre le menu et l'en-tête, Échap en sort ;
- *  — les barres : le travail plein (3 px au moins), l'attente des amonts en
- *    bande fine devant, le temps sans travail avant le premier lot en bande
+ *    reste et défile seul : la fenêtre ne défile pas ; « Plein écran »
+ *    recouvre le menu et l'en-tête, Échap en sort ;
+ *  — les barres : le travail plein (3 px au moins), un trait sous la barre
+ *    aux couleurs des classes de ses commandes, l'attente des amonts en bande
+ *    fine devant, le temps sans travail avant le premier lot en bande
  *    hachurée, une pause prise en trou, le robot et le lavage avec un motif,
  *    le travail à la chaîne avec une encoche, un lot fini après la limite de
  *    sa commande avec un contour critique et une icône ; la limite de chaque
  *    commande, un petit trait au bout de la barre de son dernier lot — une
- *    flèche au bord droit quand elle est après la fenêtre ;
- *  — la légende ne montre que les signes présents à l'écran, et se replie ;
- *  — un clic sur une barre met sa commande en évidence ; Échap annule.
+ *    flèche au bord droit quand elle est après la fenêtre ; les heures
+ *    supplémentaires d'une équipe, un cadre en pointillé sur sa ligne ;
+ *  — la légende tient en une ligne : les classes, l'attente, les heures
+ *    supplémentaires à l'écran ; tous les signes, et comment lire la page,
+ *    derrière « ? » ;
+ *  — un clic sur une barre met sa commande en évidence et ouvre son panneau,
+ *    à côté : l'équipe et la commande, l'heure et les personnes, ses
+ *    attentes, les heures supplémentaires de l'équipe, ce que disait la
+ *    barre, le résumé du service ce jour, « Ouvrir l'équipe » ; Échap le
+ *    referme. Au clavier : Entrée dans le cadre mène aux barres, les flèches
+ *    passent de l'une à l'autre ;
+ *  — « Tableau des équipes » ouvre, à côté, le tableau de la charge (sous le
+ *    planning avant l'évolution 29), un service par groupe de rangées.
  *  Rien n'est calculé ici : on lit le résultat du moteur, ses indicateurs et
  *  les réponses ; ce que le planning montre se décide dans
  *  planning-ensemble.js. Les fonctions sans navigateur se testent sous Node.
@@ -280,29 +292,17 @@
   /* ==== le dessin (navigateur) ======================================================== */
 
   /**
-   * Ce que la page garde d'un dessin à l'autre : le zoom, le jour affiché, les services dépliés (tous repliés à l'ouverture),
-   * l'heure à gauche, la commande choisie, la légende (repliée ou non), le plein écran.
+   * Ce que la page garde d'un dessin à l'autre : le zoom, le jour affiché, l'heure à gauche, la commande choisie, le panneau
+   * ouvert à côté (`panneau` : { genre: 'lot', equipe, lot } — la barre choisie —, { genre: 'tableau' } ou { genre: 'aide' }),
+   * le plein écran.
    */
-  const etat = { zoom: 'jour', jour: null, deplies: new Set(), gauche: null, choix: null, vue: null, vise: null, amener: false, legende: true, plein: false,
+  const etat = { zoom: 'jour', jour: null, gauche: null, choix: null, vue: null, vise: null, amener: false, panneau: null, plein: false,
     // Le jour de travail que l'utilisateur a choisi par son onglet (correction 23 a) : il se garde quand la journée de
     // vols change, tant qu'elle a des lots ce jour-là ; `programme` : le programme de vols où il l'a choisi.
     voulu: null, programme: undefined };
 
-  /*
-   * Les services dépliés : ce navigateur s'en souvient (une préférence d'affichage, `ory-ui-…`, que le garde des onglets
-   * laisse passer, comme le tableau des équipes de charge-vue.js) ; sans stockage, le choix vaut pour la page. Ce qui est lu
-   * est vérifié : une liste de noms de services, rien d'autre.
-   */
-  const CLE_DEPLIES = 'ory-ui-planning-deplies';
-  function lireDeplies() {
-    try {
-      const l = JSON.parse(root.localStorage.getItem(CLE_DEPLIES) || '[]');
-      return new Set(Array.isArray(l) ? l.filter(x => typeof x === 'string' && x.length <= 200).slice(0, 500) : []);
-    } catch (e) { return new Set(); }
-  }
-  /** Avant le premier dessin (ou la première écriture) : les services que ce navigateur avait laissés dépliés — aucun, la première fois. */
-  function relire() { if (!etat.relu) { etat.relu = true; for (const x of lireDeplies()) etat.deplies.add(x); } }
-  function retenirDeplies() { try { root.localStorage.setItem(CLE_DEPLIES, JSON.stringify([...etat.deplies])); } catch (e) { /* sans stockage : le choix vaut pour la page */ } }
+  /** La phrase de la page (évolution 29 c), sous son titre. */
+  const PHRASE = 'Qui travaille, quand, sur quoi';
 
   const ico = nom => (root.OrlyIcones ? root.OrlyIcones.TRAITS[nom] || '' : '');
   const pluriel = (n, un, des) => n + ' ' + (n > 1 ? des : un);
@@ -324,18 +324,27 @@
     ['fleche', 'limite plus tard', 'Une flèche au bord droit : la limite de la commande est après la fenêtre affichée. Au survol : son heure.', '.pg-fleche'],
     ['relais', 'relais', 'Un petit triangle à la jointure : à la plonge, le lavage passe d’une équipe à la suivante, sur le même tunnel. Avec un trou entre les deux barres : le lavage s’est arrêté, l’équipe qui arrive le reprend. Au survol : qui l’a commencé, qui le reprend. Sur la ligne d’un robot : une équipe a avancé des vols de la suivante ; au survol, combien de vols, de quand à quand, et qui reprend.', '.pg-relais'],
     ['arrete', 'lavage arrêté', 'Un petit carré au bout de la barre : le lavage s’arrête à la fin de la présence, et aucune équipe ne le reprend ce jour-là ; le reste se lave le lendemain.', '.pg-arrete'],
-    ['maintenant', 'heure rejouée', 'Le trait vertical : l’heure où en est le rejeu.', '.pg-maintenant:not([hidden])']
+    ['maintenant', 'heure rejouée', 'Le trait vertical : l’heure où en est le rejeu.', '.pg-maintenant:not([hidden])'],
+    ['sup', 'heures sup', 'Un cadre en pointillé sur la ligne d’une équipe : ses heures supplémentaires, après la fin de sa présence. Au survol : de quand à quand, combien.', '.pg-sup']
   ];
-  /** La légende : les signes présents à l'écran (pas ceux d'un service replié), sur la ligne des boutons ; elle se replie. */
-  function direLegende(box) {
-    const p = box.querySelector('.pg-legende'), b = box.querySelector('.pg-legende-bouton'), cadre = box.querySelector('.pg-cadre');
-    if (!p || !b || !cadre) return;
+  /** La légende sur une ligne (évolution 29 c) : les classes, l'attente, les heures supplémentaires. */
+  const EN_LIGNE = ['attente', 'avant', 'sup'];
+  const MOT_CLASSE = 'Le trait sous une barre : les classes de ses commandes, chacune à sa couleur.';
+  /** Les signes présents à l'écran ; les classes des barres dessinées, dans l'ordre de la légende. */
+  function signesALEcran(cadre) {
     const present = sel => [...cadre.querySelectorAll(sel)].some(e => !e.closest('[hidden]'));
-    const signes = SIGNES.filter(x => present(x[3]));
-    p.innerHTML = signes.map(([cls, mot, titre]) => `<span class="pg-cle" data-signe="${cls}" title="${esc(titre)}"><i class="pg-ex ${cls}" aria-hidden="true"></i>${esc(mot)}</span>`).join('');
-    p.hidden = !etat.legende;
-    b.setAttribute('aria-expanded', String(!!etat.legende));
-    b.title = (etat.legende ? 'Replier' : 'Déplier') + ' la légende : ' + pluriel(signes.length, 'signe', 'signes') + ' à l’écran';
+    return { signes: SIGNES.filter(x => present(x[3])), classes: E().trierCabines([...cadre.querySelectorAll('.pg-cl[data-cab]')].map(e => e.dataset.cab)) };
+  }
+  const nomDeClasse = c => (P().nomCabine ? P().nomCabine(c) : c) || c;
+  const etiquette = c => `<span class="pa-classe pg-classe" data-cab="${esc(c)}" title="${esc(MOT_CLASSE)}">${esc(nomDeClasse(c))}</span>`;
+  const cle = ([cls, mot, titre]) => `<span class="pg-cle" data-signe="${cls}" title="${esc(titre)}"><i class="pg-ex ${cls}" aria-hidden="true"></i>${esc(mot)}</span>`;
+  /** La légende : sur une ligne, sous les boutons — les classes, l'attente et les heures sup à l'écran. */
+  function direLegende(box) {
+    const p = box.querySelector('.pg-legende'), cadre = box.querySelector('.pg-cadre');
+    if (!p || !cadre) return;
+    const a = signesALEcran(cadre);
+    p.innerHTML = a.classes.map(etiquette).join('') + a.signes.filter(x => EN_LIGNE.includes(x[0])).map(cle).join('');
+    if (etat.panneau && etat.panneau.genre === 'aide') direPanneau(box);
   }
 
   /** Une barre : ses morceaux (les pauses prises y font des trous), son attente devant, son étiquette, sa limite. */
@@ -373,8 +382,13 @@
     const R = l.relais, triangle = (xa, sens) => `<path class="pg-relais" data-relais="${sens}" d="M${xa.toFixed(1)} ${ym - 4.5}l5.5 4.5-5.5 4.5z"/>`;
     const reperes = !R ? '' : (R.de ? triangle(x0 - 6.5, 'repris') : '') + (R.vers ? triangle(x1 + 1, 'passe') : '')
       + (R.arrete ? `<rect class="pg-arrete" x="${(x1 + 2).toFixed(1)}" y="${ym - 3.5}" width="7" height="7" rx="1"/>` : '');
-    return `<g class="at-pl-lot pg-lot${a.type === 'robot' ? ' robot' : ''}${a.type === 'lavage' ? ' lavage' : ''}${l.fusion ? ' chaine' : ''}${retard ? ' retard' : ''}${morceaux.length > 1 ? ' troue' : ''}${R ? ' en-relais' : ''}" tabindex="0" role="button"
-      data-lot="${i}" data-debut="${l.debut}" data-fin="${l.fin}" data-x="${x0.toFixed(2)}" data-x1="${x1.toFixed(2)}"${R ? ` data-part="${R.rang + 1}/${R.n}"` : ''} data-info="${esc(dit)}" aria-label="${esc(dit.replace(/\n/g, ', '))}">${att}${morceaux.map(forme).join('')}${contour}${
+    // Les classes de ses commandes (évolution 29 c) : un trait sous la barre, un morceau par classe, à sa couleur.
+    const cabs = E().cabinesDuLot(l, v.cab), large1 = (x1 - x0) / Math.max(1, cabs.length);
+    const classes = cabs.length ? `<g class="pg-classes" aria-hidden="true">${cabs.map((c, k) => `<rect class="pg-cl" data-cab="${esc(c)}" x="${(x0 + k * large1).toFixed(2)}" y="${y + h + 1}" width="${large1.toFixed(2)}" height="3"/>`).join('')}</g>` : '';
+    // Une barre n'est pas un bouton de la page (évolution 29 c) : une marque du dessin, que le clavier atteint depuis le cadre
+    // (Entrée, puis les flèches) ; un clic, ou Entrée, ouvre son panneau.
+    return `<g class="at-pl-lot pg-lot${a.type === 'robot' ? ' robot' : ''}${a.type === 'lavage' ? ' lavage' : ''}${l.fusion ? ' chaine' : ''}${retard ? ' retard' : ''}${morceaux.length > 1 ? ' troue' : ''}${R ? ' en-relais' : ''}" tabindex="-1" role="graphics-symbol"
+      data-lot="${i}" data-debut="${l.debut}" data-fin="${l.fin}" data-x="${x0.toFixed(2)}" data-x1="${x1.toFixed(2)}"${R ? ` data-part="${R.rang + 1}/${R.n}"` : ''} data-info="${esc(dit)}" aria-label="${esc(dit.replace(/\n/g, ', '))}">${att}${morceaux.map(forme).join('')}${contour}${classes}${
       mot ? `<text class="at-pl-etiq" x="${(large[0] + 5).toFixed(1)}" y="${y + 13}">${esc(mot)}</text>` : ''}${traits}${reperes}</g>`;
   }
 
@@ -395,9 +409,12 @@
     const titre = a.nom + ' — ' + pers + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', à la chaîne' : '');
     const av = v.avant.get(a.id), x0 = av ? Math.max(0, v.x(av.de)) : 0, x1 = av ? Math.min(v.L, v.x(av.a)) : 0;
     const bande = av && x1 - x0 >= 2 ? `<rect class="pg-avant" x="${x0.toFixed(1)}" y="7" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 14}" rx="2" data-de="${av.de}" data-a="${av.a}" data-info="${esc(E().motsDAvant(av))}"/>` : '';
+    // Ses heures supplémentaires (évolution 29 c) : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup.
+    const hs = E().heuresSupDe(a), s0 = hs ? Math.max(0, v.x(hs.de)) : 0, s1 = hs ? Math.min(v.L, v.x(hs.a)) : 0;
+    const sup = hs && s1 - s0 >= 1 ? `<rect class="pg-sup" x="${(s0 + 0.5).toFixed(1)}" y="2.5" width="${Math.max(1, s1 - s0 - 1).toFixed(1)}" height="${HAUT_LIGNE - 5}" rx="3" data-de="${hs.de}" data-a="${hs.a}" data-info="${esc('Heures sup : ' + E().motsDesSup(hs))}"/>` : '';
     return `<div class="pg-ligne" data-equipe="${esc(a.id)}" data-service="${esc(a.service)}"><div class="pg-nom" title="${esc(titre)}"><span class="pg-nom-texte">${esc(nom)}</span>${
       service ? `<small class="pg-nom-service">${esc(service)}</small>` : ''}<small class="pg-pers">${esc(pers)}</small></div>
-      <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="group" aria-label="${esc(a.nom)}">${bande}${
+      <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="group" aria-label="${esc(a.nom)}">${sup}${bande}${
       a.lots.map((l, i) => { const t = lotTenu(l, a, v.nomEquipe); return t ? barre(t, r.lots.indexOf(l) >= 0 ? r.lots.indexOf(l) : 'x' + i, a, v) : ''; }).join('')}</svg></div>`;
   }
 
@@ -429,27 +446,28 @@
       principal: liste.reduce((m, x) => (!m || (x.pic || 0) > (m.pic || 0) ? x : m), null) };
   }
 
-  /** Un service : sa ligne de 32 px (repliée à l'ouverture), puis, déplié, son résumé en entier et ses équipes. */
+  /**
+   * Un service : sa ligne de 32 px (son nom, ses équipes, « pic / présents », sa courbe), puis ses équipes, toujours visibles
+   * (évolution 29 c). Son résumé en entier : au survol de son nom, et dans le panneau de chacune de ses barres. Sa tête prend
+   * le focus quand la Synthèse le vise.
+   */
   function groupe(g, n, v, r) {
-    const deplie = etat.deplies.has(g.service), R = resumesDe(g, v), pic = E().motsDuPic(R.principal);
+    const R = resumesDe(g, v), pic = E().motsDuPic(R.principal);
     const titre = g.nom + ' — ' + pluriel(g.equipes.length, 'équipe', 'équipes') + (R.phrase ? '\n' + R.phrase : '');
-    return `<section class="pg-groupe${deplie ? '' : ' replie'}" data-service="${esc(g.service)}" data-lots="${g.lots}">
-      <div class="pg-groupe-tete"><div class="pg-groupe-nom" title="${esc(titre)}"><button type="button" class="pg-replier" aria-expanded="${deplie}" aria-controls="pg-lignes-${n}">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ico('bas')}</svg><span class="pg-service">${esc(g.nom)}</span><span class="pg-compte">${g.equipes.length}</span></button>
+    return `<section class="pg-groupe" data-service="${esc(g.service)}" data-lots="${g.lots}" aria-label="${esc(g.nom)}">
+      <div class="pg-groupe-tete"><div class="pg-groupe-nom" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(g.nom)}</span><span class="pg-compte" aria-label="${esc(pluriel(g.equipes.length, 'équipe', 'équipes'))}">${g.equipes.length}</span>
         <span class="pg-pic" aria-label="Pic au travail, sur les présents">${esc(pic)}</span></div>${courbe(g, v)}</div>
-      <div class="pg-lignes" id="pg-lignes-${n}"${deplie ? '' : ' hidden'}>${R.phrase ? `<div class="pg-detail"><p class="pg-detail-texte">${esc(R.phrase).replace(/\n/g, '<br>')}</p></div>` : ''}${
-        g.equipes.map(a => ligne(a, v, r)).join('')}</div></section>`;
+      <div class="pg-lignes" id="pg-lignes-${n}">${g.equipes.map(a => ligne(a, v, r)).join('')}</div></section>`;
   }
 
-  /** Les équipes sans lot le jour affiché (services entiers compris), en bas, sous une ligne repliée « Sans lot ce jour (n) ». */
+  /** Les équipes sans lot le jour affiché (services entiers compris), en bas, sous « Sans lot ce jour (n) ». */
   function sansLot(liste, n, v, r) {
-    const cle = E().SANS_LOT, deplie = etat.deplies.has(cle), mot = (v.jour == null ? 'Sans lot' : 'Sans lot ce jour') + ' (' + liste.length + ')';
+    const cle = E().SANS_LOT, mot = (v.jour == null ? 'Sans lot' : 'Sans lot ce jour') + ' (' + liste.length + ')';
     const services = [...new Set(liste.map(x => x.nom))];
     const titre = pluriel(liste.length, 'équipe', 'équipes') + ' sans lot' + (v.jour == null ? '' : ' ce jour') + ' : ' + services.join(', ') + '.';
-    return `<section class="pg-groupe pg-sans-lot${deplie ? '' : ' replie'}" data-service="${esc(cle)}" data-lots="0">
-      <div class="pg-groupe-tete"><div class="pg-groupe-nom" title="${esc(titre)}"><button type="button" class="pg-replier" aria-expanded="${deplie}" aria-controls="pg-lignes-${n}">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ico('bas')}</svg><span class="pg-service">${esc(mot)}</span></button></div><div class="pg-sans-courbe" style="width:${v.L}px"></div></div>
-      <div class="pg-lignes" id="pg-lignes-${n}"${deplie ? '' : ' hidden'}>${liste.map(x => ligne(x.equipe, v, r, x.nom)).join('')}</div></section>`;
+    return `<section class="pg-groupe pg-sans-lot" data-service="${esc(cle)}" data-lots="0" aria-label="${esc(mot)}">
+      <div class="pg-groupe-tete"><div class="pg-groupe-nom" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(mot)}</span></div><div class="pg-sans-courbe" style="width:${v.L}px"></div></div>
+      <div class="pg-lignes" id="pg-lignes-${n}">${liste.map(x => ligne(x.equipe, v, r, x.nom)).join('')}</div></section>`;
   }
 
   /** Le planning entier, à l'échelle `pxh` (pixels par heure). */
@@ -494,6 +512,7 @@
     const x = t => (t - b.t0) / 60 * pxh, j = journeeDe(o);
     const nomsEquipes = new Map(r.ateliers.map(a => [a.id, a.nom]));
     return { jour, t0: b.t0, t1: b.t1, pxh, largeur, noms, L: Math.ceil((b.t1 - b.t0) / 60 * pxh - 0.01), x, par: r.parClasse || {}, lim: limites(r), nomSvc, k: j.k, rep: j.reponses,
+      cab: EN.cabinesDe(r),
       nomEquipe: id => nomsEquipes.get(id) || id,
       lignes: EN.lignes(r, jour, ordreDesServices(r, (o.args || {}).parcours), nomSvc), avant: EN.avantLePremierLot(r, j.reponses) };
   }
@@ -524,6 +543,9 @@
     if (!etat.plein) for (let p = cadre.parentElement; p; p = p.parentElement) haut += p.scrollTop || 0;
     cadre.style.height = cadre.style.maxHeight = Math.max(260, Math.floor(root.innerHeight - haut - 12)) + 'px';
     cadre.style.setProperty('--pg-vue', Math.max(0, cadre.clientWidth - 2) + 'px');
+    // Le panneau, à côté : la hauteur du cadre ; il défile seul.
+    const aside = box.querySelector('.pg-panneau');
+    if (aside) aside.style.height = aside.style.maxHeight = cadre.style.height;
   }
 
   /** L'état des boutons : le zoom, le jour affiché (aucun pour « Toute la chaîne »), le plein écran. */
@@ -537,6 +559,8 @@
   /** Redessine la toile à l'échelle courante ; `ancre` : { t, px } garde cette heure à ce pixel de la zone visible. */
   function tracer(box, o, ancre) {
     const cadre = box.querySelector('.pg-cadre'); if (!cadre) return;
+    // La barre qui a le focus le retrouve, redessinée (un panneau qui s'ouvre change la largeur, et l'échelle avec).
+    const focus = cleDe(document.activeElement && cadre.contains(document.activeElement) ? document.activeElement.closest('.pg-lot') : null);
     const v = etat.vue = vueDe(box, o);
     cadre.innerHTML = toile(o, v);
     direBoutons(box);
@@ -547,7 +571,10 @@
     maintenant();
     appliquerVise(box);
     direLegende(box);
+    direPanneau(box);
     ajusterHauteur(box);
+    const g = focus && barreDe(box, focus);
+    if (g) g.focus({ preventScroll: true });
   }
 
   function appliquerChoix(box) {
@@ -571,15 +598,186 @@
     bulle.style.top = Math.round(b.bottom + 8 + h > vh ? Math.max(8, b.top - h - 8) : b.bottom + 8) + 'px';
   }
 
-  /** Déplier ou replier un groupe (un service, ou « Sans lot ce jour ») : la page s'en souvient. */
-  function plier(box, g, deplie) {
-    const b = g.querySelector('.pg-replier'), lignes = g.querySelector('.pg-lignes');
-    g.classList.toggle('replie', !deplie);
-    if (b) b.setAttribute('aria-expanded', String(deplie));
-    if (lignes) lignes.hidden = !deplie;
-    if (deplie) etat.deplies.add(g.dataset.service); else etat.deplies.delete(g.dataset.service);
+  /* ---- le panneau, à côté (évolution 29 c) ------------------------------------------------ */
+
+  const FERMER = '<button type="button" class="btn btn-sm pg-fermer" data-pg-fermer aria-label="Fermer le panneau" title="Fermer (Échap)">Fermer</button>';
+  const cssEsc = x => (root.CSS && root.CSS.escape ? root.CSS.escape(String(x)) : String(x).replace(/["\\]/g, '\\$&'));
+  /** Une barre : son équipe et son lot ({ equipe, lot } — `lot` : son rang dans le résultat, ou « x » et son rang dans l'équipe). */
+  const cleDe = g => { const l = g && g.closest && g.closest('.pg-ligne'); return l && g.dataset.lot != null ? { equipe: l.dataset.equipe, lot: g.dataset.lot } : null; };
+  const barreDe = (box, k) => (k ? box.querySelector(`.pg-cadre .pg-ligne[data-equipe="${cssEsc(k.equipe)}"] .pg-lot[data-lot="${cssEsc(k.lot)}"]`) : null);
+  /** Le lot d'une barre, dans le résultat : l'équipe, le lot, et le lot tel qu'elle l'a tenu. Null s'il n'existe plus. */
+  function lotDe(k, r, v) {
+    const a = k && r && (r.ateliers || []).find(x => x.id === k.equipe);
+    if (!a) return null;
+    const l = String(k.lot).startsWith('x') ? a.lots[+String(k.lot).slice(1)] : r.lots[+k.lot];
+    if (!l || !a.lots.includes(l)) return null;
+    const t = lotTenu(l, a, v && v.nomEquipe);
+    return t && Number.isFinite(t.debut) && t.fin != null ? { a, l, t } : null;
   }
-  function apresPli(box) { retenirDeplies(); maintenant(); direLegende(box); }
+
+  /**
+   * Ce que dit le panneau d'une barre : l'équipe et la commande, l'heure et les personnes ; ses attentes (sa bande fine, le
+   * service attendu ; au premier lot, le temps sans travail d'avant, et ce que l'équipe attendait) ; les heures
+   * supplémentaires de l'équipe ; ce que disait la barre (son infobulle) ; le résumé du service ce jour.
+   */
+  function ficheDuLot(t, a, v, r) {
+    const EN = E(), av = v.avant.get(a.id), premier = !!av && Math.abs(av.a - t.debut) < 0.5;
+    const att = EN.attenteDuLot(t, a, r), dejaDit = premier && att && av.attendait && Math.abs(att.de - av.de) < 1;
+    const g = v.lignes.services.find(x => x.service === a.service);
+    return { id: a.id, equipe: a.nom, service: v.nomSvc(a.service), commande: P().enClair(t.nom), quand: EN.motsDuLot(t, a),
+      attentes: [...(premier ? EN.motsDAvant(av).split('\n') : []), ...(att && !dejaDit ? [EN.motsDeLAttente(att, v.nomSvc)] : [])],
+      sup: EN.motsDesSup(EN.heuresSupDe(a)), info: info(t, a, { parClasse: v.par, nomService: v.nomSvc }), jour: g ? resumesDe(g, v).phrase : '' };
+  }
+  const titreDuPanneau = (titre, sous) => `<div class="pg-p-tete"><div class="pg-p-noms"><h3 class="pg-p-titre" id="pg-p-titre">${esc(titre)}</h3>${
+    sous ? `<p class="pg-p-sous">${esc(sous)}</p>` : ''}</div>${FERMER}</div>`;
+  function htmlDuLot(f) {
+    const texte = x => `<p class="pg-p-texte">${esc(x)}</p>`;
+    return titreDuPanneau(f.equipe, f.service) + `<p class="pg-p-commande">${esc(f.commande)}</p><p class="pg-p-quand">${esc(f.quand)}</p>
+      <section class="pg-p-bloc"><h4>Ses attentes</h4>${f.attentes.length ? `<ul class="pg-p-liste">${f.attentes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : texte('Aucune attente.')}</section>
+      <section class="pg-p-bloc"><h4>Ses heures supplémentaires</h4>${texte(f.sup)}</section>
+      <section class="pg-p-bloc"><h4>Ce que dit la barre</h4>${texte(f.info)}</section>
+      ${f.jour ? `<section class="pg-p-bloc"><h4>${esc(f.service)}, ce jour</h4>${texte(f.jour)}</section>` : ''}
+      <p class="pg-p-actions"><button type="button" class="btn btn-sm" data-pg-equipe="${esc(f.id)}">Ouvrir l’équipe</button></p>`;
+  }
+
+  /**
+   * Le tableau des équipes (charge-vue.js, sous le planning avant l'évolution 29) : le même, lu dans sa boîte cachée, un
+   * service par groupe de rangées — sept colonnes ; son titre, sa note, son export.
+   */
+  function htmlDuTableau() {
+    const src = document.getElementById('at-charge'), t = src && src.querySelector('table.ch-equipes');
+    const h = src && src.querySelector('.ch-titre'), note = h && h.querySelector('.mini-note'), exp = src && src.querySelector('.vers-fichiers');
+    const resume = src && src.querySelector('details.ch-tableau > summary');
+    const titre = h ? [...h.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
+    let table = '';
+    if (t) {
+      const x = t.cloneNode(true), hr = x.tHead && x.tHead.rows[0], n = hr ? hr.cells.length - 1 : 7, corps = x.tBodies[0];
+      x.classList.add('pg-t');
+      if (hr && hr.cells[1]) hr.deleteCell(1);
+      let svc = null;
+      for (const tr of corps ? [...corps.rows] : []) {
+        const s = tr.cells[1] ? tr.cells[1].textContent.trim() : '';
+        if (s !== svc) { svc = s; const g = document.createElement('tr'); g.className = 'pg-t-service'; g.innerHTML = `<th scope="colgroup" colspan="${n}">${esc(s)}</th>`; corps.insertBefore(g, tr); }
+        if (tr.cells[1]) tr.deleteCell(1);
+      }
+      table = `<div class="table-scroll pg-p-tableau">${x.outerHTML}</div>`;
+    }
+    return titreDuPanneau(titre || 'La charge, équipe par équipe', note ? note.textContent.trim() : '')
+      + (exp ? `<p class="pg-p-actions">${exp.outerHTML}</p>` : '') + (resume ? `<p class="pg-p-compte">${esc(resume.textContent.trim())}</p>` : '')
+      + (table || '<p class="pg-p-texte">Le tableau des équipes apparaîtra avec la journée calculée.</p>');
+  }
+
+  /** « ? » : comment lire la page, et tous les signes à l'écran, avec ce qu'ils disent. */
+  function htmlDeLAide(box) {
+    const cadre = box.querySelector('.pg-cadre'), a = cadre ? signesALEcran(cadre) : { signes: [], classes: [] };
+    return titreDuPanneau('Lire le planning', PHRASE) + `<p class="pg-p-texte">Une ligne par service, de l’amont vers l’aval : sa charge du jour (les présents, les personnes au travail) et un trait par lot ; ses équipes dessous, une barre par lot. Les équipes sans lot ce jour-là sont en bas.</p>
+      <p class="pg-p-texte">Un jour de travail à la fois, par ses onglets ; trois zooms, ou Ctrl + molette ; glisser déplace la journée. Un clic sur une barre met sa commande en évidence et ouvre son détail ici ; Échap le referme.</p>
+      <p class="pg-p-texte">Au clavier : Entrée, dans le planning, mène à la première barre visible ; les flèches passent d’une barre à l’autre ; Entrée ouvre son détail.</p>
+      <section class="pg-p-bloc"><h4>Les signes à l’écran</h4><ul class="pg-p-signes">${a.classes.length ? `<li><span class="pg-p-classes">${a.classes.map(etiquette).join('')}</span><span class="pg-p-dit">${esc(MOT_CLASSE)}</span></li>` : ''}${
+        a.signes.map(x => `<li>${cle(x)}<span class="pg-p-dit">${esc(x[2])}</span></li>`).join('')}</ul></section>`;
+  }
+
+  /** Le panneau ouvert, à jour : son contenu (rien ne bouge s'il n'a pas changé), le bouton qui l'a ouvert, la barre choisie. */
+  function direPanneau(box) {
+    const aside = box.querySelector('.pg-panneau'), corps = box.querySelector('.pg-corps');
+    if (!aside || !corps) return;
+    let html = '';
+    const p = etat.panneau, r = etat.o && etat.o.resultat, v = etat.vue;
+    if (p && p.genre === 'lot') { const x = v && lotDe(p, r, v); if (x) html = htmlDuLot(ficheDuLot(x.t, x.a, v, r)); else etat.panneau = null; }
+    else if (p && p.genre === 'tableau') html = htmlDuTableau();
+    else if (p && p.genre === 'aide') html = htmlDeLAide(box);
+    const genre = etat.panneau && etat.panneau.genre;
+    if (aside.__html !== html) {
+      // Le focus dans le panneau reste sur le même bouton quand son contenu change.
+      const f = aside.contains(document.activeElement) && document.activeElement !== aside ? document.activeElement : null;
+      const garde = f && ['data-pg-fermer', 'data-pg-equipe', 'data-page'].find(n => f.hasAttribute(n));
+      aside.innerHTML = aside.__html = html;
+      if (f) { const n = garde && aside.querySelector('[' + garde + ']'); (n || aside).focus({ preventScroll: true }); }
+    }
+    aside.hidden = !genre;
+    aside.dataset.genre = genre || '';
+    corps.classList.toggle('avec-panneau', !!genre);
+    corps.classList.toggle('panneau-large', genre === 'tableau');
+    for (const b of box.querySelectorAll('[data-pg-panneau]')) b.setAttribute('aria-pressed', String(b.dataset.pgPanneau === genre));
+    for (const g of box.querySelectorAll('.pg-lot.pg-choisi')) g.classList.remove('pg-choisi');
+    const g = genre === 'lot' ? barreDe(box, etat.panneau) : null;
+    if (g) g.classList.add('pg-choisi');
+    ajusterHauteur(box);
+  }
+  /** Ouvrir un panneau : celui d'une barre garde le focus sur elle ; « Tableau des équipes » et « ? » le prennent. */
+  function ouvrirPanneau(box, p) {
+    etat.panneau = p;
+    direPanneau(box);
+    const aside = box.querySelector('.pg-panneau');
+    if (p.genre !== 'lot' && aside && !aside.hidden) aside.focus({ preventScroll: true });
+  }
+  /** Fermer le panneau ; celui d'une barre rend aussi sa commande. Le focus revient à la barre, ou au bouton qui l'a ouvert. */
+  function fermerPanneau(box, rendreLeFocus) {
+    const p = etat.panneau;
+    if (!p) return;
+    etat.panneau = null;
+    if (p.genre === 'lot' && etat.choix) { etat.choix = null; appliquerChoix(box); }
+    direPanneau(box);
+    if (!rendreLeFocus) return;
+    const cible = p.genre === 'lot' ? barreDe(box, p) : box.querySelector(`[data-pg-panneau="${p.genre}"]`);
+    if (cible) cible.focus({ preventScroll: p.genre !== 'lot' });
+  }
+  /** Un clic sur une barre : sa commande en évidence, son panneau à côté ; la même barre, encore : le panneau se ferme. */
+  function choisirLot(box, g) {
+    const k = cleDe(g), p = etat.panneau, r = etat.o && etat.o.resultat, x = k && lotDe(k, r, etat.vue);
+    if (!x) return;
+    if (p && p.genre === 'lot' && p.equipe === k.equipe && p.lot === k.lot) { fermerPanneau(box, false); return; }
+    etat.choix = commandeDe(x.l);
+    if (!etat.choix.length) etat.choix = null;
+    appliquerChoix(box);
+    ouvrirPanneau(box, { genre: 'lot', equipe: k.equipe, lot: k.lot });
+  }
+  /** « Ouvrir l'équipe » : sa fiche, dans « Services et équipes ». */
+  function ouvrirLEquipe(box, id) {
+    const S = root.Sim;
+    if (!S || !S.onglets || !S.unite) return;
+    if (etat.plein) pleinEcran(box, false);
+    S.onglets.choisir('mu-services');
+    S.unite.ouvrirEquipe(id);
+  }
+
+  /* ---- au clavier, d'une barre à l'autre (évolution 29 c) ---------------------------------- */
+
+  const FLECHES = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+  const barresDe = l => [...l.querySelectorAll('.pg-lot')].sort((p, q) => +p.dataset.x - +q.dataset.x);
+  /** La barre d'à côté : sur la même ligne (gauche, droite, début, fin), ou sur la ligne d'équipe du dessus, du dessous, la plus proche en heure. */
+  function voisine(box, g, touche) {
+    const ligne = g.closest('.pg-ligne'), miennes = barresDe(ligne), i = miennes.indexOf(g);
+    if (touche === 'ArrowRight') return miennes[i + 1] || null;
+    if (touche === 'ArrowLeft') return miennes[i - 1] || null;
+    if (touche === 'Home') return miennes[0];
+    if (touche === 'End') return miennes[miennes.length - 1];
+    const lignes = [...box.querySelectorAll('.pg-cadre .pg-ligne')].filter(l => l.querySelector('.pg-lot'));
+    const autre = lignes[lignes.indexOf(ligne) + (touche === 'ArrowDown' ? 1 : -1)];
+    if (!autre) return null;
+    const x = +g.dataset.x;
+    return barresDe(autre).reduce((m, b) => (!m || Math.abs(+b.dataset.x - x) < Math.abs(+m.dataset.x - x) ? b : m), null);
+  }
+  /** Amener une barre à la vue, dans le cadre : ni sous l'axe, ni sous la colonne des noms. */
+  function amenerALaVue(box, g) {
+    const c = box.querySelector('.pg-cadre'), v = etat.vue;
+    if (!c || !v) return;
+    const rc = c.getBoundingClientRect(), b = g.getBoundingClientRect();
+    const gauche = rc.left + v.noms + 8, droite = rc.left + c.clientWidth - 8, haut = rc.top + HAUT_AXE + 4, bas = rc.top + c.clientHeight - 4;
+    if (b.left < gauche) c.scrollLeft -= gauche - b.left; else if (b.right > droite) c.scrollLeft += Math.min(b.left - gauche, b.right - droite);
+    if (b.top < haut) c.scrollTop -= haut - b.top; else if (b.bottom > bas) c.scrollTop += b.bottom - bas;
+  }
+  function allerA(box, g) { amenerALaVue(box, g); g.focus({ preventScroll: true }); }
+  /** Entrée dans le cadre : la première barre visible, de haut en bas puis de gauche à droite. */
+  function premiereVisible(box) {
+    const c = box.querySelector('.pg-cadre'), v = etat.vue;
+    if (!c || !v) return null;
+    const rc = c.getBoundingClientRect(), g0 = rc.left + v.noms, h0 = rc.top + HAUT_AXE;
+    const vues = [...c.querySelectorAll('.pg-lot')].map(g => ({ g, b: g.getBoundingClientRect() }))
+      .filter(({ b }) => b.right > g0 && b.left < rc.left + c.clientWidth && b.bottom > h0 && b.top < rc.top + c.clientHeight);
+    vues.sort((p, q) => p.b.top - q.b.top || p.b.left - q.b.left);
+    return vues.length ? vues[0].g : c.querySelector('.pg-lot');
+  }
 
   /** Le plein écran : le planning recouvre le menu et l'en-tête ; Échap en sort. */
   function pleinEcran(box, oui) {
@@ -590,7 +788,10 @@
     if (etat.o && etat.vue) tracer(box, etat.o); else ajusterHauteur(box);
   }
 
-  /** Les gestes : les jours, les zooms (boutons, Ctrl + molette), déplier, glisser, choisir une commande, le plein écran, Échap. Une fois par boîte. */
+  /**
+   * Les gestes : les jours, les zooms (boutons, Ctrl + molette), glisser, une barre (sa commande, son panneau), les panneaux à
+   * côté, le plein écran, Échap, le clavier dans le cadre. Une fois par boîte.
+   */
   function brancher(box) {
     if (box.__pg) return;
     box.__pg = true;
@@ -602,26 +803,40 @@
       // Un onglet de jour : ce jour de travail, dans son cadre ; depuis « Toute la chaîne », on passe à « Un jour ».
       const j = e.target.closest('[data-pg-jour]');
       if (j) { etat.voulu = etat.jour = +j.dataset.pgJour; if (etat.zoom === 'chaine') etat.zoom = 'jour'; etat.gauche = null; tracer(box, etat.o); return; }
-      const tout = e.target.closest('[data-pg-tout]');
-      if (tout) { for (const g of box.querySelectorAll('.pg-groupe')) plier(box, g, tout.dataset.pgTout === 'deplier'); if (tout.dataset.pgTout !== 'deplier') etat.deplies.clear(); apresPli(box); return; }
-      if (e.target.closest('.pg-legende-bouton')) { etat.legende = !etat.legende; direLegende(box); ajusterHauteur(box); return; }
+      // « Tableau des équipes », « ? » : leur panneau, à côté ; le même bouton le referme.
+      const pan = e.target.closest('[data-pg-panneau]');
+      if (pan) { if (etat.panneau && etat.panneau.genre === pan.dataset.pgPanneau) fermerPanneau(box, true); else ouvrirPanneau(box, { genre: pan.dataset.pgPanneau }); return; }
+      if (e.target.closest('[data-pg-fermer]')) { fermerPanneau(box, true); return; }
+      const eq = e.target.closest('[data-pg-equipe]');
+      if (eq) { ouvrirLEquipe(box, eq.dataset.pgEquipe); return; }
       if (e.target.closest('[data-pg-plein]')) { pleinEcran(box, !etat.plein); return; }
+      // Un clic dans le panneau (un lien, du texte) ne touche pas au planning.
+      if (e.target.closest('.pg-panneau')) return;
       if (box.__glisse) { box.__glisse = false; return; }
-      // Un clic sur la ligne d'un service (son nom ou sa courbe) le déplie, ou le replie.
-      const tete = e.target.closest('.pg-groupe-tete');
-      if (tete) { const g = tete.closest('.pg-groupe'); plier(box, g, g.classList.contains('replie')); apresPli(box); return; }
-      const lot = e.target.closest('.pg-lot'), r = etat.o && etat.o.resultat;
-      if (lot && r && r.lots[+lot.dataset.lot]) { etat.choix = commandeDe(r.lots[+lot.dataset.lot]); if (!etat.choix.length) etat.choix = null; appliquerChoix(box); }
-      else if (e.target.closest('.pg-cadre') && etat.choix) { etat.choix = null; appliquerChoix(box); }
+      const lot = e.target.closest('.pg-lot');
+      if (lot) { choisirLot(box, lot); return; }
+      // Un clic ailleurs dans le cadre : plus de commande choisie, plus de panneau de barre.
+      if (e.target.closest('.pg-cadre') && (etat.choix || (etat.panneau && etat.panneau.genre === 'lot'))) {
+        if (etat.panneau && etat.panneau.genre === 'lot') fermerPanneau(box, false); else { etat.choix = null; appliquerChoix(box); }
+      }
     });
     box.addEventListener('keydown', e => {
-      // En plein écran, Échap en sort (l'écoute du document) ; sinon elle annule la commande choisie.
-      if (e.key === 'Escape' && etat.choix && !etat.plein) { etat.choix = null; appliquerChoix(box); return; }
-      const lot = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.pg-lot');
-      if (lot) { e.preventDefault(); lot.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+      // Échap ferme le panneau ; sans panneau, elle annule la commande choisie (en plein écran, elle en sort : l'écoute du document).
+      if (e.key === 'Escape') {
+        if (etat.panneau) { e.preventDefault(); fermerPanneau(box, true); return; }
+        if (etat.choix && !etat.plein) { etat.choix = null; appliquerChoix(box); }
+        return;
+      }
+      const lot = e.target.closest && e.target.closest('.pg-lot');
+      if (lot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisirLot(box, lot); return; }
+      // Les flèches, Début et Fin : d'une barre à l'autre.
+      if (lot && FLECHES.has(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); const b = voisine(box, lot, e.key); if (b) allerA(box, b); return; }
+      // Entrée dans le cadre : la première barre visible (les flèches, elles, font défiler le cadre).
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pg-cadre')) { e.preventDefault(); const b = premiereVisible(box); if (b) allerA(box, b); }
     });
-    // Échap sort du plein écran, où que soit le focus — tant que le planning est à l'écran (une boîte fixe n'a pas de parent de position).
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && etat.plein && box.getClientRects().length) { e.preventDefault(); pleinEcran(box, false); } });
+    // Échap sort du plein écran, où que soit le focus — tant que le planning est à l'écran (une boîte fixe n'a pas de parent de
+    // position) et qu'elle n'a pas déjà fermé un panneau.
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && etat.plein && !e.defaultPrevented && box.getClientRects().length) { e.preventDefault(); pleinEcran(box, false); } });
     box.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('.pg-lot'); bulleAuFocus(g && g.matches(':focus-visible') ? g : null); });
     box.addEventListener('focusout', () => bulleAuFocus(null));
     // Ctrl + molette : le zoom d'à côté, l'heure sous le pointeur reste à sa place.
@@ -653,16 +868,21 @@
     });
     box.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('pg-cadre')) direPeriode(box); }, true);
     root.addEventListener('resize', () => ajusterHauteur(box));
+    // Le tableau des équipes se relit quand charge-vue.js le redessine (après le planning).
+    const charge = document.getElementById('at-charge');
+    if (charge && typeof MutationObserver === 'function') new MutationObserver(() => { if (etat.panneau && etat.panneau.genre === 'tableau') direPanneau(box); }).observe(charge, { childList: true, subtree: true });
     if (typeof ResizeObserver === 'function') {
       let largeur = 0;
-      new ResizeObserver(() => {
+      // La boîte, et le cadre : un panneau ouvert à côté le rétrécit.
+      box.__pgTaille = new ResizeObserver(() => {
         const c = cadreDe(); if (!c || !etat.o || !etat.vue) return;
         if (c.clientWidth === largeur) { ajusterHauteur(box); return; }
         const montre = !largeur && c.clientWidth > 0;
         largeur = c.clientWidth;
         // Montré après avoir été dessiné caché, ou une échelle qui remplit la largeur (« Un jour », « Toute la chaîne ») : on redessine.
         if (c.clientWidth > 0 && (montre || etat.zoom !== 'six')) tracer(box, etat.o); else { direPeriode(box); ajusterHauteur(box); }
-      }).observe(box);
+      });
+      box.__pgTaille.observe(box);
     }
   }
 
@@ -682,7 +902,6 @@
     }
     box.classList.add('pg');
     box.classList.toggle('pg-plein', !!etat.plein);
-    relire();
     // Une autre journée (un autre jour du programme) : le planning garde le jour de travail que l'utilisateur a choisi,
     // tant qu'elle a des lots ce jour-là ; sinon — ou sans choix — il revient au jour qui a le plus de lots, et le choix
     // revient dès qu'une journée l'a de nouveau (correction 23 a). Un autre programme importé repart de zéro.
@@ -696,16 +915,21 @@
     if (etat.choix && !r.lots.some(l => porte(l, etat.choix))) etat.choix = null;
     const mot = E().motDuJour, onglet = x => `<button type="button" class="btn btn-sm pg-onglet" data-pg-jour="${x.jour}" aria-pressed="false" title="${esc(mot(x.jour) + ' : ' + pluriel(x.equipes, 'équipe y travaille', 'équipes y travaillent') + ', ' + pluriel(x.lots, 'lot', 'lots'))}">${
       esc(mot(x.jour))}<span class="pg-compte">${x.equipes}</span></button>`;
+    // La barre : le jour, le zoom ; « Tableau des équipes », « Plein écran », « ? ». La légende, sur une ligne. Le cadre, et
+    // le panneau à côté (fermé à l'ouverture).
     box.innerHTML = `<div class="pg-barre">
       <div class="pg-jours" role="group" aria-label="Le jour de travail affiché">${jours.map(onglet).join('')}</div>
-      <div class="pg-zooms" role="group" aria-label="Le zoom du planning" title="Ctrl + molette : zoomer · glisser : se déplacer · un clic sur une barre : sa commande">${ZOOMS.map(z =>
+      <div class="pg-zooms" role="group" aria-label="Le zoom du planning" title="Ctrl + molette : zoomer · glisser : se déplacer · un clic sur une barre : son détail, à côté">${ZOOMS.map(z =>
       `<button type="button" class="btn btn-sm" data-pg-zoom="${z.id}" aria-pressed="${z.id === etat.zoom}">${esc(z.nom)}</button>`).join('')}</div>
-      <div class="pg-plis" role="group" aria-label="Les services"><button type="button" class="btn btn-sm" data-pg-tout="deplier">Tout déplier</button><button type="button" class="btn btn-sm" data-pg-tout="replier">Tout replier</button></div>
-      <div class="pg-legende-bloc"><button type="button" class="btn btn-sm pg-legende-bouton" aria-expanded="true" aria-controls="pg-legende"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ico('bas')}</svg>Légende</button>
-        <p class="pg-legende" id="pg-legende" aria-label="Ce que disent les signes à l’écran"></p></div>
-      <button type="button" class="btn btn-sm pg-plein-bouton" data-pg-plein aria-pressed="false">Plein écran</button></div>
-      <div class="pg-cadre" tabindex="0" role="region" aria-label="La journée des équipes"></div>`;
+      <span class="pg-espace" aria-hidden="true"></span>
+      <button type="button" class="btn btn-sm" data-pg-panneau="tableau" aria-pressed="false" aria-controls="pg-panneau" title="Le tableau de la charge, équipe par équipe, à côté du planning">Tableau des équipes</button>
+      <button type="button" class="btn btn-sm pg-plein-bouton" data-pg-plein aria-pressed="false">Plein écran</button>
+      <button type="button" class="btn btn-sm pg-aide" data-pg-panneau="aide" aria-pressed="false" aria-controls="pg-panneau" aria-label="Lire le planning : les gestes, tous les signes" title="Lire le planning : les gestes, tous les signes">?</button></div>
+      <p class="pg-legende" aria-label="Ce que disent les signes à l’écran"></p>
+      <div class="pg-corps"><div class="pg-cadre" tabindex="0" role="region" aria-label="La journée des équipes. Entrée : aller aux barres ; les flèches : d’une barre à l’autre ; Échap : fermer le détail"></div>
+        <aside class="pg-panneau" id="pg-panneau" tabindex="-1" aria-labelledby="pg-p-titre" hidden></aside></div>`;
     brancher(box);
+    if (box.__pgTaille) box.__pgTaille.observe(box.querySelector('.pg-cadre'));
     tracer(box, o);
   }
 
@@ -720,20 +944,15 @@
   }
   /**
    * Montrer un service (un clic dans la Synthèse, évolution 15 b) : son jour de travail affiché (`jour`, sinon un jour où il a
-   * des lots), déplié, amené à la vue une fois, marqué ; son bouton reçoit le focus. Un service sans lot : la ligne « Sans
-   * lot ce jour », dépliée. Appliqué après la navigation vers la page, et à chaque tracé tant qu'il reste visé.
+   * des lots), amené à la vue une fois, marqué ; sa tête reçoit le focus. Un service sans lot : la ligne « Sans lot ce
+   * jour ». Appliqué après la navigation vers la page, et à chaque tracé tant qu'il reste visé.
    */
   function viser(service, jour) {
     etat.vise = service == null || service === '' ? null : String(service);
     etat.viseJour = etat.vise && jour != null && jour !== '' && Number.isFinite(+jour) ? +jour : null;
     etat.amener = !!etat.vise;
     const r = etat.o && etat.o.resultat;
-    if (etat.vise) {
-      relire();
-      etat.deplies.add(etat.vise);
-      retenirDeplies();
-      if (r && r.ok) { const j = jourDuVise(r); if (j !== etat.jour) { etat.jour = j; etat.gauche = null; } }
-    }
+    if (etat.vise && r && r.ok) { const j = jourDuVise(r); if (j !== etat.jour) { etat.jour = j; etat.gauche = null; } }
     if (typeof document !== 'undefined') setTimeout(() => {
       const box = document.getElementById('at-planning');
       if (box && etat.o && etat.vue && etat.vue.jour != null && etat.vue.jour !== etat.jour && box.querySelector('.pg-cadre')) tracer(box, etat.o); else appliquerVise(box);
@@ -747,13 +966,12 @@
     const groupes = [...box.querySelectorAll('.pg-groupe')];
     const g = groupes.find(x => x.dataset.service === etat.vise) || groupes.find(x => x.classList.contains('pg-sans-lot') && [...x.querySelectorAll('.pg-ligne')].some(l => l.dataset.service === etat.vise));
     if (!g) return;
-    const b = g.querySelector('.pg-replier');
-    if (g.classList.contains('replie')) { plier(box, g, true); retenirDeplies(); direLegende(box); }
     g.classList.add('pg-vise');
     if (!etat.amener || !g.getClientRects().length) return;
     etat.amener = false;
     g.scrollIntoView({ block: 'nearest' });
-    if (b) b.focus({ preventScroll: true });
+    const tete = g.querySelector('.pg-groupe-nom');
+    if (tete) tete.focus({ preventScroll: true });
   }
 
   /** L'heure rejouée : un trait sur toute la hauteur, son heure dans l'axe. `t` : minutes, ou null avant le rejeu. */
@@ -779,8 +997,25 @@
     }
   }
 
-  const api = { ZOOMS, PX_HEURE, HAUT_LIGNE, HAUT_GROUPE, BARRE_MIN, pxParHeure, zoomVoisin, bornes, ordreDesServices, segments, limites, enRetard,
-    marge, info, lotTenu, motsDuRelais, periode, visible, reperes, commandeDe, porte, rendre, maintenant, viser, etat };
+  /**
+   * La phrase de la page, sous son titre (évolution 29 c) : la page la reçoit à chaque arrivée, et la garde tant qu'elle reste
+   * ouverte ; les autres pages écrivent la leur comme avant.
+   */
+  function installerPhrase() {
+    const intro = document.getElementById('view-intro'), body = document.body;
+    if (installerPhrase.fait || !intro || !body || typeof MutationObserver !== 'function') return;
+    installerPhrase.fait = true;
+    const poser = () => { if (body.dataset.sous === 'at-planning' && intro.textContent !== PHRASE) intro.textContent = PHRASE; };
+    new MutationObserver(poser).observe(body, { attributes: true, attributeFilter: ['data-sous'] });
+    new MutationObserver(poser).observe(intro, { childList: true, characterData: true, subtree: true });
+    poser();
+  }
+  if (!enNode && typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installerPhrase); else installerPhrase();
+  }
+
+  const api = { ZOOMS, PX_HEURE, HAUT_LIGNE, HAUT_GROUPE, BARRE_MIN, PHRASE, SIGNES, pxParHeure, zoomVoisin, bornes, ordreDesServices, segments, limites, enRetard,
+    marge, info, lotTenu, motsDuRelais, periode, visible, reperes, commandeDe, porte, ficheDuLot, rendre, maintenant, viser, etat };
   if (enNode) module.exports = api;
   else root.OrlyPlanningVue = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

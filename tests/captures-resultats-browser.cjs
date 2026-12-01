@@ -49,6 +49,7 @@ const taillePng=f=>{const b=fs.readFileSync(f);assert.equal(b.toString('latin1',
    const reponses=()=>page.evaluate(()=>{const r=Sim.reponses();return {goulot:r.coince.goulot&&r.coince.goulot.nom,exceptions:r.exceptions.length};});
    const synthese=async(nom,goulot,retard)=>{
      await nav.aller(page,'j-chiffres');await attendre(300);
+     await nav.toutLeDetail(page);   // (évolution 29 a : les cartes, dans « Tout le détail »)
      const r=await reponses();
      assert.equal(!!r.goulot,goulot,V+nom+' : '+JSON.stringify(r));assert.equal(r.exceptions>0,retard,V+nom+' : '+JSON.stringify(r));
      const coince=await page.locator('#bilan-journee .sy-carte[aria-label="Où ça coince"]').innerText();

@@ -10,6 +10,12 @@
  *  Ce module ne calcule rien : il met en page ce que direct-lire.js a lu dans
  *  la journée. Tout texte venu de l'unité (un nom de service, d'équipe, de
  *  vol, de commande) est échappé avant d'entrer dans la page.
+ *
+ *  Évolution 29 (b) : la page tient la charte (règle 8). Le panneau est fermé
+ *  à chaque ouverture de la vue en relief ; « En ce moment › » l'ouvre à côté
+ *  de la vue et le referme. En tête du panneau, les gestes qui ont quitté la
+ *  page : « Pas à pas », « Point suivant », « Recommencer », « Disposer les
+ *  zones ».
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -129,6 +135,92 @@
   /** Pendant la lecture, le panneau se réécrit au plus toutes les 250 ms : un bouton reste là le temps d'un clic. */
   const CADENCE = 250;
 
+  /* ---- la page tient la charte (évolution 29 b) ------------------------------------------------------------------ */
+
+  /**
+   * Les gestes qui ont quitté la page, en tête du panneau, dans l'ordre d'avant : « Pas à pas » et « Recommencer » (les
+   * boutons du lecteur, qui restent ceux de la vue à plat : ici, un bouton qui les appuie), « Point suivant » et « Disposer
+   * les zones » (les boutons eux-mêmes, de la seule vue en relief, posés ici).
+   */
+  const GESTES = [{ relai: 'sim-pas', mot: 'Pas à pas', titre: 'Avancer jusqu’au prochain moment où quelque chose change' }, { id: 'direct-point' },
+    { relai: 'btn-reset', mot: 'Recommencer', titre: 'Recommencer : revenir au début de la journée' }, { id: 'direct-disposer-btn' }];
+  function poserLesGestes(zone) {
+    const doc = root.document;
+    for (const g of GESTES) {
+      if (g.id) { const b = doc.getElementById(g.id); if (b) zone.append(b); continue; }
+      const b = doc.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-mini'; b.dataset.dpRelai = g.relai; b.title = g.titre; b.textContent = g.mot;
+      zone.append(b);
+    }
+  }
+  /** Un bouton relais : il appuie sur le bouton du lecteur, s'il n'est pas grisé. */
+  function relayer(b) {
+    const o = root.document.getElementById(b.dataset.dpRelai);
+    if (o && !o.disabled) o.click();
+  }
+
+  /**
+   * « En ce moment » (évolution 29 b) : fermé à chaque arrivée sur la vue en relief d'« En direct » ; « En ce moment › »
+   * l'ouvre à côté de la vue, le même bouton le ferme ; le choix tient tant qu'on reste sur la page. En relief, le bouton
+   * dit son état par `aria-pressed` : il ouvre un panneau à côté, pas une section à déplier (la charte, règles 7 et 8).
+   * Choisir un service dans la scène l'ouvre encore. sim.js, que ce prompt ne touche pas, pose le bouton, le replie et le
+   * déplie, retient le dernier choix et l'ouvre d'office sur un grand écran : ailleurs (la vue à plat, le plan de l'unité),
+   * ses règles restent ; en relief, l'arrivée le ferme ici, et `aria-expanded`, que sim.js remet à chaque geste, y devient
+   * `aria-pressed`. En quittant la vue en relief sans l'avoir rouvert, le panneau reprend l'état que sim.js lui avait donné.
+   */
+  function installerEnCeMoment() {
+    const doc = root.document, body = doc && doc.body, b = doc && doc.getElementById('btn-en-ce-moment');
+    if (!b || b.dataset.dpCharte) return;
+    b.dataset.dpCharte = '1';
+    const enRelief = () => body.dataset.sous === 'j-plan' && body.dataset.direct === 'relief';
+    const ouvert = () => !body.classList.contains('sans-en-ce-moment');
+    const poser = (nom, v) => { if (v == null) { if (b.hasAttribute(nom)) b.removeAttribute(nom); } else if (b.getAttribute(nom) !== v) b.setAttribute(nom, v); };
+    const marquer = () => {
+      const o = ouvert(), relief = enRelief();
+      poser('aria-expanded', relief ? null : String(o)); poser('aria-pressed', relief ? String(o) : null);
+      const titre = relief ? (o ? 'Fermer le panneau « En ce moment »' : 'Ouvrir le panneau « En ce moment » : ce que fait chaque service à cette heure')
+        : o ? 'Replier « En ce moment » : le plan prend toute la largeur' : 'Déplier « En ce moment » : ce que fait chaque service à cette heure';
+      if (b.title !== titre) b.title = titre;
+    };
+    // Fermé à l'arrivée : l'état que sim.js lui avait donné, rendu en quittant le relief si personne ne l'a rouvert entre-temps
+    // (un geste de sim.js — le bouton, un service choisi — change l'état et le retient lui-même).
+    let ferme = null, etait = ouvert();
+    const fermer = () => { const avant = ouvert(); body.classList.add('sans-en-ce-moment'); etait = false; ferme = { avant }; marquer(); };
+    // Le libellé : « En ce moment › » (le chevron ne se montre qu'en relief, direct.css).
+    if (!b.querySelector('.dp-chevron')) b.insertAdjacentHTML('beforeend', '<span class="dp-chevron" aria-hidden="true"> ›</span>');
+    // Ce que le site a à dire (le nombre de « Disposer les zones », parti dans le panneau) se lit aussi sur ce bouton.
+    const source = doc.getElementById('dd-pastille');
+    if (source && typeof root.MutationObserver === 'function') {
+      const copie = doc.createElement('span');
+      copie.className = 'dd-pastille dp-pastille'; copie.setAttribute('aria-hidden', 'true'); copie.hidden = true;
+      b.append(copie);
+      const suivrePastille = () => {
+        if (copie.hidden !== source.hidden) copie.hidden = source.hidden;
+        if (copie.textContent !== source.textContent) copie.textContent = source.textContent;
+        const n = +source.textContent || 0, titre = n ? 'Disposer les zones : ' + n + (n > 1 ? ' choses à lire' : ' chose à lire') : '';
+        if (copie.title !== titre) copie.title = titre;
+      };
+      new root.MutationObserver(suivrePastille).observe(source, { attributes: true, childList: true, characterData: true, subtree: true });
+      suivrePastille();
+    }
+    if (typeof root.MutationObserver === 'function') {
+      new root.MutationObserver(marquer).observe(b, { attributes: true, attributeFilter: ['aria-expanded', 'aria-pressed'] });
+      new root.MutationObserver(() => { const o = ouvert(); if (o !== etait) { etait = o; ferme = null; } marquer(); }).observe(body, { attributes: true, attributeFilter: ['class'] });
+    }
+    // Le bouton ouvre et ferme : c'est le geste de sim.js, qui part de l'état du panneau (le choix tient pendant la visite).
+    // Arriver sur la vue en relief le ferme — après sim.js, qui l'ouvre d'office sur un grand écran ou selon le dernier choix ;
+    // la quitter lui rend l'état que sim.js lui donne ailleurs.
+    let ici = false;
+    const suivre = () => {
+      const avant = ici; ici = enRelief();
+      if (ici && !avant) root.setTimeout(() => { if (enRelief()) fermer(); }, 0);
+      else if (!ici && avant && ferme) { const o = ferme.avant; ferme = null; etait = o; body.classList.toggle('sans-en-ce-moment', !o); }
+      marquer();
+    };
+    if (typeof root.MutationObserver === 'function') new root.MutationObserver(suivre).observe(body, { attributes: true, attributeFilter: ['data-sous', 'data-direct'] });
+    suivre();
+  }
+
   /**
    * Branche le panneau dans `hote`. `a` : { lire, choisir, retour, neSuivrePlus, essai, enLecture } — `lire()` rend ce que
    * `rendu` attend ; `essai(cle)` choisit l'essai que rejoue la scène ; `enLecture()` dit si la journée se rejoue. Le vol suivi et le corps du panneau se réécrivent chacun seulement
@@ -136,8 +228,10 @@
    * de souris appuyé (le clic aboutit) ; le bouton qui avait le clavier le garde.
    */
   function creer(hote, a) {
-    hote.innerHTML = '<div class="dp-zone-suivi"></div><div class="dp-zone-cumul"></div><div class="dp-zone-corps"></div>';
-    const zoneSuivi = hote.firstChild, zoneCumul = zoneSuivi.nextSibling, zoneCorps = hote.lastChild, vu = { suivi: '', cumul: '', corps: null };
+    hote.innerHTML = '<div class="dp-gestes" role="group" aria-label="La lecture et le site"></div><div class="dp-zone-suivi"></div><div class="dp-zone-cumul"></div><div class="dp-zone-corps"></div>';
+    const zoneSuivi = hote.querySelector('.dp-zone-suivi'), zoneCumul = zoneSuivi.nextSibling, zoneCorps = hote.lastChild, vu = { suivi: '', cumul: '', corps: null };
+    // Évolution 29 (b) : les gestes qui ont quitté la page ; « En ce moment », fermé à l'ouverture de la vue.
+    if (root.document) { poserLesGestes(hote.firstChild); installerEnCeMoment(); }
     let dernierService = null, dernier = -Infinity, plusTard = 0, appui = false;
     const maintenant = () => (root.performance && root.performance.now ? root.performance.now() : Date.now());
     function rendre() {
@@ -167,7 +261,8 @@
     root.addEventListener('pointerup', relache); root.addEventListener('pointercancel', relache);
     hote.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('button'); if (!b || !hote.contains(b)) return;
-      if (b.dataset.directService) a.choisir(b.dataset.directService);
+      if (b.dataset.dpRelai) relayer(b);
+      else if (b.dataset.directService) a.choisir(b.dataset.directService);
       else if (b.hasAttribute('data-direct-retour')) a.retour();
       else if (b.hasAttribute('data-direct-nesuivre')) a.neSuivrePlus();
       else if (b.dataset.directEssai && a.essai) a.essai(b.dataset.directEssai);
@@ -185,7 +280,7 @@
     return { rendre, html: () => vu.suivi + vu.cumul + (vu.corps || '') };
   }
 
-  const api = { MOT_DU_TON, CADENCE, services, courbe, detail, sansEquipe, suivi, cumul, corps, rendu, creer };
+  const api = { MOT_DU_TON, CADENCE, GESTES, services, courbe, detail, sansEquipe, suivi, cumul, corps, rendu, creer };
   if (enNode) module.exports = api;
   else root.OrlyDirectPanneau = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

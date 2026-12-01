@@ -82,6 +82,8 @@ async function charger(page, nav, url, dossier) {
   const bilan = await page.evaluate(() => JSON.parse(JSON.stringify(Sim.periode.resultat.bilan))), csv = reelCsv(bilan);
   await page.locator('#calage-reel').setInputFiles(fichier('reel-fictif.csv', csv));
   await page.waitForFunction(() => /reel-fictif\.csv/.test(document.querySelector('#pv-reel .pc-etat').textContent));
+  // « Réel et calage » s'ouvre à côté du tableau de la période (évolution 29 d) ; il le reste d'une page à l'autre.
+  await nav.reelEtCalage(page);
   return { bilan, csv };
 }
 

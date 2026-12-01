@@ -5,7 +5,8 @@
  *     colonne Unité ; la bulle (souris, flèches) ; le réel quand il est importé,
  *     pour une mesure en personnes ;
  *   — la première colonne reste quand le tableau défile sur le côté, et le
- *     défilement se voit (l'ombre, le fondu, la phrase) ;
+ *     défilement se voit (l'ombre, le fondu ; la phrase, derrière « ? » depuis
+ *     l'évolution 29 d) ;
  *   — les personnes en moyenne par jour seulement, les heures en total et en
  *     moyenne ; un seul bloc quand la période tient dans un mois ;
  *   — les jours complets comptés d'abord, l'incomplet expliqué ;
@@ -53,12 +54,16 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   await importer('vols-deux-mois.csv',programme('2026-10-25','2026-11-13'));
   await simuler();
 
-  // 1. Les jours complets d'abord ; l'incomplet expliqué une seule fois, en une phrase, sous la ligne d'état (correction 17 d).
+  // 1. Les jours complets d'abord ; l'incomplet expliqué une seule fois, en une phrase (correction 17 d), derrière « ? »
+  // (évolution 29 d ; avant, sous la ligne d'état).
   const b=await page.evaluate(()=>JSON.parse(JSON.stringify(Sim.periode.resultat.bilan)));
   const complets=b.joursTravail.filter(w=>w.complet).length,incomplets=b.joursTravail.length-complets;
   assert.ok(complets>1&&incomplets>1);
   assert.match(await page.locator('#journee-periode .pv-etat').innerText(),new RegExp(complets+' jours complets, '+incomplets+' incomplets\\.$'));
-  assert.match(await page.locator('#journee-periode .pv-explique').innerText(),/^Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes\.$/);
+  assert.equal(await page.locator('#journee-periode .pv-explique').count(),0,'pas sous la ligne d’état');
+  await page.locator('#journee-periode [data-pv="panneau"][data-genre="aide"]').click();await attendre(150);
+  assert.match(await page.locator('#pv-panneau .pv-p-bloc').filter({hasText:'Les jours incomplets'}).locator('.pv-p-texte').innerText(),/^Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes\.$/);
+  await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(150);
   // Sur la page Période, la bande du haut ne redit pas « Période simulée : … » (correction 18 c) : sa carte la donne, une fois.
   assert.doesNotMatch(await page.locator('#periode-bandeau').innerText(),/Période simulée|jours complets/);
 
@@ -103,8 +108,10 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   await mesure('hommeMinutes');
   assert.deepEqual(sans(await cumuls()),['Total octobre 2026','Moyenne par jour, octobre 2026','Total novembre 2026','Moyenne par jour, novembre 2026','Total de la période','Moyenne par jour sur la période']);
 
-  // 5. Une seule écriture du temps : jamais plus de 59 minutes, jamais d'heures décimales ; le détail d'un jour aussi.
-  await page.locator('#journee-periode [data-pv=detail]').nth(5).click();await attendre(150);
+  // 5. Une seule écriture du temps : jamais plus de 59 minutes, jamais d'heures décimales ; le détail d'un jour aussi (dans son
+  // panneau, à côté du tableau : évolution 29 d).
+  await page.locator('#journee-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
+  assert.equal(await page.locator('#pv-panneau .pv-equipes').isVisible(),true,'le détail du jour, à côté');
   for(const id of ['heuresSup','retardMax','hommeMinutes']){
    await mesure(id);
    const t=await page.locator('#journee-periode').innerText();
@@ -112,15 +119,20 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
    assert.doesNotMatch(t,/\d,\d+ h\b/,id+' : pas d’heures décimales');
   }
   assert.match(await page.locator('#journee-periode tr[data-pv-jour] td[data-pv-total]').first().innerText(),/^\d[\d   ]* h$/,'des homme-heures en heures entières');
-  await page.locator('#journee-periode [data-pv=detail]').nth(5).click();await attendre(150);
+  await page.locator('#journee-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
+  assert.equal(await page.locator('#pv-panneau').isHidden(),true,'la même ligne le referme');
 
-  // 6. Le défilement sur le côté : la colonne des jours reste, et le défilement se voit.
+  // 6. Le défilement sur le côté : la colonne des jours reste, et le défilement se voit (l'ombre, le fondu) ; la phrase qui le
+  // disait est derrière « ? » (évolution 29 d).
   await mesure('personnes');
   await page.setViewportSize({width:760,height:1000});await attendre(400);
   const sc=page.locator('#journee-periode .pv-tableau .table-scroll');
   assert.ok(await sc.evaluate(e=>e.scrollWidth>e.clientWidth+20),'à 760 px, le tableau déborde');
   assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'droite');
-  assert.equal(await page.locator('#journee-periode .pv-defile-aide').isVisible(),true,'la phrase dit que le tableau défile');
+  assert.equal(await page.locator('#journee-periode .pv-defile-aide').count(),0,'plus de phrase sous le tableau');
+  await page.locator('#journee-periode [data-pv="panneau"][data-genre="aide"]').click();await attendre(150);
+  assert.match(await page.locator('#pv-panneau').innerText(),/Le tableau défile sur le côté ; la colonne des jours reste\./,'« ? » dit que le tableau défile');
+  await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(150);
   assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#journee-periode .pv-defile'),'::after').opacity)==='1','le fondu à droite');
   const premiere=page.locator('#journee-periode tr[data-pv-jour] th').first(),seconde=page.locator('#journee-periode tr[data-pv-jour] td').first();
   const [g0,c0]=[(await premiere.boundingBox()).x,(await seconde.boundingBox()).x];
@@ -133,7 +145,6 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   // (Évolution 23 g : les en-têtes du tableau font 13 px, plus 11 — il lui faut plus de largeur pour tenir en entier.)
   await page.setViewportSize({width:1920,height:1000});await attendre(400);
   assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'','à 1 920 px, il tient à quelques pixels près : rien ne le dit');
-  assert.equal(await page.locator('#journee-periode .pv-defile-aide').isVisible(),false);
 
   // 7. Le réel, importé dans « Réel et calage » : sur la courbe, pour une mesure en personnes.
   const services=await page.evaluate(()=>Sim.calage.a.services().map(s=>s.id));

@@ -33,6 +33,13 @@ const UNITE=deux=>{
 };
 const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
 
+/** Les signes que « ? » nomme, dans son panneau à côté du planning (évolution 29 c : la ligne de légende ne garde que les
+ * classes et l'attente). */
+const signesDeLAide=async page=>{
+  await page.locator('#at-planning .pg-aide').click();await page.waitForSelector('#pg-panneau .pg-p-signes');
+  const s=await page.locator('#pg-panneau .pg-cle').evaluateAll(es=>es.map(e=>e.dataset.signe));
+  await page.locator('#pg-panneau [data-pg-fermer]').click();return s;
+};
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
@@ -46,11 +53,10 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
    await page.waitForFunction(([n,v])=>document.getElementById('source-label').textContent===n
      &&((Sim.ateliers.resultat||{}).lots||[]).some(l=>l.retourVol&&l.vol===v),[nom,vol]);
  };
- /** Le planning des équipes, la plonge dépliée : les barres de chaque équipe. */
+ /** Le planning des équipes : les barres de chaque équipe de la plonge. */
  const planning=async()=>{
    await nav.aller(page,'at-planning');
    await page.waitForSelector('#at-planning .pg-cadre .pg-groupe[data-service="plonge"]');
-   if(await page.locator('#at-planning .pg-groupe[data-service="plonge"] .pg-lignes').evaluate(e=>e.hidden))await page.locator('#at-planning .pg-groupe[data-service="plonge"] .pg-replier').click();
    await page.waitForSelector('#at-planning .pg-groupe[data-service="plonge"] .pg-ligne[data-equipe="matin"] g.pg-lot');
    return page.evaluate(()=>[...document.querySelectorAll('#at-planning .pg-groupe[data-service="plonge"] .pg-ligne')].map(l=>({equipe:l.dataset.equipe,
      lots:[...l.querySelectorAll('g.pg-lot')].map(g=>({lot:g.dataset.lot,part:g.dataset.part||null,debut:+g.dataset.debut,fin:+g.dataset.fin,x:+g.dataset.x,x1:+g.dataset.x1,info:g.dataset.info,
@@ -61,11 +67,12 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
  const synthese=async()=>{
    await nav.aller(page,'j-chiffres');
    await page.waitForSelector('#bilan-journee .sy-table tr[data-service="plonge"]');
+   await nav.toutLeDetail(page);   // (évolution 29 a : les phrases et les cartes, dans « Tout le détail »)
    return page.evaluate(()=>({tete:[...document.querySelectorAll('#bilan-journee .sy-tete p')].map(p=>p.textContent),
      fin:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] td.sy-fin').textContent,
      ton:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] td.sy-fin').dataset.ton||null,
      coince:[...document.querySelectorAll('#bilan-journee .sy-carte')].map(c=>c.textContent).find(t=>/^\s*Où ça coince/.test(t))||'',
-     nom:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] .sy-service').textContent,large:document.documentElement.scrollWidth-innerWidth}));
+     nom:document.querySelector('#bilan-journee .sy-table tr[data-service="plonge"] .sy-nom').textContent,large:document.documentElement.scrollWidth-innerWidth}));
  };
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
@@ -92,11 +99,12 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
   assert.match(a.info,/^Vol L1\n12:00 → 14:00 \(2 h 00\)\nAttente : aucune\nEn relais : repris par Plonge après-midi à 14:00\nPropre à 15:00$/);
   assert.match(b.info,/^Vol L1\n14:00 → 15:00 \(1 h 00\)\nAttente : aucune\nEn relais : commencé par Plonge matin\nPropre à 15:00$/);
   assert.deepEqual([apm.lots[1].part,apm.lots[1].relais,apm.lots[1].debut,apm.lots[1].fin],[null,[],h('15:00'),h('16:30')],'V2 : un lot ordinaire');
-  // La bulle au survol dit le relais ; la légende le nomme.
+  // La bulle au survol dit le relais ; « ? » le nomme.
   await page.locator('#at-planning .pg-ligne[data-equipe="matin"] g.pg-lot').hover();
   await page.waitForFunction(()=>[...document.querySelectorAll('.ds-bulle,.pg-bulle,[role=tooltip]')].some(e=>/repris par Plonge après-midi à 14:00/.test(e.textContent)&&e.getBoundingClientRect().width>0));
-  assert.ok(await page.locator('#at-planning .pg-legende .pg-cle[data-signe="relais"]').count()===1,'la légende : le relais');
-  assert.equal(await page.locator('#at-planning .pg-legende .pg-cle[data-signe="arrete"]').count(),0,'pas de lavage arrêté à l’écran');
+  const aide1=await signesDeLAide(page);
+  assert.ok(aide1.includes('relais'),'« ? » nomme le relais : '+aide1);
+  assert.ok(!aide1.includes('arrete'),'pas de lavage arrêté à l’écran');
 
   // La Synthèse : la plonge finit à 16:30, sans heures sup ; rien pour le lendemain ; rien ne coince.
   const s1=await synthese();
@@ -141,7 +149,7 @@ const h=s=>{const [a,b]=s.split(':').map(Number);return a*60+b;};
   const p2=await planning(),seule=p2.find(l=>l.equipe==='matin'),v1=seule.lots.find(l=>l.part==='1/1');
   assert.deepEqual([v1.debut,v1.fin,v1.relais,v1.arrete,v1.visible],[h('13:00'),h('14:00'),[],1,true]);
   assert.match(v1.info,/^Vol V1\n13:00 → 14:00 \(1 h 00\)\nAttente : aucune\nArrêté à 14:00, à la fin de la présence : reste 30 min à laver le lendemain$/);
-  assert.ok(await page.locator('#at-planning .pg-legende .pg-cle[data-signe="arrete"]').count()===1,'la légende : le lavage arrêté');
+  assert.ok((await signesDeLAide(page)).includes('arrete'),'« ? » nomme le lavage arrêté');
 
   // Le plan rejoué : un reste que le matin absorbe n'est pas à regarder — sa phrase n'en dit rien (correction 19 b ; avec
   // l'évolution 18 : « … laisse 2 vols à laver le lendemain (2 h 00 de lavage). »).

@@ -60,7 +60,7 @@ const CLE='ory-calage-v1';
   const recharge=page.waitForEvent('load');await nav.repondre(page);await recharge;await page.waitForLoadState('load');await attendre(600);
   await nav.aller(page,'v-programme');await page.locator('#imp-vols').setInputFiles(fichier('vols-dates.csv',CSV));
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='vols-dates.csv');await attendre(150);
-  await nav.aller(page,'j-periode');await attendre();
+  await nav.aller(page,'j-periode');await attendre();await nav.reelEtCalage(page);
 
   // 0. Avant tout réel : la vue est là, elle invite à importer.
   assert.match(await page.locator(`${B} .pc-etat`).innerText(),/Aucun réel importé/);
@@ -182,7 +182,7 @@ const CLE='ory-calage-v1';
   assert.deepEqual([pj.lignes[0].statut,pol.lignes[0].statut],['limite','limite']);
   assert.equal(await page.locator('#bilan-cale tr[data-cal-jour-ligne="Toute l’unité"]').count(),1);
   assert.equal(await page.locator('#bilan-cale [data-cal-sigma-unite]').textContent(),C.texteSigmaUnite(pj));
-  await nav.aller(page,'j-periode');await attendre();
+  await nav.aller(page,'j-periode');await attendre();await nav.reelEtCalage(page);
   // La feuille Période : le prévu calé, P10 et P90, de chaque ligne et de l'unité.
   const xPeriode=await T.lireClasseur(new Uint8Array(fs.readFileSync(await telecharger(()=>nav.exporterPeriode(page)))));
   const fPeriode=xPeriode.find(f=>f.nom==='Période').lignes;
@@ -254,7 +254,7 @@ const CLE='ory-calage-v1';
   // Le programme importé reste en mémoire, comme le réel : on le réimporte.
   await nav.aller(page,'v-programme');await page.locator('#imp-vols').setInputFiles(fichier('vols-dates.csv',CSV));
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='vols-dates.csv');await attendre(150);
-  await nav.aller(page,'j-periode');await attendre();
+  await nav.aller(page,'j-periode');await attendre();await nav.reelEtCalage(page);
   assert.deepEqual((await reglages()).correspondance.lignes.map(l=>l.nom),['Cuisinier','Agent'],'la correspondance reste');
   assert.match(await page.locator(`${B} .pc-etat`).innerText(),/Aucun réel importé/,'les heures réelles, non');
   assert.equal(await page.locator(`${B} [data-cal-ligne]`).count(),2);
@@ -291,7 +291,7 @@ const CLE='ory-calage-v1';
   await page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first().fill('06:00');
   await page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first().press('Tab');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),360);
-  await nav.aller(page,'j-periode');await attendre();
+  await nav.aller(page,'j-periode');await attendre();await nav.reelEtCalage(page);
   await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:120000});await attendre(300);
   const b3=await bilan(),w3=b3.joursTravail.find(w=>w.complet&&w.services.cuisine);

@@ -98,7 +98,7 @@ const LISTE=sel=>{const l=document.querySelector(sel),R=l.getBoundingClientRect(
 
   // 3. Le Planning : au fond de la carte, des traits fins ; plus de rangées beiges.
   await nav.aller(page,'at-planning');
-  await page.locator('#workspace button.btn-sm',{hasText:/^Tout déplier$/}).click();
+  // Évolution 29 (c) : les équipes sont toujours visibles, rien à déplier.
   await page.waitForSelector('#workspace .pg-ligne');
   const planning=await page.evaluate(()=>{const f=s=>[...document.querySelectorAll('#workspace '+s)].filter(e=>e.getClientRects().length).map(e=>getComputedStyle(e).backgroundColor);
     const lignes=[...document.querySelectorAll('#workspace .pg-ligne')].filter(e=>e.getClientRects().length);

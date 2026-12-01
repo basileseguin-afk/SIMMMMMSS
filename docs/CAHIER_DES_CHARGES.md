@@ -1323,6 +1323,46 @@ un jour où une compagnie ne part pas, le récap des temps ; depuis la
 retouche 42.1, « Contrôles » et « Commandes » sur une unité sans liste, et la
 fiche ouverte sur la grande liste fictive).
 
+### Les pages « Lire » tiennent la charte (version 1, évolution 29)
+
+La Synthèse, En direct, le Planning, la Période et Comparer tiennent le budget
+de la règle 8 de `docs/CHARTE_INTERFACE.md` : 150 mots au plus hors tableaux,
+une phrase d'explication au plus (le reste derrière un « ? »), aucune section
+à déplier, 12 boutons visibles, 7 colonnes par tableau (8 pour la Synthèse,
+l'exception décidée). Ce qui sert à chaque visite reste sur la page ; le reste
+s'ouvre dans un panneau, à côté (règle 7) : jamais par-dessus, jamais un
+panneau dans un panneau. Échap ou « Fermer » referme un panneau ; le focus
+revient à ce qui l'a ouvert (la rangée, la barre, le bouton).
+
+**Rien ne se perd.** Tout ce qu'une page montrait avant (la base f61e58e) et
+qu'elle ne montre plus se lit dans un panneau ouvert depuis elle, avec la même
+valeur. Aucun calcul, aucune sauvegarde, aucun classeur ne change.
+
+| Page | Sur la page | À côté, dans un panneau |
+|---|---|---|
+| Synthèse | Le jour, la phrase « La journée de vols, en une page », « Exporter », « Voir la journée en direct » ; le bandeau de « Contrôles » ; quatre chiffres (« Vols chargés à l'heure », « Personnes dans la journée », « Heures supplémentaires », « Où ça coince ») ; « Service par service » en huit colonnes : Service, Besoin, Présents, Écart, Matin, Après-midi, Occupation, Fin et heures sup | Une rangée (un clic, Entrée) : le pic au travail, les personnes sans travail, l'attente d'un arrivage du service (avec ce que disait leur survol), ce qui le fait coincer, « Voir dans le planning ». « Tout le détail » : les phrases de tête, par service les trois colonnes parties, les cartes et les comptes, la courbe, la politique d'effectif, le lien vers « Fichiers ». Les deux « ? » : comment lire les chiffres, et le tableau |
+| En direct | La vue en relief et la barre du temps ; à côté des commandes du temps, une ligne qui résume l'heure rejouée (les vols prêts sur le total, à l'heure ou combien en retard, les personnes au travail, les équipes qui attendent) ; la légende, dans le coin de la vue ; le choix du jour | « En ce moment › » ouvre le panneau, fermé à chaque arrivée sur la vue en relief ; « Pas à pas », « Recommencer », « Point suivant » et « Disposer les zones » sont en tête du panneau. Sur la vue en relief, « ‹ », « › » et « La période → » se cachent (le choix du jour reste). La vue à plat ne change pas |
+| Planning | Le titre, la phrase « Qui travaille, quand, sur quoi », le choix du jour ; la légende sur une ligne (les classes, le temps sans travail avant le premier lot, l'attente, les heures sup) ; les services de l'amont vers l'aval et toutes leurs équipes, toujours visibles (plus de « Tout déplier ») ; sur une grande unité, la grille défile dans son cadre | Une barre (un clic, Entrée) : l'équipe et la commande, « De 06:00 à 09:10, 2 personnes », ses attentes, les heures sup de l'équipe, ce que disait son infobulle, le résumé du service ce jour, « Ouvrir l'équipe ». « Tableau des équipes » : le tableau de la charge, rangé par service, en sept colonnes, et son lien vers « Fichiers ». « ? » : lire le planning, et tous les signes |
+| Période | La ligne d'état (simulée ou non, les jours complets et incomplets), « Simuler la période » ou « Relancer », l'export, le choix de la mesure, la courbe de l'unité, le tableau jour × service | Un jour (un clic, Entrée) : son détail par équipe et par compagnie, ce qui lui manque s'il est incomplet, « Ouvrir sa journée de vols → » (« … dans le Planning → » pour une mesure de charge). « ? » : comment les jours sont comptés, ce qu'est un jour incomplet, le tableau et la courbe, la note de la mesure (aussi l'infobulle du choix). « Réel et calage » : tout le calage sur le réel, dans un panneau plus large, où il défile |
+| Comparer | Le titre, « Retenir comme essai A », « … B », « Effacer les essais », « J+1 contre planche retour », le tableau A contre B, la note qui dit quoi faire | « ? » : retenir A, changer, retenir B, et pourquoi toute différence vient du changement |
+
+**La mesure.** `tests/charte-budget-browser.cjs` mesure chaque page à son
+ouverture, sur l'unité fictive ; les tests de ces pages
+(`tests/synthese-charte-browser.cjs`, `tests/direct-charte-browser.cjs`,
+`tests/planning-charte-browser.cjs`, `tests/periode-charte-browser.cjs`) la
+refont aussi sur une grande unité fictive (`tests/grande-unite-fictive.cjs` :
+49 équipes, 10 compagnies, 37 commandes) et comparent chaque panneau au relevé
+de la base (`tests/lire-base.attendu.json`). Les cinq pages n'ont plus de
+dette dans `tests/charte-dette.json`, sauf En direct : sa légende reste une
+section à déplier, dans le coin de la vue (choix de Basile, le 30/11).
+Une période simulée garde son tableau à une colonne par service, comme avant
+(12 colonnes sur les deux unités fictives) : la règle des 7 colonnes reste une
+question ouverte pour ce tableau.
+
+Les captures de contrôle : `tests/captures-evolution-29-browser.cjs`, sur les
+deux unités, aux deux tailles et dans les deux thèmes, gardées hors du dépôt
+(chaque page, et chaque panneau ouvert depuis elle).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

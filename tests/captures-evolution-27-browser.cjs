@@ -82,6 +82,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     site=await F.charger(page,nav,URL_V1,{sauvegarde:SAUVEGARDE,csv:CSV,pageId:'j-chiffres'});
     await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.ateliers.resultat.ok);
     await poserTheme();await nav.aller(page,'j-chiffres');await attendre(500);
+    await nav.toutLeDetail(page);   // (évolution 29 a : les cartes et les comptes, dans « Tout le détail »)
     const r=await page.evaluate(()=>{const R=Sim.ateliers.resultat,v=R.vols.filter(x=>x.id!=='CANTINE-FIXE');
       return {n:v.length,aHeure:v.filter(x=>x.aHeure).length,fixe:R.vols.some(x=>x.id==='CANTINE-FIXE'),cantine:R.classes.filter(c=>c.cie==='CANTINE').length};});
     assert.equal(r.fixe,true,V+'le handling charge le départ fixe');

@@ -104,8 +104,9 @@ test('un service dont aucune équipe ne travaille ce jour-là n’a ni fin ni ho
 test('le tableau « Les services » : une colonne « Fin et heures sup », plus de colonne « Heures sup » à part', () => {
   const { r, args } = TROIS(240, 450), rep = R.reponses(r, args), html = SV.tableau(rep, ['prepa']);
   const tetes = [...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(m => m[1]);
-  assert.deepEqual(tetes, ['Service', 'Besoin', 'Présents', 'Écart', 'Matin', 'Après-midi', 'Pic au travail', 'Occupation', 'Personnes sans travail', 'Attente d’un arrivage', 'Fin et heures sup']);
-  assert.equal((rang(rep).match(/<td/g) || []).length, 10, 'dix cases après le nom du service');
+  // Évolution 29 (a) : huit colonnes ; le pic, les personnes sans travail et l'attente d'un arrivage passent au panneau du service.
+  assert.deepEqual(tetes, ['Service', 'Besoin', 'Présents', 'Écart', 'Matin', 'Après-midi', 'Occupation', 'Fin et heures sup']);
+  assert.equal((rang(rep).match(/<td/g) || []).length, 7, 'sept cases après le nom du service');
 });
 
 test('non-régression : le résultat de la journée et les indicateurs sont identiques, avant et après les réponses', () => {

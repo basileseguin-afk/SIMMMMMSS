@@ -80,6 +80,43 @@ ne change pas de format.
   commande »), le README ; `tests/captures-evolution-28-browser.cjs`, les
   captures aux deux tailles et dans les deux thèmes, hors du dépôt.
 
+## 2026-11-30 — Prompt 43 : évolution 29, les pages « Lire » tiennent la charte
+
+Les cinq pages tiennent le budget de la règle 8 de
+`docs/CHARTE_INTERFACE.md`, sur l'unité fictive et sur une grande unité
+fictive (`tests/grande-unite-fictive.cjs` : 49 équipes, 10 compagnies,
+37 commandes). Ce qui sert à chaque visite reste ; le reste s'ouvre dans un
+panneau, à côté ; rien ne se perd (les tests comparent chaque panneau au
+relevé de la base, `tests/lire-base.attendu.json`). Aucun calcul, aucune
+sauvegarde, aucun classeur ne change.
+
+- **(a) La Synthèse.** Quatre chiffres et « Service par service » en huit
+  colonnes ; le panneau d'un service (son pic, ses personnes sans travail,
+  l'attente de ses arrivages, « Voir dans le planning ») et « Tout le
+  détail » (les phrases, les cartes, la courbe, la politique d'effectif)
+  à côté ; les explications derrière deux « ? » (`synthese-vue.js`,
+  `synthese-vue.css`).
+- **(b) En direct.** « En ce moment » fermé à chaque arrivée sur la scène en
+  relief ; une ligne sous la scène résume l'heure rejouée ; les gestes du
+  temps et « Disposer les zones » en tête du panneau. La légende reste dans
+  le coin de la scène (choix de Basile) (`direct-*.js`, `direct.css`).
+- **(c) Le Planning.** Les équipes de chaque service toujours visibles, plus
+  rien à déplier ; la légende sur une ligne ; le panneau d'une barre,
+  « Tableau des équipes » (la charge, en sept colonnes) et « ? » à côté
+  (`planning-vue.js`, `planning-vue.css`, `planning-ensemble.js`).
+- **(d) La Période et Comparer.** Le détail d'un jour, « ? » (comment les
+  jours sont comptés, les jours incomplets, la note de la mesure) et « Réel
+  et calage » dans un panneau à côté du tableau ; le « ? » de Comparer
+  aussi (`periode-vue.js`, `periode.css`, `comparer-vue.js`).
+- **(e) La dette, la doc, les captures.** Les cinq pages quittent
+  `tests/charte-dette.json`, sauf la légende d'En direct (`deplier: 1`).
+  `docs/CAHIER_DES_CHARGES.md` (§ 9) dit ce que montre chaque page et ce qui
+  s'ouvre à côté ; `tests/captures-evolution-29-browser.cjs` fait les
+  captures de contrôle (chaque page et chaque panneau, les deux unités, les
+  deux tailles, les deux thèmes), gardées hors du dépôt.
+
+---
+
 ## 2026-11-30 — Prompt 41 : évolution 27, ce que compte le calcul
 
 - **(a) Un service par compagnie ne travaille que pour une compagnie qui

@@ -142,7 +142,7 @@ const n2=x=>Math.round(x*100)/100;
   assert.equal(await page.locator(`${B} [data-cal-note-au-plus]`).count(),1);
 
   // 4. La Synthèse d'une journée : par ligne, les ETP au barème, le prévu et sa bande, le statut, le besoin ; la phrase de tête.
-  await nav.aller(page,'j-chiffres');
+  await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la politique et les phrases, dans « Tout le détail »)
   await page.waitForSelector('#bilan-cale tr[data-cal-jour-ligne="Plonge"]');
   const jour=await page.evaluate(()=>Sim.calage.a.journee()),pj=C.prevuDesJours(pol,corr,[jour],R.simuleDe);
   assert.deepEqual(await page.locator('#bilan-cale thead th').allTextContents(),['Ligne','Aux temps par vol (ETP)','Prévu (ETP)','P10 – P90','Statut','Besoin (ETP)']);
@@ -157,8 +157,8 @@ const n2=x=>Math.round(x*100)/100;
   const phrasesTete=await page.locator('#bilan-journee .sy-tete p').allTextContents();
   assert.equal(phrasesTete.length,3);
   assert.equal(phrasesTete[2],'D’après les heures réelles, l’unité mettrait '+entier(u.prevu)+' personnes (de '+entier(u.p10)+' à '+entier(u.p90)+').');
-  // Le tableau « Les services » ne change pas : ses onze colonnes.
-  assert.equal(await page.locator('#bilan-journee .sy-table thead th').count(),11);
+  // Le tableau « Service par service » ne change pas : ses huit colonnes (évolution 29 a ; onze avant).
+  assert.equal(await page.locator('#bilan-journee .sy-principal .sy-table thead th').count(),8);
   // La politique oubliée : la phrase s'en va, le bloc aussi.
   await nav.aller(page,'j-periode');
 
@@ -194,7 +194,7 @@ const n2=x=>Math.round(x*100)/100;
   assert.deepEqual(await page.locator(`${B} tr[data-cal-prevu="${w7.date}"] td`).allTextContents(),
     [...prevuAvant.lignes.flatMap(l=>[fr(l.jours[7].simule),bande7(l.jours[7])]),bande7(prevuAvant.unite[7])],'le tableau des jours d’avant');
   assert.deepEqual(prevuAvant.lignes.map(l=>l.jours[7].prevu),prevu.lignes.map(l=>l.jours[7].prevu),'le même prévu');
-  await nav.aller(page,'j-chiffres');
+  await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la politique et les phrases, dans « Tout le détail »)
   await page.waitForSelector('#bilan-cale tr[data-cal-jour-ligne="Plonge"]');
   assert.deepEqual(await page.locator('#bilan-cale thead th').allTextContents(),['Ligne','Simulé (ETP)','Prévu calé','P10 – P90']);
   assert.equal(await page.locator('#bilan-cale tr[data-cal-jour-ligne="Plonge"] td').count(),3);
@@ -206,7 +206,7 @@ const n2=x=>Math.round(x*100)/100;
   // 6. « Oublier la politique » : le bloc de la Synthèse et sa phrase s'en vont.
   await page.locator(`${B} [data-cal=oublier]`).click();
   await page.waitForFunction(sel=>!document.querySelector(sel),`${B} tr[data-cal-prevu]`);
-  await nav.aller(page,'j-chiffres');
+  await nav.aller(page,'j-chiffres');await nav.toutLeDetail(page);   // (évolution 29 a : la politique et les phrases, dans « Tout le détail »)
   await page.waitForFunction(()=>document.querySelectorAll('#bilan-journee .sy-tete p').length===2);
   assert.equal(await page.locator('#bilan-cale tr').count(),0);
 
