@@ -10,9 +10,11 @@
  *
  *      node outils/caler-periode.cjs periode.json reel.csv|reel.xlsx correspondance.json [--xlsx calage.xlsx] > calage.json
  *          --xlsx calage.xlsx   écrit aussi le classeur (Lisez-moi, Réel, Comparaison, Calage)
- *          --travail sauvegarde.json vols-dates.csv planning.csv
+ *          --travail sauvegarde.json [vols-dates.csv] planning.csv
  *                               le calage du travail (évolution 11 f) : la période rejouée avec ce planning,
- *                               facteur après facteur ; un facteur des homme-minutes par ligne de services
+ *                               facteur après facteur ; un facteur des homme-minutes par ligne de services.
+ *                               Sans fichier de vols (évolution 30 c) : les vols que la sauvegarde porte ; sans l'un
+ *                               ni l'autre, l'outil le dit et s'arrête
  *          --sans-enchainer     coupe la règle d'enchaînement du moteur (évolution 31) dans ce que l'outil rejoue :
  *                               le calage du travail (--travail). La période lue, elle, a été jouée par
  *                               outils/simuler-periode.cjs, avec ou sans la même option
@@ -36,12 +38,13 @@ const T = require('../tableur.js');
 // Le classeur compressé (correction 16 c) : le même contenu, bien plus léger.
 const Z = require('../classeur-compresse.js');
 const EC = require('../echanges-calage.js');
-const { lireJson, SANS_ENCHAINER } = require('./simuler-journee.cjs');
+const { lireJson, SANS_ENCHAINER, volsDeLOutil } = require('./simuler-journee.cjs');
 const { planningDuFichier } = require('./simuler-periode.cjs');
 const J = require('../moteur/journee.js');
 const CT = require('../moteur/calage-travail.js');
 
-const USAGE = 'Usage : node outils/caler-periode.cjs periode.json reel.csv|reel.xlsx correspondance.json [--xlsx calage.xlsx] [--travail sauvegarde.json vols-dates.csv planning.csv] [--sans-enchainer] > calage.json';
+const USAGE = 'Usage : node outils/caler-periode.cjs periode.json reel.csv|reel.xlsx correspondance.json [--xlsx calage.xlsx] [--travail sauvegarde.json [vols-dates.csv] planning.csv] [--sans-enchainer] > calage.json\n'
+  + '  --travail sans fichier de vols : les vols que la sauvegarde porte.';
 const MAX_PERIODE = 1024 * 1024 * 1024, MAX_REEL = 50 * 1024 * 1024;
 
 /** La période simulée : le JSON de simuler-periode, dont on garde le bilan. */
@@ -60,9 +63,8 @@ function lirePeriode(chemin) {
  */
 async function calerLeTravail(p, travail, controle, correspondance, { sansEnchainer = false } = {}) {
   const options = p.periode.options || {}, sauvegarde = lireJson(travail.sauvegarde, 'sauvegarde', 20 * 1024 * 1024);
-  let vols;
-  try { vols = await J.volsDuFichier(new File([fs.readFileSync(travail.vols)], path.basename(travail.vols))); }
-  catch (e) { throw new Error('vols : ' + e.message); }
+  // Sans fichier de vols (évolution 30 c) : les vols que la sauvegarde porte.
+  const { vols } = await volsDeLOutil(sauvegarde, travail.vols);
   // La liste des compagnies (évolution 26) : la sauvegarde et les vols préparés comme dans la page. Sans liste, les mêmes.
   const pret = require('../compagnies.js').preparerSauvegarde(sauvegarde, vols);
   const planning = await planningDuFichier(travail.planning, sauvegarde, options);
@@ -104,9 +106,20 @@ if (require.main === module) {
   for (let i = 0; i < brut.length; i++) {
     if (brut[i] === '--xlsx') xlsx = brut[++i] || '';
     else if (brut[i] === '--sans-enchainer') sansEnchainer = true;
-    else if (brut[i] === '--travail') { travail = { sauvegarde: brut[++i], vols: brut[++i], planning: brut[++i] }; if (!travail.planning || travail.planning.startsWith('--')) inconnu = true; }
+    else if (brut[i] === '--travail') {
+      // Deux ou trois fichiers : la sauvegarde, le fichier des vols (facultatif, évolution 30 c), le planning.
+      const suite = []; while (suite.length < 3 && brut[i + 1] !== undefined && !brut[i + 1].startsWith('--')) suite.push(brut[++i]);
+      travail = { suite, rang: fichiers.length };
+      if (suite.length < 2) inconnu = true;
+    }
     else if (brut[i].startsWith('--')) inconnu = true;
     else fichiers.push(brut[i]);
+  }
+  // « --travail » a pris trois fichiers, et il en manque un à l'outil : le troisième était le sien ; les vols sont ceux de la sauvegarde.
+  if (travail && !inconnu) {
+    const { suite, rang } = travail;
+    if (suite.length === 3 && fichiers.length === 2) fichiers.splice(rang, 0, suite.pop());
+    travail = suite.length === 3 ? { sauvegarde: suite[0], vols: suite[1], planning: suite[2] } : { sauvegarde: suite[0], vols: null, planning: suite[1] };
   }
   if (inconnu || fichiers.length !== 3 || xlsx === '' || (xlsx && !/\.xlsx$/i.test(xlsx))) { console.error(USAGE); process.exit(2); }
   calerPeriode(fichiers[0], fichiers[1], fichiers[2], travail, { sansEnchainer })

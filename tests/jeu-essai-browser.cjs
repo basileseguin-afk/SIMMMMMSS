@@ -8,9 +8,10 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=()=>page.waitForTimeout(250);
  try{
@@ -42,7 +43,8 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
    assert.ok(!vols.some(v=>/^(QR|DL)$/.test(v.cie)),version+' : ni QR ni DL dans le programme');
    for(const c of ['DAH','EZY','RAM'])
      assert.deepEqual(vols.filter(v=>v.cie===c).map(v=>v.sens+(v.essai?'*':'')),['DEP*','DEP*','RET*'],version+' : '+c);
-   assert.match(await page.locator('#source-label').textContent(),/Jeu de démonstration \+ vols d’essai : DAH, EZY, RAM/);
+   // La version 1 dit « Vols d’exemple » (évolution 30 b) ; la version 2, gelée, garde son mot.
+   assert.match(await page.locator('#source-label').textContent(),version==='v1'?/^Vols d’exemple \+ vols d’essai : DAH, EZY, RAM$/:/Jeu de démonstration \+ vols d’essai : DAH, EZY, RAM/);
    const cmds=await page.evaluate(()=>Sim.ateliers.classes.map(c=>c.id));
    for(const c of ['EZY/YC','RAM/YC','DAH/YC'])assert.ok(cmds.includes(c),version+' : la commande '+c);
 

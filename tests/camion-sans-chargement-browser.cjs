@@ -77,6 +77,10 @@ const M='#mu-commandes';
   assert.equal(await (await caseCamion('CANTINE')).isChecked(),false,'une sauvegarde d’avant : la case décochée');
   assert.deepEqual((await ligne()).cies,['CANTINE'],'et CANTINE sur la ligne du handling');
   assert.equal(await page.evaluate(()=>Sim.ateliers.resultat.lots.some(l=>l.handling&&l.vol==='CANTINE-FIXE')),false,'aucun handling ne la charge');
+  // Restaurée dans un navigateur vide (0 vol), une sauvegarde ne se réécrit plus d'elle-même (évolution 30 c) : le premier
+  // réglage des équipes l'écrit sous sa forme d'aujourd'hui. Ici, la case cochée puis décochée.
+  await (await caseCamion('CANTINE')).check();await attendre();
+  await (await caseCamion('CANTINE')).uncheck();await attendre();
   const st=(await exporter('apres.json')).contenu['ory-ateliers-v1'];
   assert.equal('camion' in st.compagnies.find(c=>c.nom==='CANTINE'),false,'l’export ne porte plus le champ `camion`');
   assert.deepEqual(st.sansChargement,['CANTINE'],'mais `sansChargement`');

@@ -14,6 +14,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),H=require('./depart-par-compagnie-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 
 const dossier=process.env.ORY_CAPTURES?path.resolve(process.env.ORY_CAPTURES):fs.mkdtempSync(path.join(os.tmpdir(),'ory-captures-e27-'));
@@ -56,7 +57,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
  try{
   for(const [largeur,hauteur] of TAILLES)for(const theme of Object.keys(THEMES)){
    const V=largeur+' × '+hauteur+', thème '+theme+' : ';
-   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});
+   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});await VolsExemple.charger(ctx);
    const page=await ctx.newPage(),erreurs=[];
    page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
    const attendre=(ms=300)=>page.waitForTimeout(ms);
@@ -113,7 +114,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive({liste:false}),'mu-commandes');
     await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes);
     await poserTheme();await nav.aller(page,'mu-commandes');await attendre(400);
-    assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Jeu de démonstration/,V+'le programme d’exemple');
+    assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Vols d’exemple/,V+'le programme d’exemple');
     assert.equal(await page.locator(`${M} [data-co-action="ouvrir-ajout"]`).count(),1,V+'« + Ajouter une compagnie »');
     assert.equal(await page.locator(`${M} .co-attente`).count(),0,V+'aucun message n’attend l’import');
     assert.equal(await page.evaluate(A_L_ECRAN,`${M} [data-co-action="ouvrir-ajout"]`),true,V+'le bouton se voit en entier');

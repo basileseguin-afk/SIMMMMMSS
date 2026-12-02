@@ -10,12 +10,13 @@
  *  rechargement de l'onglet.
  *
  *  Ce qui compte comme un changement : une entrée de la sauvegarde vraiment
- *  écrite ou retirée (stockage.js le signale), une fois la page démarrée. Ce
- *  que le calcul écrit de lui-même dans les équipes en suivant les vols —
- *  l'effectif calculé reporté, les commandes d'une équipe « par compagnie » —
- *  n'est pas un réglage et ne compte pas : importer des vols ou changer de
- *  journée ne fait rien perdre. Une préférence d'affichage ne compte pas non
- *  plus.
+ *  écrite ou retirée (stockage.js le signale), une fois la page démarrée. Les
+ *  vols en sont une depuis l'évolution 30 : un import, un retrait, des vols
+ *  d'exemple chargés comptent (30 d). Ce que le calcul écrit de lui-même dans
+ *  les équipes en suivant les vols — l'effectif calculé reporté, les commandes
+ *  d'une équipe « par compagnie » — n'est pas un réglage et ne compte pas :
+ *  changer de journée ne fait rien perdre. Une préférence d'affichage ne
+ *  compte pas non plus.
  *
  *  La mémoire — quand on a sauvegardé, depuis quand un changement attend — est
  *  elle-même une préférence d'affichage (`ory-ui-…`) : hors de la sauvegarde.

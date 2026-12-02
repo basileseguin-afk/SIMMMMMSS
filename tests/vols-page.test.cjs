@@ -210,3 +210,41 @@ test('le compte rendu dans la page : deux lignes, le détail replié ; le texte 
   assert.doesNotMatch(mal, /<img|<b>|<script/);
   assert.match(mal, /&lt;img src=x onerror=alert\(1\)&gt;\.csv/);
 });
+
+test('ce qui est chargé (évolution 30 a) : le nombre de vols, la période, le moment de l’import, en morceaux courts', () => {
+  // L'instant est dit à l'heure du navigateur : l'essai le construit de même.
+  const le = (a, m, j, h, mn) => new Date(a, m - 1, j, h, mn).toISOString(), maintenant = new Date(2031, 2, 20);
+  const dire = o => V.charges({ source: 'programme', maintenant, ...o }).join(' ');
+  assert.equal(dire({ vols: 960, periode: { debut: '2031-03-01', fin: '2031-03-31' }, importeLe: le(2031, 3, 12, 9, 40) }), '960 vols, du 01/03 au 31/03, importés le 12/03 à 09:40');
+  // Un seul jour ; aucun jour (un programme sans date) ; un seul vol.
+  assert.equal(dire({ vols: 22, periode: { debut: '2031-03-03', fin: '2031-03-03' }, importeLe: le(2031, 3, 12, 9, 40) }), '22 vols, le 03/03, importés le 12/03 à 09:40');
+  assert.equal(dire({ vols: 18, periode: null, importeLe: le(2031, 3, 2, 17, 5) }), '18 vols, importés le 02/03 à 17:05');
+  assert.equal(dire({ vols: 1, periode: null, importeLe: le(2031, 3, 2, 17, 5) }), '1 vol, importé le 02/03 à 17:05');
+  // Une période à cheval sur deux années, un import d'une autre année : l'année se dit.
+  assert.equal(dire({ vols: 40, periode: { debut: '2030-12-30', fin: '2031-01-02' }, importeLe: le(2030, 12, 29, 8, 0) }), '40 vols, du 30/12/2030 au 02/01/2031, importés le 29/12/2030 à 08:00');
+  // Les vols d'exemple se disent ; aucun morceau ne fait une longue phrase.
+  assert.deepEqual(V.charges({ source: 'exemple', vols: 18, periode: null, importeLe: le(2031, 3, 12, 9, 40), maintenant }), ['18 vols d’exemple,', 'chargés le 12/03 à 09:40']);
+  assert.deepEqual(V.charges({ source: 'programme', vols: 3, periode: null, importeLe: null }), ['3 vols'], 'sans instant : le nombre seul');
+});
+
+test('d’où vient la journée (évolution 30 d) : les quelques mots de la barre du haut', () => {
+  const le = (a, m, j, h, mn) => new Date(a, m - 1, j, h, mn).toISOString(), maintenant = new Date(2031, 2, 20);
+  // Aucun vol.
+  assert.deepEqual(V.origine(null), { etat: 'aucun', mot: 'aucun vol', quand: '', texte: 'aucun vol',
+    titre: 'Aucun vol n’est chargé : importez votre programme. Ouvrir « Programme des vols ».' });
+  // Des vols importés : le mot, puis la date de l'import, qu'une barre étroite retire ; l'infobulle dit la phrase entière.
+  const importes = V.origine({ source: 'programme', vols: 960, periode: { debut: '2031-03-01', fin: '2031-03-31' }, importeLe: le(2031, 3, 12, 9, 40), maintenant });
+  assert.deepEqual([importes.etat, importes.mot, importes.quand, importes.texte], ['importe', 'vols importés', ' le 12/03', 'vols importés le 12/03']);
+  assert.equal(importes.titre, '960 vols, du 01/03 au 31/03, importés le 12/03 à 09:40. Ouvrir « Programme des vols ».');
+  // Un export de l'ERP se dit de même ; un import d'une autre année dit l'année ; sans instant, le mot seul.
+  assert.equal(V.origine({ source: 'export', vols: 40, periode: null, importeLe: le(2031, 3, 2, 17, 5), maintenant }).texte, 'vols importés le 02/03');
+  assert.equal(V.origine({ source: 'programme', vols: 40, periode: null, importeLe: le(2030, 12, 29, 8, 0), maintenant }).texte, 'vols importés le 29/12/2030');
+  assert.equal(V.origine({ source: 'programme', vols: 3, periode: null, importeLe: null }).texte, 'vols importés');
+  // Les vols d'exemple se disent, sans date.
+  const exemple = V.origine({ source: 'exemple', vols: 18, periode: null, importeLe: le(2031, 3, 12, 9, 40), maintenant });
+  assert.deepEqual([exemple.etat, exemple.texte], ['exemple', 'vols d’exemple']);
+  assert.equal(exemple.titre, '18 vols d’exemple, chargés le 12/03 à 09:40. Ouvrir « Programme des vols ».');
+  // Quelques mots : jamais plus de cinq.
+  for (const o of [null, { source: 'programme', vols: 1, importeLe: le(2030, 1, 1, 0, 0), maintenant }, { source: 'exemple', vols: 1 }])
+    assert.ok(V.origine(o).texte.split(' ').length <= 5);
+});

@@ -31,9 +31,10 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
  try{
   const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce',acceptDownloads:true});
   const page=await ctx.newPage();page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
+  // Le site seul, sans les vols importés (évolution 30 c) : c'est lui qu'on compare à la sauvegarde restaurée.
   const exporter=async nom=>{
     await nav.aller(page,'u-sauvegarde');
-    const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export').click()]);
+    const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export-site').click()]);
     const f=path.join(dossier,nom);await d.saveAs(f);return JSON.parse(fs.readFileSync(f,'utf8'));
   };
 

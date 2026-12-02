@@ -7,6 +7,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 
 // Le magasin ouvre à 07:00 ; la cuisine commence à 04:00 : AF/BC passe par le magasin, TX/BC non.
 const UNITE=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
@@ -18,7 +19,7 @@ const UNITE=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
 
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=250)=>page.waitForTimeout(ms);
  const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-os-'));

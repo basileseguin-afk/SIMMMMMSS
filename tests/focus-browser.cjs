@@ -6,6 +6,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 
 // Ce que montre l'élément qui a le focus : un contour, ou un anneau en ombre.
 // Dans un diagramme, un nœud le montre par son trait, qui s'épaissit, et un
@@ -27,7 +28,7 @@ const ANNEAU=()=>{const e=document.activeElement;if(!e||e===document.body)return
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  // Sans mouvement (le site respecte ce réglage) : l'anneau se lit dès le Tab,
  // pas au milieu d'une transition.
- const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=120)=>page.waitForTimeout(ms);
  try{

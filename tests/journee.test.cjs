@@ -120,8 +120,11 @@ test('l’outil en ligne de commande rend la journée de la page', () => {
     assert.deepStrictEqual(sortie.resultat, json(J.jouer(J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, VOL.options))));
     const args = JSON.parse(execFileSync(process.execPath, [OUTIL, '--arguments', sauvegarde, vols], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
     assert.deepStrictEqual(args.noms, VOL.args.noms, '--arguments : ce que reçoit le moteur');
-    const usage = spawnSync(process.execPath, [OUTIL, sauvegarde], { encoding: 'utf8' });
+    const usage = spawnSync(process.execPath, [OUTIL], { encoding: 'utf8' });
     assert.equal(usage.status, 2); assert.match(usage.stderr, /Usage/);
+    // La sauvegarde seule (évolution 30 c) : l'outil prend les vols qu'elle porte ; elle n'en porte pas, il le dit et s'arrête.
+    const seule = spawnSync(process.execPath, [OUTIL, sauvegarde], { encoding: 'utf8' });
+    assert.equal(seule.status, 1); assert.match(seule.stderr, /Journée non jouée : vols : la sauvegarde ne porte pas de vols, et aucun fichier de vols n’est donné\./);
     const faux = spawnSync(process.execPath, [OUTIL, vols, vols], { encoding: 'utf8' });
     assert.equal(faux.status, 1); assert.match(faux.stderr, /Journée non jouée : sauvegarde : JSON illisible/);
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }

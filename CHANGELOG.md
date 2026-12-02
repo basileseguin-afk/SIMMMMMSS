@@ -5,6 +5,113 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-02 — Prompt 44 : évolution 30, les vols restent
+
+Décisions du 30/11. Les vols importés ne vivaient que le temps de la page :
+une actualisation les perdait, et l'outil revenait de lui-même aux vols
+d'exemple. Trois règles : les vols importés restent ; l'outil ne charge
+jamais de vols d'exemple de lui-même ; les vols entrent dans le fichier de
+sauvegarde. Pour les mêmes réglages et les mêmes vols, le résultat est celui
+d'avant, octet pour octet, dans la page comme par
+`outils/simuler-periode.cjs`. `moteur/` et `v2/` ne changent pas.
+
+- **(a) Les vols importés s'enregistrent.** À l'import, le programme
+  s'enregistre dans le navigateur, sous une entrée neuve (`ory-vols-v1`),
+  avant le rattachement aux compagnies, avec le nom du fichier et la date de
+  l'import ; les règles de tri, la liste des compagnies et les commandes
+  fixes s'appliquent à la lecture. L'entrée est compacte : un programme au
+  modèle garde ses lignes, une par vol ; un export de l'ERP garde une fiche
+  par livraison, avec les seuls champs que l'import lit — jamais un prix, un
+  montant ni une remarque (un export fictif de vingt mille lignes : environ
+  40 Ko). À l'ouverture, le programme est relu, au jour choisi (une
+  préférence, gardée à part). Un nouvel import remplace le programme en un
+  seul pas : ↶ rend celui d'avant. « Programme des vols » dit ce qui est
+  chargé et porte « Retirer les vols », qui se défait. La garde contre deux
+  onglets couvre l'entrée. Si le navigateur refuse l'écriture, faute de
+  place, les vols restent en mémoire et une notification le dit. Le code qui
+  enregistre, relit et valide prend le nom de l'entrée en paramètre.
+  `vols-enregistres.js` (nouveau), `sim.js`, `vols-page.js`,
+  `vols-page.css`, `index.html` ; `tests/vols-enregistres.test.cjs`,
+  `tests/vols-restent-browser.cjs`, `tests/export-fictif.cjs` (nouveaux).
+  Valeur attendue changée : `tests/menu-browser.cjs`, après un rechargement,
+  attend les treize entrées du menu (le programme daté reste, « Période »
+  aussi), au lieu de douze.
+- **(b) Plus de vols d'exemple d'office.** Sans programme enregistré, l'outil
+  s'ouvre avec 0 vol : ni l'ouverture, ni une actualisation, ni la
+  restauration d'une sauvegarde, ni « Retirer les vols » ne chargent les vols
+  d'exemple ; les vols d'essai disparaissent avec eux. « Charger des vols
+  d'exemple », sur « Programme des vols », n'est visible qu'à 0 vol ; une
+  fois chargés, ils s'enregistrent comme les autres, se disent « Vols
+  d'exemple » et n'entrent pas dans la liste des compagnies. À 0 vol, le
+  calcul se fait (une commande fixe donne ses départs) ; chaque page de
+  « Lire » dit « Aucun vol. Importez votre programme pour lire cette page. »,
+  avec le bouton « Programme des vols » ; l'accueil garde son guide,
+  « Contrôles » garde « il ne manque que les vols ». L'ancien bouton qui
+  rechargeait la démonstration n'existe plus. `sim.js`, `index.html`,
+  `visuel.css`, `vols-page.css` ; `tests/zero-vol-browser.cjs` (nouveau).
+  77 tests navigateur comptaient sur les vols d'exemple à l'ouverture : ils
+  les chargent eux-mêmes, par un seul utilitaire (`tests/vols-exemple.cjs`).
+  Valeurs attendues changées : le nom à l'écran, « Jeu de démonstration »,
+  devient « Vols d'exemple » (dix tests) ; deux tests passent par « Retirer
+  les vols » puis « Charger des vols d'exemple » au lieu de l'ancien bouton.
+- **(c) La sauvegarde porte les vols.** Le fichier de sauvegarde gagne
+  l'entrée des vols, la dernière, avec le jour affiché, une ligne par vol ou
+  par livraison ; sans vols, le fichier est celui d'avant, à l'octet près.
+  « Fichiers » a deux exports : « Tout sauvegarder » (le site et ses vols ;
+  le mot de l'état de sauvegarde fait de même) et « Exporter sans les vols »
+  (le site seul, le fichier d'avant cette évolution). Restaurer une
+  sauvegarde qui porte des vols : ils remplacent ceux du navigateur ; une
+  sauvegarde qui n'en porte pas : les vols du navigateur restent, et la
+  notification le dit. L'entrée est validée à la restauration : une valeur
+  fausse refuse le fichier, en disant quoi corriger. À 0 vol, l'unité garde
+  ce que sa sauvegarde disait (l'effectif calculé, les commandes d'une équipe
+  « par compagnie ») : une sauvegarde d'avant, restaurée dans un navigateur
+  vide puis exportée sans geste, est rendue à l'identique. La page de secours
+  exporte les vols aussi. Les outils (`simuler-periode`, `simuler-journee`,
+  `caler-periode --travail`), sans fichier de vols, prennent ceux de la
+  sauvegarde ; avec un fichier, c'est lui qui compte ; sans l'un ni l'autre,
+  ils le disent et s'arrêtent. `vols-enregistres.js`, `sim.js`,
+  `ateliers.js`, `index.html`, `secours.html`, les trois outils ;
+  `tests/vols-sauvegarde.test.cjs`, `tests/vols-sauvegarde-browser.cjs`
+  (nouveaux). `tests/charte-dette.json` : l'écart de boutons de « Fichiers »
+  monte d'un (7). Valeurs attendues changées : `tests/journee.test.cjs`
+  (l'outil avec la seule sauvegarde ne rend plus son usage, il dit que la
+  sauvegarde ne porte pas de vols) ; `tests/etat-sauvegarde-browser.cjs`
+  (« Tout sauvegarder » et la page de secours rendent les neuf entrées, puis
+  les vols importés ; « 9 parties téléchargées, avec les vols. ») ;
+  `tests/plan-hors-menu-browser.cjs` (après la restauration d'une sauvegarde
+  d'avant, « Tout sauvegarder » rend les mêmes parties, et les vols gardés).
+  Repris sans valeur changée : `compagnies-defaire` et `compagnies-liste`
+  exportent le site seul ; `pastilles` et `reglages-page`, qui comparent deux
+  navigateurs, mettent de côté l'heure de l'import ; `camion-sans-chargement`
+  fait un réglage d'équipe avant d'exporter.
+- **(d) Ce que l'outil dit des vols.** La barre du haut dit d'où vient la
+  journée, à côté de l'état de sauvegarde : « aucun vol », « vols d'exemple »
+  ou « vols importés le 12/03 ». Un clic mène à « Programme des vols » ;
+  l'infobulle dit la phrase entière ; sur une barre étroite, seule la date se
+  retire. L'état de sauvegarde compte un import comme un changement à
+  sauvegarder (un retrait et des vols d'exemple chargés aussi) : « Non
+  sauvegardé », puis « Sauvegardé » après « Tout sauvegarder ». `vols-page.js`
+  (`origine`), `sim.js`, `index.html`, `visuel.css`, `etat-sauvegarde.js` (son
+  commentaire) ; `tests/vols-origine-browser.cjs` (nouveau),
+  `tests/vols-page.test.cjs`. Valeur attendue changée :
+  `tests/etat-sauvegarde-browser.cjs` (après une restauration puis un import,
+  « Non sauvegardé » au lieu de « Sauvegardé » ; l'export rend « Sauvegardé »).
+  Un test fragile rendu sûr : `captures-direct`, `captures-disposition` et
+  `captures-correction-21` fermaient les notifications une à une ; depuis
+  (a), l'import en pose une qui se ferme d'elle-même et pouvait disparaître
+  entre deux clics. Ils les ferment d'un seul geste.
+- **(e) Le registre, la doc.** `docs/decisions.md` gagne les deux décisions du
+  30/11 (les vols restent ; plus de vols d'exemple d'office).
+  `docs/CAHIER_DES_CHARGES.md`, `docs/BANC_ESSAI.md` (les outils sans fichier
+  de vols), `README.md` (la commande de la batterie complète s'écrit avec
+  `--a-la-fois auto`). Ce journal reçoit aussi l'entrée du prompt 48 et de sa
+  retouche 48.1, que leur fil n'avait pas écrite.
+  `tests/captures-evolution-30-browser.cjs` (nouveau) fait les captures de
+  contrôle sur l'unité fictive, aux deux tailles et dans les deux thèmes :
+  chaque page de « Lire » à 0 vol, « Programme des vols » dans ses trois
+  états, la barre du haut dans ses trois états.
+
 ## 2026-12-02 — Retouche 49.1 : une commande déjà en retard est protégée aussi
 
 Décision du 02/12 : une équipe n'enchaîne pas quand cela ferait finir une
@@ -113,6 +220,31 @@ plus urgente passe devant.
 Le calcul change : par défaut, l'ordre des lots d'une équipe qui a de quoi
 enchaîner, et ce qui en découle. Règle coupée, rien ne change. `v2/`,
 `moteur/noyau.js` et le format de la sauvegarde ne changent pas.
+
+## 2026-12-01 — Prompt 48 et retouche 48.1 : la batterie complète à plusieurs tests à la fois
+
+Cette entrée est écrite par le PROMPT 44 : le PROMPT 48 et sa retouche ne
+touchaient pas ce journal, pour se fusionner sans raccord.
+
+- La batterie complète joue plusieurs tests navigateur à la fois :
+  `--a-la-fois N|auto`, où « auto » vaut une fois et demie le nombre de
+  cœurs, arrondi, entre 1 et 8.
+- Un test qui échoue à plusieurs est rejoué seul à la fin. La ligne finale
+  compte les tests rejoués seuls : « FIN n OK, m ÉCHEC, r rejoués seuls ».
+- `--tranche K/N` partage la batterie en tranches stables et équilibrées (la
+  suite Node dans la tranche 1), et `--lister` montre ce qu'une tranche
+  jouerait. Le temps attendu de chaque test est écrit dans l'outil.
+- Les règles, le skill verification-loop et `testing.md` donnent maintenant
+  `node outils/batterie.cjs --commit HEAD --a-la-fois auto`. La section 6 du
+  rapport liste les tests rejoués seuls.
+- `fournisseurs-browser.cjs` attend que la notification de l'import soit
+  partie avant de cliquer. Il était instable seul.
+- Sans option, la batterie fait exactement comme avant. Sur 4 cœurs, elle
+  prend environ 17 min avec « auto », contre 1 h 25 un par un.
+
+`outils/batterie.cjs`, `tests/batterie.test.cjs`, `docs/BANC_ESSAI.md`
+(§ 12), `.claude/rules/simms.md`, `.claude/skills/verification-loop`,
+`.claude/rules/ecc/common/testing.md`, `tests/fournisseurs-browser.cjs`.
 
 ## 2026-12-01 — Retouche 42.2 : le raccord avec le PROMPT 43 ; « Ouvrir la commande » depuis le Planning
 

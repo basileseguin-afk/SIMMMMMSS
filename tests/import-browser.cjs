@@ -4,9 +4,10 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const click=s=>page.locator(s).click();
  // Comparer deux essais est un onglet de « La journée ».
@@ -38,8 +39,9 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   assert.match(await page.locator('#import-report').textContent(),/Ligne 4 /);
   assert.equal(await page.locator('#source-label').textContent(),'vols.csv');
 
-  // Des vols importés seraient remplacés : une question (08/10).
-  await click('#restore-demo');await nav.repondre(page);await nav.aller(page,'v-departs');
+  // Revenir aux vols d'exemple (évolution 30 b) : retirer les vols importés, puis charger les vols d'exemple — deux gestes
+  // que ↶ défait, sans question.
+  await click('#vols-retirer');await click('#vols-exemple');await nav.aller(page,'v-departs');
   // La vue Vols lit le modèle par équipes : sans équipe décrite, aucun repas
   // n'est préparé, et le tableau le dit plutôt que d'annoncer un retard.
   assert.match(await page.locator('#flight-rows').textContent(),/Commandes sans équipe/);
@@ -69,7 +71,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   const lignes=()=>page.locator('#compare tbody tr:not(.compare-groupe)').evaluateAll(trs=>trs.map(tr=>[...tr.querySelectorAll('td')].map(td=>td.textContent)));
   const ligne=async nom=>(await lignes()).find(l=>l[0].startsWith(nom));
   assert.deepEqual((await ligne('Personnes au travail')).slice(1),['2','12',''],'un réglage n’a pas d’écart');
-  assert.deepEqual((await ligne('Vols')).slice(1),['Jeu de démonstration','Jeu de démonstration','']);
+  assert.deepEqual((await ligne('Vols')).slice(1),['Vols d’exemple','Vols d’exemple','']);
   // L'écart (étape 9) : signé et fléché, et le mot.
   // Évolution 15 (c) : une heure ou plus s'écrit en heures.
   assert.match((await ligne('Dernière commande prête'))[3],/^▼ −(\d+ min|\d+ h \d\d) mieux$/,'à douze, la cuisine finit plus tôt, et le tableau le dit en mots');
@@ -91,7 +93,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='autre.csv');
   await comparer();
   assert.match(await page.locator('#compare-note').textContent(),/essai A/,'un nouveau programme efface les captures');
-  await click('#snap-a');await nav.vue(page,'vols');await nav.aller(page,'v-programme');await click('#restore-demo');await nav.repondre(page);await comparer();
+  await click('#snap-a');await nav.vue(page,'vols');await nav.aller(page,'v-programme');await click('#vols-retirer');await click('#vols-exemple');await comparer();
   assert.match(await page.locator('#compare-note').textContent(),/essai A/);
   // L'ancien moteur n'a plus de curseurs à offrir.
   for(const id of ['#staff-cuisine','#robot','#vivier','#calendrier','#materiel','#tunnels'])

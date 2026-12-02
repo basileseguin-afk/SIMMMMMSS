@@ -2504,8 +2504,9 @@ restauration (`stockage.js` signale chaque donnée écrite). Ne comptent pas :
 une préférence d'affichage (le thème, une section repliée) ; ce que la page
 écrit en s'ouvrant ; ce que le calcul écrit de lui-même dans les équipes en
 suivant les vols — l'effectif calculé reporté, les commandes d'une équipe
-« par compagnie » : importer des vols ou changer de journée ne fait rien
-perdre. La mémoire (`ory-ui-etat-sauvegarde` : quand on a sauvegardé, depuis
+« par compagnie » : changer de journée ne fait rien perdre. Les vols sont une
+entrée de la sauvegarde depuis l'évolution 30 : un import, un retrait, des
+vols d'exemple chargés comptent comme un changement (30 d). La mémoire (`ory-ui-etat-sauvegarde` : quand on a sauvegardé, depuis
 quand un changement attend) est une préférence d'affichage, hors de la
 sauvegarde.
 
@@ -2785,6 +2786,96 @@ des temps ; « Contrôles » et « Commandes » sur une unité sans liste ; la f
 ouverte sur une grande liste fictive. Le détail : `docs/CAHIER_DES_CHARGES.md`,
 « La fiche d’une commande (version 1, évolution 28) ».
 
+## Les vols restent (évolution 30)
+
+Décisions du 30/11. Trois règles : les vols importés restent, après une
+actualisation comme après la fermeture du navigateur, jusqu’à ce qu’un nouvel
+import les remplace ; l’outil ne charge jamais de vols d’exemple de lui-même ;
+les vols entrent dans le fichier de sauvegarde. Pour les mêmes réglages et les
+mêmes vols, le résultat ne change pas.
+
+**Les vols importés s’enregistrent** (`vols-enregistres.js`). À l’import, le
+programme s’enregistre dans le navigateur, sous son entrée (`ory-vols-v1`),
+avant le rattachement aux compagnies, avec le nom du fichier et la date de
+l’import. Les règles de tri de l’import, la liste des compagnies et les
+commandes fixes s’appliquent à la lecture : un réglage changé après l’import
+vaut sans réimporter.
+
+- Ce qui s’enregistre est compact. Un programme au modèle garde ses lignes,
+  une par vol. Un export de l’ERP garde une fiche par livraison, avec les
+  seuls champs que l’import lit ; jamais une autre colonne du fichier : ni
+  prix, ni montant, ni remarque. Un export fictif de vingt mille lignes (un
+  mois) tient dans une entrée d’environ 40 Ko ; douze mois, environ 485 Ko,
+  sur les 5 Mo environ qu’un navigateur accepte.
+- À l’ouverture, le programme est relu, au jour choisi (gardé à part, comme
+  une préférence d’affichage) ; un jour qui n’est plus dans le programme : le
+  premier jour.
+- Un nouvel import remplace le programme en un seul pas : ↶ rend celui
+  d’avant. « Programme des vols » dit ce qui est chargé (« 66 vols, du 03/03
+  au 05/03, importés le 12/03 à 09:40 ») et porte « Retirer les vols », qui
+  se défait.
+- La garde contre deux onglets (`stockage.js`) couvre l’entrée. Si le
+  navigateur refuse l’écriture, faute de place, les vols restent en mémoire
+  et une notification le dit ; rien d’autre n’est perdu.
+
+**Plus de vols d’exemple d’office.** Sans programme enregistré, l’outil
+s’ouvre avec 0 vol : ni l’ouverture, ni une actualisation, ni la restauration
+d’une sauvegarde, ni « Retirer les vols » ne chargent les vols d’exemple. Les
+vols d’essai ajoutés pour chaque compagnie qu’une équipe prépare ont disparu
+avec eux.
+
+- « Charger des vols d’exemple », sur « Programme des vols », n’est visible
+  qu’à 0 vol. Une fois chargés, ils s’enregistrent comme les autres, se
+  disent « vols d’exemple » partout où l’on dit ce qui est chargé, et
+  n’entrent jamais dans la liste des compagnies.
+- À 0 vol, le calcul se fait : une commande fixe donne ses départs, le reste
+  est vide. Chaque page de « Lire » dit une seule chose à la place de son
+  contenu : « Aucun vol. Importez votre programme pour lire cette page. »,
+  avec le bouton « Programme des vols ». L’accueil garde son guide (l’étape
+  des vols « à faire »), « Contrôles » garde « il ne manque que les vols ».
+- À 0 vol, l’unité garde ce que sa sauvegarde disait : l’effectif calculé
+  d’une équipe et les commandes d’une équipe « par compagnie » ne se refont
+  pas sur une journée vide.
+
+**La sauvegarde porte les vols.** Le fichier de sauvegarde gagne l’entrée des
+vols, la dernière, avec le jour affiché, une ligne par vol ou par livraison.
+Sans vols, elle n’y est pas : le fichier est celui d’avant, à l’octet près.
+
+- « Fichiers » a deux exports : « Tout sauvegarder » (le site et ses vols ;
+  le mot de l’état de sauvegarde, en haut, fait de même) et « Exporter sans
+  les vols » (le site seul : le fichier d’avant cette évolution, à l’octet
+  près).
+- Restaurer une sauvegarde qui porte des vols : ils remplacent ceux du
+  navigateur. Restaurer une sauvegarde qui n’en porte pas : les vols du
+  navigateur restent, et la notification le dit.
+- L’entrée est validée à la restauration : une valeur fausse refuse le
+  fichier entier, en disant quoi corriger.
+- Une sauvegarde d’avant, restaurée dans un navigateur vide puis exportée
+  sans geste, est rendue à l’identique. La page de secours exporte les vols
+  aussi. Le code d’avant lit une sauvegarde d’après en ignorant ses vols.
+- Les outils, sans fichier de vols, prennent ceux de la sauvegarde :
+  `node outils/simuler-periode.cjs sauvegarde.json` ; avec un fichier de
+  vols, c’est lui qui compte ; sans l’un ni l’autre, ils le disent et
+  s’arrêtent ([§ 1 et § 9 du banc d’essai](docs/BANC_ESSAI.md)).
+
+**Ce que l’outil dit des vols.** La barre du haut dit d’où vient la journée, à
+côté de l’état de sauvegarde : « aucun vol », « vols d’exemple » ou « vols
+importés le 12/03 ». Un clic mène à « Programme des vols » ; l’infobulle dit la
+phrase entière ; sur une barre étroite, seule la date se retire. L’état de
+sauvegarde compte un import, un retrait ou des vols d’exemple chargés comme un
+changement à sauvegarder : « Non sauvegardé », puis « Sauvegardé » après
+« Tout sauvegarder » (pas après « Exporter sans les vols », qui ne les porte
+pas).
+
+Les tests : `tests/vols-enregistres.test.cjs`, `tests/vols-sauvegarde.test.cjs`,
+`tests/vols-page.test.cjs`, `tests/vols-restent-browser.cjs`,
+`tests/zero-vol-browser.cjs`, `tests/vols-sauvegarde-browser.cjs`,
+`tests/vols-origine-browser.cjs` ; les captures de contrôle :
+`tests/captures-evolution-30-browser.cjs` (`ORY_CAPTURES=dossier node
+tests/captures-evolution-30-browser.cjs`). Les tests qui comptaient sur les vols
+d’exemple à l’ouverture les chargent eux-mêmes, par un seul utilitaire :
+`tests/vols-exemple.cjs`.
+
 ## Une équipe enchaîne les commandes d’une même compagnie (évolution 31)
 
 Décision du 01/12 : une équipe enchaîne les commandes d’une même compagnie
@@ -2852,7 +2943,7 @@ compagnie (version 1, évolution 31) ».
 | `visuel.css` | Le visuel de la version 1 (évolution 25), chargée par elle seule, après `ds.css` et les feuilles des vues, juste avant `lisible.css` ; par `accueil.html` aussi. (a) Les jetons `--ds-*` des deux thèmes, redéfinis : le fond chaud, l’encre, l’accent caramel, le menu bordeaux, les états (l’attente en jaune ocre), les six couleurs de donnée, les rayons, le fond et le trait d’un champ saisi, les ombres reteintées ; les classes aux couleurs de donnée, dans les deux thèmes. (b) La coquille et les composants : le menu uni, son entrée ouverte, ses titres de bloc, son compteur, la marque ; le titre de la page sur le fond, sans bandeau ; l’ombre de la barre du haut au seul défilement ; les cartes à 14 px ; les pastilles de choix (`--ds-choix-*`) ; les en-têtes de tableau en minuscules ; plus aucune capitale forcée. (c) Les trois allures d’une valeur : le champ saisi (fond et trait pêche, gras), le champ vide et son texte d’attente en italique gris, les listes sur leur option vide, les champs désactivés ou en lecture seule, les commandes de vue neutres ; la légende du tableau de tous les temps. `ds.css`, commune avec la version 2, n’est pas modifiée |
 | `visuel.js` | Ce que la feuille du visuel ne sait pas dire seule (v1, évolution 25 b) : `defileSousLaBarre` dit si un contenu défile sous la barre du haut, et la page le porte sur `<body>` (`data-defile-sous-la-barre`) pour que l’ombre de la barre n’apparaisse qu’alors. (c) Un texte d’attente vide (une espace) pour les champs qui n’en ont pas — ceux de la page, puis ceux que chaque rendu ajoute — : la feuille reconnaît ainsi un champ vide (`:placeholder-shown`). Il ne lit ni n’écrit aucune donnée |
 | `pastilles.js` | La compagnie et la classe, partout les mêmes (v1, évolution 25 d) : il habille le nom d’une compagnie (une pastille à sa couleur) et celui d’une commande (la pastille, puis l’étiquette de la classe) là où il se lit seul, en enveloppant les nœuds de texte sans en changer un caractère ; il dit les compagnies de l’unité (le programme chargé, les réglages), leur rang de couleur (1 à 12 : automatique par ordre alphabétique, ou choisi), garde les choix dans `ory-couleurs-compagnies-v1` (validés, annulables) et dessine la carte « Couleurs des compagnies ». Aucune teinte : la feuille seule les connaît. Le calcul ne lit pas ces couleurs. Correction 24 (g) : dans la carte, une rangée par compagnie — sa pastille, un bouton — et un petit panneau ancré à la pastille pour choisir parmi les douze teintes (`ouvrirPanneau`, `fermerPanneau`, `placerPanneau`, `auClavier`) ; repliée, la carte compte les pastilles qui ne tiennent pas (`ajusterApercu`) ; la pastille se pose aussi sur les compagnies à cocher de la fiche d’une équipe. Retouche 40.1 (d) : un choix défait se refait (`refaire`, `pile`) |
-| `etat-sauvegarde.js` | Ne pas perdre son travail (v1, correction 24 b) : l’état de sauvegarde dans la barre du haut (« Sauvegardé à… », « Non sauvegardé depuis… », « Jamais sauvegardé »), ce qui compte comme un changement (une entrée de la sauvegarde écrite, hors ce que le calcul écrit de lui-même dans les équipes), la mémoire `ory-ui-etat-sauvegarde` (une préférence d’affichage), la question du navigateur à la fermeture s’il reste des changements. Une partie pure, testée sans navigateur, et le branchement sur la page |
+| `etat-sauvegarde.js` | Ne pas perdre son travail (v1, correction 24 b) : l’état de sauvegarde dans la barre du haut (« Sauvegardé à… », « Non sauvegardé depuis… », « Jamais sauvegardé »), ce qui compte comme un changement (une entrée de la sauvegarde écrite, les vols compris depuis l’évolution 30 d, hors ce que le calcul écrit de lui-même dans les équipes), la mémoire `ory-ui-etat-sauvegarde` (une préférence d’affichage), la question du navigateur à la fermeture s’il reste des changements. Une partie pure, testée sans navigateur, et le branchement sur la page |
 | `inhabituel.js` | Une valeur inhabituelle se dit (v1, correction 24 h) : les deux seuils, à valider, en un seul endroit (`SEUILS` : plus de 24 heures par vol pour une personne, plus de 200 personnes dans une équipe) ; `inhabituelle`, `phrase`, `ajouter` (purs, testés en Node) ; dans la page, `brancher` écoute la saisie des champs de temps par vol et d’effectif avant les scripts communs (non modifiés), attend que le geste entre dans un historique, puis complète la notification de la saisie — ou dit la sienne — avec « valeur inhabituelle, à vérifier », dans la même tâche : elle porte « Annuler ». Rien n’est refusé |
 | `lecture-seule.js` / `lecture-seule.css` | « Lecture seule » (v1, évolution 22 f) : le choix gardé comme le thème (`lire`, `ecrire`, clé `ory-ui-lecture-seule`), les pages que la lecture seule ferme (`fermee` : celles du bloc « Régler », et les pages d’avant qu’elles ont reprises), les règles qui font dire « Paramétrage verrouillé » à un lien vers une page fermée (`regles`), la garde d’une méthode qui change un réglage (`garder`), l’interrupteur (`interrupteur`). Le module ne dessine rien : `onglets.js` replie le bloc et refuse d’ouvrir une page fermée (`ferme`, `refus`), `demarrage.js` replie le bloc sur l’accueil, `fichiers-page.js` grise les imports (`verrouiller`), `sim.js` pose l’interrupteur. La feuille : l’interrupteur, la ligne du bloc replié, et les gestes de réglage retirés des pages de résultats (tout tient à `body[data-lecture="seule"]`) Évolution 23 (d) : une page de « Régler » qui se lit (`lisible`, dans `onglets.js` : « Contrôles ») n’est pas fermée ; `onglets.js` range son entrée à la suite de « Lire » (`menu(choix, ouverte, ferme)`), `demarrage.js` de même sur l’accueil |
 | `sim.js` | Interface, plan, interactions, glue entre les centres |
@@ -2881,7 +2972,7 @@ compagnie (version 1, évolution 31) ».
 | `import-flights-vue.js`, `import-flights.css` | L’export Winrest dans la page (Vols › Programme des vols) : le rapport d’import et la section « Règles d’import Winrest » |
 | `outils/importer-flights.cjs` | Lire l’export Winrest hors du navigateur : `node outils/importer-flights.cjs EXPORT.xlsx [sauvegarde.json] [--rapport rapport.json] [--xlsx rapport.xlsx] > programme.csv` ; le programme au format du CSV daté, que `simuler-periode` lit tel quel ; les règles de la sauvegarde, sinon les défauts |
 | `outils/caler-periode.cjs` | Comparer une période simulée au réel et la caler, ligne par ligne, hors du navigateur : `node outils/caler-periode.cjs periode.json reel.csv correspondance.json [--xlsx calage.xlsx]` ; d’un rejeu, la comparaison du rejeu ; `--travail sauvegarde.json vols-dates.csv planning.csv`, le calage du travail |
-| `outils/batterie.cjs` | La batterie complète dans un clone propre (correction 15) : `node outils/batterie.cjs` copie le dépôt sans les fichiers ignorés (ou `--commit HEAD`, un worktree Git), hors du dépôt, y joue les tests Node puis chaque test navigateur, une ligne par test, « FIN n OK, m ÉCHEC », les journaux dans un dossier temporaire |
+| `outils/batterie.cjs` | La batterie complète dans un clone propre (correction 15) : `node outils/batterie.cjs --commit HEAD --a-la-fois auto` copie le dépôt sans les fichiers ignorés (`--commit HEAD` : un worktree Git ; sans lui, la copie de travail), hors du dépôt, y joue les tests Node puis chaque test navigateur, une ligne par test, « FIN n OK, m ÉCHEC », les journaux dans un dossier temporaire ; `--a-la-fois N\|auto` joue plusieurs tests navigateur à la fois (PROMPT 48), un test qui échoue à plusieurs est rejoué seul ; `--tranche K/N`, `--lister` |
 | `outils/banc-stockage.cjs` | Le banc du stockage (correction 22 a) : `node outils/banc-stockage.cjs` mesure, sur des pages minuscules écrites dans un dossier temporaire, combien de documents se retrouvent avec un stockage détaché (ils ne lisent rien de ce qui est enregistré et n’enregistrent rien) selon la façon dont ils touchent `localStorage` : au tout début du document, dans un script en ligne, dans un script externe, après la lecture de `document.cookie` ; `--passes N` ; `--site` mesure aussi les pages du dépôt, sur des équipes fictives. Une mesure, pas un test : elle sort toujours en 0 |
 | `charge-vue.js` / `charge.css` | La charge dans la page Planning (v1, évolutions 12 c et 14 c) : par service la courbe présents / au travail et son pic, en petit sur la ligne de son service dans le planning (sans la file, correction 18 b) ; sous le planning, le tableau des équipes (occupation, consommé sur disponible, débit, file la plus longue, attente) et le classeur |
 | `resultats-vue.js` / `resultats-vue.css` | Les autres pages des résultats (v1, évolution 14 d) : la Synthèse (la couleur suit l’état, la phrase de résumé), la marge de chaque commande et son tri, les points de la frise des départs, le tri et l’échelle des stocks, plus de 24 h signalé Évolution 23 (e) : le bilan du matériel en boucle (`bilanMateriel`, `blocMateriel`), que « Réglages » portait, se lit dans « Stocks et retours », après les retours et la plonge |
@@ -2894,7 +2985,8 @@ compagnie (version 1, évolution 31) ».
 | `echanges-charge.js` | Les indicateurs de charge dans les classeurs (v1, évolution 12 d) : le classeur de la journée (Lisez-moi, Charge, Créneaux) et les deux feuilles du classeur de la période, depuis la page et les outils ; `echanges.js`, commun aux deux versions, ne change pas |
 | `replay.js` / `simulation.js` | Relecture de la journée calculée : états à l’instant t, vue Simulation |
 | `comparaison.js` | Scénarios A/B : capture, tableau, verdict et écart signé par ligne |
-| `vols-demo.js` | Programme de vols **fictif** de démonstration, sans QR ni DL ; il reçoit des vols d’essai pour chaque compagnie que l’unité prépare ou a ajoutée sans départ au programme (jamais un programme importé) |
+| `vols-demo.js` | Programme de vols **fictif** de démonstration, sans QR ni DL ; il reçoit des vols d’essai pour chaque compagnie que l’unité prépare ou a ajoutée sans départ au programme (jamais un programme importé). Version 1, évolution 30 : il ne se charge que sur demande (« Charger des vols d’exemple ») |
+| `vols-enregistres.js` | Les vols restent (v1, évolution 30) : l’entrée des vols enregistrés (`ory-vols-v1`) — un programme au modèle (une ligne par vol), un export de l’ERP (une fiche par livraison, sans prix ni montant ni remarque), ou la marque des vols d’exemple ; `duProgramme`, `deLExport`, `dExemple` la construisent, `valider` la refuse en disant quoi corriger, `programme` en tire les vols aux règles d’import du moment, `lire`, `ecrire`, `retirer` prennent le nom de l’entrée en paramètre ; `texteDeLaSauvegarde` écrit le fichier de sauvegarde (sans vols : celui d’avant, à l’octet près), `deLaSauvegarde` relit ses vols pour la restauration et les outils |
 | `parcours.js` | Chemins des repas : validation, chemins types, tableau « Qui prépare quoi », suivi d’un repas dans le temps, éditeur |
 | `tableur.js` | Lecture et écriture de classeurs Excel (.xlsx) et de CSV, sans bibliothèque |
 | `mots/*.js` | Les mots de la version 1 (évolution 19 a) : les copies des modules communs que la page charge à leur place (`unite.js`, `parcours.js`, `reglages.js`, `echanges.js`, `flow-center.js`, `plan-editor.js`, `temps.js`, `comparaison.js`, `simulation.js`), où seul le texte affiché change. **Écrites par `outils/vocabulaire.cjs`, jamais à la main** |
@@ -3191,6 +3283,14 @@ compagnie (version 1, évolution 31) ».
 | `tests/services-par-compagnie-depart.test.cjs` | Un service par compagnie ne travaille que pour une compagnie qui part (v1, évolution 27 a), sur l’unité fictive de `tests/depart-par-compagnie-fictif.cjs` : une compagnie sans départ dans la journée n’a ni lot ni travail dans aucun service par compagnie ; un départ fixe compte ; un jour avec des départs, la case est la même ; la page propose toujours la case ; « Contrôles » le dit en information |
 | `tests/commande-fixe-camion-plonge.test.cjs` / `tests/commande-fixe-depart-browser.cjs` | « Part en camion » et « Revient à la plonge » (v1, évolution 27 b) : les deux cochées, le résultat d’avant ; décochées, ni handling ni camion, rien à la plonge ; la préparation ne change pas ; dans la page, le panneau et son clavier, la sauvegarde, « Annuler », « Avec des vols » |
 | `tests/vols-fixes.test.cjs` / `tests/vols-fixes-browser.cjs` | Le nombre de vols ne compte pas les départs fixes (v1, évolution 27 c) : la Synthèse et sa courbe, « Programme des vols » (le mot « fixe »), « Vols », l’accueil, « Contrôles », la Période, « Comparer » ; sans commande fixe, le texte lu de ces pages est celui d’avant |
+| `tests/vols-enregistres.test.cjs` | Les vols restent (v1, évolution 30 a), en Node : l’entrée d’un programme (une ligne par vol) et d’un export de l’ERP fictif (une fiche par livraison, moins de 400 Ko pour vingt mille lignes, aucun champ de prix), relues à l’identique de l’import ; la validation, qui dit quoi corriger ; `lire`, `ecrire`, `retirer` sous le nom d’entrée donné ; l’écriture refusée |
+| `tests/vols-restent-browser.cjs` | Dans la page (v1, évolution 30 a), sur l’unité fictive : un programme daté importé puis une actualisation (mêmes vols, même jour, même résultat) ; un second import et ↶ ; « Retirer les vols » et ↶ ; une règle d’import changée après l’import ; deux onglets ; l’écriture refusée faute de place ; un export fictif de vingt mille lignes, relu après une actualisation puis après la fermeture du navigateur |
+| `tests/zero-vol-browser.cjs` | Dans la page (v1, évolution 30 b) : ouverture sans programme, 0 vol sur chaque page du menu, le message des pages « Lire » et son bouton, aucune erreur de page ; une commande fixe à 0 vol, ses lots et eux seuls ; « Charger des vols d’exemple » (visible à 0 vol seulement), dits « vols d’exemple », gardés après une actualisation, hors de la liste des compagnies |
+| `tests/vols-sauvegarde.test.cjs` | La sauvegarde porte les vols (v1, évolution 30 c), en Node : le texte du fichier (sans vols : celui d’avant, à l’octet près ; avec : l’entrée, la dernière, une ligne par vol) ; les vols d’une sauvegarde, relus à ses règles d’import ; une entrée fausse refusée ; les outils avec la seule sauvegarde rendent ce qu’ils rendent avec la sauvegarde et le fichier des mêmes vols ; sans l’un ni l’autre, ils le disent et s’arrêtent |
+| `tests/vols-sauvegarde-browser.cjs` | Dans la page (v1, évolution 30 c), sur l’unité fictive : une sauvegarde d’avant restaurée dans un navigateur vide puis exportée, rendue à l’octet près hors la date ; « Tout sauvegarder » (le site et ses vols) et « Exporter sans les vols » (le site seul) ; vidé puis restauré : mêmes vols, même jour, même résultat, même fichier ; un fichier sans vols garde les vols chargés, la notification le dit ; un fichier avec vols les remplace ; une entrée fausse refuse le fichier ; la page de secours ; `simuler-periode` avec le seul fichier exporté |
+| `tests/vols-origine-browser.cjs` | Dans la page (v1, évolution 30 d), sur l’unité fictive : la barre du haut dit « aucun vol », « vols d’exemple » ou « vols importés le JJ/MM », à côté de l’état de sauvegarde ; un clic mène à « Programme des vols », depuis l’accueil comme depuis une page de « Lire » ; le mot reste après une actualisation ; un import ou un retrait rendent « Non sauvegardé », l’export complet « Sauvegardé », pas l’export du site seul ; changer de jour ne compte pas ; 13 px, 24 px de haut, 4,5:1 dans les deux thèmes ; à 1 100 et 1 024 px seule la date se retire |
+| `tests/captures-evolution-30-browser.cjs` | Les captures de contrôle de l’évolution 30 (v1), sur l’unité fictive, aux deux tailles et dans les deux thèmes : chaque page de « Lire » à 0 vol (le message et son bouton), « Programme des vols » à 0 vol, avec des vols d’exemple, avec des vols importés, la barre du haut dans ses trois états ; chaque capture vérifiée (taille, thème, ce qu’elle montre, rien ne déborde) ; gardées hors du dépôt (`$ORY_CAPTURES`) |
+| `tests/vols-exemple.cjs` / `tests/export-fictif.cjs` | Utilitaires de test (v1, évolution 30) : le premier charge les vols d’exemple pour un test qui comptait sur eux à l’ouverture (l’entrée « vols d’exemple », posée avant chaque ouverture de la page tant qu’aucun programme n’est enregistré) ; le second fabrique un export de l’ERP fictif de taille réaliste (vingt mille lignes par mois, avec des colonnes de prix que rien ne doit garder) |
 | `tests/commandes-attente.test.cjs` / `tests/commandes-attente-browser.cjs` | Deux retouches de « Commandes » (v1, évolution 27 d) : sur une unité sans liste et le programme d’exemple, « + Ajouter une compagnie » et les gestes du panneau d’une compagnie, sans message qui attend l’import (depuis la retouche 42.1 g ; avant, le message de « Contrôles » à leur place) ; « Comme une autre compagnie » propose la compagnie qui a le plus de commandes |
 | `tests/liste-reglages.test.cjs` / `tests/liste-reglages-browser.cjs` | La liste se fait sur les réglages (v1, retouche 42.1 g), sur l’unité fictive et des compagnies fictives que seuls les réglages nomment : les équipes, les chemins et les temps par vol propres, les classes ajoutées, les services par compagnie ; jamais une classe retirée ni une compagnie du seul programme d’exemple ; le point de « Contrôles » (« N compagnies trouvées dans vos réglages »), « En faire ma liste » et « + Ajouter une compagnie » dès la restauration ; sur le programme d’exemple, « Commandes » ne montre que les commandes de la liste à venir ; ↶ défait le geste en un pas ; avec un programme daté importé, la période rejouée par `outils/simuler-periode.cjs` est la même, octet pour octet, et la liste ne diffère que par ce que seul le programme porte ; une unité à liste la garde telle quelle (restauration, import) |
 | `tests/commandes-fiche-liste-browser.cjs` / `tests/commandes-grande-liste-fictive.cjs` | La liste lisible à côté de la fiche (v1, retouche 42.1 h), sur une grande liste fictive (treize compagnies, plus de trente commandes), à 1 366 × 768 : fiche ouverte, trois colonnes, aucun texte coupé, la liste ne défile pas de côté, le budget de la charte tenu ; fiche fermée, cinq colonnes |
@@ -3301,10 +3401,19 @@ Parcours spécifiques : `node tests/editor-browser.cjs`, `node tests/storage-bro
 `node tests/annexe-browser.cjs` (Playwright / Chromium). Ils se rejouent **tous** : un parcours laissé de côté
 est une régression qui passe.
 
-**La batterie complète, dans un clone propre** (correction 15) : `node outils/batterie.cjs`
+**La batterie complète, dans un clone propre** (correction 15) :
+`node outils/batterie.cjs --commit HEAD --a-la-fois auto`
 joue les tests Node puis chaque test navigateur dans une copie du dépôt sans les
 fichiers que `.gitignore` refuse (le plan privé, les sauvegardes, le réel), hors du
-dépôt ; `--commit HEAD` joue un commit dans un worktree Git. Un test qui dépendrait
-d'un fichier ignoré y échoue, comme dans tout clone du dépôt public. Elle fait partie
-de la vérification d'avant commit (skill `verification-loop`). Code de sortie : 1 si un
+dépôt ; `--commit HEAD` joue un commit dans un worktree Git (sans lui : la copie de
+travail). Un test qui dépendrait d'un fichier ignoré y échoue, comme dans tout clone
+du dépôt public. `--a-la-fois auto` (PROMPT 48) joue plusieurs tests navigateur à la
+fois, chacun dans son processus : une fois et demie le nombre de cœurs, arrondi,
+entre 1 et 8 ; un test qui échoue à plusieurs est rejoué seul à la fin, et la ligne
+finale compte les tests rejoués seuls. `--tranche K/N` partage la batterie entre
+plusieurs fils, `--lister` montre ce qu'une tranche jouerait. Sans option, la
+batterie se joue un test à la fois, comme avant. Elle se joue une fois par
+livraison, sur la tête de la branche, quand la catégorie de la livraison la demande
+(`.claude/rules/simms.md`, section « Les tests » ; skill `verification-loop`,
+phase 4b) ; jamais à chaque partie ni avant chaque commit. Code de sortie : 1 si un
 test échoue, 2 si elle ne peut pas se jouer ; Playwright vient de l'environnement.

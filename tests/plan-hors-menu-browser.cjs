@@ -188,7 +188,8 @@ const A_PLAT='En direct, à plat';
   const rendue=await telecharger();
   assert.deepEqual(rendue['orly-plan-v3'],sauvegarde.contenu['orly-plan-v3'],'« Tout sauvegarder » rend le même plan');
   assert.deepEqual(rendue['orly-flows-v1'],sauvegarde.contenu['orly-flows-v1']);
-  assert.deepEqual(Object.keys(rendue).sort(),Object.keys(sauvegarde.contenu).sort(),'les mêmes parties');
+  // La sauvegarde d'avant ne porte pas de vols : ceux du navigateur restent, et « Tout sauvegarder » les joint (évolution 30 c).
+  assert.deepEqual(Object.keys(rendue).sort(),[...Object.keys(sauvegarde.contenu),'ory-vols-v1'].sort(),'les mêmes parties, et les vols gardés');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await site.effacer();

@@ -18,6 +18,7 @@ const nav=require('./nav.cjs');
 const T=require('../tableur.js'),Z=require('../classeur-compresse.js');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 // Le modèle CSV : quatre départs dans le désordre, deux à la même heure, et un retour.
@@ -36,7 +37,7 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
 
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1366,height:768},acceptDownloads:true,reducedMotion:'reduce'}),errors=[];
+ const page=await browser.newPage({viewport:{width:1366,height:768},acceptDownloads:true,reducedMotion:'reduce'}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=250)=>page.waitForTimeout(ms);
  const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-vols-'));

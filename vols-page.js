@@ -158,6 +158,48 @@
       + (cr.detail && cr.detail.length ? '<details class="vp-cr-detail"><summary>Le détail jour par jour</summary>' + cr.detail.map(l => '<p>' + e(l) + '</p>').join('') + '</details>' : '');
   }
 
+  /* ---- ce qui est chargé (évolution 30 a) -------------------------------------- */
+
+  /**
+   * Ce que « Programme des vols » dit des vols chargés, en morceaux courts qui se lisent d'un trait : « 960 vols, du
+   * 01/03 au 31/03, » puis « importés le 12/03 à 09:40 ». Les vols d'exemple se disent : « 18 vols d’exemple, »
+   * « chargés le 12/03 à 09:40 ».
+   * @param {{source:string, vols:number, periode:?{debut:string, fin:string}, importeLe:?string, maintenant?:Date}} o
+   *   source — « programme », « export » ou « exemple » (vols-enregistres.js) ; vols — le nombre de vols du programme ;
+   *   periode — son premier et son dernier jour, s'il est daté ; importeLe — l'instant de l'import (ISO).
+   * @returns {string[]}
+   */
+  function charges(o) {
+    const n = o.vols || 0, exemple = o.source === 'exemple', p = o.periode, deux = x => String(x).padStart(2, '0');
+    const jour = p && String(p.debut).slice(0, 4) === String(p.fin).slice(0, 4) ? dateCourte : dateLongue;
+    const quoi = pl(n, exemple ? 'vol d’exemple' : 'vol', exemple ? 'vols d’exemple' : 'vols')
+      + (p ? ', ' + (p.debut === p.fin ? 'le ' + jour(p.debut) : 'du ' + jour(p.debut) + ' au ' + jour(p.fin)) : '');
+    const t = o.importeLe ? new Date(o.importeLe) : null;
+    if (!t || !Number.isFinite(t.getTime())) return [quoi];
+    const annee = t.getFullYear() === (o.maintenant || new Date()).getFullYear() ? '' : '/' + t.getFullYear();
+    return [quoi + ',', (exemple ? 'chargé' : 'importé') + (n > 1 ? 's' : '') + ' le ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + annee
+      + ' à ' + deux(t.getHours()) + ':' + deux(t.getMinutes())];
+  }
+
+  /**
+   * D'où vient la journée, en quelques mots, pour la barre du haut (évolution 30 d) : « aucun vol », « vols d’exemple »
+   * ou « vols importés le 12/03 » (avec l'année si ce n'est pas celle en cours). `mot` et `quand` : le mot, puis la date,
+   * qu'une barre étroite retire ; `titre` : la phrase entière de « Programme des vols », pour l'infobulle.
+   * @param {?{source:string, vols:number, periode:?{debut:string, fin:string}, importeLe:?string, maintenant?:Date}} o
+   *   ce qui est chargé, comme pour `charges` ; null : aucun vol.
+   * @returns {{etat:string, mot:string, quand:string, texte:string, titre:string}}
+   */
+  function origine(o) {
+    const GESTE = ' Ouvrir « Programme des vols ».', dire = (etat, mot, quand, titre) => ({ etat, mot, quand, texte: mot + quand, titre: titre + GESTE });
+    if (!o) return dire('aucun', 'aucun vol', '', 'Aucun vol n’est chargé : importez votre programme.');
+    const phrase = charges(o).join(' '), titre = phrase.charAt(0).toUpperCase() + phrase.slice(1) + '.';
+    if (o.source === 'exemple') return dire('exemple', 'vols d’exemple', '', titre);
+    const t = o.importeLe ? new Date(o.importeLe) : null, deux = x => String(x).padStart(2, '0');
+    if (!t || !Number.isFinite(t.getTime())) return dire('importe', 'vols importés', '', titre);
+    const annee = t.getFullYear() === (o.maintenant || new Date()).getFullYear() ? '' : '/' + t.getFullYear();
+    return dire('importe', 'vols importés', ' le ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + annee, titre);
+  }
+
   /* ---- le tableau des vols du jour ------------------------------------------- */
 
   const chercher = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -208,7 +250,7 @@
       + '</tbody></table></div>';
   }
 
-  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, lignes, compte, tableau };
+  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, charges, origine, lignes, compte, tableau };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyVolsPage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

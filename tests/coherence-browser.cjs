@@ -20,6 +20,7 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const AUDIT=`(nomScenario)=>{
   const A=Sim.ateliers,st=A.state,P=MoteurProduction,PC=OrlyParcours,r=A.resultat,pb=[];
   const dire=(code,msg)=>pb.push(nomScenario+' · '+code+' : '+msg);
@@ -129,7 +130,7 @@ const SCENARIOS={
 };
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  try{
   for(const [fichier,version] of [['../index.html','v1'],['../v2/index.html','v2']]){

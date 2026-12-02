@@ -7,19 +7,20 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const erreurs=[];
  try{
-  const page=await browser.newPage({viewport:{width:1366,height:768}});
+  const page=await browser.newPage({viewport:{width:1366,height:768}});await VolsExemple.charger(page);
   page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
   const attendre=ms=>page.waitForTimeout(ms);
   await F.restaurer(page,nav,URL_V1,F.sauvegardeComplete(),'mu-commandes');
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes);
   const source=()=>page.evaluate(()=>document.getElementById('source-label').textContent);
-  assert.match(await source(),/^Jeu de démonstration/,'le programme d’exemple');
+  assert.match(await source(),/^Vols d’exemple/,'le programme d’exemple');
   // Une compagnie fixe, 80 par jour en économie.
   await page.locator('#mu-commandes [data-co-action="ouvrir-ajout"]').click();await attendre(200);
   await page.keyboard.type('cantine');await page.locator('#mu-commandes [data-co-champ="type"][value="fixe"]').check();

@@ -82,6 +82,27 @@
     'ory-import-winrest-v1', 'ory-seuils-v1', 'ory-couleurs-compagnies-v1'];
   // Ce que le site retient de la dernière sauvegarde (sim.js, etat-sauvegarde.js) : des préférences, hors des données.
   var DERNIERE = 'ory-ui-derniere-sauvegarde', ETAT_SAUVEGARDE = 'ory-ui-etat-sauvegarde';
+  // Les vols enregistrés (vols-enregistres.js, évolution 30) : leur entrée, à part des parties, et le jour affiché.
+  var VOLS = 'ory-vols-v1', JOUR_VOLS = 'ory-ui-jour-vols';
+  // L'entrée des vols, telle que le fichier de sauvegarde l'écrit (vols-enregistres.js, texteDeLaSauvegarde) : la
+  // dernière de `contenu`, avec le jour affiché, un champ par ligne et une ligne par vol ou par livraison.
+  var texteDesVols = function () {
+    var e = null;
+    try { e = JSON.parse(lire(VOLS) || 'null'); } catch (err) { e = null; }
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return '';
+    var jour = lire(JOUR_VOLS), lignes = [], dit = false;
+    var poser = function (k, v) {
+      var liste = (k === 'vols' || k === 'livraisons') && Array.isArray(v) && v.length;
+      lignes.push('      ' + JSON.stringify(k) + ': ' + (!liste ? JSON.stringify(v)
+        : '[\n' + v.map(function (l) { return '        ' + JSON.stringify(l); }).join(',\n') + '\n      ]'));
+    };
+    Object.keys(e).forEach(function (k) {
+      if (k === 'jour') return;
+      if ((k === 'vols' || k === 'livraisons') && !dit && /^\d{4}-\d\d-\d\d$/.test(jour || '')) { poser('jour', jour); dit = true; }
+      poser(k, e[k]);
+    });
+    return '    ' + JSON.stringify(VOLS) + ': {\n' + lignes.join(',\n') + '\n    }';
+  };
   var CASES = ['ory-ateliers-v1', 'ory-ateliers-v1-avant-fonte'];
   var COPIE = 'ory-secours-copie', DEMARRAGE = 'ory-demarrage-en-cours';
   // Le numéro de révision des données (stockage.js, correction 14) : il n'est pas une donnée à mettre de côté ;
@@ -113,8 +134,13 @@
   document.getElementById('telecharger').addEventListener('click', function () {
     var contenu = {}, n = 0;
     PARTIES.forEach(function (k) { var v = lire(k); if (!v) return; try { contenu[k] = JSON.parse(v); n++; } catch (e) { /* illisible */ } });
-    if (!n) return dire('Rien à télécharger : aucune donnée enregistrée.', true);
-    var blob = new Blob([JSON.stringify({ schema: 'ory-sauvegarde', version: 1, date: new Date().toISOString(), contenu: contenu }, null, 2)], { type: 'application/json' });
+    var vols = texteDesVols();
+    if (!n && !vols) return dire('Rien à télécharger : aucune donnée enregistrée.', true);
+    var texte = JSON.stringify({ schema: 'ory-sauvegarde', version: 1, date: new Date().toISOString(), contenu: contenu }, null, 2);
+    // Avec des vols : leur entrée s'ajoute à la fin de `contenu` ; sans eux, le fichier d'avant.
+    if (vols) texte = n ? texte.slice(0, texte.length - '\n  }\n}'.length) + ',\n' + vols + '\n  }\n}'
+      : texte.slice(0, texte.length - '{}\n}'.length) + '{\n' + vols + '\n  }\n}';
+    var blob = new Blob([texte], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'ory-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
@@ -124,7 +150,7 @@
       localStorage.setItem(DERNIERE, fait);
       localStorage.setItem(ETAT_SAUVEGARDE, JSON.stringify({ fait: fait, par: 'sauvegarde', change: null }));
     } catch (e) { /* stockage indisponible : le fichier est là */ }
-    dire(n + (n > 1 ? ' parties téléchargées.' : ' partie téléchargée.'));
+    dire(n + (n > 1 ? ' parties téléchargées' : ' partie téléchargée') + (vols ? ', avec les vols.' : '.'));
   });
 
   function mettreDeCote(liste) {

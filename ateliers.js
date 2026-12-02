@@ -738,12 +738,18 @@
     calculer() {
       this.synchroniserAteliers();
       this.jouerLaJournee();
+      // À 0 vol (évolution 30 c), l'effectif calculé ne se reporte pas : l'équipe garde celui que la sauvegarde disait,
+      // calculé sur ses vols — une sauvegarde restaurée dans un navigateur vide se réexporte à l'identique. Le calcul,
+      // lui, prend toujours l'effectif qu'il calcule.
+      if (this.sansVols()) return this.resultat;
       // Le report écrit l'effectif calculé dans l'équipe ; le moteur venait de lire celui d'avant (le champ `saisi` de
       // son résultat). La journée se rejoue alors sur l'état enregistré : le résultat est celui de cet état, et le
       // calcul suivant — ouvrir « Planning » le relance — rend le même, champ par champ (correction 24 a).
       if (this.reporterEffectifs()) { this.jouerLaJournee(); this.reporterEffectifs(); }
       return this.resultat;
     }
+    /** Aucun vol n'est chargé (évolution 30 b) : la page le dit (`aucunVol`) ; sans elle, il y a toujours des vols. */
+    sansVols() { return !!(this.a.aucunVol && this.a.aucunVol()); }
 
     /** La journée, jouée par le moteur sur l'état du moment : ses arguments et son résultat, sans rien écrire. */
     jouerLaJournee() {
@@ -1208,7 +1214,20 @@
     /* Les cases d'accord avec le programme : l'armement jamais constant, les
      * ateliers uniques avec les commandes de leurs compagnies (moteur/journee.js). */
     synchroniserAteliers() {
+      // À 0 vol (évolution 30 c), les cases ne suivent pas un programme vide : une équipe « par compagnie » garde celles
+      // que la sauvegarde disait, et reçoit seulement les commandes qui partent sans vol (une commande fixe).
+      if (this.sansVols()) { if (this.completerSansVols()) this.enregistrer(); return; }
       if (J().synchroniser(this.state, this.classes)) this.enregistrer();
+    }
+    /** À 0 vol : les commandes du moment qui manquent aux équipes « par compagnie » ; rend le nombre de cases ajoutées. */
+    completerSansVols() {
+      let n = 0;
+      for (const a of this.state.ateliers) {
+        if (!a.parCompagnie) continue;
+        const la = new Set((a.lots || []).map(l => JSON.stringify(l)));
+        for (const l of J().lotsAtelier(a, this.classes)) if (!la.has(JSON.stringify(l))) { (a.lots = a.lots || []).push(l); n++; }
+      }
+      return n;
     }
 
     /* L'effectif calculé devient celui de l'équipe : le planning, le budget, les

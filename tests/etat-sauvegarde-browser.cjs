@@ -3,8 +3,9 @@
  *   1. Une première visite : « Jamais sauvegardé », point ocre ; rien à perdre, donc pas d'écouteur de fermeture, et
  *      pas de question au rechargement.
  *   2. Une sauvegarde restaurée : « Sauvegardé à HH:MM », point vert ; le rechargement que l'outil fait lui-même ne pose
- *      pas de question. Importer des vols, changer de journée, ouvrir des pages : toujours sauvegardé (ce que le calcul
- *      écrit de lui-même dans les équipes n'est pas un réglage).
+ *      pas de question. Importer des vols : « Non sauvegardé » (ils entrent dans la sauvegarde : évolution 30 d), puis
+ *      « Sauvegardé » après l'export. Changer de journée, ouvrir des pages : toujours sauvegardé (ce que le calcul écrit
+ *      de lui-même dans les équipes n'est pas un réglage).
  *   3. Une préférence d'affichage (le thème, une section repliée, un service ouvert) ne change pas l'état.
  *   4. Un réglage changé : « Non sauvegardé depuis HH:MM », point ocre ; l'écouteur de fermeture est posé ; le
  *      navigateur pose sa question au rechargement, et l'état lui survit. En lecture seule, pas d'écouteur.
@@ -15,7 +16,7 @@
  *   8. Le bouton : son mot reste à 1 100 px de large (seule l'heure se retire) ; 13 px au moins, 24 px de haut au moins,
  *      4,5:1 pour le mot et 3:1 pour le point, dans les deux thèmes ; la fenêtre ne défile pas.
  * Unité, vols, compagnies et équipes fictifs. */
-const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
@@ -71,15 +72,26 @@ const HEURE='\\d\\d:\\d\\d';
   const allure={};
   allure.jamais=await page.evaluate(ALLURE);
 
-  // ---- 2. Une sauvegarde restaurée, des vols importés.
+  // ---- 2. Une sauvegarde restaurée ; puis des vols importés, qui entrent dans la sauvegarde (évolution 30 d).
   H.questions.length=0;
-  const site=await F.charger(page,nav,URL_V1,{csv:CSV,pageId:'j-chiffres'});dossiers.push(site);
+  await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive(),'j-chiffres');
   await pret(page);
-  assert.deepEqual(H.questions,[],'restaurer recharge la page sans question, importer des vols non plus');
+  assert.deepEqual(H.questions,[],'restaurer recharge la page sans question');
   e=await lire(page);
   assert.match(e.texte,new RegExp('^Sauvegardé à '+HEURE+'$'),'restaurée : '+e.texte);
-  assert.deepEqual([e.etat,e.reste,e.ecoute,e.poses],['sauvegarde',false,false,0],'restaurée, vols importés : rien à sauvegarder — '+JSON.stringify(e));
+  assert.deepEqual([e.etat,e.reste,e.ecoute,e.poses],['sauvegarde',false,false,0],'restaurée : rien à sauvegarder — '+JSON.stringify(e));
   assert.match(e.titre,/^Restauré d’un fichier à /,'l’infobulle dit la restauration');
+  const dossierVols=fs.mkdtempSync(path.join(os.tmpdir(),'ory-etat-sauvegarde-'));dossiers.push({effacer:()=>fs.rmSync(dossierVols,{recursive:true,force:true})});
+  await F.importerVols(page,nav,(nom,texte)=>{const f=path.join(dossierVols,nom);fs.writeFileSync(f,texte);return f;},'vols-fictifs.csv',CSV);
+  await nav.aller(page,'j-chiffres');
+  assert.deepEqual(H.questions,[],'importer des vols ne pose pas de question');
+  e=await lire(page);
+  assert.match(e.texte,new RegExp('^Non sauvegardé depuis '+HEURE+'$'),'des vols importés : un changement à sauvegarder — '+e.texte);
+  assert.deepEqual([e.etat,e.reste,e.ecoute,e.poses],['non-sauvegarde',true,true,1],'les vols entrent dans la sauvegarde : il reste à sauvegarder — '+JSON.stringify(e));
+  await telecharger(page,'#etat-sauvegarde');
+  e=await lire(page);
+  assert.match(e.texte,new RegExp('^Sauvegardé à '+HEURE+'$'),'exportés : '+e.texte);
+  assert.deepEqual([e.etat,e.reste,e.ecoute,e.poses],['sauvegarde',false,false,0],'le fichier porte les vols : rien à sauvegarder — '+JSON.stringify(e));
   const sauve=e.texte;
   await page.locator('#periode-jour').selectOption({index:1});await page.waitForFunction(()=>Sim.jourVols==='2031-03-04');
   for(const id of ['at-planning','at-repas','j-plan','mu-services','j-chiffres'])await nav.aller(page,id);
@@ -157,21 +169,23 @@ const HEURE='\\d\\d:\\d\\d';
   assert.match(allure.non.lu,new RegExp('^Non sauvegardé depuis '+HEURE+'$'));assert.equal(allure.jamais.lu,'Jamais sauvegardé');
   assert.notEqual(allure.sauvegarde.lu.split(' ')[0],allure.non.lu.split(' ')[0],'l’état se dit par le mot, pas par la couleur seule');
 
-  // ---- 7. La page de secours : les mêmes entrées que « Tout sauvegarder », les neuf.
+  // ---- 7. La page de secours : les mêmes entrées que « Tout sauvegarder », les neuf — puis les vols importés, que le
+  //         fichier porte depuis l'évolution 30 (c).
   await page.evaluate(()=>{Sim.winrest.enregistrer(Sim.winrest.regles().regles);Sim.seuils.enregistrer(Sim.seuils.lire().seuils);OrlyPastilles.choisirCouleur('EST',3);
     for(const k of ['ory-graphes-v1','ory-calage-v1'])if(!localStorage.getItem(k))localStorage.setItem(k,'{}');});
   e=await lire(page);assert.deepEqual([e.etat,e.reste],['non-sauvegarde',true],'des règles, des seuils, une couleur : des changements à sauvegarder');
   const complet=JSON.parse((await telecharger(page,'#etat-sauvegarde')).texte);
-  assert.deepEqual(Object.keys(complet.contenu),NEUF,'« Tout sauvegarder » rend les neuf entrées');
+  assert.deepEqual(Object.keys(complet.contenu),[...NEUF,'ory-vols-v1'],'« Tout sauvegarder » rend les neuf entrées, puis les vols');
   await regler(page);e=await lire(page);assert.equal(e.etat,'non-sauvegarde');
   H.questions.length=0;await page.locator('#view-title').click();
   await page.goto(URL_SECOURS);await page.waitForSelector('#telecharger');
   assert.deepEqual(H.questions,['beforeunload'],'quitter le site avec un changement en attente : la question');
   const secours=JSON.parse((await telecharger(page,'#telecharger')).texte);
-  assert.deepEqual(Object.keys(secours.contenu),NEUF,'la page de secours rend les neuf entrées, dans le même ordre');
+  assert.deepEqual(Object.keys(secours.contenu),[...NEUF,'ory-vols-v1'],'la page de secours rend les neuf entrées, dans le même ordre, puis les vols');
+  assert.deepEqual(secours.contenu['ory-vols-v1'],complet.contenu['ory-vols-v1'],'les mêmes vols');
   assert.deepEqual([secours.schema,secours.version],[complet.schema,complet.version]);
   for(const k of NEUF.filter(k=>k!=='ory-ateliers-v1'))assert.deepEqual(secours.contenu[k],complet.contenu[k],'la même entrée « '+k+' »');
-  assert.match(await page.locator('#etat').textContent(),/^9 parties téléchargées\.$/);
+  assert.match(await page.locator('#etat').textContent(),/^9 parties téléchargées, avec les vols\.$/);
   await page.goto(URL_V1);await pret(page);
   e=await lire(page);
   assert.deepEqual([e.etat,e.reste,e.poses],['sauvegarde',false,0],'de retour sur le site : il sait que tout est sauvegardé — '+JSON.stringify(e));
@@ -188,6 +202,6 @@ const HEURE='\\d\\d:\\d\\d';
   await P.ctx.close();
 
   assert.deepEqual(erreurs,[],'aucune erreur de script : '+erreurs.join(' | '));
-  console.log('OK etat-sauvegarde : première visite « Jamais sauvegardé » sans rien à perdre ; restaurée « Sauvegardé à HH:MM », et le reste après un import de vols, un autre jour, des pages ouvertes, un thème, une section ; un réglage → « Non sauvegardé depuis HH:MM », l’écouteur de fermeture posé une fois, la question du navigateur au rechargement et en quittant le site, pas en lecture seule ; « Tout sauvegarder » par la barre du haut (sans changer de page) et par « Fichiers » → « Sauvegardé », écouteur retiré, même fichier à la date près ; piloté, jamais d’écouteur ; la page de secours rend les neuf entrées ; le bouton lisible dans les deux thèmes et à 1 100 px');
+  console.log('OK etat-sauvegarde : première visite « Jamais sauvegardé » sans rien à perdre ; restaurée « Sauvegardé à HH:MM » ; un import de vols → « Non sauvegardé », son export → « Sauvegardé », et le reste après un autre jour, des pages ouvertes, un thème, une section ; un réglage → « Non sauvegardé depuis HH:MM », l’écouteur de fermeture posé une fois, la question du navigateur au rechargement et en quittant le site, pas en lecture seule ; « Tout sauvegarder » par la barre du haut (sans changer de page) et par « Fichiers » → « Sauvegardé », écouteur retiré, même fichier à la date près ; piloté, jamais d’écouteur ; la page de secours rend les neuf entrées ; le bouton lisible dans les deux thèmes et à 1 100 px');
  }finally{for(const s of dossiers)s.effacer();await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

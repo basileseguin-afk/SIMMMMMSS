@@ -109,7 +109,7 @@ const ANGLES=[
    const exporter=async()=>{const attente=page.waitForEvent('download');await nav.exporterJournee(page);
      const texte=fs.readFileSync(await (await attente).path(),'utf8');
      // Le message « Journée exportée » se ferme : il ne doit pas rester sur les captures.
-     for(const x of await page.locator('.notif-fermer').all())await x.click();
+     await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
      await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));
      await nav.aller(page,'j-plan',{relief:true});await dessinee();return texte;};
    try{

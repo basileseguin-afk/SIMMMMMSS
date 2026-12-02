@@ -13,6 +13,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 
 const dossier=process.env.ORY_CAPTURES?path.resolve(process.env.ORY_CAPTURES):fs.mkdtempSync(path.join(os.tmpdir(),'ory-captures-e26-'));
@@ -56,7 +57,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
  try{
   for(const [largeur,hauteur] of TAILLES)for(const theme of Object.keys(THEMES)){
    const V=largeur+' × '+hauteur+', thème '+theme+' : ';
-   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});
+   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});await VolsExemple.charger(ctx);
    const page=await ctx.newPage(),erreurs=[];
    page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
    const attendre=(ms=300)=>page.waitForTimeout(ms);

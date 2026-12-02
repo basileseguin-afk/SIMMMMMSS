@@ -19,6 +19,7 @@ const PREFERENCES=/^(ory-v2:)?(ory-menu-pages(-vues)?|ory-service-ouvert|ory-gra
 // La journée de l'unité type ci-dessous, relevée le 08/10 sur la version
 // d'avant la refonte (commit bf9299c) : la refonte ne doit pas la changer.
 const ATTENDU=require('./donnees-intactes.attendu.json');
+const VolsExemple=require('./vols-exemple.cjs');
 
 const UNITE_TYPE=()=>{const A=Sim.ateliers;A.changer(()=>{const st=A.state;
   st.ajoutees=[{cie:'EZY',cabine:'YC'},{cie:'RAM',cabine:'YC'}];
@@ -47,7 +48,7 @@ const JOURNEE=()=>{const r=Sim.ateliers.resultat,arrondi=x=>x==null?null:Math.ro
 
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=300)=>page.waitForTimeout(ms);
  const releve={};
