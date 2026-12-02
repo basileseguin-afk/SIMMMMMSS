@@ -74,6 +74,17 @@ contrat : `docs/CAHIER_DES_CHARGES.md`, § « Contrat des résultats ».
 node outils/simuler-journee.cjs --reponses sauvegarde.json vols.csv > resultat.json
 ```
 
+Avec `--sans-enchainer` (évolution 31), la règle d'enchaînement est coupée :
+chaque équipe suit l'ordre de sa liste, et l'outil rend la journée d'avant la
+règle, octet pour octet. La sortie ne change pas de forme et ne note pas
+l'option ; l'outil la dit sur la sortie d'erreur. Sans l'option, la règle
+joue, comme dans la page (`docs/CAHIER_DES_CHARGES.md`, « Une équipe enchaîne
+les commandes d'une même compagnie »).
+
+```
+node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv > resultat.json
+```
+
 ### Les options
 
 | Option | Effet | Par défaut |
@@ -1770,6 +1781,7 @@ vérifie moins d'une seconde).
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [options.json] > periode.json
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-detail > periode-legere.json
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-detail --xlsx periode.xlsx > periode-legere.json
+node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-enchainer > periode-sans-la-regle.json
 ```
 
 Les mêmes options que `outils/simuler-journee.cjs` (§ 1), sauf `volsVeille`
@@ -1786,6 +1798,11 @@ Les mêmes options que `outils/simuler-journee.cjs` (§ 1), sauf `volsVeille`
 milieu est signalé sur la sortie d'erreur, sans bloquer, ainsi que le temps de
 calcul ; un programme sans date est refusé (une journée :
 `simuler-journee`). Deux lancers donnent le même fichier.
+
+`--sans-enchainer` (évolution 31) coupe la règle d'enchaînement à chaque
+journée de la période : l'outil rend la période d'avant la règle, octet pour
+octet. La sortie ne change pas de forme et ne note pas l'option ; l'outil la
+dit sur la sortie d'erreur.
 
 ### Le bilan par jour de travail
 
@@ -2246,6 +2263,18 @@ sortie d'erreur. `--xlsx` écrit le classeur de la page : Lisez-moi, Réel (le
 réel tel que lu, chaque cellule comptée, écartée ou sans ligne), Comparaison,
 Calage (le rapport du calage, ci-dessous).
 
+`--sans-enchainer` (évolution 31) ne vaut que pour ce que l'outil rejoue : le
+calage du travail (`--travail`, plus bas). Sans `--travail`, il ne rejoue
+rien, et le dit sur la sortie d'erreur. La période qu'il lit a été jouée par
+`simuler-periode`, avec ou sans la même option : il faut la même des deux
+côtés.
+
+**Une période ou une journée jouée avant la règle d'enchaînement** (un calage
+déjà relevé, une comparaison au réel) ne se compare à une nouvelle que
+rejouée, ou avec `--sans-enchainer`. Une période jouée entre le 01/12 et le
+02/12, avec la première condition de la règle (une commande déjà en retard
+n'y était pas protégée), se rejoue : aucune option ne la rend.
+
 **Dans la page**, sous le tableau de la période : « Importer le réel »,
 « Modèle CSV » (un réel fictif de trois jours et deux rôles), la
 correspondance (une ligne depuis un rôle sans ligne, ce qu'elle couvre, les
@@ -2636,7 +2665,9 @@ node outils/caler-periode.cjs rejeu.json reel.csv correspondance.json [--travail
 `--planning` (CSV ou classeur) rejoue la période : `periode.planning`,
 `periode.rejeu`. `caler-periode` d'un rejeu rend la comparaison du rejeu ;
 `--travail` y ajoute le calage du travail (`travail`), la période rejouée avec
-ce planning, facteur après facteur, avec les options de la période.
+ce planning, facteur après facteur, avec les options de la période. Avec
+`--sans-enchainer`, il la rejoue règle d'enchaînement coupée : à donner si le
+rejeu qu'il lit a été joué avec `--sans-enchainer`, et seulement alors.
 
 Sans planning, rien ne change : la période, sa comparaison, le JSON des
 outils et les classeurs sont ceux d'avant, champ par champ.

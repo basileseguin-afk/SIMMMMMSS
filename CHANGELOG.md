@@ -54,6 +54,16 @@ commande prête après son échéance, plus tard que dans l'ordre de sa liste.
   vue. Il découpe aussi les images d'une scène sans aucun trait (chaque
   étiquette sur son ancre) par leurs cartouches. Aucun fichier de la page ne
   change.
+- **(j) `docs/BANC_ESSAI.md` dit `--sans-enchainer`.** À `simuler-journee`
+  (§ 1) et à `simuler-periode` (§ 9) : l'option coupe la règle
+  d'enchaînement et rend la journée ou la période d'avant la règle ; la
+  sortie ne change pas de forme et ne note pas l'option, l'outil la dit sur
+  la sortie d'erreur. À `caler-periode` (§ 10) : l'option ne vaut que pour ce
+  que l'outil rejoue, le calage du travail (`--travail`), et il faut la même
+  des deux côtés. Un avertissement : une période ou une journée jouée avant
+  la règle ne se compare à une nouvelle que rejouée, ou avec
+  `--sans-enchainer` ; une période jouée avec la première condition de la
+  règle (du 01/12 au 02/12) se rejoue.
 
 Le calcul change : par défaut, une équipe n'enchaîne plus quand une commande
 déjà en retard finirait plus tard. Règle coupée, rien ne change. `v2/`,
