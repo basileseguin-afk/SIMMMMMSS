@@ -128,3 +128,11 @@ test('les arguments de l’outil', () => {
   assert.throws(() => B.lireArguments(['--racine', '--garder']), /Usage/);
   assert.throws(() => B.lireArguments(['--inconnu']), /Usage/);
 });
+
+test('« --a-la-fois auto » : une fois et demie le nombre de cœurs, arrondi, au moins 1, au plus 8', () => {
+  // Le nombre de cœurs est donné : le cas ne dépend pas de la machine du test.
+  assert.deepEqual([1, 2, 4, 6, 16].map(c => B.nombreALaFois('auto', c)), [2, 3, 6, 8, 8]);
+  assert.equal(B.lireArguments(['--a-la-fois', 'auto']).aLaFois, 'auto');
+  assert.equal(B.nombreALaFois(5, 4), 5, 'un nombre donné ne dépend pas des cœurs');
+  assert.equal(B.nombreALaFois(undefined, 4), 1, 'sans l’option, un par un');
+});
