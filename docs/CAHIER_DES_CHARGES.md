@@ -76,8 +76,8 @@ de relire le cahier des charges initial :
 | D7 | Piloter les ateliers depuis Excel : modifier, **ajouter** des compagnies × classes | 23/09 | ✅ | |
 | D8 | Passagers, nombre de vols et échéance **lus dans l'import**, jamais ressaisis | 22/09 | ✅ | |
 | D9 | Lire l'**export Winrest** réel (lignes de prestations, dossiers, `Qty` / `Final Qty`) | Feuille de route §2, étape 1 | ✅ | Version 1 (banc d'essai, évolution 13) : l'onglet « Flights » tel quel, dans la page et par `outils/importer-flights.cjs` ; une livraison = un vol, `Guest qty` une fois par type, équipages, réserves, vols fictifs, statuts annulés, par des règles réglables et sauvegardées (`FORMATS_EXCEL.md` § 7). L'export ne donne que des départs : pas de retours |
-| D10 | Jeu d'exemple embarqué (plusieurs compagnies, vague matin et soir) | CdC §9 | ✅ | Fictif : 12 départs, 6 retours |
-| D11 | Traçabilité des sources et rapport d'import (acceptées, ambiguës, rejetées) | Feuille de route étape 1 | ✅ | Pour l'export Winrest (évolution 13) : acceptées = les vols gardés, par jour et par compagnie ; ambiguës = les points à vérifier (une valeur qui change dans une livraison), avec les types ignorés, les réserves fondues, les vol_id suffixés ; rejetées = les livraisons écartées et leur motif ; dans la page et en classeur. Reste : les autres imports (vols Excel ou CSV, réel, planning, classeurs) refusent toujours en bloc, sans rapport « ambigu » ; le programme ne garde pas son fichier ni son rapport d'origine après un rechargement (l'outil les écrit, `--rapport`) |
+| D10 | Jeu d'exemple embarqué (plusieurs compagnies, vague matin et soir) | CdC §9 | ✅ | Fictif : 12 départs, 6 retours. Version 1 (évolution 30) : il ne se charge que sur demande (« Charger des vols d'exemple »), et se dit |
+| D11 | Traçabilité des sources et rapport d'import (acceptées, ambiguës, rejetées) | Feuille de route étape 1 | ✅ | Pour l'export Winrest (évolution 13) : acceptées = les vols gardés, par jour et par compagnie ; ambiguës = les points à vérifier (une valeur qui change dans une livraison), avec les types ignorés, les réserves fondues, les vol_id suffixés ; rejetées = les livraisons écartées et leur motif ; dans la page et en classeur. Reste : les autres imports (vols Excel ou CSV, réel, planning, classeurs) refusent toujours en bloc, sans rapport « ambigu » ; le programme ne garde pas son rapport d'origine après un rechargement (l'outil l'écrit, `--rapport`). Version 1 (évolution 30) : le programme importé, lui, reste après un rechargement, avec le nom de son fichier et la date de l'import |
 
 ## 5. Le modèle de production
 
@@ -898,8 +898,11 @@ ou la dernière restauration. Ne comptent pas :
   recalcule) : ce n'est pas un geste ;
 - ce que le calcul écrit de lui-même dans les équipes en suivant les vols :
   l'effectif calculé reporté (le nombre tapé reste à part) et les commandes
-  d'une équipe « par compagnie ». Importer des vols ou changer de journée ne
-  fait donc rien perdre.
+  d'une équipe « par compagnie ». Changer de journée ne fait donc rien perdre.
+
+Depuis l'évolution 30, les vols sont une entrée de la sauvegarde : un import,
+un retrait ou des vols d'exemple chargés comptent comme un changement à
+sauvegarder (évolution 30 d).
 
 La mémoire — quand on a sauvegardé, depuis quand un changement attend — est
 elle-même une préférence d'affichage (`ory-ui-etat-sauvegarde`) : hors de la
@@ -1371,6 +1374,139 @@ question ouverte pour ce tableau.
 Les captures de contrôle : `tests/captures-evolution-29-browser.cjs`, sur les
 deux unités, aux deux tailles et dans les deux thèmes, gardées hors du dépôt
 (chaque page, et chaque panneau ouvert depuis elle).
+
+### Les vols restent (version 1, évolution 30)
+
+Décisions du 30/11. Avant, les vols importés ne vivaient que le temps de la
+page : une actualisation les perdait, et l'outil revenait de lui-même aux
+vols d'exemple. L'utilisateur croyait lire sa journée et lisait une journée
+d'exemple. Trois règles :
+
+1. les vols importés restent, après une actualisation comme après la
+   fermeture du navigateur, sans limite de durée, jusqu'à ce qu'un nouvel
+   import les remplace ;
+2. l'outil ne charge jamais de vols d'exemple de lui-même : sans vols, il
+   affiche 0 vol ;
+3. les vols entrent dans le fichier de sauvegarde.
+
+Pour les mêmes réglages et les mêmes vols, le résultat ne change pas, dans la
+page comme par les outils.
+
+**Les vols importés s'enregistrent** (a). À l'import, le programme s'enregistre
+dans le navigateur, sous une entrée à lui (`ory-vols-v1`), avant le
+rattachement aux compagnies, avec le nom du fichier et la date de l'import.
+Les règles de tri de l'import, la liste des compagnies et les commandes fixes
+s'appliquent à la lecture : un réglage changé après l'import vaut sans
+réimporter. L'entrée est compacte. Un programme au modèle (CSV, CSV daté,
+classeur des vols) garde ses lignes, une par vol. Un export de l'ERP, où un
+même vol revient à chaque prestation, garde une fiche par livraison, avec les
+seuls champs que l'import lit : le jour, le numéro de livraison, le numéro de
+vol, le code de la compagnie, l'heure de départ, le statut, la quantité par
+type de convive. Elle ne garde jamais une autre colonne du fichier : ni prix,
+ni montant, ni remarque. Mesuré sur un export fictif de taille réaliste
+(vingt mille lignes par mois, un vol sur vingt à trente lignes) :
+
+| Export | Lignes du fichier | Livraisons gardées | Taille de l'entrée | Place qui reste dans le navigateur |
+|---|---|---|---|---|
+| un mois | 20 000 | 814 | environ 40 Ko | 99 % |
+| trois mois | 60 000 | 2 446 | environ 119 Ko | 97,5 % |
+| douze mois | 240 000 | 9 786 | environ 485 Ko | 90,5 % |
+
+- À l'ouverture de la page, le programme est relu : la journée affichée est la
+  sienne. Le jour choisi est gardé à part, comme une préférence d'affichage ;
+  s'il n'est plus dans le programme, la page prend le premier jour.
+- Un nouvel import remplace le programme enregistré en un seul pas : ↶ rend
+  le programme d'avant.
+- « Programme des vols » dit ce qui est chargé (« 66 vols, du 03/03 au 05/03,
+  importés le 12/03 à 09:40 ») et porte le geste « Retirer les vols », qui se
+  défait.
+- La garde contre deux onglets qui s'écrasent (`stockage.js`) couvre cette
+  entrée.
+- Si le navigateur refuse l'écriture, faute de place : les vols restent en
+  mémoire, une notification le dit (« Ces vols ne sont pas enregistrés : ils
+  seront perdus à la fermeture. Exportez une sauvegarde. »), et rien d'autre
+  n'est perdu.
+- Le code qui enregistre, relit et valide un programme (`vols-enregistres.js`)
+  prend le nom de l'entrée en paramètre : un second programme pourra
+  s'enregistrer de la même façon.
+
+**Plus de vols d'exemple d'office** (b). Sans programme enregistré, l'outil
+s'ouvre avec 0 vol. Rien ne charge les vols d'exemple à la place de
+l'utilisateur : ni l'ouverture, ni une actualisation, ni la restauration d'une
+sauvegarde, ni « Retirer les vols ». Les vols d'essai que l'outil ajoutait
+pour chaque compagnie qu'une équipe prépare disparaissent avec eux.
+
+- Les vols d'exemple se chargent sur demande : le geste « Charger des vols
+  d'exemple », sur « Programme des vols », visible seulement à 0 vol. Une fois
+  chargés, ils s'enregistrent comme les autres, se disent partout où l'on dit
+  ce qui est chargé (« vols d'exemple ») et n'entrent jamais dans la liste des
+  compagnies. ↶ les retire.
+- À 0 vol, le calcul se fait : une commande fixe donne ses départs, le reste
+  est vide. Aucune page ne plante ni ne montre un chiffre d'exemple.
+- Chaque page de « Lire » dit alors une seule chose, à la place de son
+  contenu : « Aucun vol. Importez votre programme pour lire cette page. »,
+  avec le bouton « Programme des vols ». L'accueil garde son guide : son étape
+  des vols est « à faire ». « Contrôles » garde « il ne manque que les vols ».
+- À 0 vol, l'unité garde ce que sa sauvegarde disait : l'effectif calculé
+  d'une équipe et les commandes d'une équipe « par compagnie » ne se refont
+  pas sur une journée vide. Ils se refont dès que des vols sont chargés.
+
+**La sauvegarde porte les vols** (c). Le fichier de sauvegarde gagne l'entrée
+des vols, la dernière de son contenu, avec le jour affiché ; elle s'écrit une
+ligne par vol ou par livraison. Sans vols, l'entrée n'y est pas : le fichier
+est celui d'avant, à l'octet près.
+
+- Sur « Fichiers », deux exports. « Tout sauvegarder » exporte tout : le site
+  et ses vols ; le mot de l'état de sauvegarde, en haut, fait de même.
+  « Exporter sans les vols » exporte le site seul : le fichier d'avant cette
+  évolution, à l'octet près. Une ligne, sous les deux boutons, dit ce que
+  chacun contient.
+- Restaurer une sauvegarde qui porte des vols : ils remplacent ceux du
+  navigateur. Restaurer une sauvegarde qui n'en porte pas : les vols du
+  navigateur restent, et la notification le dit (« Cette sauvegarde ne
+  contient pas de vols : les vols chargés sont gardés. »).
+- L'entrée est validée à la restauration comme les autres : une valeur fausse
+  refuse le fichier entier, en disant quoi corriger.
+- Une sauvegarde d'avant, restaurée dans un navigateur vide puis exportée
+  sans geste, est rendue à l'identique.
+- La page de secours exporte les vols aussi.
+- Les outils (`outils/simuler-periode.cjs`, `outils/simuler-journee.cjs`,
+  `outils/caler-periode.cjs`), sans fichier de vols, prennent ceux de la
+  sauvegarde ; avec un fichier de vols, c'est lui qui compte ; sans l'un ni
+  l'autre, ils le disent et s'arrêtent.
+- Le code d'avant lit une sauvegarde d'après sans erreur : il ignore l'entrée
+  des vols.
+
+**Ce que l'outil dit des vols** (d). La barre du haut dit d'où vient la
+journée, en quelques mots, à côté de l'état de sauvegarde :
+
+| Les vols | Le mot |
+|---|---|
+| Aucun | « aucun vol » |
+| Les vols d'exemple, chargés sur demande | « vols d'exemple » |
+| Un programme importé | « vols importés le 12/03 » : la date de l'import, avec l'année si ce n'est pas celle en cours |
+
+- Un clic mène à « Programme des vols ». L'infobulle dit la phrase entière de
+  cette page (« 960 vols, du 01/03 au 31/03, importés le 12/03 à 09:40 »).
+- C'est un mot, sans point : ce n'est pas un état à surveiller. « aucun vol »
+  se lit plus fort que les deux autres, sans couleur d'alerte. Sur une barre
+  étroite (1 180 px et moins), seule la date se retire.
+- L'état de sauvegarde compte un import comme un changement à sauvegarder :
+  après un import, « Non sauvegardé depuis… » ; après « Tout sauvegarder »,
+  « Sauvegardé à… ». Un retrait et des vols d'exemple chargés comptent de
+  même. « Exporter sans les vols », avec des vols chargés, ne dit pas
+  « Sauvegardé » : ce fichier ne les porte pas.
+
+Contrôlé par `tests/vols-enregistres.test.cjs`, `tests/vols-sauvegarde.test.cjs`,
+`tests/vols-page.test.cjs`, `tests/vols-restent-browser.cjs`,
+`tests/zero-vol-browser.cjs`, `tests/vols-sauvegarde-browser.cjs` et
+`tests/vols-origine-browser.cjs`. Les captures de contrôle :
+`tests/captures-evolution-30-browser.cjs`, sur l'unité fictive, aux deux
+tailles et dans les deux thèmes (chaque page de « Lire » à 0 vol ;
+« Programme des vols » à 0 vol, avec des vols d'exemple, avec des vols
+importés ; la barre du haut dans ses trois états). Les tests qui comptaient sur les vols
+d'exemple à l'ouverture les chargent eux-mêmes, par un seul utilitaire
+(`tests/vols-exemple.cjs`).
 
 ### Une équipe enchaîne les commandes d'une même compagnie (version 1, évolution 31)
 

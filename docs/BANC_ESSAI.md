@@ -39,7 +39,21 @@ n'en est pas touchée.
 ```
 node outils/simuler-journee.cjs sauvegarde.json vols.csv [options.json] > resultat.json
 node outils/simuler-journee.cjs --arguments sauvegarde.json vols.xlsx    # ce que reçoit le moteur
+node outils/simuler-journee.cjs sauvegarde.json [options.json] > resultat.json    # les vols de la sauvegarde
 ```
+
+**Sans fichier de vols** (évolution 30 c) : l'outil prend les vols que la
+sauvegarde porte, ceux de « Tout sauvegarder » depuis que les vols restent.
+Ils sont relus comme la page les relit : aux règles d'import de la
+sauvegarde, à sa liste des compagnies. Un programme de plusieurs jours se
+joue au jour affiché que la sauvegarde garde ; sans jour gardé, l'outil
+renvoie à `outils/simuler-periode.cjs`. Avec un fichier de vols, c'est lui
+qui compte, comme avant : les vols de la sauvegarde ne jouent pas. Sans l'un
+ni l'autre, l'outil le dit et s'arrête (code 1) : « Journée non jouée :
+vols : la sauvegarde ne porte pas de vols, et aucun fichier de vols n'est
+donné. » Une entrée des vols fausse refuse la sauvegarde, en disant quoi
+corriger. `outils/simuler-periode.cjs` (§ 9) et `--travail` de
+`outils/caler-periode.cjs` (§ 10) font de même.
 
 - `sauvegarde.json` : le fichier « Tout sauvegarder » de la page
   (`{ schema: 'ory-sauvegarde', version: 1, contenu }`, 20 Mo au plus). Il
@@ -1782,7 +1796,14 @@ node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-detail > periode-legere.json
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-detail --xlsx periode.xlsx > periode-legere.json
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv --sans-enchainer > periode-sans-la-regle.json
+node outils/simuler-periode.cjs sauvegarde.json [options.json] > periode.json    # les vols de la sauvegarde
 ```
+
+Sans fichier de vols (évolution 30 c), l'outil prend ceux que la sauvegarde
+porte, et rend le résultat qu'il rend avec la sauvegarde et le fichier des
+mêmes vols, champ par champ (`periode.vols` : le nom du fichier importé).
+Sans l'un ni l'autre : « Période non jouée : vols : la sauvegarde ne porte pas
+de vols, et aucun fichier de vols n'est donné. », code 1 (§ 1).
 
 Les mêmes options que `outils/simuler-journee.cjs` (§ 1), sauf `volsVeille`
 (la période trouve elle-même les vols de la veille). Le JSON rend :
@@ -2660,6 +2681,7 @@ essayés) se lisent sous la vue, et dans le classeur du calage.
 ```
 node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv [options.json] --planning planning.csv > rejeu.json
 node outils/caler-periode.cjs rejeu.json reel.csv correspondance.json [--travail sauvegarde.json vols-dates.csv planning.csv]
+node outils/caler-periode.cjs rejeu.json reel.csv correspondance.json --travail sauvegarde.json planning.csv    # les vols de la sauvegarde
 ```
 
 `--planning` (CSV ou classeur) rejoue la période : `periode.planning`,

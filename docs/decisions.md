@@ -99,6 +99,8 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-30 — Une commande fixe passe au handling et au camion si « Part en camion » est coché, et revient à la plonge si « Revient à la plonge » est coché ; les deux sont cochés au départ. Une cantine sur place ne part pas en camion ; une commande que le camion d'un autre site vient chercher non plus.
 - 2026-11-30 — « Part en camion » et la liste des compagnies que le handling ne charge pas sont un seul réglage, rangé à un seul endroit.
 - 2026-11-30 — Le nombre de vols affiché ne compte pas les départs des commandes fixes.
+- 2026-11-30 — Les vols importés restent, après une actualisation comme après la fermeture du navigateur, jusqu'à ce qu'un nouvel import les remplace ; ils entrent dans le fichier de sauvegarde.
+- 2026-11-30 — L'outil ne charge jamais de vols d'exemple de lui-même : sans vols importés, il affiche 0 vol. Les vols d'exemple ne se chargent que sur demande, et se disent.
 - 2026-11-30 — Avec une liste, une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne porte ne se calcule pas ; les classes ajoutées à la main avant la liste se calculent comme avant.
 - 2026-11-30 — La liste des compagnies se fait sur les réglages de l'unité (ce que ses équipes préparent, ses chemins, ses temps par vol), sans attendre aucun vol ; le programme d'exemple n'y entre jamais. Remplace la règle du même jour (« attendent l'import »).
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
