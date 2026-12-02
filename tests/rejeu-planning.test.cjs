@@ -188,6 +188,20 @@ test('les outils : simuler-periode --planning, le rejeu de la page ; caler-perio
     assert.ok(Number.isFinite(cal.comparaison.lignes[0].rejeu.heuresSupp.mae));
     assert.ok(Math.abs(cal.travail.lignes[0].facteur / 1.3 - 1) < 0.04, 'facteur ' + cal.travail.lignes[0].facteur);
     assert.match(c.stderr, /Travail, Montage : × 1,[23]\d*, accepté/);
+    // Sans fichier de vols (évolution 30 c) : --travail prend les vols que la sauvegarde porte, et rend le même calage.
+    const V = require('../vols-enregistres.js'), UI = require('../ui-model.js');
+    const entree = V.duProgramme(UI.parseFlights(fs.readFileSync(f('vols.csv'), 'utf8'), { eta: true, spmlParCabine: true, date: true }), { fichier: 'vols.csv', importeLe: '2031-01-06T08:00:00.000Z' });
+    fs.writeFileSync(f('avec-vols.json'), V.texteDeLaSauvegarde({ schema: 'ory-sauvegarde', version: 1, date: '2031-01-06T08:00:00.000Z', contenu: S.sauvegarde.contenu }, entree));
+    const seule = lancer('caler-periode.cjs', f('periode.json'), f('reel.csv'), f('correspondance.json'), '--travail', f('avec-vols.json'), f('planning.csv'));
+    assert.equal(seule.status, 0, seule.stderr);
+    assert.equal(seule.stdout, c.stdout, 'les vols de la sauvegarde : le même calage, au caractère près');
+    // Ni fichier de vols, ni vols dans la sauvegarde : l'outil le dit et s'arrête — « --travail » en tête ou en queue.
+    for (const args of [[f('periode.json'), f('reel.csv'), f('correspondance.json'), '--travail', f('sauvegarde.json'), f('planning.csv')],
+      ['--travail', f('sauvegarde.json'), f('planning.csv'), f('periode.json'), f('reel.csv'), f('correspondance.json')]]) {
+      const sans = lancer('caler-periode.cjs', ...args);
+      assert.equal(sans.status, 1);
+      assert.match(sans.stderr, /^Calage non fait : vols : la sauvegarde ne porte pas de vols, et aucun fichier de vols n’est donné\./);
+    }
     // Le classeur : les heures supp du rejeu dans la Comparaison, le facteur de travail dans le Calage.
     const x2 = lancer('caler-periode.cjs', f('periode.json'), f('reel.csv'), f('correspondance.json'), '--xlsx', f('calage.xlsx'));
     assert.equal(x2.status, 0, x2.stderr);
@@ -210,6 +224,6 @@ test('les outils : simuler-periode --planning, le rejeu de la page ; caler-perio
       assert.ok(coupee.travail.lignes.length >= 1);
     } finally { PE.creerPeriode = creer; }
     assert.ok(vus.length > 1 && vus.every(x => x === false), 'chaque période rejouée a l’interrupteur coupé : ' + JSON.stringify(vus.slice(0, 5)));
-    assert.match(lancer('caler-periode.cjs', f('periode.json'), f('reel.csv'), f('correspondance.json'), '--sans-enchainer', '--travail').stderr, /^Usage/, 'l’option ne dispense pas des trois fichiers de --travail');
+    assert.match(lancer('caler-periode.cjs', f('periode.json'), f('reel.csv'), f('correspondance.json'), '--sans-enchainer', '--travail').stderr, /^Usage/, 'l’option ne dispense pas des fichiers de --travail');
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 });

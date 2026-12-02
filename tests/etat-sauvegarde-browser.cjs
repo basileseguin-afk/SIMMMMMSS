@@ -157,21 +157,23 @@ const HEURE='\\d\\d:\\d\\d';
   assert.match(allure.non.lu,new RegExp('^Non sauvegardé depuis '+HEURE+'$'));assert.equal(allure.jamais.lu,'Jamais sauvegardé');
   assert.notEqual(allure.sauvegarde.lu.split(' ')[0],allure.non.lu.split(' ')[0],'l’état se dit par le mot, pas par la couleur seule');
 
-  // ---- 7. La page de secours : les mêmes entrées que « Tout sauvegarder », les neuf.
+  // ---- 7. La page de secours : les mêmes entrées que « Tout sauvegarder », les neuf — puis les vols importés, que le
+  //         fichier porte depuis l'évolution 30 (c).
   await page.evaluate(()=>{Sim.winrest.enregistrer(Sim.winrest.regles().regles);Sim.seuils.enregistrer(Sim.seuils.lire().seuils);OrlyPastilles.choisirCouleur('EST',3);
     for(const k of ['ory-graphes-v1','ory-calage-v1'])if(!localStorage.getItem(k))localStorage.setItem(k,'{}');});
   e=await lire(page);assert.deepEqual([e.etat,e.reste],['non-sauvegarde',true],'des règles, des seuils, une couleur : des changements à sauvegarder');
   const complet=JSON.parse((await telecharger(page,'#etat-sauvegarde')).texte);
-  assert.deepEqual(Object.keys(complet.contenu),NEUF,'« Tout sauvegarder » rend les neuf entrées');
+  assert.deepEqual(Object.keys(complet.contenu),[...NEUF,'ory-vols-v1'],'« Tout sauvegarder » rend les neuf entrées, puis les vols');
   await regler(page);e=await lire(page);assert.equal(e.etat,'non-sauvegarde');
   H.questions.length=0;await page.locator('#view-title').click();
   await page.goto(URL_SECOURS);await page.waitForSelector('#telecharger');
   assert.deepEqual(H.questions,['beforeunload'],'quitter le site avec un changement en attente : la question');
   const secours=JSON.parse((await telecharger(page,'#telecharger')).texte);
-  assert.deepEqual(Object.keys(secours.contenu),NEUF,'la page de secours rend les neuf entrées, dans le même ordre');
+  assert.deepEqual(Object.keys(secours.contenu),[...NEUF,'ory-vols-v1'],'la page de secours rend les neuf entrées, dans le même ordre, puis les vols');
+  assert.deepEqual(secours.contenu['ory-vols-v1'],complet.contenu['ory-vols-v1'],'les mêmes vols');
   assert.deepEqual([secours.schema,secours.version],[complet.schema,complet.version]);
   for(const k of NEUF.filter(k=>k!=='ory-ateliers-v1'))assert.deepEqual(secours.contenu[k],complet.contenu[k],'la même entrée « '+k+' »');
-  assert.match(await page.locator('#etat').textContent(),/^9 parties téléchargées\.$/);
+  assert.match(await page.locator('#etat').textContent(),/^9 parties téléchargées, avec les vols\.$/);
   await page.goto(URL_V1);await pret(page);
   e=await lire(page);
   assert.deepEqual([e.etat,e.reste,e.poses],['sauvegarde',false,0],'de retour sur le site : il sait que tout est sauvegardé — '+JSON.stringify(e));

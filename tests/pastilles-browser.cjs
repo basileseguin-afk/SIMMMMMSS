@@ -38,7 +38,9 @@ const contraste=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+0
 /** Dans la page : le texte de la zone de travail, sans la carte des couleurs (elle est neuve). « Contrôles » y écrit
  *  l'heure d'horloge du dernier réglage : les deux pages ne s'ouvrent pas à la même minute, elle est donc tue. */
 const TEXTE=()=>{const z=document.getElementById('workspace').cloneNode(true);const c=z.querySelector('#couleurs-compagnies');if(c)c.remove();
-  return z.textContent.replace(/Dernier réglage changé (le \d\d\/\d\d )?à \d\d:\d\d/g,'Dernier réglage changé à une heure');};
+  // (L'heure du dernier réglage et celle de l'import des vols, évolution 30 a, sont propres à chaque navigateur.)
+  return z.textContent.replace(/Dernier réglage changé (le \d\d\/\d\d )?à \d\d:\d\d/g,'Dernier réglage changé à une heure')
+    .replace(/importés le \d\d\/\d\d(\/\d{4})? à \d\d:\d\d/g,'importés à une heure');};
 /** Dans la page : chaque pastille visible — sa compagnie, son rang, son fond. */
 const PASTILLES=()=>[...document.querySelectorAll('#workspace .pa-cie')].filter(e=>e.getClientRects().length).map(e=>{
   const long=e.classList.contains('pa-long'),c=getComputedStyle(e,long?'::before':null);
@@ -83,6 +85,9 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   await page.locator('#sauvegarde-import').setInputFiles({name:'unite.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sauvegarde))});
  };
  const garde=page=>page.evaluate(k=>localStorage.getItem(k),CLE);
+ /** Le contenu d'une sauvegarde, à comparer d'un navigateur à l'autre : elle porte les vols (évolution 30 c), avec l'heure
+  *  de leur import, propre à chaque navigateur, qui est mise de côté. */
+ const contenuDe=s=>JSON.stringify(s.contenu).replace(/"importeLe":"[^"]*"/,'"importeLe":"…"');
  try{
   /* ---- 1. Le texte lu ne change pas ---------------------------------------------------------------------------------- */
   const avant=await ouvrir(true);
@@ -153,7 +158,7 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   /* ---- 3. Sans choix, rien n'est écrit --------------------------------------------------------------------------------- */
   assert.equal(await garde(page),null,'aucune entrée de couleurs');
   const sans=await sauvegarder(page);
-  assert.equal(JSON.stringify(sans.contenu),JSON.stringify(sauvegardeAvant.contenu),'« Tout sauvegarder » rend la sauvegarde d’avant, octet pour octet');
+  assert.equal(contenuDe(sans),contenuDe(sauvegardeAvant),'« Tout sauvegarder » rend la sauvegarde d’avant, octet pour octet');
   assert.equal(CLE in sans.contenu,false);
 
   /* ---- 4. La couleur d'une compagnie : les douze teintes, dans son panneau de « Commandes » ---------------------------------- */
@@ -223,7 +228,7 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   const avec=await sauvegarder(page);
   assert.deepEqual(avec.contenu[CLE],JSON.parse(gardees),'la sauvegarde porte l’entrée, à part');
   const sansEntree=JSON.parse(JSON.stringify(avec));delete sansEntree.contenu[CLE];
-  assert.equal(JSON.stringify(sansEntree.contenu),JSON.stringify(sauvegardeAvant.contenu),'le reste de la sauvegarde est celui d’avant');
+  assert.equal(contenuDe(sansEntree),contenuDe(sauvegardeAvant),'le reste de la sauvegarde est celui d’avant');
   // Une sauvegarde sans l'entrée : la question le dit, les couleurs automatiques reviennent.
   await restaurer(page,sansEntree);
   assert.match(await page.locator('dialog.question[open]').textContent({timeout:5000}),/Elle n’a pas de couleurs de compagnies\s: les couleurs automatiques reviennent\./);

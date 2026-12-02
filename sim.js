@@ -825,6 +825,8 @@ function initAteliers(){
     journeePeriode:entreeDeLaJournee,
     // Le classeur de la charge (banc d'essai, évolution 12 d) : la journée de vols affichée, et le nom des vols.
     jourVols:()=>Sim.jourVols||null, sourceVols:()=>dataSource,
+    // À 0 vol (évolution 30 c), l'unité garde ce que la sauvegarde disait : ni cases ni effectifs recalculés sur une journée vide.
+    aucunVol:()=>aucunVol(),
     // Le plan dit « aménagé » d'après les ateliers : il doit suivre leur saisie.
     // La liste du barème marque les services qui portent une équipe : elle doit
     // donc se redessiner quand les ateliers bougent.
@@ -3822,7 +3824,8 @@ function initControles() {
   // (Le menu des modèles — évolution 19 e — a rejoint « Fichiers », colonne « Classeur vide à remplir » : évolution 22 e.)
   installerWinrest();
   document.getElementById('exp-vols').addEventListener('click', exporterVols);
-  document.getElementById('sauvegarde-export').addEventListener('click', sauvegardeComplete);
+  document.getElementById('sauvegarde-export').addEventListener('click', () => sauvegardeComplete());
+  document.getElementById('sauvegarde-export-site').addEventListener('click', () => sauvegardeComplete({ sansVols: true }));
   document.getElementById('sauvegarde-import-btn').addEventListener('click', () => document.getElementById('sauvegarde-import').click());
   document.getElementById('sauvegarde-import').addEventListener('change', restaurerSauvegarde);
   // zoom / fond de plan
@@ -3946,7 +3949,10 @@ const PARTIES = [
   { cle:'ory-couleurs-compagnies-v1', nom:'couleurs des compagnies', valider:r => window.OrlyPastilles.lireEnveloppe(r), siAbsente:'retirer' }
 ];
 
-function sauvegardeComplete() {
+/* Évolution 30 (c) — le fichier porte aussi les vols enregistrés (vols-enregistres.js) : leur entrée, la dernière, avec le
+ * jour affiché. Sans vols, elle n'y est pas : le fichier est celui d'avant, à l'octet près. `sansVols` (« Exporter sans les
+ * vols ») : le site seul, c'est-à-dire ce fichier d'avant, même avec des vols chargés. */
+function sauvegardeComplete({ sansVols = false } = {}) {
   const contenu = {}; let parties = 0;
   PARTIES.forEach(p => {
     let brut = null;
@@ -3956,16 +3962,21 @@ function sauvegardeComplete() {
     // Le plan part sans ses stockages vides non rattachés (évolution 19 c).
     if (p.cle === CLE_PLAN && contenu[p.cle] && window.OrlyPlanMenage) contenu[p.cle] = OrlyPlanMenage.sansStockagesVides(contenu[p.cle]).plan;
   });
-  if (!parties) { toast('Rien à sauvegarder pour l’instant.'); return; }
+  const charges = window.OrlyVolsEnregistres ? entreeVols : null, vols = sansVols ? null : charges;
+  if (!parties && !vols) { toast('Rien à sauvegarder pour l’instant.'); return; }
   const jour = new Date().toISOString().slice(0, 10);
-  const blob = new Blob([JSON.stringify({ schema:'ory-sauvegarde', version:1, date:new Date().toISOString(), contenu }, null, 2)],
+  const sauvegarde = { schema:'ory-sauvegarde', version:1, date:new Date().toISOString(), contenu };
+  const blob = new Blob([vols ? OrlyVolsEnregistres.texteDeLaSauvegarde(sauvegarde, vols, Sim.jourVols) : JSON.stringify(sauvegarde, null, 2)],
     { type:'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'ory-sauvegarde-' + jour + '.json'; a.click();
+  a.href = URL.createObjectURL(blob); a.download = 'ory-sauvegarde-' + (sansVols ? 'sans-vols-' : '') + jour + '.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   const r = document.getElementById('sauvegarde-etat');
   r.classList.remove('error');
-  r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
+  r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + (vols ? ', avec les vols' : charges ? ', sans les vols' : '')
+    + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
+  // Le site seul, alors que des vols sont chargés : ils ne sont pas dans ce fichier, et l'état de sauvegarde ne bouge pas.
+  if (charges && !vols) { toast('Sauvegarde sans les vols téléchargée'); return; }
   // La date de la dernière sauvegarde (évolution 22 e) : une préférence de ce navigateur, hors de la sauvegarde.
   try{localStorage.setItem(CLE_DERNIERE_SAUVEGARDE,new Date().toISOString());}catch(e){/* stockage indisponible */}
   // L'état de sauvegarde, dans la barre du haut (correction 24 b) : il ne reste plus de changement à sauvegarder.
@@ -3974,6 +3985,15 @@ function sauvegardeComplete() {
   toast('Sauvegarde complète téléchargée');
 }
 
+/** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */
+const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargés sont gardés.';
+const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
+/** Au démarrage, après une telle restauration : la notification, une fois. */
+function direVolsGardes() {
+  let dit = null;
+  try { dit = localStorage.getItem(CLE_VOLS_GARDES); if (dit) localStorage.removeItem(CLE_VOLS_GARDES); } catch (e) { /* stockage indisponible */ }
+  if (dit && entreeVols) toast(VOLS_GARDES, { annulable: false });
+}
 async function restaurerSauvegarde(e) {
   const file = e.target.files[0]; if (!file) return;
   const r = document.getElementById('sauvegarde-etat');
@@ -4003,7 +4023,11 @@ async function restaurerSauvegarde(e) {
       stockagesRetires += menage.retires;
       aEcrire.push([p.cle, JSON.stringify(menage.plan)]);
     }
-    if (!aEcrire.length) throw new Error('la sauvegarde ne contient aucune partie connue.');
+    // Les vols (évolution 30 c) : validés comme les autres parties, et relus aux règles d'import du fichier. Le fichier en
+    // porte : ils remplacent ceux du navigateur. Il n'en porte pas : les vols du navigateur restent.
+    const portes = OrlyVolsEnregistres.deLaSauvegarde(brut);
+    if (!aEcrire.length && !portes) throw new Error('la sauvegarde ne contient aucune partie connue.');
+    const volsGardes = !portes && !!entreeVols;
     // Une vraie question : la restauration remplace tout, et ne se défait pas.
     if (!await OrlyNotif.demander('Le plan, les équipes, les chemins et les réglages enregistrés dans ce navigateur seront remplacés par ceux de la sauvegarde ('
       + aEcrire.length + (aEcrire.length > 1 ? ' parties' : ' partie') + ').'
@@ -4013,11 +4037,21 @@ async function restaurerSauvegarde(e) {
       // Des couleurs de compagnies choisies ici, et aucune dans la sauvegarde : elles s'effacent, et la question le dit.
       + (aRetirer.includes(CLE_COULEURS) && localStorage.getItem(CLE_COULEURS) ? ' Elle n’a pas de couleurs de compagnies : les couleurs automatiques reviennent.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
+      + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.')
+        : volsGardes ? ' ' + VOLS_GARDES : '')
       + ' La page se rechargera. Les autres onglets ouverts du site devront être rechargés.',
       { titre: 'Restaurer cette sauvegarde ?', oui: 'Restaurer la sauvegarde', danger: true })) { e.target.value = ''; return; }
     if (enRetard()) throw new Error(RETARD);
+    // Les vols d'abord, eux qui pèsent le plus : si le navigateur les refuse, faute de place, rien n'a encore été remplacé.
+    if (portes) {
+      const ecrit = OrlyVolsEnregistres.ecrire(localStorage, CLE_VOLS, portes.entree);
+      if (!ecrit.ok) throw new Error(OrlyVolsEnregistres.NOM + ' : le navigateur refuse de les enregistrer, faute de place (' + ecrit.raison + ').');
+      try { if (portes.jour) localStorage.setItem(CLE_JOUR_VOLS, portes.jour); else localStorage.removeItem(CLE_JOUR_VOLS); } catch (err) { /* une préférence */ }
+    }
     aEcrire.forEach(([cle, valeur]) => localStorage.setItem(cle, valeur));
     aRetirer.forEach(cle => localStorage.removeItem(cle));
+    // Les vols gardés se disent après le rechargement (une préférence d'affichage, le temps de recharger).
+    try { if (volsGardes) localStorage.setItem(CLE_VOLS_GARDES, '1'); else localStorage.removeItem(CLE_VOLS_GARDES); } catch (err) { /* une préférence */ }
     // Ce qui est dans le navigateur est ce que le fichier porte : rien à sauvegarder, et le rechargement ne pose pas de
     // question (correction 24 b).
     if (window.OrlyEtatSauvegarde) OrlyEtatSauvegarde.restauration();
@@ -4064,7 +4098,8 @@ const CLE_SEUILS='ory-seuils-v1';
 function initEtatSauvegarde(){
   if(!window.OrlyEtatSauvegarde)return;
   OrlyEtatSauvegarde.brancher({parties:PARTIES.map(p=>p.cle),bouton:document.getElementById('etat-sauvegarde'),
-    sauvegarder:sauvegardeComplete,lectureSeule:()=>lectureSeule});
+    sauvegarder:()=>sauvegardeComplete(),lectureSeule:()=>lectureSeule});
+  direVolsGardes();
 }
 const CLE_COULEURS='ory-couleurs-compagnies-v1';
 function initPastilles(){
@@ -4722,13 +4757,10 @@ function migrerRobot(){
 let cleDemo='';
 function suivreDemo(){
   if(!programmeDExemple()||!Sim.ateliers)return false;
-  // Avec la liste des compagnies (évolution 26 b), chaque compagnie de la liste compte comme une compagnie ajoutée.
-  const st=Sim.ateliers.state,liste=Array.isArray(st.compagnies)?st.compagnies.flatMap(c=>c.classes.map(cabine=>({cie:c.nom,cabine}))):[];
-  const cies=OrlyDemo.compagniesUtilisees(liste.length?{...st,ajoutees:[...(st.ajoutees||[]),...liste]}:st);
-  // Une compagnie « Fixe, sans vol » (évolution 26 d) ne reçoit pas de vols d'essai : ses départs sont ses commandes
-  // fixes ; des départs d'essai ne compteraient pas pour elle (évolution 28 b), et se compteraient à part à l'import.
-  if(Array.isArray(st.compagnies))for(const c of st.compagnies)if(c.fixe)cies.delete(String(c.nom).trim().toUpperCase());
-  const data=OrlyDemo.completer(SAMPLE,cies);
+  // Les vols d'exemple de l'unité (vols-enregistres.js, que les outils appellent aussi) : avec la liste des compagnies
+  // (évolution 26 b), chaque compagnie de la liste compte comme une compagnie ajoutée ; une compagnie « Fixe, sans vol »
+  // (évolution 26 d) ne reçoit pas de vols d'essai — ses départs sont ses commandes fixes.
+  const data=OrlyVolsEnregistres.exemplePour(Sim.ateliers.state);
   const cle=data.map(v=>v.id).join(',');
   if(cle===cleDemo)return false;
   cleDemo=cle;Sim.dataCourante=data;chargerVols(data);

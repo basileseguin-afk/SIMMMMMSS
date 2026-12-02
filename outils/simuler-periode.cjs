@@ -9,7 +9,9 @@
  *  départs de la veille). Le calcul est celui de la page (moteur/periode.js).
  *  Voir docs/BANC_ESSAI.md, § 9.
  *
- *      node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [options.json] > periode.json
+ *      node outils/simuler-periode.cjs sauvegarde.json [vols-dates.csv|vols-dates.xlsx] [options.json] > periode.json
+ *          sans fichier de vols (évolution 30 c) : les vols que la sauvegarde porte (« Fichiers », l'export complet) ;
+ *          avec un fichier, c'est lui qui compte, comme avant ; sans l'un ni l'autre, l'outil le dit et s'arrête
  *          --sans-detail      sans le résultat complet de chaque journée (un fichier léger)
  *          --xlsx periode.xlsx  écrit aussi le classeur de la période, celui de « Exporter les résultats »
  *          --planning planning.csv|planning.xlsx  un rejeu à effectif imposé (évolution 11 f) : chaque jour qui a
@@ -39,12 +41,13 @@ const Z = require('../classeur-compresse.js');
 const E = require('../mots/echanges.js');
 const EC = require('../echanges-charge.js');
 const ECal = require('../echanges-calage.js');
-const { lireJson, SANS_ENCHAINER } = require('./simuler-journee.cjs');
+const { lireJson, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil } = require('./simuler-journee.cjs');
 const R = require('../moteur/reel.js');
 const C = require('../moteur/calage-periode.js');
 const PL = require('../moteur/planning.js');
 
-const USAGE = 'Usage : node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv|vols-dates.xlsx [options.json] [--sans-detail] [--sans-enchainer] [--xlsx periode.xlsx] [--planning planning.csv] > periode.json';
+const USAGE = 'Usage : node outils/simuler-periode.cjs sauvegarde.json [vols-dates.csv|vols-dates.xlsx] [options.json] [--sans-detail] [--sans-enchainer] [--xlsx periode.xlsx] [--planning planning.csv] > periode.json\n'
+  + '  Sans fichier de vols : les vols que la sauvegarde porte.';
 
 /**
  * Le planning d'un fichier (CSV, ou la feuille « Planning » d'un classeur), lu contre l'unité de la sauvegarde :
@@ -62,14 +65,14 @@ async function planningDuFichier(chemin, sauvegarde, options) {
 }
 
 /** Joue la période : rend { periode, bilan, journees } (sans les journées avec `detail: false`) ; avec un planning, un rejeu.
- *  `sansEnchainer` : la règle d'enchaînement du moteur coupée (évolution 31). */
+ *  `sansEnchainer` : la règle d'enchaînement du moteur coupée (évolution 31). Sans `cheminVols` : les vols que la
+ *  sauvegarde porte (évolution 30 c). */
 async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { detail = true, planning: cheminPlanning = null, sansEnchainer = false } = {}) {
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
   const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('options : un objet JSON est attendu.');
-  let vols;
-  try { vols = await J.volsDuFichier(new File([fs.readFileSync(cheminVols)], path.basename(cheminVols))); }
-  catch (e) { throw new Error('vols : ' + e.message); }
+  const lus = await volsDeLOutil(sauvegarde, cheminVols);
+  let vols = lus.vols;
   if (!PE.estDate(vols)) throw new Error('vols : le programme n’est pas daté (colonne date, docs/FORMATS_EXCEL.md) ; une seule journée : node outils/simuler-journee.cjs.');
   // La liste des compagnies (évolution 26) : la sauvegarde et les vols préparés comme dans la page. Sans liste, les mêmes.
   const pret = CO.preparerSauvegarde(sauvegarde, vols);
@@ -79,7 +82,7 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
   // Une politique d'effectif dans la sauvegarde (banc d'essai, évolution 11 d) : le prévu calé de chaque jour, même sans réel.
   const prevu = prevuDeLaSauvegarde(sauvegarde, p.bilan);
   return {
-    periode: { ...p.periode, sauvegarde: path.basename(cheminSauvegarde), vols: path.basename(cheminVols), options,
+    periode: { ...p.periode, sauvegarde: path.basename(cheminSauvegarde), vols: lus.nom, options,
       ...(cheminPlanning ? { planning: path.basename(cheminPlanning) } : {}) },
     bilan: p.bilan, ...(prevu ? { prevuCale: prevu } : {}),
     // Une journée rejouée avec son planning (évolution 11 f) n'a pas d'`options` : simuler-journee ne rejoue pas un planning.
@@ -136,9 +139,10 @@ if (require.main === module) {
   }
   const inconnus = drapeaux.filter(d => d !== '--sans-detail' && d !== '--xlsx' && d !== '--planning' && d !== '--sans-enchainer');
   const sansEnchainer = drapeaux.includes('--sans-enchainer');
-  if (inconnus.length || fichiers.length < 2 || fichiers.length > 3 || xlsx === '' || (xlsx && !/\.xlsx$/i.test(xlsx)) || planning === '') { console.error(USAGE); process.exit(2); }
+  if (inconnus.length || fichiers.length < 1 || fichiers.length > 3 || xlsx === '' || (xlsx && !/\.xlsx$/i.test(xlsx)) || planning === '') { console.error(USAGE); process.exit(2); }
   const debut = Date.now();
-  simulerPeriode(fichiers[0], fichiers[1], fichiers[2], { detail: !drapeaux.includes('--sans-detail'), planning, sansEnchainer })
+  const f = fichiersDeLOutil(fichiers);
+  simulerPeriode(f.sauvegarde, f.vols, f.options, { detail: !drapeaux.includes('--sans-detail'), planning, sansEnchainer })
     .then(sortie => {
       if (xlsx) fs.writeFileSync(xlsx, classeurDeLaPeriode(sortie));
       ecrireJson(sortie, process.stdout);

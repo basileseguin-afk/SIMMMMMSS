@@ -95,7 +95,9 @@ function outils(){
  };
  const telecharger=async(page,fn)=>{const [d]=await Promise.all([page.waitForEvent('download'),fn()]);const f=path.join(dossier,Date.now()+'-'+Math.random().toString(16).slice(2)+'-'+d.suggestedFilename());await d.saveAs(f);return f;};
  const sauvegarde=async page=>{await nav.aller(page,'u-sauvegarde');await page.waitForTimeout(200);
-   return JSON.stringify(JSON.parse(fs.readFileSync(await telecharger(page,()=>page.locator('#sauvegarde-export').click()),'utf8')).contenu);};
+   // Le fichier porte les vols (évolution 30 c), avec l'heure de leur import, propre à chaque navigateur : elle est mise de côté.
+   return JSON.stringify(JSON.parse(fs.readFileSync(await telecharger(page,()=>page.locator('#sauvegarde-export').click()),'utf8')).contenu)
+     .replace(/"importeLe":"[^"]*"/,'"importeLe":"…"');};
  const donnees=page=>page.evaluate(()=>window.__rs.donnees());
  const mesure=page=>page.evaluate(sel=>{const v=document.querySelector(sel),f=v.querySelector('#rg-modele'),c=v.querySelector('.rs-colonne'),vis=e=>e.getClientRects().length>0;
    const r=e=>e.getBoundingClientRect();

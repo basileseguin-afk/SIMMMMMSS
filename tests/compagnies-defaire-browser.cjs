@@ -74,9 +74,9 @@ const changees=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter
 
   const site=await F.charger(page,nav,URL_V1,{sauvegarde:UNITE,csv:CSV,pageId:'mu-commandes'});
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes&&Sim.reglages&&Sim.problemes);await attendre(300);
-  // La sauvegarde lue ici est celle que « Fichiers » exporte.
+  // La sauvegarde lue ici est celle que « Fichiers » exporte : le site seul, sans les vols importés (évolution 30 c).
   await nav.aller(page,'u-sauvegarde');
-  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export').click()]);
+  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export-site').click()]);
   const exportee=JSON.parse(require('node:fs').readFileSync(await dl.path(),'utf8'));
   assert.deepEqual(await sauvegarde(),exportee.contenu,'la sauvegarde lue est celle qu’exporte « Fichiers »');
 

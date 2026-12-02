@@ -13,6 +13,13 @@
  *      node outils/simuler-journee.cjs --xlsx charge.xlsx sauvegarde.json vols.csv > resultat.json
  *      node outils/simuler-journee.cjs --reponses sauvegarde.json vols.csv > resultat.json
  *      node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv > resultat.json
+ *      node outils/simuler-journee.cjs sauvegarde.json [options.json] > resultat.json   # les vols de la sauvegarde
+ *
+ *  Sans fichier de vols (évolution 30 c), l'outil prend les vols que la
+ *  sauvegarde porte (« Fichiers », l'export complet) : d'un programme de
+ *  plusieurs jours, la journée du jour affiché qu'elle garde. Avec un fichier
+ *  de vols, c'est lui qui compte, comme avant. Sans l'un ni l'autre, l'outil
+ *  le dit et s'arrête.
  *
  *  Le résultat : { journee: { ce qui a été lu }, resultat: { ce que rend simuler },
  *  indicateursCharge: { les indicateurs de charge, moteur/indicateurs.js } }.
@@ -40,8 +47,11 @@ const Z = require('../classeur-compresse.js');
 // La feuille « Réponses » du classeur (évolution 15 e).
 const ER = require('../echanges-reponses.js');
 const EC = require('../echanges-charge.js');
+// Les vols que porte la sauvegarde (évolution 30 c) : le module de la page.
+const V = require('../vols-enregistres.js');
 
-const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--sans-enchainer] [--xlsx charge.xlsx] sauvegarde.json vols.csv|vols.xlsx [options.json] > resultat.json';
+const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--sans-enchainer] [--xlsx charge.xlsx] sauvegarde.json [vols.csv|vols.xlsx] [options.json] > resultat.json\n'
+  + '  Sans fichier de vols : les vols que la sauvegarde porte.';
 
 /** Ce que l'outil dit (hors du JSON) quand la règle d'enchaînement est coupée. */
 const SANS_ENCHAINER = 'Règle d’enchaînement coupée (--sans-enchainer) : chaque équipe suit l’ordre de sa liste, comme avant la règle.';
@@ -54,17 +64,44 @@ function lireJson(chemin, quoi, max) {
   catch (e) { throw new Error(quoi + ' : JSON illisible (' + e.message + ').'); }
 }
 
-/** Joue la journée : rend { journee, resultat } (ou les arguments du moteur, avec `arguments`). `sansEnchainer` : la règle d'enchaînement coupée. */
+/**
+ * Les fichiers d'un outil, dans l'ordre : la sauvegarde, le fichier des vols (facultatif, évolution 30 c), les options
+ * (facultatives). Deux fichiers dont le second est un « .json » : la sauvegarde et les options, sans fichier de vols.
+ */
+function fichiersDeLOutil(fichiers) {
+  const [sauvegarde, a, b] = fichiers;
+  return fichiers.length === 2 && /\.json$/i.test(a) ? { sauvegarde, vols: null, options: a } : { sauvegarde, vols: a || null, options: b || null };
+}
+
+/**
+ * Les vols d'un outil (évolution 30 c) : ceux du fichier donné, comme avant ; sans fichier, ceux que la sauvegarde porte.
+ * Sans l'un ni l'autre, une erreur le dit. Rend { vols, nom, jour } : le nom du fichier des vols, le jour affiché que
+ * la sauvegarde garde (null avec un fichier).
+ */
+async function volsDeLOutil(sauvegarde, cheminVols) {
+  if (cheminVols) {
+    try { return { vols: await J.volsDuFichier(new File([fs.readFileSync(cheminVols)], path.basename(cheminVols))), nom: path.basename(cheminVols), jour: null }; }
+    catch (e) { throw new Error('vols : ' + e.message); }
+  }
+  let portes;
+  try { portes = V.deLaSauvegarde(sauvegarde); } catch (e) { throw new Error('sauvegarde, ' + e.message); }
+  if (!portes) throw new Error('vols : la sauvegarde ne porte pas de vols, et aucun fichier de vols n’est donné. Donnez le fichier des vols, ou une sauvegarde exportée avec ses vols.');
+  return { vols: portes.vols, nom: portes.entree.source === 'exemple' ? 'vols d’exemple' : portes.entree.fichier, jour: portes.jour };
+}
+
+/** Joue la journée : rend { journee, resultat } (ou les arguments du moteur, avec `arguments`). `sansEnchainer` : la règle d'enchaînement coupée.
+ *  Sans `cheminVols` : les vols que la sauvegarde porte (évolution 30 c). */
 async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arguments: seulementArguments = false, reponses = false, sansEnchainer = false } = {}) {
   // Une sauvegarde complète tient en 20 Mo, comme « Restaurer » l'accepte.
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
   const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('options : un objet JSON est attendu.');
-  let vols;
-  try { vols = await J.volsDuFichier(new File([fs.readFileSync(cheminVols)], path.basename(cheminVols))); }
-  catch (e) { throw new Error('vols : ' + e.message); }
+  const lus = await volsDeLOutil(sauvegarde, cheminVols);
+  let vols = lus.vols;
   // Un programme daté (évolution 10) : d'un seul jour, il se joue comme une journée ; de plusieurs, c'est une période.
-  const dates = [...new Set(vols.filter(v => v.date).map(v => v.date))].sort();
+  let dates = [...new Set(vols.filter(v => v.date).map(v => v.date))].sort();
+  // Les vols de la sauvegarde, sur plusieurs jours (évolution 30 c) : la journée du jour affiché qu'elle garde.
+  if (dates.length > 1 && lus.jour && dates.includes(lus.jour)) { vols = vols.filter(v => v.date === lus.jour); dates = [lus.jour]; }
   if (dates.length > 1) throw new Error('vols : programme daté sur ' + dates.length + ' jours (du ' + dates[0] + ' au ' + dates[dates.length - 1]
     + ') ; une journée se joue avec les vols d’un seul jour. Pour la période : node outils/simuler-periode.cjs.');
   if (dates.length) vols = vols.map(({ date, ...v }) => v);
@@ -77,7 +114,7 @@ async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arg
   if (seulementArguments) return args;
   const resultat = J.jouer(args);
   const sortie = {
-    journee: { schema: 'ory-journee', version: 1, sauvegarde: path.basename(cheminSauvegarde), vols: path.basename(cheminVols), ...(dates.length ? { date: dates[0] } : {}),
+    journee: { schema: 'ory-journee', version: 1, sauvegarde: path.basename(cheminSauvegarde), vols: lus.nom, ...(dates.length ? { date: dates[0] } : {}),
       departs: vols.filter(v => v.sens === 'DEP').length, retours: vols.filter(v => v.sens === 'RET').length, options },
     resultat,
     // Les indicateurs de charge (banc d'essai, évolution 12) : à côté du résultat, qui reste celui d'avant.
@@ -112,9 +149,10 @@ if (require.main === module) {
   }
   const inconnus = drapeaux.filter(d => d !== '--arguments' && d !== '--xlsx' && d !== '--reponses' && d !== '--sans-enchainer');
   const seulementArguments = drapeaux.includes('--arguments'), reponses = drapeaux.includes('--reponses'), sansEnchainer = drapeaux.includes('--sans-enchainer');
-  if (inconnus.length || fichiers.length < 2 || fichiers.length > 3 || xlsx === '' || (xlsx && (!/\.xlsx$/i.test(xlsx) || seulementArguments))
+  if (inconnus.length || fichiers.length < 1 || fichiers.length > 3 || xlsx === '' || (xlsx && (!/\.xlsx$/i.test(xlsx) || seulementArguments))
     || (reponses && seulementArguments)) { console.error(USAGE); process.exit(2); }
-  simulerJournee(fichiers[0], fichiers[1], fichiers[2], { arguments: seulementArguments, reponses, sansEnchainer })
+  const f = fichiersDeLOutil(fichiers);
+  simulerJournee(f.sauvegarde, f.vols, f.options, { arguments: seulementArguments, reponses, sansEnchainer })
     .then(sortie => {
       if (xlsx) { fs.writeFileSync(xlsx, classeurDeLaJournee(sortie)); console.error('Classeur de la charge : ' + xlsx + '.'); }
       if (sansEnchainer) console.error(SANS_ENCHAINER);
@@ -123,4 +161,4 @@ if (require.main === module) {
     .catch(e => { console.error('Journée non jouée : ' + e.message); process.exitCode = 1; });
 }
 
-module.exports = { simulerJournee, lireJson, classeurDeLaJournee, SANS_ENCHAINER };
+module.exports = { simulerJournee, lireJson, classeurDeLaJournee, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil };

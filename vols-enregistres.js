@@ -310,7 +310,74 @@
   /** Ce que pèse l'entrée une fois écrite, en caractères. */
   const taille = entree => JSON.stringify(entree).length;
 
-  const api = { SCHEMA, VERSION, CLE, NOM, SOURCES, duProgramme, deLExport, dExemple, valider, programme, lignesDeLExport, lire, ecrire, retirer, taille };
+  /* ---- les vols d'exemple d'une unité ---------------------------------------------- */
+
+  /**
+   * Les vols d'exemple tels qu'une unité les voit (la page, les outils) : ceux de vols-demo.js, plus des vols d'essai
+   * pour chaque compagnie que ses équipes préparent ou que sa liste porte, quand elle n'a aucun départ. Une compagnie
+   * « Fixe, sans vol » n'en reçoit pas : ses départs sont ses commandes fixes.
+   * @param {object|null} etat  les équipes et les chemins de l'unité (« ory-ateliers-v1 ») ; sans eux, les seuls vols d'exemple
+   */
+  function exemplePour(etat) {
+    const D = dep('OrlyDemo', './vols-demo.js');
+    if (!etat || typeof etat !== 'object') return D.VOLS;
+    const liste = Array.isArray(etat.compagnies) ? etat.compagnies.flatMap(c => (c.classes || []).map(cabine => ({ cie: c.nom, cabine }))) : [];
+    const cies = D.compagniesUtilisees(liste.length ? { ...etat, ajoutees: [...(etat.ajoutees || []), ...liste] } : etat);
+    if (Array.isArray(etat.compagnies)) for (const c of etat.compagnies) if (c.fixe) cies.delete(String(c.nom).trim().toUpperCase());
+    return D.completer(D.VOLS, cies);
+  }
+
+  /* ---- le fichier de sauvegarde (évolution 30 c) ----------------------------------- */
+
+  /**
+   * L'entrée telle que le fichier de sauvegarde l'écrit : du JSON, un champ par ligne, et une ligne par vol ou par
+   * livraison — le fichier se lit, et ne compte pas une ligne par valeur.
+   * @param {object} entree  une entrée validée
+   * @param {string} [retrait]  ce qui précède chaque ligne de l'entrée dans le fichier
+   */
+  function texteDeLEntree(entree, retrait = '') {
+    const valeur = (k, v) => ((k !== 'vols' && k !== 'livraisons') || !Array.isArray(v) || !v.length ? JSON.stringify(v)
+      : '[\n' + v.map(l => retrait + '    ' + JSON.stringify(l)).join(',\n') + '\n' + retrait + '  ]');
+    return '{\n' + Object.entries(entree).map(([k, v]) => retrait + '  ' + JSON.stringify(k) + ': ' + valeur(k, v)).join(',\n') + '\n' + retrait + '}';
+  }
+
+  /**
+   * Le texte d'un fichier de sauvegarde : celui d'avant (du JSON indenté de deux espaces), à l'octet près ; avec des
+   * vols, leur entrée s'y ajoute, la dernière de `contenu`, avec le jour affiché.
+   * @param {{schema:string, version:number, date:string, contenu:object}} sauvegarde  la sauvegarde, sans les vols
+   * @param {object|null} [entree]  l'entrée des vols ; sans elle, le fichier d'avant
+   * @param {string|null} [jour]  le jour affiché (AAAA-MM-JJ)
+   */
+  function texteDeLaSauvegarde(sauvegarde, entree, jour) {
+    const base = JSON.stringify(sauvegarde, null, 2);
+    if (!entree) return base;
+    const vols = JSON.stringify(CLE) + ': ' + texteDeLEntree(valider({ ...entree, ...(jour ? { jour } : {}) }), '    ');
+    const fin = '\n  }\n}', vide = '"contenu": {}\n}';
+    if (base.endsWith(vide)) return base.slice(0, base.length - vide.length) + '"contenu": {\n    ' + vols + fin;
+    if (!base.endsWith(fin)) throw refus('la sauvegarde ne finit pas par son contenu.');
+    return base.slice(0, base.length - fin.length) + ',\n    ' + vols + fin;
+  }
+
+  /**
+   * Les vols que porte une sauvegarde complète (la restauration, les outils) : { entree, jour, vols }, lus aux règles
+   * d'import de cette sauvegarde ; null si elle n'en porte pas. Une entrée fausse : une erreur qui dit quoi corriger.
+   * @param {object} sauvegarde  le fichier de « Tout sauvegarder », lu
+   */
+  function deLaSauvegarde(sauvegarde) {
+    const contenu = sauvegarde && sauvegarde.contenu;
+    if (!contenu || typeof contenu !== 'object' || !aSoi(contenu, CLE)) return null;
+    const { jour, ...entree } = valider(contenu[CLE]);
+    let vols;
+    try {
+      vols = programme(entree, {
+        regles: entree.source === 'export' ? dep('OrlyWinrest', './moteur/import-flights.js').reglesDeLaSauvegarde(sauvegarde) : undefined,
+        exemple: entree.source === 'exemple' ? exemplePour(contenu['ory-ateliers-v1']) : undefined });
+    } catch (err) { throw refus('ils ne se lisent pas avec les règles d’import de la sauvegarde (' + err.message + ').'); }
+    return { entree, jour: jour === undefined ? null : jour, vols };
+  }
+
+  const api = { SCHEMA, VERSION, CLE, NOM, SOURCES, duProgramme, deLExport, dExemple, valider, programme, lignesDeLExport, lire, ecrire, retirer, taille,
+    exemplePour, texteDeLEntree, texteDeLaSauvegarde, deLaSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyVolsEnregistres = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
