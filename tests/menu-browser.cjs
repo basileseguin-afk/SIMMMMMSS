@@ -365,14 +365,14 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
      }
     }
     // Une journée se calcule : rechargée, l'application s'ouvre sur la Synthèse, pas sur l'accueil. (Les vols importés
-    // ne sont pas gardés d'une visite à l'autre : le programme daté est parti, « Période » avec lui.)
+    // restent d'une visite à l'autre, évolution 30 a : le programme daté est toujours là, « Période » avec lui.)
     await nav.aller(p,'j-comparer');await nav.aller(p,'rg-simulation');await nav.recharger(p);
     assert.equal(await p.evaluate(()=>!!Sim.ateliers.resultat&&Sim.ateliers.resultat.ok!==false&&Sim.ateliers.resultat.lots.length>0),true,T+'une journée se calcule');
     assert.deepEqual(await p.evaluate(()=>[document.body.dataset.vue,document.body.dataset.sous,document.getElementById('view-title').textContent]),['plan','j-chiffres','Synthèse'],T+'elle s’ouvre sur la Synthèse');
     assert.equal(await p.locator('#view-accueil').isVisible(),false);
     assert.equal(await p.locator('#bilan-journee').isVisible(),true);
     assert.equal(await p.locator('#menu [aria-selected=true]').getAttribute('data-entree'),'j-chiffres');
-    assert.deepEqual(await lus(),TREIZE.filter(x=>x!=='Période'),T+'sans programme daté, douze entrées');
+    assert.deepEqual(await lus(),TREIZE,T+'le programme daté est resté : treize entrées, « Période » comprise');
     // Cette ouverture n'est pas un choix : la dernière page choisie de « Lire » reste « Comparer ».
     assert.deepEqual(await p.evaluate(()=>[Sim.onglets.ouverture,Sim.onglets.choix.resultats,JSON.parse(localStorage.getItem('ory-menu-pages')).resultats]),[true,'j-comparer','j-comparer'],T+'la page choisie reste retenue');
    }finally{site.effacer();await p.close();}

@@ -128,6 +128,8 @@ const ORDRE=()=>{
   /* ---- 2. une valeur inhabituelle se dit ---------------------------------------------------------------------------- */
   const notifs=()=>page.evaluate(NOTIFS);
   const avis=async()=>(await notifs()).filter(n=>n.texte.includes(MOT));
+  // « Annuler » de l'avis, et pas celui de l'import des vols, qui se défait aussi (évolution 30 a).
+  const annulerLAvis=()=>page.locator('#notifs .notif:not(.sort)',{hasText:MOT}).locator('.notif-annuler').click();
   const personnes=()=>page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='mo').personnes);
   const champPers=()=>page.locator(M+' [data-at-champ="personnes"]:visible').first();
   const saisir=async(champ,v)=>{await champ.fill(String(v));await champ.press('Enter');await attendre(600);};
@@ -137,7 +139,7 @@ const ORDRE=()=>{
   await saisir(champPers(),I.SEUILS.personnes+1);
   assert.equal(await personnes(),I.SEUILS.personnes+1,'rien n’est refusé : l’équipe a 201 personnes');
   assert.deepEqual(await avis(),[{texte:'201 personnes dans une équipe : '+MOT+'.',annuler:true,refus:false}],'une équipe de 201 personnes : la notification le dit, avec « Annuler »');
-  await page.locator('#notifs .notif-annuler').click();await attendre(500);
+  await annulerLAvis();await attendre(500);
   assert.equal(await personnes(),effectifAvant,'« Annuler » défait la saisie');
   assert.deepEqual(await avis(),[],'la notification de l’avis s’en va');
   // Au seuil, puis en dessous : rien ne se dit.
@@ -157,7 +159,7 @@ const ORDRE=()=>{
   await saisir(leChamp(),'24.5');
   assert.equal(await minutes(),1470,'rien n’est refusé : 24,5 h par vol, gardées en minutes');
   assert.deepEqual(await avis(),[{texte:'24,5 h par vol pour une personne : '+MOT+'.',annuler:true,refus:false}],'24,5 h par vol : la notification le dit, avec « Annuler »');
-  await page.locator('#notifs .notif-annuler').click();await attendre(500);
+  await annulerLAvis();await attendre(500);
   assert.equal(await minutes(),minutesAvant,'« Annuler » défait la saisie');
   await saisir(leChamp(),I.SEUILS.heuresParVol);
   assert.deepEqual([await minutes(),await avis()],[I.SEUILS.heuresParVol*60,[]],'24 h par vol : prises, sans avis');
@@ -182,7 +184,7 @@ const ORDRE=()=>{
    assert.match(dits[0].texte,/^.+ : 26 h par vol — valeur inhabituelle, à vérifier\.$/,'la notification de la saisie est gardée, complétée : '+dits[0].texte);
    assert.equal(dits[0].annuler,true,'elle garde « Annuler »');
    bilan.push('une saisie qui a sa notification la garde, complétée (« '+dits[0].texte+' »)');
-   await page.locator('#notifs .notif-annuler').click();await attendre(500);
+   await annulerLAvis();await attendre(500);
   }
   bilan.push('201 personnes, 24,5 h et 30 h par vol : dites, avec « Annuler », sans refus ; 200 personnes, 24 h et 23,5 h : rien');
   // Le récap des temps : aucune cible de moins de 24 px ; puis « Commandes » revient à sa liste, que la boucle relève.

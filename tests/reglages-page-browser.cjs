@@ -64,10 +64,12 @@ function outils(){
     calme(){return new Promise(fin=>{const v=document.getElementById('view-reglages');let t=setTimeout(arret,70);const limite=setTimeout(arret,2000);
       const o=new MutationObserver(()=>{clearTimeout(t);t=setTimeout(arret,70);});o.observe(v,{childList:true,subtree:true,attributes:true});
       function arret(){o.disconnect();clearTimeout(t);clearTimeout(limite);fin(true);}});},
-    /** Les données du navigateur : toutes les clés du site, hors préférences d'affichage. */
+    /** Les données du navigateur : toutes les clés du site, hors préférences d'affichage. Les vols enregistrés (évolution
+     *  30 a) portent l'heure de leur import, propre à chaque navigateur : elle est mise de côté. */
     donnees(){const cles=[];for(let i=0;i<localStorage.length;i++)cles.push(localStorage.key(i));
       return JSON.stringify(cles.filter(k=>/^(ory|orly)-/.test(k)&&k!=='ory-revision'
-        &&!/^(ory-menu-pages(-vues)?|ory-service-ouvert|ory-graphes-sens|ory-demarrage-en-cours|ory-ui-.*)$/.test(k)).sort().map(k=>[k,localStorage.getItem(k)]));}
+        &&!/^(ory-menu-pages(-vues)?|ory-service-ouvert|ory-graphes-sens|ory-demarrage-en-cours|ory-ui-.*)$/.test(k)).sort()
+        .map(k=>[k,localStorage.getItem(k).replace(/"importeLe":"[^"]*"/,'"importeLe":"…"')]));}
   };
 }
 

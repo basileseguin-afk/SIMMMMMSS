@@ -121,6 +121,7 @@ function chargerVols(data) {
   const d = descriptionDuProgramme(data);
   if (!d) Sim.jourVols = null;
   else if (!(Sim.jourVols >= d.debut && Sim.jourVols <= d.fin)) Sim.jourVols = d.debut;
+  garderJourVols();
   flights = OrlyJournee.volsDecales(d ? OrlyPeriode.volsDuJour(data, Sim.jourVols) : data, CFG.shift);
   if (document.getElementById('source-count')) updateSource();
 }
@@ -158,7 +159,7 @@ function rattachementCourant() {
 }
 /** Le rattachement d'un programme importé : les vols d'exemple ne sont pas une importation — ceux des compagnies hors
  *  de la liste ne comptent pas non plus, mais « Contrôles » n'en fait pas des points. */
-const rattachementDeLImport = () => (dataSource !== 'Jeu de démonstration' ? rattachementCourant() : null);
+const rattachementDeLImport = () => (origineVols === 'importe' ? rattachementCourant() : null);
 /** Les vols de l'import qu'aucune compagnie de la liste ne prend. */
 const volsNonRattaches = ra => (ra ? ra.nonRattaches.reduce((k, n) => k + n.vols, 0) : 0);
 function idsDuProgramme() {
@@ -181,10 +182,124 @@ function comptesDuJour(r){
 /** Après un changement de la liste : si le programme préparé n'est plus celui des vols chargés, la journée se recharge. */
 function suivrePreparation() {
   if (!window.OrlyCompagnies || !Sim.ateliers) return false;
+  // Un export enregistré suit les règles d'import à la lecture (évolution 30 a).
+  relireLExport();
   const brut = Sim.dataCourante || SAMPLE;
   if (programmePrepare(brut) === volsCharges) return false;
   chargerVols(brut);
   return true;
+}
+
+/* ==========================================================================
+ *  LES VOLS RESTENT (évolution 30 a, vols-enregistres.js)
+ *  Le programme importé s'enregistre dans le navigateur, sous son entrée
+ *  (`ory-vols-v1`), avant le rattachement : à l'ouverture de la page, il est
+ *  relu, et la journée affichée est la sienne. Les règles d'import, la liste
+ *  des compagnies et les commandes fixes s'appliquent à la lecture. Le jour
+ *  choisi est gardé à part, comme une préférence d'affichage : en changer
+ *  n'est pas un réglage à sauvegarder, et ne gêne pas un autre onglet.
+ *  Un import, « Retirer les vols » : un pas de l'historique `vols`, que ↶
+ *  défait sur « Programme des vols » et sur « Fichiers ».
+ * ==========================================================================*/
+const CLE_VOLS = window.OrlyVolsEnregistres ? OrlyVolsEnregistres.CLE : 'ory-vols-v1';
+const CLE_JOUR_VOLS = 'ory-ui-jour-vols';   // une préférence d'affichage (`ory-ui-…`), hors des données
+/* L'entrée du programme chargé (null : aucun programme enregistré) ; d'où viennent les vols à l'écran — « exemple » (les
+ * vols d'exemple), « importe » (un programme importé), « aucun » (les vols retirés) ; les règles d'import avec lesquelles
+ * un export a été relu ; l'écriture refusée par le navigateur ; l'entrée gardée qui ne se lit pas. */
+let entreeVols = null, origineVols = 'exemple', reglesDeLaLecture = null, volsNonEnregistres = false, erreurVols = null;
+/** Le programme chargé est celui d'exemple, pas un programme importé. */
+function programmeDExemple() { return origineVols === 'exemple'; }
+/** Le programme d'une entrée, aux règles d'import du moment (des règles illisibles se lisent comme les règles par défaut). */
+function programmeDeLEntree(e) {
+  reglesDeLaLecture = reglesImportBrutes();
+  return OrlyVolsEnregistres.programme(e, { regles: reglesWinrest().regles, exemple: SAMPLE });
+}
+/** À l'ouverture de la page : le programme enregistré est relu, avec le jour choisi. Sans lui, rien ne change. */
+function ouvrirVols() {
+  if (!window.OrlyVolsEnregistres) return;
+  const { entree, erreur } = OrlyVolsEnregistres.lire(localStorage, CLE_VOLS);
+  erreurVols = erreur;
+  if (!entree) return;
+  try { Sim.dataCourante = programmeDeLEntree(entree); }
+  catch (err) { erreurVols = 'Les vols enregistrés ne se lisent plus avec les règles d’import : ' + err.message; return; }
+  entreeVols = entree; origineVols = entree.source === 'exemple' ? 'exemple' : 'importe'; dataSource = nomDesVols(entree);
+  try { Sim.jourVols = localStorage.getItem(CLE_JOUR_VOLS) || null; } catch (e) { Sim.jourVols = null; }
+}
+/** Le nom des vols chargés, tel que les exports le disent. */
+function nomDesVols(entree) { return !entree ? (origineVols === 'aucun' ? 'Aucun vol' : 'Jeu de démonstration') : entree.source === 'exemple' ? 'Jeu de démonstration' : entree.fichier; }
+/** Le jour affiché se garde : à l'ouverture suivante, la page le reprend s'il est encore dans le programme. */
+let jourGarde;
+function garderJourVols() {
+  const jour = entreeVols && Sim.jourVols ? Sim.jourVols : null;
+  if (jour === jourGarde) return;
+  jourGarde = jour;
+  try { if (jour) localStorage.setItem(CLE_JOUR_VOLS, jour); else localStorage.removeItem(CLE_JOUR_VOLS); } catch (e) { /* stockage indisponible */ }
+}
+/** Les vols en place changent (un import, un retrait, ↶, ↷) : la page les relit. Rien ne s'écrit ici. */
+function poserVols(pas) {
+  entreeVols = pas.entree; origineVols = pas.origine; erreurVols = null;
+  numeroProgramme++;
+  dataSource = nomDesVols(pas.entree); Sim.jourVols = pas.jour || null; snaps = {}; majCompare();
+  // Les vols d'exemple d'avant tout import : avec leurs vols d'essai, comme à l'ouverture.
+  if (!pas.entree && pas.origine === 'exemple') { cleDemo = ''; Sim.dataCourante = SAMPLE; suivreDemo(); }
+  else Sim.dataCourante = pas.data || (pas.entree ? programmeDeLEntree(pas.entree) : []);
+  reset(Sim.dataCourante); updateSource();
+}
+/** Le programme en place s'enregistre ; sans programme, l'entrée s'en va. Le navigateur refuse, faute de place : les vols
+ *  restent en mémoire, une notification le dit, et l'entrée d'avant s'en va — elle ne reviendrait pas à leur place. */
+function enregistrerVols() {
+  if (!window.OrlyVolsEnregistres) return;
+  const r = entreeVols ? OrlyVolsEnregistres.ecrire(localStorage, CLE_VOLS, entreeVols) : OrlyVolsEnregistres.retirer(localStorage, CLE_VOLS);
+  volsNonEnregistres = !r.ok;
+  direVolsCharges();
+  if (r.ok) { if (window.OrlyNotif) OrlyNotif.fermer('vols-non-enregistres'); return; }
+  OrlyVolsEnregistres.retirer(localStorage, CLE_VOLS);
+  toast('Ces vols ne sont pas enregistrés : ils seront perdus à la fermeture. Exportez une sauvegarde.', { cle: 'vols-non-enregistres', ton: 'retard', annulable: false });
+}
+/* L'historique des vols : ce qui était en place avant chaque pas (l'entrée, d'où venaient les vols, le jour affiché). */
+const PAS_DE_VOLS_GARDES = 10;
+const histoireVols = { version: 0, avant: [], apres: [] };
+const pasCourant = () => ({ entree: entreeVols, origine: origineVols, jour: Sim.jourVols });
+/** Un geste sur les vols : un seul pas de l'historique, puis l'enregistrement. */
+function changerVols(pas) {
+  histoireVols.avant.push(pasCourant()); if (histoireVols.avant.length > PAS_DE_VOLS_GARDES) histoireVols.avant.shift();
+  histoireVols.apres.length = 0; histoireVols.version++;
+  if (window.OrlyNotif) OrlyNotif.marquer('vols');
+  poserVols(pas); enregistrerVols();
+}
+function rejouerVols(refaire) {
+  const de = refaire ? histoireVols.apres : histoireVols.avant, vers = refaire ? histoireVols.avant : histoireVols.apres;
+  if (!de.length) return;
+  const pas = de.pop(); vers.push(pasCourant()); histoireVols.version++;
+  try { poserVols(pas); }
+  catch (err) { toast('Refusé : ' + err.message); return; }
+  enregistrerVols();
+  direVolsRevenus(refaire);
+  if (refaire && window.OrlyNotif) OrlyNotif.bouger();
+}
+/** Sous l'import, après ↶ ou ↷ : le compte rendu d'un import défait ne dit plus vrai. */
+function direVolsRevenus(refaire) {
+  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
+  if (box) box.hidden = true;
+  if (report) { report.classList.remove('error'); report.textContent = refaire ? 'Rétabli : les vols d’après sont revenus.' : 'Annulé : les vols d’avant sont revenus.'; }
+}
+/** Un export enregistré suit les règles d'import : quand elles ont changé, son programme se relit. */
+function relireLExport() {
+  if (!entreeVols || entreeVols.source !== 'export' || reglesImportBrutes() === reglesDeLaLecture) return;
+  try { Sim.dataCourante = programmeDeLEntree(entreeVols); erreurVols = null; }
+  catch (err) {
+    erreurVols = 'Avec ces règles d’import, les vols enregistrés ne se lisent plus : ' + err.message + ' Les vols affichés sont ceux d’avant ce changement.';
+    toast(erreurVols);
+  }
+}
+/** « Retirer les vols » : 0 vol ; ↶ les rend. */
+function retirerLesVols() {
+  if (lectureSeule || origineVols !== 'importe') return;
+  changerVols({ entree: null, origine: 'aucun', jour: null, data: [] });
+  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
+  if (box) box.hidden = true;
+  if (report) { report.classList.remove('error'); report.textContent = 'Vols retirés.'; }
+  toast('Vols retirés : 0 vol.');
 }
 
 /* ==========================================================================
@@ -818,7 +933,7 @@ function etatDemarrage(){
       pret:pb.some(p=>p.cle==='pret')},
     // Évolution 27 (c) : sans les départs fixes.
     vols:{ total:flights.length, departs:nombreDeDeparts(),
-           source:dataSource==='Jeu de démonstration'?'demo':'importe' },
+           source:programmeDExemple()?'demo':'importe' },
     plan:{ services:servicesDuPlan().length+annexes().length,
            approx:zones.filter(z=>z.approx&&z.visible!==false).length },
     flux:{ liaisons:Sim.flows?Sim.flows.state.flows.filter(f=>f.enabled).length:0,
@@ -952,7 +1067,7 @@ function sourcesProblemes(){
  * l'étape des vols d'exemple, qui disait la même chose. Sinon, les sources telles quelles. */
 function avecSitePret(src){
   const at=Sim.ateliers;
-  if(dataSource!=='Jeu de démonstration'||!at||!at.compagnies||!at.classes.length)return src;
+  if(!programmeDExemple()||!at||!at.compagnies||!at.classes.length)return src;
   if(OrlyAvis.lister(src).some(OrlyAvis.estProbleme))return src;
   return {...src,etapes:src.etapes.filter(e=>e.id!=='vols'),
     points:[{niveau:'information',cle:'pret',titre:'Le site est prêt : il ne manque que les vols',
@@ -960,8 +1075,6 @@ function avecSitePret(src){
 }
 /* Les points de la liste des compagnies (évolution 26), en tête de « Contrôles ». Une unité sans liste : sa liste n'est pas
  * encore faite — une information, et le geste « En faire ma liste », qui la fait sur ses réglages (retouche 42.1 g). */
-/** Le programme chargé est celui d'exemple (le jeu de démonstration), pas un programme importé. */
-function programmeDExemple(){return dataSource==='Jeu de démonstration';}
 /** Le programme importé chargé, ou null : le programme d'exemple n'entre jamais dans la liste (retouche 42.1 g). */
 function programmeImporte(){return programmeDExemple()?null:(Sim.dataCourante||null);}
 /** La liste que fait « En faire ma liste » (retouche 42.1 g) : sur les réglages de l'unité — ses équipes, ses chemins, ses
@@ -1052,6 +1165,8 @@ function ignorerCode(code){
 const histoireRegles={version:0,avant:[],apres:[]};
 function inscrireHistoireRegles(){
   if(window.OrlyNotif)OrlyNotif.inscrire('regles-import',{version:()=>histoireRegles.version,defaire:defaireReglesImport});
+  // Les vols (évolution 30 a) : un import, « Retirer les vols » se défont de la même façon.
+  if(window.OrlyNotif)OrlyNotif.inscrire('vols',{version:()=>histoireVols.version,defaire:()=>rejouerVols(false)});
 }
 /** Écrit des règles d'import (validées : un refus se dit, rien n'est écrit), puis la phrase. `suivre` : le calcul suit tout de
  *  suite (un geste qui change aussi la liste le laisse à la liste). Rend vrai si c'est fait. */
@@ -1115,7 +1230,10 @@ function initDernierReglage(){
   const N=window.OrlyNotif;if(!N||N.marquer.suivi)return;
   const marquer=N.marquer,notifier=N.notifier;let enCours=null;
   const garder=()=>{try{localStorage.setItem(CLE_DERNIER_REGLAGE,JSON.stringify(dernierReglage));}catch(e){/* stockage indisponible */}};
-  N.marquer=nom=>{dernierReglage=enCours={a:Date.now(),domaine:nom,texte:''};setTimeout(()=>{enCours=null;},0);garder();entreeFaite(nom);return marquer(nom);};
+  // Les vols ne sont pas un réglage (évolution 30 a) : leur historique avance sans changer ce que « Contrôles » dit.
+  N.marquer=nom=>{
+    if(nom!=='vols'){dernierReglage=enCours={a:Date.now(),domaine:nom,texte:''};setTimeout(()=>{enCours=null;},0);garder();}
+    entreeFaite(nom);return marquer(nom);};
   N.marquer.suivi=true;
   N.notifier=(texte,o={})=>{
     if(enCours&&texte&&!o.consigne&&!N.REFUS.test(String(texte))){enCours.texte=String(texte).trim();garder();}
@@ -1395,7 +1513,7 @@ function initUnite(){
     supprimer:supprimerServiceUnite,
     voir:id=>actionService('voir',id),
     plan:id=>actionService('plan',id),
-    vols:()=>({departs:nombreDeDeparts(),importes:dataSource!=='Jeu de démonstration'}),
+    vols:()=>({departs:nombreDeDeparts(),importes:!programmeDExemple()}),
     page:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // « Contrôles » (évolution 22 d) : le registre des avis, le dernier réglage changé, « C'est voulu », et où mène un avis.
     avis:()=>(Sim.problemes?Sim.problemes.liste:[]),
@@ -1785,13 +1903,16 @@ const PILES={
   co:{pile:()=>(window.OrlyPastilles&&OrlyPastilles.pile?OrlyPastilles.pile():null),etat:()=>JSON.stringify(OrlyPastilles.choix()),entree:e=>JSON.stringify(e.choix),
     jouer:r=>{(r?OrlyPastilles.refaire:OrlyPastilles.defaire)();if(window.OrlyNotif)OrlyNotif.bouger();}},
   at:{pile:()=>(Sim.ateliers?{faits:Sim.ateliers.undo,refaits:Sim.ateliers.redo}:null),etat:()=>JSON.stringify(Sim.ateliers.state),entree:e=>JSON.stringify(e),
-    jouer:r=>Sim.ateliers.histoire(r)}
+    jouer:r=>Sim.ateliers.histoire(r)},
+  // Les vols (évolution 30 a) : un import, « Retirer les vols ». Un pas se reconnaît à son entrée.
+  vo:{pile:()=>({faits:histoireVols.avant,refaits:histoireVols.apres}),etat:()=>jetonDesVols(pasCourant()),entree:pas=>jetonDesVols(pas),jouer:r=>rejouerVols(r)}
 };
+function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importeLe+'|'+(pas.entree.fichier||''):'');}
 /** Le nom qu'un historique donne à notifications.js, et sa clé ici. */
-const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at'};
+const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
-  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg']};
+  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo'],'u-sauvegarde':['vo']};
 const ordreGestes={faits:[],defaits:[]};
 const longueurPile=(k,refaire)=>{const p=PILES[k].pile();return p?(refaire?p.refaits:p.faits).length:0;};
 const dessusPile=(k,refaire)=>{const p=PILES[k].pile(),l=p?(refaire?p.refaits:p.faits):[];return l[l.length-1];};
@@ -4032,8 +4153,10 @@ async function importVols(e) {
     const reconnu=OrlyVolsPage.phrase(vu);
     if(vu.format==='erp'){await importWinrest(file,lu.feuilles||await OrlyTableur.lireFichier(file,MAX_WINREST),reconnu);return;}
     // CSV ou classeur Excel (4 Mo au plus), lus comme le banc d'essai les lit (moteur/journee.js).
-    const data=await OrlyJournee.volsDuFichier(file,lireTexteDuFichier);
-    direImport(report,reconnu,data,file.name);
+    const lus=await OrlyJournee.volsDuFichier(file,lireTexteDuFichier);
+    // Le programme s'enregistre tel qu'il est lu, une ligne par vol (évolution 30 a) ; la page lit ce qu'elle a enregistré.
+    const entree=OrlyVolsEnregistres.duProgramme(lus,{fichier:file.name});
+    direImport(report,reconnu,entree,OrlyVolsEnregistres.programme(entree));
   } catch(err){fail(err.message);}
   // BUG-005 : un échec de lecture doit vider le champ, sinon resélectionner
   // le même fichier ne déclenche plus `change`.
@@ -4044,8 +4167,8 @@ async function importVols(e) {
  * période, les jours, les vols, la fourchette par jour — puis le détail jour par jour, replié : le tableau des vols reste
  * à l'écran. Le détail porte les phrases d'avant, mot pour mot.
  */
-function direImport(report,reconnu,data,nom){
-  const texte=remplacerProgramme(data,nom);
+function direImport(report,reconnu,entree,data){
+  const nom=entree.fichier,texte=remplacerProgramme(entree,data);
   report.classList.remove('error');
   // Avec une liste, l'import rattache (évolution 26 e) : combien de vols sont rattachés, combien ne le sont pas.
   // Les lignes d'une compagnie « Fixe, sans vol » sont comptées à part, non comptées (évolution 28 b).
@@ -4066,10 +4189,10 @@ function direRattachement(x){
   b.addEventListener('click',()=>fermer.click());
   fermer.before(b);
 }
-/** Le programme de vols remplacé (un import de vols, l'export Winrest) ; rend le texte du compte rendu. */
-function remplacerProgramme(data,nom){
-  numeroProgramme++;
-  Sim.dataCourante=data;Sim.jourVols=null;dataSource=nom;snaps={};majCompare();reset(data);updateSource();
+/** Le programme de vols remplacé (un import de vols, l'export Winrest) : un pas de l'historique, et il s'enregistre
+ *  (évolution 30 a) ; rend le texte du compte rendu. */
+function remplacerProgramme(entree,data){
+  changerVols({entree,origine:'importe',jour:null,data});
   // Un programme daté (évolution 10) : la période qu'il couvre, les vols de chaque jour, un jour sans vol signalé.
   const periode=OrlyPeriode.decrire(data);
   return data.length+' lignes importées. '+data.filter(f=>f.sens==='DEP').length+' départs et '+data.filter(f=>f.sens==='RET').length+' retours.'
@@ -4112,13 +4235,19 @@ async function importWinrest(file,feuilles,reconnu){
     if(window.OrlyIcones)box.querySelectorAll('[data-ico]').forEach(x=>{if(!x.firstChild)x.innerHTML=OrlyIcones.ico(x.dataset.ico);});
     if(!r.vols.length)throw new Error('Aucun vol gardé dans « '+file.name+' » : le rapport dit pourquoi. Aucune donnée remplacée.');
     // Le programme daté, lu par le même code qu'un CSV daté.
-    const data=OrlyUI.parseFlights(OrlyWinrest.versCsv(r.vols),{eta:true,spmlParCabine:true,date:true});
+    const direct=OrlyUI.parseFlights(OrlyWinrest.versCsv(r.vols),{eta:true,spmlParCabine:true,date:true});
+    // L'export s'enregistre en fiches, une par livraison, sans ses autres colonnes (évolution 30 a) ; la page lit ce
+    // qu'elle a enregistré, qui doit être le programme que la conversion vient de donner.
+    const entree=OrlyVolsEnregistres.deLExport(OrlyWinrest.lignesDeLExport(feuilles),{fichier:file.name});
+    const data=OrlyVolsEnregistres.programme(entree,{regles});
+    if(JSON.stringify(data)!==JSON.stringify(direct))throw new Error('l’enregistrement de cet export ne rend pas le même programme. Aucune donnée remplacée.');
     // La question d'avant de remplacer des vols importés (« Revenir aux vols d'exemple » la pose aussi).
-    if(dataSource!=='Jeu de démonstration'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export Winrest ('
+    if(origineVols==='importe'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export Winrest ('
       +r.vols.length+' vols).',{titre:'Remplacer le programme de vols ?',oui:'Remplacer le programme',danger:true})){
       report.classList.remove('error');report.textContent='Import annulé : le programme de vols n’a pas changé.';return;
     }
-    direImport(report,reconnu,data,file.name);
+    reglesDeLaLecture=reglesImportBrutes();
+    direImport(report,reconnu,entree,data);
   }catch(err){fail(reconnu+'\nExport Winrest non importé : '+err.message);}
 }
 async function telechargerRapportWinrest(){
@@ -4356,11 +4485,26 @@ function updateSource() {
   // Le jeu de démonstration dit quelles compagnies ont reçu des vols d'essai.
   const essai=[...new Set(flights.filter(f=>f.essai).map(f=>f.cie))];
   document.getElementById('source-label').textContent=dataSource+(essai.length?' + vols d’essai : '+essai.join(', '):'');
+  direVolsCharges();
   // Évolution 27 (c) : les départs fixes, à part.
   const fixes=departsFixesDuJour().size;
   document.getElementById('source-count').textContent=nombreDeDeparts()+' départs · '+flights.filter(f=>f.sens==='RET').length+' retours'
     +(fixes?' · '+fixes+(fixes>1?' départs fixes':' départ fixe'):'')
     +(Sim.jourVols?' · journée du '+OrlyPeriode.dateLongue(Sim.jourVols):'');
+}
+/** « Programme des vols » dit ce qui est chargé (évolution 30 a) : « 960 vols, du 01/03 au 31/03, importés le 12/03 à
+ *  09:40 » ; le geste « Retirer les vols » n'existe qu'avec des vols importés ; une écriture refusée reste dite. */
+function direVolsCharges(){
+  const box=document.getElementById('vols-charges'),retirer=document.getElementById('vols-retirer');
+  if(retirer)retirer.hidden=origineVols!=='importe';
+  if(!box||!window.OrlyVolsPage||!OrlyVolsPage.charges)return;
+  const data=Sim.dataCourante||[],d=entreeVols?descriptionDuProgramme(data):null;
+  const morceaux=entreeVols?OrlyVolsPage.charges({source:entreeVols.source,vols:data.length,periode:d?{debut:d.debut,fin:d.fin}:null,importeLe:entreeVols.importeLe}):[];
+  box.innerHTML=morceaux.map(m=>'<span>'+escapeHTML(m)+'</span>').join(' ')
+    +(volsNonEnregistres?' <span class="vols-non-enregistres">Non enregistrés : exportez une sauvegarde.</span>':'');
+  box.hidden=!box.firstChild;
+  const report=document.getElementById('import-report');
+  if(report&&erreurVols&&!report.classList.contains('error')){report.classList.add('error');report.textContent=erreurVols;}
 }
 /* L'état de lecture appartient désormais à la vue. Il ne reste ici que ce qui
  * concerne l'édition du plan : pendant qu'on déplace des zones, on ne change
@@ -4538,7 +4682,7 @@ function migrerRobot(){
  * Un programme importé n'est jamais complété. */
 let cleDemo='';
 function suivreDemo(){
-  if(dataSource!=='Jeu de démonstration'||!Sim.ateliers)return false;
+  if(!programmeDExemple()||entreeVols||!Sim.ateliers)return false;
   // Avec la liste des compagnies (évolution 26 b), chaque compagnie de la liste compte comme une compagnie ajoutée.
   const st=Sim.ateliers.state,liste=Array.isArray(st.compagnies)?st.compagnies.flatMap(c=>c.classes.map(cabine=>({cie:c.nom,cabine}))):[];
   const cies=OrlyDemo.compagniesUtilisees(liste.length?{...st,ajoutees:[...(st.ajoutees||[]),...liste]}:st);
@@ -4795,12 +4939,14 @@ function initWorkbench() {
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-dates.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   document.getElementById('restore-demo').addEventListener('click',async()=>{
-    if(dataSource!=='Jeu de démonstration'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le jeu de démonstration.',
+    if(!programmeDExemple()&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le jeu de démonstration.',
       {titre:'Recharger la démo ?',oui:'Recharger la démo',danger:true}))return;
-    numeroProgramme++;
-    dataSource='Jeu de démonstration';cleDemo='';suivreDemo();snaps={};majCompare();reset(Sim.dataCourante);updateSource();
-    const report=document.getElementById('import-report');report.classList.remove('error');report.textContent='Jeu de démonstration rechargé.';
+    changerVols({entree:null,origine:'exemple',jour:null});
+    const report=document.getElementById('import-report'),box=document.getElementById('winrest-rapport');
+    if(box)box.hidden=true;
+    report.classList.remove('error');report.textContent='Jeu de démonstration rechargé.';
   });
+  document.getElementById('vols-retirer').addEventListener('click',retirerLesVols);
   installerCentreReglages();
   renderReglageHeuresSup();
   renderReglageRenforts();
@@ -4840,14 +4986,16 @@ try{localStorage.setItem(CLE_DEMARRAGE,'1');}catch(e){/* stockage indisponible *
 const pannes=[];
 const etape=(nom,fn)=>{try{fn();}catch(e){pannes.push(nom+' : '+(e&&e.message||e));console.error('Démarrage — '+nom,e);}};
 etape('plan',()=>{chargerZones();construirePlan();});
-etape('vols',()=>chargerVols(SAMPLE));
+etape('vols',()=>{ouvrirVols();chargerVols(Sim.dataCourante);});
 // Correction 24 (h) : une valeur inhabituelle se dit (inhabituel.js). Avant « dernier réglage », qui enveloppe aussi
 // les notifications : l'avis passe par le `notifier` d'origine, et ne change pas ce que « Contrôles » dit du dernier réglage.
 etape('valeur inhabituelle',()=>{if(window.OrlyInhabituel)OrlyInhabituel.brancher();});
 etape('dernier réglage',initDernierReglage); etape('contrôles',initControles); etape('édition du plan',initEdition); etape('liens',initFlux);
 etape('équipes et chemins',initAteliers); etape('réglages',initWorkbench); etape('services',initServices);
 etape('handling',initHandlingVols); etape('CF départ food',migrerCfDepart); etape('robot',migrerRobot); etape('armement',migrerArmement);
-etape('vols d’essai',()=>{migrerSansQrDl();if(suivreDemo())Sim.ateliers.rendre();});
+// La première journée calculée avec tous les réglages : jusqu'ici, c'est le premier passage des vols d'essai qui la
+// déclenchait toujours ; avec un programme enregistré (évolution 30 a), il n'y a pas de vols d'essai, et elle se fait de même.
+etape('vols d’essai',()=>{migrerSansQrDl();suivreDemo();if(Sim.ateliers)Sim.ateliers.rendre();});
 etape('planche retour',()=>{initPlanche();renderPlanche();});
 etape('mon unité',initUnite);
 etape('commandes',initCommandes);

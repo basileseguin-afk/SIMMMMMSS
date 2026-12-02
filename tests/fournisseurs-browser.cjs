@@ -44,8 +44,9 @@ const MODULE=/\/fournisseurs\.js(\?|$)/;
  const attendre=(page,ms=300)=>page.waitForTimeout(ms);
  /** L'unité telle que le navigateur la garde (la sauvegarde l'exporte telle quelle). */
  const garde=page=>page.evaluate(c=>localStorage.getItem(c),CLE);
- /** Tout ce que la sauvegarde exporte : les données du navigateur, hors préférences d'affichage (`ory-ui-…`). */
- const donnees=page=>page.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ory-ui-/.test(k))o[k]=localStorage.getItem(k);}return o;});
+ /** Tout ce que la sauvegarde exporte : les données du navigateur, hors préférences d'affichage (`ory-ui-…`). Les vols
+  *  enregistrés (évolution 30 a) portent l'heure de leur import, propre à chaque page : elle est mise de côté. */
+ const donnees=page=>page.evaluate(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^ory-ui-/.test(k))o[k]=localStorage.getItem(k).replace(/"importeLe":"[^"]*"/,'"importeLe":"…"');}return o;});
  const resultat=page=>page.evaluate(()=>JSON.stringify(Sim.ateliers.resultat));
  /** Les liens des chemins, par leur nom : { 'Complet': ['appros>decontam', …] }, et les étapes de chacun. */
  const chemins=page=>page.evaluate(()=>Object.fromEntries(Sim.ateliers.state.parcours.map(p=>[p.nom,{liens:p.liens.map(l=>l.de+'>'+l.vers),noeuds:p.noeuds.slice()}])));

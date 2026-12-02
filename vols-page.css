@@ -79,3 +79,6 @@ body[data-sous="v-planche"] #vols-planche>.planche>.table-scroll{margin-top:8px}
   body[data-sous="v-programme"] #view-vols:not([hidden]),body[data-sous="v-planche"] #view-vols:not([hidden]){display:block;overflow:auto}
   body[data-sous="v-programme"] #vp-tableau>.vp-cadre,body[data-sous="v-planche"] #vols-planche>.planche>.table-scroll{overflow-x:auto;overflow-y:visible}
 }
+/* Ce qui est chargé (évolution 30 a) : des morceaux courts, sur la ligne de la source ; une écriture refusée se voit. */
+.vols-charges{display:flex;flex-wrap:wrap;gap:0 .3em;color:var(--txt)}
+.vols-charges .vols-non-enregistres{color:var(--ds-retard-texte);font-weight:var(--ds-g-moyen)}
