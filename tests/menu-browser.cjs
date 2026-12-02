@@ -11,6 +11,7 @@ const nav=require('./nav.cjs');
 const F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_SITE=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const LIRE=['Synthèse','En direct','Planning','Période','Détails','Comparer'];
 // (Évolution 23 a : « Plan » n'est plus au menu — treize entrées, contre quatorze. Évolution 26 c : « Commandes », en tête
@@ -23,7 +24,7 @@ const GUIDE=['mu-commandes','mu-services','mu-flux','mu-pas','v-programme','j-ch
 const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=()=>page.waitForTimeout(150);
  /** Les entrées du menu, dans l'ordre où elles se lisent : celles des deux blocs, puis « Fichiers », en bas. */
@@ -105,7 +106,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   await nav.aller(page,'v-programme');
   assert.equal(await page.locator('#imp-vols').isVisible(),true,'les vols s’importent dans Données');
   assert.equal(await page.locator('#shift').isVisible(),false,'le décalage des vols n’y est plus');
-  assert.match(await page.locator('.vols-source').textContent(),/Jeu de démonstration/,'d’où viennent les vols, dit là où on les change');
+  assert.match(await page.locator('.vols-source').textContent(),/Vols d’exemple/,'d’où viennent les vols, dit là où on les change');
   // (Évolution 23 e : « Réglages » montre une section à la fois — `nav.reglage` choisit celle du réglage, comme un clic dans sa liste.)
   await nav.aller(page,'rg-simulation');await nav.reglage(page,'#shift');
   assert.equal(await page.locator('#shift').isVisible(),true,'c’est un réglage');
@@ -290,7 +291,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   //     à 1 366 × 768, le menu ne défile pas.
   for(const [w,h] of [[1366,768],[1920,1080]]){
    const T=w+' × '+h+' : ';
-   const p=await browser.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>errors.push(e.message));
+   const p=await browser.newPage({viewport:{width:w,height:h}});await VolsExemple.charger(p);p.on('pageerror',e=>errors.push(e.message));
    const lignes=F.volsCsv().trim().split('\n');
    const date='date,'+lignes[0]+'\n'+['2031-03-03','2031-03-04'].flatMap(d=>lignes.slice(1).map(l=>d+','+l)).join('\n')+'\n';
    const site=await F.charger(p,nav,URL_SITE,{csv:date,pageId:'j-chiffres'});

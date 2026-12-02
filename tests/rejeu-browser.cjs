@@ -16,9 +16,10 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {siteAvecPlanFictif,siteSansPlan}=require('./plan-fictif.cjs');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errors=[];
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=150)=>page.waitForTimeout(ms);
  const boite=s=>page.evaluate(s=>{const e=document.querySelector(s);if(!e)return null;const b=e.getBoundingClientRect();return b.width||b.height?{x:b.x,y:b.y,w:b.width,h:b.height,bas:b.bottom,droite:b.right}:null;},s);

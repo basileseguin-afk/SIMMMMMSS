@@ -82,3 +82,9 @@ body[data-sous="v-planche"] #vols-planche>.planche>.table-scroll{margin-top:8px}
 /* Ce qui est chargé (évolution 30 a) : des morceaux courts, sur la ligne de la source ; une écriture refusée se voit. */
 .vols-charges{display:flex;flex-wrap:wrap;gap:0 .3em;color:var(--txt)}
 .vols-charges .vols-non-enregistres{color:var(--ds-retard-texte);font-weight:var(--ds-g-moyen)}
+
+/* Évolution 30 (b) — à 0 vol, une page de « Lire » dit une seule chose à la place de son contenu, avec le bouton qui mène
+ * à « Programme des vols ». Caché partout ailleurs ; sim.js (`direAucunVol`) l'ouvre sur les pages de « Lire ». */
+.aucun-vol{display:none;flex-direction:column;align-items:flex-start;gap:var(--ds-e-3);margin:var(--ds-e-3) 24px;padding:20px 24px;max-width:34rem;
+  background:var(--ds-surface-2);border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3)}
+.aucun-vol p{margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-moyen);color:var(--ds-texte-1)}

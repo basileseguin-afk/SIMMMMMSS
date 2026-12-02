@@ -11,6 +11,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const DEBUT='2031-03-03',JOURS=4;
 const CSV=F.volsDatesCsv(JOURS,DEBUT);
@@ -40,14 +41,14 @@ const compagniesDeCommandes=async page=>{
  const fichier=(nom,texte)=>{const f=path.join(dossier,nom);fs.writeFileSync(f,texte);return f;};
  const erreurs=[];
  try{
-  const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+  const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});await VolsExemple.charger(ctx);
   const page=await ctx.newPage();page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
 
   /* 1. Une sauvegarde d'avant, restaurée : le programme d'exemple est chargé. */
   await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive({liste:false}),'mu-pas');
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.unite);await page.waitForTimeout(300);
   assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'une unité d’avant n’a pas de liste');
-  assert.match(await page.locator('#source-label').textContent(),/^Jeu de démonstration/,'le programme d’exemple');
+  assert.match(await page.locator('#source-label').textContent(),/^Vols d’exemple/,'le programme d’exemple');
   const exemple=await lePoint(page);
   const TITRE=n=>'Votre liste des compagnies n’est pas encore faite : '+n+' compagnies trouvées dans vos réglages.';
   assert.equal(exemple.titre,TITRE(5));

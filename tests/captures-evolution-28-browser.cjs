@@ -20,6 +20,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),G=require('./commandes-grande-liste-fictive.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 
 const dossier=process.env.ORY_CAPTURES?path.resolve(process.env.ORY_CAPTURES):fs.mkdtempSync(path.join(os.tmpdir(),'ory-captures-e28-'));
@@ -69,7 +70,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
  try{
   for(const [largeur,hauteur] of TAILLES)for(const theme of Object.keys(THEMES)){
    const V=largeur+' × '+hauteur+', thème '+theme+' : ';
-   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});
+   const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},reducedMotion:'reduce'});await VolsExemple.charger(ctx);
    const page=await ctx.newPage(),erreurs=[];
    page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
    const attendre=(ms=300)=>page.waitForTimeout(ms);
@@ -157,7 +158,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await F.restaurer(page,nav,URL_V1,F.sauvegardeFictive({liste:false}),'mu-pas');
     await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes&&Sim.problemes);
     await poserTheme();await nav.aller(page,'mu-pas');await attendre(400);
-    assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Jeu de démonstration/,V+'le programme d’exemple');
+    assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Vols d’exemple/,V+'le programme d’exemple');
     assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,V+'une unité sans liste');
     const point=page.locator('#mu-pas .ct-point',{hasText:'Votre liste des compagnies'});
     assert.equal(texte(await point.locator('b').first().innerText()),'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.',V+'le point');

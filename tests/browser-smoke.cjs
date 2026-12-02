@@ -5,9 +5,10 @@ const path=require('node:path');
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+ const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});await VolsExemple.charger(page);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const file=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
  const click=s=>page.locator(s).click();
@@ -102,8 +103,9 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   assert.ok(result.departs[0].retard>0,'le retard du départ est exporté');
   assert.ok(result.instant,'l’instant relu est exporté');
   assert.ok(result.journal.some(l=>l.service==='prepa'),'le journal des lots est exporté');
-  // Des vols importés seraient remplacés : une question (08/10).
-  await nav.vue(page,'vols');await nav.aller(page,'v-programme');await click('#restore-demo');await nav.repondre(page);
+  // Revenir aux vols d'exemple (évolution 30 b) : retirer les vols importés, puis charger les vols d'exemple — deux gestes
+  // que ↶ défait, sans question.
+  await nav.vue(page,'vols');await nav.aller(page,'v-programme');await click('#vols-retirer');await click('#vols-exemple');
   await nav.vue(page,'plan');await nav.aller(page,'j-plan');
   await page.evaluate(()=>{localStorage.removeItem('orly-zones');localStorage.removeItem('orly-plan-v3');});await page.reload();
   // Le thème clair par défaut ; le sombre en option (refonte du 08/10, au pied

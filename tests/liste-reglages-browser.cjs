@@ -18,6 +18,7 @@ const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),H=require('
 const C=require('../compagnies.js'),A=require('../ateliers.js'),UI=require('../ui-model.js'),D=require('../vols-demo.js');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const JOURS=3,DEBUT='2031-03-03';
 const dates=()=>Array.from({length:JOURS},(_,i)=>new Date(Date.UTC(2031,2,3+i)).toISOString().slice(0,10));
@@ -44,7 +45,7 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
  const fichier=(nom,texte)=>{const f=path.join(dossier,nom);fs.writeFileSync(f,texte);return f;};
  const erreurs=[];
  try{
-  const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce',acceptDownloads:true});
+  const ctx=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce',acceptDownloads:true});await VolsExemple.charger(ctx);
   const page=await ctx.newPage();page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
   const attendre=(ms=400)=>page.waitForTimeout(ms);
   const exporter=async nom=>{
@@ -66,7 +67,7 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   /* ---- 1. une unité sans liste, sur le programme d'exemple ---------------------------------------------------------- */
   await F.restaurer(page,nav,URL_V1,UNITE,'mu-pas');
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.commandes&&Sim.problemes);await attendre();
-  assert.match(await page.locator('#source-label').textContent(),/^Jeu de démonstration/,'le programme d’exemple');
+  assert.match(await page.locator('#source-label').textContent(),/^Vols d’exemple/,'le programme d’exemple');
   assert.equal(await liste(),null,'une unité d’avant n’a pas de liste');
   assert.equal(REGLAGES.length,8);
   const point=await lePoint();

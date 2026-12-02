@@ -80,7 +80,8 @@ function sauvegardeComplete({ liste } = {}) {
   return s;
 }
 
-/** Restaurer une sauvegarde dans la page, sans importer de vols (le programme d'exemple) : la page s'ouvre sur `pageId`. */
+/** Restaurer une sauvegarde dans la page, sans importer de vols : 0 vol (évolution 30 b), ou les vols d'exemple quand le
+ *  test les charge lui-même (tests/vols-exemple.cjs). La page s'ouvre sur `pageId`. */
 async function restaurer(page, nav, url, sauvegarde, pageId) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-restaurer-'));
   try {

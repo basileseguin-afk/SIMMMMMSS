@@ -14,13 +14,14 @@ const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
+const VolsExemple=require('./vols-exemple.cjs');
 const URL_SITE=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const LIRE=['Synthèse','En direct','Planning','Détails','Comparer'];
 const REGLER=['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles'];
 const PRET='Le site est prêt : il ne manque que les vols';
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
- const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1366,height:768}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=200)=>page.waitForTimeout(ms);
  const ou=()=>page.evaluate(()=>document.body.dataset.vue==='accueil'?'accueil':document.body.dataset.sous);
@@ -93,7 +94,7 @@ const PRET='Le site est prêt : il ne manque que les vols';
 
   // 4. Une unité décrite, sans vols (le programme d'exemple) : « il ne manque que les vols ».
   await F.restaurer(page,nav,URL_SITE,F.sauvegardeComplete());await accueil();
-  assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/Jeu de démonstration/,'aucun import');
+  assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/Vols d’exemple/,'aucun import');
   assert.deepEqual((await points()).filter(p=>p[0]!=='information'),[],'rien de bloquant, rien à corriger');
   const sansVols=await guide();
   assert.deepEqual(sansVols.map(x=>x[3]),['fait','fait','fait','fait','provisoire','à vérifier'],JSON.stringify(sansVols));
