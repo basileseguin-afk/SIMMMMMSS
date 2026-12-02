@@ -136,9 +136,9 @@ body>.bandeaux{grid-column:1/-1;grid-row:1;min-width:0}
 
 @media(max-width:1250px){ .app{grid-template-columns:260px 1fr 290px} }
 </style>
-<meta name="ory-version" content="cc400ff5e9"/>
+<meta name="ory-version" content="0ee4eb8fde"/>
 <link href="interface.css?v=a79339df" rel="stylesheet"/><link href="editor.css?v=7c30f1f7" rel="stylesheet"/><link href="flow-center.css?v=62899a0b" rel="stylesheet"/><link href="ateliers.css?v=2da0c40c" rel="stylesheet"/>
-<link href="reglages.css?v=492a7bab" rel="stylesheet"/><link href="demarrage.css?v=9ef1de69" rel="stylesheet"/><link href="aide.css?v=6dc5aec0" rel="stylesheet"/><link href="usability.css?v=d05639c8" rel="stylesheet"/><link href="graphe.css?v=c6498078" rel="stylesheet"/><link href="histoire.css?v=768c5f75" rel="stylesheet"/><link href="temps.css?v=5b7080b2" rel="stylesheet"/><link href="unite.css?v=0de0aee2" rel="stylesheet"/><link href="ds.css?v=10e3eb8c" rel="stylesheet"/><link href="periode.css?v=5b38fd22" rel="stylesheet"/><link href="charge.css?v=5e621050" rel="stylesheet"/><link href="plan-rejoue.css?v=cc2e1741" rel="stylesheet"/><link href="plan-flux.css?v=8bdd4843" rel="stylesheet"/><link href="direct.css?v=1a49cff9" rel="stylesheet"/><link href="planning-vue.css?v=126f39d3" rel="stylesheet"/><link href="resultats-vue.css?v=76f9ddaf" rel="stylesheet"/><link href="synthese-vue.css?v=e516f769" rel="stylesheet"/><link href="import-flights.css?v=8383b5c0" rel="stylesheet"/><link href="jouent.css?v=e8644013" rel="stylesheet"/><link href="avis.css?v=f8b612b4" rel="stylesheet"/><link href="vols-page.css?v=bbf6c04e" rel="stylesheet"/><link href="menu.css?v=40581608" rel="stylesheet"/><link href="lecture-seule.css?v=0087a6a2" rel="stylesheet"/><link href="services-page.css?v=32387957" rel="stylesheet"/><link href="fichiers-page.css?v=d8032747" rel="stylesheet"/><link href="chemins-page.css?v=8ce78cff" rel="stylesheet"/><link href="controles-page.css?v=22f7519a" rel="stylesheet"/><link href="commandes-page.css?v=39baa5b0" rel="stylesheet"/><link href="reglages-page.css?v=893d7817" rel="stylesheet"/><link href="visuel.css?v=2d2dcf6c" rel="stylesheet"/><link href="lisible.css?v=ded2b725" rel="stylesheet"/></head>
+<link href="reglages.css?v=492a7bab" rel="stylesheet"/><link href="demarrage.css?v=9ef1de69" rel="stylesheet"/><link href="aide.css?v=6dc5aec0" rel="stylesheet"/><link href="usability.css?v=d05639c8" rel="stylesheet"/><link href="graphe.css?v=c6498078" rel="stylesheet"/><link href="histoire.css?v=768c5f75" rel="stylesheet"/><link href="temps.css?v=5b7080b2" rel="stylesheet"/><link href="unite.css?v=0de0aee2" rel="stylesheet"/><link href="ds.css?v=10e3eb8c" rel="stylesheet"/><link href="periode.css?v=5b38fd22" rel="stylesheet"/><link href="charge.css?v=5e621050" rel="stylesheet"/><link href="plan-rejoue.css?v=cc2e1741" rel="stylesheet"/><link href="plan-flux.css?v=8bdd4843" rel="stylesheet"/><link href="direct.css?v=1a49cff9" rel="stylesheet"/><link href="planning-vue.css?v=126f39d3" rel="stylesheet"/><link href="resultats-vue.css?v=76f9ddaf" rel="stylesheet"/><link href="synthese-vue.css?v=e516f769" rel="stylesheet"/><link href="import-flights.css?v=8383b5c0" rel="stylesheet"/><link href="jouent.css?v=e8644013" rel="stylesheet"/><link href="avis.css?v=f8b612b4" rel="stylesheet"/><link href="vols-page.css?v=bbf6c04e" rel="stylesheet"/><link href="menu.css?v=40581608" rel="stylesheet"/><link href="lecture-seule.css?v=0087a6a2" rel="stylesheet"/><link href="services-page.css?v=32387957" rel="stylesheet"/><link href="fichiers-page.css?v=d8032747" rel="stylesheet"/><link href="chemins-page.css?v=8ce78cff" rel="stylesheet"/><link href="controles-page.css?v=22f7519a" rel="stylesheet"/><link href="commandes-page.css?v=39baa5b0" rel="stylesheet"/><link href="reglages-page.css?v=893d7817" rel="stylesheet"/><link href="visuel.css?v=4389b9f0" rel="stylesheet"/><link href="lisible.css?v=ded2b725" rel="stylesheet"/></head>
 <body data-vue="plan"><a class="skip-link" href="#workspace">Aller au contenu</a>
 <!-- ============ NAVIGATION : la marque (l’accueil), le menu en deux blocs — Lire, Régler — toutes ses entrées visibles, puis Fichiers ============ -->
 <aside aria-label="Navigation" class="barre" id="barre">
@@ -160,6 +160,7 @@ body>.bandeaux{grid-column:1/-1;grid-row:1;min-width:0}
 <div class="entete-droite">
 <button class="calcul" data-etat="vide" id="calcul-etat" type="button"><span aria-hidden="true" class="calcul-point"></span><span class="calcul-mot">Rien à calculer</span></button>
 <button class="sauve" data-etat="jamais" id="etat-sauvegarde" type="button"><span aria-hidden="true" class="sauve-point"></span><span class="sauve-mot">Jamais sauvegardé</span></button>
+<button class="vols-origine" data-etat="aucun" data-page="v-programme" id="vols-origine" type="button"><span class="vols-origine-mot">aucun vol</span></button>
 <button aria-keyshortcuts="Control+K Meta+K" class="btn btn-sm aller-a" id="btn-palette" title="Aller à une page, un service, une équipe, une commande (Ctrl K)" type="button"><span data-ico="recherche"></span><span class="aller-mot">Aller à…</span><kbd>Ctrl K</kbd></button>
 <button aria-label="Annuler" class="btn btn-icone" disabled="" id="btn-annuler" title="Annuler (Ctrl Z)" type="button"><span data-ico="annuler"></span></button>
 <button aria-label="Rétablir" class="btn btn-icone" disabled="" id="btn-retablir" title="Rétablir (Ctrl Maj Z)" type="button"><span data-ico="retablir"></span></button>
@@ -260,7 +261,7 @@ body>.bandeaux{grid-column:1/-1;grid-row:1;min-width:0}
 <script src="palette.js?v=7712201e"></script>
 <script src="onglets.js?v=ec57c540"></script>
 <script src="avis.js?v=6ab514e9"></script>
-<script src="vols-page.js?v=d838e25e"></script><script src="vols-enregistres.js?v=18ecf69e"></script>
+<script src="vols-page.js?v=5280776f"></script><script src="vols-enregistres.js?v=18ecf69e"></script>
 <script src="notifications.js?v=c02682a3"></script>
 <script src="icones.js?v=db967026"></script>
 <script src="ui-model.js?v=73d18d7f"></script>
@@ -286,8 +287,8 @@ body>.bandeaux{grid-column:1/-1;grid-row:1;min-width:0}
 <script src="mots/comparaison.js?v=845b3e25"></script>
 <script src="visuel.js?v=23b6917d"></script>
 <script src="pastilles.js?v=85158c83"></script>
-<script src="etat-sauvegarde.js?v=e2f7f11c"></script>
+<script src="etat-sauvegarde.js?v=1d3556c3"></script>
 <script src="inhabituel.js?v=80deae30"></script>
-<script src="sim.js?v=078dd957"></script>
+<script src="sim.js?v=2f3455c8"></script>
 </body>
 </html>

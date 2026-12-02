@@ -181,6 +181,25 @@
       + ' à ' + deux(t.getHours()) + ':' + deux(t.getMinutes())];
   }
 
+  /**
+   * D'où vient la journée, en quelques mots, pour la barre du haut (évolution 30 d) : « aucun vol », « vols d’exemple »
+   * ou « vols importés le 12/03 » (avec l'année si ce n'est pas celle en cours). `mot` et `quand` : le mot, puis la date,
+   * qu'une barre étroite retire ; `titre` : la phrase entière de « Programme des vols », pour l'infobulle.
+   * @param {?{source:string, vols:number, periode:?{debut:string, fin:string}, importeLe:?string, maintenant?:Date}} o
+   *   ce qui est chargé, comme pour `charges` ; null : aucun vol.
+   * @returns {{etat:string, mot:string, quand:string, texte:string, titre:string}}
+   */
+  function origine(o) {
+    const GESTE = ' Ouvrir « Programme des vols ».', dire = (etat, mot, quand, titre) => ({ etat, mot, quand, texte: mot + quand, titre: titre + GESTE });
+    if (!o) return dire('aucun', 'aucun vol', '', 'Aucun vol n’est chargé : importez votre programme.');
+    const phrase = charges(o).join(' '), titre = phrase.charAt(0).toUpperCase() + phrase.slice(1) + '.';
+    if (o.source === 'exemple') return dire('exemple', 'vols d’exemple', '', titre);
+    const t = o.importeLe ? new Date(o.importeLe) : null, deux = x => String(x).padStart(2, '0');
+    if (!t || !Number.isFinite(t.getTime())) return dire('importe', 'vols importés', '', titre);
+    const annee = t.getFullYear() === (o.maintenant || new Date()).getFullYear() ? '' : '/' + t.getFullYear();
+    return dire('importe', 'vols importés', ' le ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + annee, titre);
+  }
+
   /* ---- le tableau des vols du jour ------------------------------------------- */
 
   const chercher = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -231,7 +250,7 @@
       + '</tbody></table></div>';
   }
 
-  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, charges, lignes, compte, tableau };
+  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, charges, origine, lignes, compte, tableau };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyVolsPage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

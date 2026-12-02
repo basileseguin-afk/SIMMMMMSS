@@ -93,11 +93,11 @@ const REGLAGES=['partages','disposition','attentes','rayonnages'];
    /** L'export de la journée (le fichier que la page enregistre), depuis la Synthèse ; puis retour à la vue en direct. */
    const exporter=async()=>{const attente=page.waitForEvent('download');await nav.exporterJournee(page);
      const texte=fs.readFileSync(await (await attente).path(),'utf8');
-     for(const x of await page.locator('.notif-fermer').all())await x.click();
+     await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
      await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));
      await nav.aller(page,'j-plan',{relief:true});await dessinee();return texte;};
    /** Un réglage fait par la page (les gestes eux-mêmes ont leurs tests) ; le message « Annuler » se ferme : il ne reste pas sur la capture. */
-   const regler=async(f,arg)=>{await page.evaluate(f,arg);for(const x of await page.locator('.notif-fermer').all())await x.click();await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));return siteRegle();};
+   const regler=async(f,arg)=>{await page.evaluate(f,arg);await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));return siteRegle();};
    const reglages=()=>page.evaluate(k=>Object.fromEntries(k.map(c=>[c,Sim.ateliers.state[c]??null])),REGLAGES);
    try{
     await page.waitForFunction(()=>window.Sim&&Sim.direct&&Sim.directTemps&&Sim.directPanneau&&Sim.disposer&&Sim.direct.etatVue().images>0&&Sim.direct.etatVue().circule);
@@ -108,7 +108,7 @@ const REGLAGES=['partages','disposition','attentes','rayonnages'];
     assert.ok(theme==='sombre'?/^rgb\((\d+), (\d+), (\d+)\)$/.exec(fond).slice(1).every(n=>+n<60):fond==='rgb(255, 255, 255)'||/^rgb\(2[0-9]{2}, 2[0-9]{2}, 2[0-9]{2}\)$/.test(fond),V+'le thème : '+fond);
     // Les effectifs calculés se posent au premier changement : la journée de référence est celle d'un changement neutre.
     await page.evaluate(()=>Sim.ateliers.changer(()=>{},''));
-    for(const x of await page.locator('.notif-fermer').all())await x.click();
+    await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
     await aLHeure(attendu.pic);
     // (Évolution 22 e : l'export se fait dans « Fichiers ». Ouvrir une page de réglage cale l'effectif calculé — un champ
     //  du résultat (`saisi`) s'y ajuste une fois, c'était déjà le cas avant l'évolution 22 : le relevé d'avant se prend

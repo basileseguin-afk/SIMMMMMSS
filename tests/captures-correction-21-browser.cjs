@@ -53,7 +53,7 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
    /** Attend que la vue dessine le site et les équipes des réglages du moment. */
    const regle=async()=>{await page.waitForFunction(()=>JSON.stringify(Sim.direct.site)===JSON.stringify(Sim.ateliers.site(Sim.reglages.etat.regime)));return dessinee();};
    /** Un réglage fait par la page (les gestes eux-mêmes ont leurs tests) ; son message se ferme : il ne reste pas sur la capture. */
-   const regler=async(f,arg)=>{await page.evaluate(f,arg);for(const x of await page.locator('.notif-fermer').all())await x.click();await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));return regle();};
+   const regler=async(f,arg)=>{await page.evaluate(f,arg);await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));await page.waitForFunction(()=>!document.querySelector('.notif-fermer'));return regle();};
    const theming=async()=>{const clair=(await etat()).couleurs.fond;await page.evaluate(t=>{document.documentElement.dataset.theme=t;},theme);
      if(theme==='sombre')await page.waitForFunction(c=>{const k=Sim.direct.etatVue().couleurs;return !!k&&k.fond!==c;},clair);};
    const prete=()=>page.waitForFunction(()=>window.Sim&&Sim.direct&&Sim.directTemps&&Sim.directPanneau&&Sim.direct.etatVue().images>0&&Sim.direct.etatVue().circule);
@@ -88,7 +88,7 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
     await prete();await theming();
     // Les effectifs calculés se posent au premier changement : la journée de référence est celle d'un changement neutre.
     await page.evaluate(()=>Sim.ateliers.changer(()=>{},''));
-    for(const x of await page.locator('.notif-fermer').all())await x.click();
+    await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
     await enCeMoment(!portable);await legende(false);
     const avant=await journee();
 
@@ -147,7 +147,7 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
     // (La page rechargée relit ses vols enregistrés : la référence se reprend ici, après un changement neutre, comme au début.)
     await page.evaluate(()=>Sim.ateliers.changer(()=>{},''));
     await nav.aller(page,'j-plan',{relief:true});await prete();await theming();
-    for(const x of await page.locator('.notif-fermer').all())await x.click();
+    await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
     const rechargee=await journee();
     await enCeMoment(!portable);await dessinee();
     const l4=await mesure();

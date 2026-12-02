@@ -4097,7 +4097,9 @@ const CLE_SEUILS='ory-seuils-v1';
  * depuis le dernier « Tout sauvegarder » ou la dernière restauration ; un clic fait ce que fait « Tout sauvegarder ». */
 function initEtatSauvegarde(){
   if(!window.OrlyEtatSauvegarde)return;
-  OrlyEtatSauvegarde.brancher({parties:PARTIES.map(p=>p.cle),bouton:document.getElementById('etat-sauvegarde'),
+  // Les vols sont une entrée de la sauvegarde (évolution 30 c) : un import, un retrait, des vols d'exemple chargés comptent
+  // comme un changement à sauvegarder (évolution 30 d).
+  OrlyEtatSauvegarde.brancher({parties:[...PARTIES.map(p=>p.cle),CLE_VOLS],bouton:document.getElementById('etat-sauvegarde'),
     sauvegarder:()=>sauvegardeComplete(),lectureSeule:()=>lectureSeule});
   direVolsGardes();
 }
@@ -4554,6 +4556,7 @@ function direVolsCharges(){
   if(retirer)retirer.hidden=aucunVol();
   if(exemple)exemple.hidden=!aucunVol();
   direAucunVol();
+  direOrigineDesVols();
   if(!box||!window.OrlyVolsPage||!OrlyVolsPage.charges)return;
   const data=Sim.dataCourante||[],d=entreeVols?descriptionDuProgramme(data):null;
   const morceaux=entreeVols?OrlyVolsPage.charges({source:entreeVols.source,vols:data.length,periode:d?{debut:d.debut,fin:d.fin}:null,importeLe:entreeVols.importeLe}):[];
@@ -4562,6 +4565,23 @@ function direVolsCharges(){
   box.hidden=!box.firstChild;
   const report=document.getElementById('import-report');
   if(report&&erreurVols&&!report.classList.contains('error')){report.classList.add('error');report.textContent=erreurVols;}
+}
+/* La barre du haut dit d'où vient la journée (évolution 30 d), à côté de l'état de sauvegarde : « vols importés le 12/03 »,
+ * « vols d'exemple » ou « aucun vol » ; un clic mène à « Programme des vols » (`data-page`). La date se retire sur une
+ * barre étroite ; l'infobulle dit la phrase entière. */
+function direOrigineDesVols(){
+  const b=document.getElementById('vols-origine');
+  if(!b||!window.OrlyVolsPage||!OrlyVolsPage.origine)return;
+  const data=Sim.dataCourante||[],d=entreeVols?descriptionDuProgramme(data):null;
+  const o=OrlyVolsPage.origine(entreeVols?{source:entreeVols.source,vols:data.length,periode:d?{debut:d.debut,fin:d.fin}:null,importeLe:entreeVols.importeLe}:null);
+  const mot=b.querySelector('.vols-origine-mot');
+  if(b.dataset.etat!==o.etat)b.dataset.etat=o.etat;
+  if(mot&&mot.textContent!==o.texte){
+    const quand=document.createElement('span');
+    quand.className='vols-origine-quand';quand.textContent=o.quand;
+    mot.textContent=o.mot;mot.appendChild(quand);
+  }
+  if(b.title!==o.titre)b.title=o.titre;
 }
 /* À 0 vol (évolution 30 b), chaque page de « Lire » dit une seule chose à la place de son contenu : « Aucun vol. Importez
  * votre programme pour lire cette page. », avec le bouton « Programme des vols ». La page le sait par `data-aucun-vol`, sur
