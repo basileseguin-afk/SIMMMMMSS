@@ -41,6 +41,19 @@ commande prête après son échéance, plus tard que dans l'ordre de sa liste.
   cela change l'ordre et les heures de fin, pas le nombre de personnes. Rien
   d'autre ne change dans la page (`index.html`). Test :
   `fichiers-page-browser.cjs` (la ligne est là, une seule de plus).
+- **(i) `tests/captures-direct-browser.cjs` ne peut plus attendre sans fin.**
+  Pour lire l'ordre des tracés, le test attendait deux images de plus sans
+  les demander. Or, la journée en pause et la caméra au repos, la vue en
+  direct ne se redessine que si on le lui demande ; elle ne s'anime
+  d'elle-même que par le contour du goulot du moment, qui pulse. Avec la
+  règle du PROMPT 49, à l'heure du pic de l'unité fictive (03:00), le goulot
+  de la cuisine était fini depuis 01:38 (03:00 dans la journée d'avant la
+  règle) : plus rien ne bougeait — c'est normal, pas un défaut de la page —
+  et le test ne rendait pas la main. Il demande maintenant chaque image, et
+  l'attend 5 s au plus : un échec dit quelle image manque, et l'état de la
+  vue. Il découpe aussi les images d'une scène sans aucun trait (chaque
+  étiquette sur son ancre) par leurs cartouches. Aucun fichier de la page ne
+  change.
 
 Le calcul change : par défaut, une équipe n'enchaîne plus quand une commande
 déjà en retard finirait plus tard. Règle coupée, rien ne change. `v2/`,
