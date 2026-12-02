@@ -4407,7 +4407,9 @@
        * (`u` : le suivant de sa liste ; en ordre souple, le premier prêt) est prêt. Soit `c` le premier lot prêt, dans
        * cet ordre, qui a une compagnie en commun avec le lot qu'elle vient de finir (un lot de plusieurs compagnies est
        * de chacune). Si `c` existe et n'est pas `u`, elle prend `c`, à une condition : en faisant `c` puis les autres
-       * lots prêts dans son ordre, aucun ne finit après son échéance alors qu'il aurait fini avant dans son ordre.
+       * lots prêts dans son ordre, aucun ne finit après son échéance et plus tard que dans son ordre. Cela couvre le
+       * lot qui aurait fini à l'heure et finirait en retard, et le lot déjà en retard qui finirait plus tard encore
+       * (décision du 02/12) ; un lot en retard qui finit à la même heure, ou plus tôt, ne bloque rien.
        * Sinon elle prend `u`. Elle juge avec ce qu'elle sait à cet instant : ses lots prêts, leur durée avec ses
        * personnes présentes (ses renforts arrivés compris), ses pauses, la fin de son poste. Elle ne connaît ni un lot
        * qui sera prêt plus tard, ni l'attente de son matériel ou de sa ligne. Une durée qu'elle ne sait pas dire (pas
@@ -4435,7 +4437,7 @@
         }
         return fins;
       };
-      /** Le lot à prendre quand son ordre prendrait `u` : `c`, s'il s'enchaîne sans mettre aucun lot prêt en retard ; sinon `u`. */
+      /** Le lot à prendre quand son ordre prendrait `u` : `c`, s'il s'enchaîne sans faire finir aucun lot prêt après son échéance, plus tard que dans son ordre ; sinon `u`. */
       const lotEnchaine = u => {
         const deLaCompagnie = x => [...compagniesDuLot(aFaire[x])].some(k => faites.has(k));
         // Aucun autre lot de la compagnie dans ce qui lui reste : son ordre, sans chercher lesquels sont prêts.
@@ -4450,7 +4452,7 @@
         const avant = finsPrevues(prets, durees), apres = finsPrevues([c].concat(prets.filter(x => x !== c)), durees);
         for (const x of prets) {
           const e = echeanceDuLot(aFaire[x]);
-          if (avant.get(x) <= e + 1e-9 && apres.get(x) > e + 1e-9) return u;
+          if (apres.get(x) > e + 1e-9 && apres.get(x) > avant.get(x) + 1e-9) return u;
         }
         return c;
       };

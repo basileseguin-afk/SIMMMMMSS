@@ -5,6 +5,40 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-02 — Retouche 49.1 : une commande déjà en retard est protégée aussi
+
+Décision du 02/12 : une équipe n'enchaîne pas quand cela ferait finir une
+commande prête après son échéance, plus tard que dans l'ordre de sa liste.
+
+- **(g) La condition.** `moteur/production.js`, `lotEnchaine` : l'équipe
+  refuse d'enchaîner dès qu'un lot prêt finirait après son échéance et plus
+  tard que dans l'ordre de sa liste — le lot qui aurait fini à l'heure, comme
+  avant, et maintenant le lot déjà en retard. Un lot en retard qui finit à la
+  même heure, ou plus tôt, ne bloque rien. Le reste de la règle ne change
+  pas ; une commande pas encore prête reste hors de ce que l'équipe sait.
+  Règle coupée (`enchainer: false`, `--sans-enchainer`), le résultat reste
+  celui de la base d'origine, octet pour octet. La décision dans
+  `docs/decisions.md`. La preuve : sur les trois unités fictives dont le
+  Montage est saturé, aucune commande ne finit plus tard après son échéance
+  et le plus grand retard ne monte pas — la règle n'enchaîne plus rien sur
+  l'unité fictive et la grande (le résultat de la règle coupée, octet pour
+  octet), une seule commande sur celle dont le Montage tient une ligne par
+  commande ; une unité fictive neuve, qui n'est pas saturée (une ligne par
+  commande au Montage, les vols de la journée sans retard), où les
+  changements de compagnie passent de 17 à 7, sans aucune commande en retard.
+  Une mesure de plus : les allers-retours entre compagnies (« une compagnie,
+  une autre, retour à la première »), de 4 à 0 sur l'unité non saturée.
+  Tests : `enchainement.test.cjs`, `enchainement-preuve.test.cjs`,
+  `enchainement-browser.cjs`, `enchainement-fictif.cjs` ; les tests qui
+  tenaient « une commande déjà en retard n'est pas protégée » tiennent le
+  contraire. Les références relevées avant la règle restent rejouées règle
+  coupée, sans changer. `docs/CAHIER_DES_CHARGES.md` (M30, la condition, la
+  limite, le tableau des mesures) et le README.
+
+Le calcul change : par défaut, une équipe n'enchaîne plus quand une commande
+déjà en retard finirait plus tard. Règle coupée, rien ne change. `v2/`,
+`moteur/noyau.js` et le format de la sauvegarde ne changent pas.
+
 ## 2026-12-01 — Prompt 49 : une équipe enchaîne les commandes d'une même compagnie (évolution 31)
 
 Décision du 01/12 : une équipe enchaîne les commandes d'une même compagnie
