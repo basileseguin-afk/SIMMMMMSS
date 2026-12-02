@@ -24,8 +24,8 @@ const CSV=F.volsDatesCsv(3,JOURS[0]).split('\n').filter(l=>!(l.startsWith(JOURS[
  const erreurs=[];
  try{
   const ctx=await browser.newContext({viewport:{width:1366,height:768}});
-  // L'heure choisie (21:40) est dans la journée d'avant la règle d'enchaînement (évolution 31, qui joue par défaut et
-  // finit la journée plus tôt) : la page la joue coupée.
+  // L'heure choisie (21:40) est dans la journée d'avant la règle d'enchaînement (évolution 31, qui joue par défaut) : la
+  // page la joue coupée. Depuis la retouche 49.1, la règle ne change plus cette journée ; la référence reste celle d'avant elle.
   await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
   const page=await ctx.newPage();page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
   const attendre=(ms=300)=>page.waitForTimeout(ms);

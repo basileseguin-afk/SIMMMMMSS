@@ -5,6 +5,70 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-02 — Retouche 49.1 : une commande déjà en retard est protégée aussi
+
+Décision du 02/12 : une équipe n'enchaîne pas quand cela ferait finir une
+commande prête après son échéance, plus tard que dans l'ordre de sa liste.
+
+- **(g) La condition.** `moteur/production.js`, `lotEnchaine` : l'équipe
+  refuse d'enchaîner dès qu'un lot prêt finirait après son échéance et plus
+  tard que dans l'ordre de sa liste — le lot qui aurait fini à l'heure, comme
+  avant, et maintenant le lot déjà en retard. Un lot en retard qui finit à la
+  même heure, ou plus tôt, ne bloque rien. Le reste de la règle ne change
+  pas ; une commande pas encore prête reste hors de ce que l'équipe sait.
+  Règle coupée (`enchainer: false`, `--sans-enchainer`), le résultat reste
+  celui de la base d'origine, octet pour octet. La décision dans
+  `docs/decisions.md`. La preuve : sur les trois unités fictives dont le
+  Montage est saturé, aucune commande ne finit plus tard après son échéance
+  et le plus grand retard ne monte pas — la règle n'enchaîne plus rien sur
+  l'unité fictive et la grande (le résultat de la règle coupée, octet pour
+  octet), une seule commande sur celle dont le Montage tient une ligne par
+  commande ; une unité fictive neuve, qui n'est pas saturée (une ligne par
+  commande au Montage, les vols de la journée sans retard), où les
+  changements de compagnie passent de 17 à 7, sans aucune commande en retard.
+  Une mesure de plus : les allers-retours entre compagnies (« une compagnie,
+  une autre, retour à la première »), de 4 à 0 sur l'unité non saturée.
+  Tests : `enchainement.test.cjs`, `enchainement-preuve.test.cjs`,
+  `enchainement-browser.cjs`, `enchainement-fictif.cjs` ; les tests qui
+  tenaient « une commande déjà en retard n'est pas protégée » tiennent le
+  contraire. Les références relevées avant la règle restent rejouées règle
+  coupée, sans changer. `docs/CAHIER_DES_CHARGES.md` (M30, la condition, la
+  limite, le tableau des mesures) et le README.
+- **(h) La page dit que la règle joue.** « Fichiers », « Ce que le calcul ne
+  sait pas faire », les limites connues : une ligne de plus — une équipe
+  enchaîne les commandes d'une même compagnie quand cela ne met rien en
+  retard ; le calcul ne compte aucun temps pour changer de compagnie, donc
+  cela change l'ordre et les heures de fin, pas le nombre de personnes. Rien
+  d'autre ne change dans la page (`index.html`). Test :
+  `fichiers-page-browser.cjs` (la ligne est là, une seule de plus).
+- **(i) `tests/captures-direct-browser.cjs` ne peut plus attendre sans fin.**
+  Pour lire l'ordre des tracés, le test attendait deux images de plus sans
+  les demander. Or, la journée en pause et la caméra au repos, la vue en
+  direct ne se redessine que si on le lui demande ; elle ne s'anime
+  d'elle-même que par le contour du goulot du moment, qui pulse. Avec la
+  règle du PROMPT 49, à l'heure du pic de l'unité fictive (03:00), le goulot
+  de la cuisine était fini depuis 01:38 (03:00 dans la journée d'avant la
+  règle) : plus rien ne bougeait — c'est normal, pas un défaut de la page —
+  et le test ne rendait pas la main. Il demande maintenant chaque image, et
+  l'attend 5 s au plus : un échec dit quelle image manque, et l'état de la
+  vue. Il découpe aussi les images d'une scène sans aucun trait (chaque
+  étiquette sur son ancre) par leurs cartouches. Aucun fichier de la page ne
+  change.
+- **(j) `docs/BANC_ESSAI.md` dit `--sans-enchainer`.** À `simuler-journee`
+  (§ 1) et à `simuler-periode` (§ 9) : l'option coupe la règle
+  d'enchaînement et rend la journée ou la période d'avant la règle ; la
+  sortie ne change pas de forme et ne note pas l'option, l'outil la dit sur
+  la sortie d'erreur. À `caler-periode` (§ 10) : l'option ne vaut que pour ce
+  que l'outil rejoue, le calage du travail (`--travail`), et il faut la même
+  des deux côtés. Un avertissement : une période ou une journée jouée avant
+  la règle ne se compare à une nouvelle que rejouée, ou avec
+  `--sans-enchainer` ; une période jouée avec la première condition de la
+  règle (du 01/12 au 02/12) se rejoue.
+
+Le calcul change : par défaut, une équipe n'enchaîne plus quand une commande
+déjà en retard finirait plus tard. Règle coupée, rien ne change. `v2/`,
+`moteur/noyau.js` et le format de la sauvegarde ne changent pas.
+
 ## 2026-12-01 — Prompt 49 : une équipe enchaîne les commandes d'une même compagnie (évolution 31)
 
 Décision du 01/12 : une équipe enchaîne les commandes d'une même compagnie

@@ -48,6 +48,10 @@ const TABLE='#fi-classeurs';
   assert.equal(await page.locator('#sauvegarde-date').innerText(),'Aucune sauvegarde faite depuis ce navigateur.');
   assert.equal(await page.locator('#model-limits').isVisible(),true,'les limites du calcul, comme aujourd’hui');
   assert.match(await page.locator('#model-limits').evaluate(e=>e.textContent),/Temps par vol non calibrés[\s\S]*Calcul sans aléa/);
+  // Retouche 49.1 (h) : la page dit que la règle d'enchaînement joue (évolution 31), en une ligne, avec les mots du métier.
+  const limites=await page.locator('#model-limits .limits-list li').evaluateAll(l=>l.map(e=>e.textContent));
+  assert.equal(limites.length,6,'une ligne de plus, rien d’autre');
+  assert.deepEqual(limites.filter(t=>t.includes('enchaîne')),['Une équipe enchaîne les commandes d’une même compagnie quand cela ne met rien en retard. Le calcul ne compte aucun temps pour changer de compagnie : cela change l’ordre et les heures de fin, pas le nombre de personnes.']);
   // Le tableau est sous la sauvegarde.
   assert.equal(await page.evaluate(()=>document.getElementById('sauvegarde-export').getBoundingClientRect().bottom<=document.getElementById('fi-classeurs').getBoundingClientRect().top),true);
   const sauve=await telecharger(page,()=>page.locator('#sauvegarde-export').click());

@@ -16,8 +16,8 @@ const net=s=>String(s).replace(/\s+/g,' ').trim();
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1600,height:900},deviceScaleFactor:1}),erreurs=[];
- // Les heures visitées sont celles de la journée d'avant la règle d'enchaînement (évolution 31, qui joue par défaut et
- // finit la journée plus tôt) : la page la joue coupée.
+ // Les heures visitées sont celles de la journée d'avant la règle d'enchaînement (évolution 31, qui joue par défaut) : la
+ // page la joue coupée. Depuis la retouche 49.1, la règle ne change plus cette journée ; la référence reste celle d'avant elle.
  await require('./enchainement-fictif.cjs').couperDansLaPage(page);
  page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
  const etat=()=>page.evaluate(()=>Sim.direct.etatVue());

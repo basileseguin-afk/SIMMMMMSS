@@ -25,8 +25,14 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 
 /* Les heures visitées (l'ouverture, le goulot, le vol suivi, le pic, une tournée) sont celles de la journée d'avant la
  * règle d'enchaînement (évolution 31, qui joue par défaut) : la page la joue coupée (`couperDansLaPage`), et la journée
- * attendue aussi (`enchainer: false`). Avec la règle, à l'heure du pic, la scène ne bouge pas et l'attente de deux images
- * de `traitsSousLesCartouches` ne finit pas. */
+ * attendue aussi (`enchainer: false`).
+ * Retouche 49.1 (i). La journée en pause et la caméra au repos, la scène ne se redessine que si on le lui demande ; elle
+ * ne s'anime d'elle-même que par le contour du goulot du moment, qui pulse. À une heure sans goulot, plus rien ne bouge,
+ * et c'est normal. Avec la règle du PROMPT 49 (avant la décision du 02/12), c'était le cas à l'heure du pic, 03:00 : le
+ * goulot de la cuisine finissait à 01:38, et non à 03:00 comme dans la journée d'avant la règle. `traitsSousLesCartouches`
+ * attendait alors deux images sans les demander, sans fin. Il demande maintenant chaque image, et l'attend au plus
+ * `LIMITE_IMAGE` : la scène peut être au repos, et un échec dit quelle image manque et dans quel état est la vue. */
+const LIMITE_IMAGE=5000;   // ms : une image se dessine en quelques dizaines de millisecondes
 const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),attendu=F.heureDOuvertureAttendue(sauvegarde,CSV,{enchainer:false});
 const dossier=process.env.ORY_CAPTURES?path.resolve(process.env.ORY_CAPTURES):fs.mkdtempSync(path.join(os.tmpdir(),'ory-captures-direct-'));
 fs.mkdirSync(dossier,{recursive:true});
@@ -73,19 +79,29 @@ const ANGLES=[
     * cartouches. On note ce que la toile reçoit pendant quelques images, et on lit l'ordre. Rend le nombre de traits vus.
     */
    const traitsSousLesCartouches=async mot=>{
-     const vu=await page.evaluate(async()=>{
+     const vu=await page.evaluate(async([mot,limite])=>{
        const v=Sim.direct,ctx=v.toile.getContext('2d'),e=v.etatVue(),poses=[...e.etiquettes,...e.vols,...e.circule.marques],pres=(a,b)=>Math.abs(a-b)<0.01;
        const suite=[],avant={moveTo:ctx.moveTo,roundRect:ctx.roundRect};
        ctx.moveTo=function(x,y){if(poses.some(q=>pres(x,q.x+q.w/2)&&pres(y,q.y+q.h)))suite.push('t');return avant.moveTo.apply(this,arguments);};
        ctx.roundRect=function(x,y){if(poses.some(q=>pres(x,q.x+0.5)&&pres(y,q.y+0.5)))suite.push('c');return avant.roundRect.apply(this,arguments);};
-       const images=v.etatVue().images;v.rendre();
-       await new Promise(r=>{const f=()=>(v.etatVue().images>=images+2?r():requestAnimationFrame(f));requestAnimationFrame(f);});
-       ctx.moveTo=avant.moveTo;ctx.roundRect=avant.roundRect;
-       return {suite:suite.join(''),n:poses.length};});
+       // Deux images de plus : chacune est demandée (`rendre`), puis attendue au plus `limite` ms. Une scène au repos
+       // (aucun goulot dont le contour pulse) n'en dessine aucune d'elle-même ; l'échec dit ce qui manque.
+       const uneImage=async rang=>{
+         const n=v.etatVue().images,fin=performance.now()+limite;v.rendre();
+         while(v.etatVue().images<=n){
+           if(performance.now()>fin){const x=v.etatVue(),c=v.toile;
+             throw new Error(mot+' : l’image '+rang+' sur 2 n’est pas dessinée '+limite+' ms après « rendre » — onglet '+document.visibilityState+', toile de '+c.clientWidth+' × '+c.clientHeight
+               +' px, caméra '+(x.enMouvement?'en mouvement':'au repos')+', goulot du moment : '+(x.goulot?x.goulot.service:'aucun')+', '+x.images+' image(s) dessinée(s) depuis l’ouverture');}
+           await new Promise(r=>{requestAnimationFrame(r);setTimeout(r,100);});
+         }};
+       try{await uneImage(1);await uneImage(2);}finally{ctx.moveTo=avant.moveTo;ctx.roundRect=avant.roundRect;}
+       return {suite:suite.join(''),n:poses.length};},[mot,LIMITE_IMAGE]);
      // Une image : des traits, puis les n cartouches d'un bloc. Un trait après un cartouche de la même image serait un défaut.
-     const images=vu.suite.match(/t*c+/g)||[];
-     assert.ok(images.length>=2&&images.join('')===vu.suite,mot+' : des images entières ('+vu.suite.length+' tracés)');
-     for(const i of images)assert.equal(i.replace(/t/g,'').length,vu.n,mot+' : tous les traits avant tous les cartouches ('+i+')');
+     // Une scène au repos peut n'avoir aucun trait (chaque étiquette sur son ancre) : ses images se suivent alors sans rien
+     // entre elles, et se découpent par leurs n cartouches.
+     const images=vu.n?vu.suite.match(new RegExp('t*c{'+vu.n+'}','g'))||[]:[];
+     assert.ok(images.length>=2,mot+' : deux images entières au moins ('+images.length+' ; '+vu.suite.length+' tracés pour '+vu.n+' étiquettes)');
+     assert.equal(images.join(''),vu.suite,mot+' : à chaque image, tous les traits avant tous les cartouches ('+vu.suite+')');
      return Math.max(...images.map(i=>i.replace(/c/g,'').length));};
    /** La journée, telle que la page la tient : le résultat, les indicateurs de charge, les réponses. */
    const journee=()=>page.evaluate(()=>{const at=Sim.ateliers,r=at.resultat;return {resultat:JSON.stringify(r),indicateurs:JSON.stringify(OrlyIndicateurs.journee(r,at.args||{})),reponses:JSON.stringify(Sim.reponses())};});

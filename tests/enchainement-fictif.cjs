@@ -5,6 +5,10 @@
  * les empreintes de leurs résultats, et de quoi faire jouer la page règle coupée dans un test navigateur
  * (`couperDansLaPage`). Les empreintes se jouent sur un autre arbre (`racine`) : sur le commit d'avant
  * la règle, elles ont donné ce que tests/enchainement.test.cjs attend, règle coupée.
+ * Retouche 49.1 (g) : une commande déjà en retard est protégée aussi (décision du 02/12). Sur ces trois unités, le Montage
+ * est saturé (la plupart de ses commandes finissent après leur échéance dans son ordre) : la règle n'y enchaîne presque plus rien.
+ * Une quatrième unité, qui n'est pas saturée, porte la mesure : la même, une ligne par commande au Montage, avec les vols
+ * de la journée sans retard. Et une seconde mesure : les allers-retours entre compagnies (`allersRetours`).
  * Aucune donnée de l'unité : compagnies, vols, équipes et quantités sont fictifs.
  *
  *     node tests/enchainement-fictif.cjs               # les mesures, règle coupée puis en marche
@@ -29,11 +33,28 @@ function sauvegardeUneLigneParCommande() {
   return s;
 }
 
-/** Les unités fictives : leur sauvegarde, une journée de vols, le programme de trois jours. */
+/** La journée sans retard de l'unité fictive (`F.volsSansRetardCsv()`), datée : `jours` jours de suite, les mêmes vols chaque jour. */
+function volsSansRetardDatesCsv(jours = 3, debut = '2031-03-03') {
+  const [tete, ...vols] = F.volsSansRetardCsv().trim().split('\n'), [a, m, j] = debut.split('-').map(Number), lignes = [];
+  for (let i = 0; i < jours; i++) {
+    const d = new Date(Date.UTC(a, m - 1, j + i)).toISOString().slice(0, 10);
+    for (const v of vols) lignes.push(d + ',' + v);
+  }
+  return 'date,' + tete + '\n' + lignes.join('\n') + '\n';
+}
+
+/**
+ * Les unités fictives : leur sauvegarde, une journée de vols, le programme de trois jours. Les trois premières ont un
+ * Montage saturé (`saturee`) : la plupart de ses commandes finissent après leur échéance, règle coupée. La quatrième ne
+ * l'est pas : le Montage une ligne par commande, et les vols de la journée sans retard — aucune commande en retard.
+ */
 const UNITES = {
-  fictive: { nom: 'unité fictive', sauvegarde: () => F.sauvegardeFictive(), jour: () => F.volsCsv(), troisJours: () => F.volsDatesCsv(3) },
-  grande: { nom: 'grande unité fictive', sauvegarde: () => G.sauvegarde(), jour: () => G.volsCsv(), troisJours: () => G.volsDatesCsv(3) },
-  lignes: { nom: 'unité fictive, une ligne par commande au Montage', sauvegarde: sauvegardeUneLigneParCommande, jour: () => F.volsCsv(), troisJours: () => F.volsDatesCsv(3) }
+  fictive: { nom: 'unité fictive', saturee: true, sauvegarde: () => F.sauvegardeFictive(), jour: () => F.volsCsv(), troisJours: () => F.volsDatesCsv(3) },
+  grande: { nom: 'grande unité fictive', saturee: true, sauvegarde: () => G.sauvegarde(), jour: () => G.volsCsv(), troisJours: () => G.volsDatesCsv(3) },
+  lignes: { nom: 'unité fictive, une ligne par commande au Montage', saturee: true, sauvegarde: sauvegardeUneLigneParCommande, jour: () => F.volsCsv(),
+    troisJours: () => F.volsDatesCsv(3) },
+  nonSaturee: { nom: 'unité fictive non saturée (une ligne par commande au Montage, la journée sans retard)', saturee: false,
+    sauvegarde: sauvegardeUneLigneParCommande, jour: () => F.volsSansRetardCsv(), troisJours: () => volsSansRetardDatesCsv(3) }
 };
 
 /**
@@ -53,10 +74,10 @@ async function jouer(cle, { sansEnchainer = false, racine = RACINE } = {}) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** Les empreintes des deux unités fictives de la preuve, règle coupée : ce que la base rendait, octet pour octet. */
+/** Les empreintes de l'unité fictive, de la grande et de l'unité non saturée, règle coupée : ce que la base rendait, octet pour octet. */
 async function empreintes(racine = RACINE) {
   const out = {};
-  for (const cle of ['fictive', 'grande']) {
+  for (const cle of ['fictive', 'grande', 'nonSaturee']) {
     const r = await jouer(cle, { sansEnchainer: true, racine });
     out[cle] = { journee: empreinte(r.journee), periode: empreinte(r.periode) };
   }
@@ -98,24 +119,42 @@ function changementsDeCompagnie(resultat) {
   }
   return { parEquipe, total: Object.values(parEquipe).reduce((n, x) => n + x, 0) };
 }
+/**
+ * Les allers-retours entre compagnies d'une journée, équipe par équipe : les suites « une compagnie, une autre, retour à
+ * la première ». Trois lots qu'une équipe fait à la suite en comptent un quand le deuxième n'a aucune compagnie en commun
+ * avec le premier, ni le troisième avec le deuxième, et que le troisième en a une en commun avec le premier (un lot de
+ * plusieurs compagnies est de chacune). `{ parEquipe: { id: n }, total }`.
+ */
+function allersRetours(resultat) {
+  const parEquipe = {}, commun = (x, y) => { const cx = compagnies(x); return [...compagnies(y)].some(c => cx.has(c)); };
+  for (const v of resultat.ateliers.filter(x => x.type === 'manuel' || x.type === 'robot')) {
+    const lots = lotsFaits(v);
+    let n = 0;
+    for (let i = 2; i < lots.length; i++) if (!commun(lots[i - 2], lots[i - 1]) && !commun(lots[i - 1], lots[i]) && commun(lots[i - 2], lots[i])) n++;
+    parEquipe[v.id] = n;
+  }
+  return { parEquipe, total: Object.values(parEquipe).reduce((n, x) => n + x, 0) };
+}
 /** L'ordre où une équipe a fait ses lots : leurs noms. */
 const ordreDe = (resultat, id) => lotsFaits(resultat.ateliers.find(v => v.id === id)).map(l => l.nom);
 
 const somme = (l, f) => l.reduce((n, x) => n + (f(x) || 0), 0);
 const arrondi = (x, d = 1) => (Number.isFinite(x) ? Math.round(x * 10 ** d) / 10 ** d : x);
 /**
- * Ce que la preuve mesure d'une journée : les changements de compagnie ; les commandes en retard, celles qui ne sont
+ * Ce que la preuve mesure d'une journée : les changements de compagnie et les allers-retours entre compagnies (« une
+ * compagnie, une autre, retour à la première ») ; les commandes en retard, celles qui ne sont
  * pas finies, le plus grand retard ; les vols (à l'heure, chargés en retard, pas chargés du tout) et leur plus grand
  * retard ; les effectifs calculés ; les heures de travail (personnes × minutes, en heures : celles des équipes qui
  * préparent, puis celles de toutes les équipes) et les heures sup ; les attentes (celle des équipes devant leur amont,
  * et le séjour des commandes entre deux services).
  */
 function mesuresDuJour(resultat) {
-  const k = resultat.indicateurs, c = changementsDeCompagnie(resultat);
+  const k = resultat.indicateurs, c = changementsDeCompagnie(resultat), ar = allersRetours(resultat);
   const sejours = (resultat.stocks && resultat.stocks.sejours) || [];
   const heures = equipes => arrondi(somme(equipes, v => v.travail * (+v.personnes || 0)) / 60, 2);
   return {
     changements: c.total, changementsParEquipe: Object.fromEntries(Object.entries(c.parEquipe).filter(([, n]) => n > 0)),
+    allersRetours: ar.total, allersRetoursParEquipe: Object.fromEntries(Object.entries(ar.parEquipe).filter(([, n]) => n > 0)),
     enRetard: k.enRetard, pasFinies: k.pasFinies, retardMax: arrondi(k.retardMax), retardMoyen: arrondi(k.retardMoyen),
     volsAHeure: k.volsAHeure, volsEnRetard: k.volsCharges - k.volsAHeure, volsNonCharges: resultat.vols.length - k.volsCharges,
     retardVolMax: arrondi(k.retardVolMax),
@@ -131,7 +170,8 @@ const mesuresDeLaPeriode = periode => Object.fromEntries(periode.journees.map(j 
 /** Les retards d'une journée, commande par commande, en minutes (null : pas finie). */
 const retardsDe = resultat => Object.fromEntries(Object.values(resultat.parClasse).filter(c => !c.absente).map(c => [c.id, c.fin == null ? null : arrondi(c.retard)]));
 
-module.exports = { UNITES, jouer, empreintes, empreinte, couperDansLaPage, changementsDeCompagnie, ordreDe, mesuresDuJour, mesuresDeLaPeriode, retardsDe, sauvegardeUneLigneParCommande };
+module.exports = { UNITES, jouer, empreintes, empreinte, couperDansLaPage, changementsDeCompagnie, allersRetours, ordreDe, mesuresDuJour, mesuresDeLaPeriode, retardsDe,
+  sauvegardeUneLigneParCommande, volsSansRetardDatesCsv };
 
 if (require.main === module) (async () => {
   if (process.argv.includes('--empreintes')) { console.log(JSON.stringify(await empreintes(process.argv[3] ? path.resolve(process.argv[3]) : RACINE), null, 2)); return; }

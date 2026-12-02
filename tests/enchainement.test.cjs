@@ -3,6 +3,9 @@
  * qui préparent des commandes (à la main, robot) ; le handling, ses tournées et la plonge gardent leur ordre. Elle joue
  * par défaut, sans réglage dans la page ; `enchainer: false` (le `--sans-enchainer` des outils) la coupe, et la journée
  * est alors celle d'avant, octet pour octet (docs/CAHIER_DES_CHARGES.md, « Enchaîner les commandes d'une compagnie »).
+ * Retouche 49.1 (g) — une commande déjà en retard est protégée aussi (décision du 02/12) : l'équipe n'enchaîne pas quand
+ * cela ferait finir une commande prête après son échéance, plus tard que dans l'ordre de sa liste. Une commande en
+ * retard qui finit à la même heure, ou plus tôt, ne bloque rien.
  * Journées fictives, calculées à la main : vols, compagnies et équipes inventés. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,7 +13,6 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { spawnSync } = require('node:child_process');
 const P = require('../moteur/production.js');
 const E = require('./enchainement-fictif.cjs');
-const F = require('./plan-rejoue-fictif.cjs');
 
 const h = s => P.minutes(s);
 const dep = (id, cie, std, p = {}) => ({ id, cie, sens: 'DEP', std: h(std), bc: 0, pc: 0, yc: 0, ...p });
@@ -86,13 +88,67 @@ test('une équipe qui n’a encore rien fait prend la première de sa liste ; en
   assert.deepEqual(json(jouer(vols, [equipe(une)])), json(jouer(vols, [equipe(une)], COUPEE)));
 });
 
-test('une commande déjà en retard dans son ordre n’empêche pas d’enchaîner : la limite de la condition', () => {
-  // SUD attendue à 09:45 : dans l'ordre de la base, elle finit à 10:00, en retard de 15 min. La condition ne protège
-  // que les commandes qui auraient fini à l'heure : l'équipe enchaîne, et SUD finit à 11:00.
+test('une commande déjà en retard, qui finirait plus tard encore : l’équipe n’enchaîne pas', () => {
+  // SUD attendue à 09:45 : dans l'ordre de la liste, elle finit à 10:00, en retard de 15 min. Après NORD/BC, elle finirait
+  // à 11:00, plus tard encore : l'équipe garde son ordre (décision du 02/12), et la journée est celle de la base.
   const r = jouer(trois('10:30'), [equipe(LISTE)]), avant = jouer(trois('10:30'), [equipe(LISTE)], COUPEE);
   assert.deepEqual([avant.parClasse['SUD/YC'].retard, avant.indicateurs.enRetard], [15, 1]);
-  assert.deepEqual(ordre(r), ENCHAINE);
-  assert.deepEqual([r.parClasse['SUD/YC'].retard, r.indicateurs.enRetard], [75, 1], 'la même commande en retard, plus tard');
+  assert.deepEqual(ordre(r), BASE);
+  assert.deepEqual([r.parClasse['SUD/YC'].retard, r.indicateurs.enRetard], [15, 1], 'le même retard, pas une minute de plus');
+  assert.deepEqual(json(r), json(avant), 'la journée de la base, champ par champ');
+});
+
+test('une commande déjà en retard, qui finirait à la même heure ou plus tôt, ne bloque rien : l’équipe enchaîne', () => {
+  // À la même heure. La liste : NORD, SUD, NORD, EST. EST, attendue à 10:45, finit à 12:00 dans l'ordre de la liste, en
+  // retard de 75 min. NORD/BC enchaînée, elle finit à 12:00 de même ; SUD, attendue à 11:45, finit à 11:00.
+  const vols = [...trois(LARGE), dep('ES1', 'EST', '11:30', { yc: 100 })], liste = [...LISTE, ['EST/YC']];
+  const avant = jouer(vols, [equipe(liste)], COUPEE), r = jouer(vols, [equipe(liste)]);
+  assert.deepEqual([ordre(avant), avant.parClasse['EST/YC'].retard], [[...BASE, ['EST/YC', '11:00', '12:00']], 75]);
+  assert.deepEqual(ordre(r), [...ENCHAINE, ['EST/YC', '11:00', '12:00']]);
+  assert.deepEqual([r.parClasse['EST/YC'].retard, r.indicateurs.enRetard], [75, 1], 'le même retard, à la minute');
+  // Plus tôt. NORD/BC est elle-même en retard dans l'ordre de la liste (attendue à 10:30, finie à 11:00) : enchaînée,
+  // elle finit à 10:00, à l'heure ; SUD, attendue à 11:45, finit à 11:00.
+  const tot = [dep('NO1', 'NORD', '10:30', { yc: 100 }), dep('SU1', 'SUD', LARGE, { yc: 100 }), dep('NO2', 'NORD', '11:15', { bc: 10 })];
+  const tAvant = jouer(tot, [equipe(LISTE)], COUPEE), t = jouer(tot, [equipe(LISTE)]);
+  assert.deepEqual([ordre(tAvant), tAvant.parClasse['NORD/BC'].retard, tAvant.indicateurs.enRetard], [BASE, 30, 1]);
+  assert.deepEqual([ordre(t), t.parClasse['NORD/BC'].retard, t.indicateurs.enRetard], [ENCHAINE, 0, 0]);
+});
+
+test('deux commandes en retard : celle qui finirait plus tard suffit à bloquer', () => {
+  // La liste : NORD, SUD, NORD, EST. SUD (attendue à 09:45) et EST (attendue à 10:45) sont en retard dans l'ordre de la
+  // liste. NORD/BC enchaînée, EST finirait à la même heure, mais SUD à 11:00 au lieu de 10:00 : l'ordre de la liste.
+  const vols = [...trois('10:30'), dep('ES1', 'EST', '11:30', { yc: 100 })], liste = [...LISTE, ['EST/YC']];
+  const avant = jouer(vols, [equipe(liste)], COUPEE), r = jouer(vols, [equipe(liste)]);
+  assert.deepEqual([avant.parClasse['SUD/YC'].retard, avant.parClasse['EST/YC'].retard, avant.indicateurs.enRetard], [15, 75, 2]);
+  assert.deepEqual(ordre(r), [...BASE, ['EST/YC', '11:00', '12:00']]);
+  assert.deepEqual(json(r), json(avant), 'la journée de la base, champ par champ');
+});
+
+test('une commande que son poste ne finit dans aucun des deux ordres ne bloque rien', () => {
+  // Présente de 08:00 à 11:00 : le temps de trois commandes, pas de quatre. La liste : NORD, SUD, NORD, EST. EST, la
+  // dernière, n'est finie ni dans l'ordre de la liste ni après NORD/BC enchaînée : elle ne finit pas « plus tard ».
+  // SUD, attendue à 11:45, finit à 11:00 : l'équipe enchaîne.
+  const vols = [...trois(LARGE), dep('ES1', 'EST', '11:30', { yc: 100 })], liste = [...LISTE, ['EST/YC']];
+  const poste = { regime: { actif: true, seuils: [], presence: 180 } };
+  const avant = jouer(vols, [equipe(liste, poste)], COUPEE), r = jouer(vols, [equipe(liste, poste)]);
+  assert.deepEqual([ordre(avant), avant.indicateurs.pasFinies, avant.indicateurs.enRetard], [BASE, 1, 0]);
+  assert.deepEqual([ordre(r), r.indicateurs.pasFinies, r.indicateurs.enRetard], [ENCHAINE, 1, 0]);
+});
+
+test('une commande déjà en retard, que son poste ne finirait plus : l’équipe n’enchaîne pas', () => {
+  // Présente de 08:00 à 11:00. La liste : NORD, SUD, EST, NORD. EST, attendue à 10:45, finit à 11:00 dans l'ordre de la
+  // liste, en retard de 15 min. NORD/BC enchaînée, elle ne serait plus finie du tout : l'ordre de la liste.
+  const vols = [...trois(LARGE), dep('ES1', 'EST', '11:30', { yc: 100 })], liste = [['NORD/YC'], ['SUD/YC'], ['EST/YC'], ['NORD/BC']];
+  const poste = { regime: { actif: true, seuils: [], presence: 180 } };
+  const avant = jouer(vols, [equipe(liste, poste)], COUPEE), r = jouer(vols, [equipe(liste, poste)]);
+  assert.deepEqual([ordre(avant), avant.parClasse['EST/YC'].retard], [[['NORD/YC', '08:00', '09:00'], ['SUD/YC', '09:00', '10:00'], ['EST/YC', '10:00', '11:00']], 15]);
+  assert.deepEqual(json(r), json(avant), 'la journée de la base, champ par champ');
+  // Avec une pause de 09:30 à 10:00 et un poste sans fin : SUD (attendue à 09:45) finit à 10:30 dans l'ordre de la liste,
+  // déjà en retard ; après NORD/BC, elle finirait à 11:30. L'ordre de la liste.
+  const pause = { pauses: [{ de: '09:30', a: '10:00' }] };
+  const p = jouer(trois('10:30'), [equipe(LISTE, pause)]);
+  assert.deepEqual(ordre(p), [['NORD/YC', '08:00', '09:00'], ['SUD/YC', '09:00', '10:30'], ['NORD/BC', '10:30', '11:30']]);
+  assert.deepEqual(json(p), json(jouer(trois('10:30'), [equipe(LISTE, pause)], COUPEE)));
 });
 
 test('la condition compte ses pauses et la fin de son poste', () => {
@@ -274,29 +330,40 @@ test('le handling, ses tournées et la plonge gardent leur ordre : comme à la b
 
 /* ---- la règle coupée : la base, octet pour octet ------------------------------ */
 
-/* Les empreintes (SHA-256) de ce que les outils rendaient avant la règle, sur le commit de départ de la branche, pour
- * l'unité fictive et la grande unité fictive : une journée (outils/simuler-journee.cjs) et le programme de trois jours
- * (outils/simuler-periode.cjs). Elles se refont sur un arbre d'avant la règle :
+/* Les empreintes (SHA-256) de ce que les outils rendaient avant la règle, sur le commit de départ du PROMPT 49 (bc2809b),
+ * pour l'unité fictive, la grande unité fictive et l'unité non saturée (retouche 49.1) : une journée
+ * (outils/simuler-journee.cjs) et le programme de trois jours (outils/simuler-periode.cjs). Elles se refont sur un arbre
+ * d'avant la règle :
  *     node tests/enchainement-fictif.cjs --empreintes <cet arbre>
  */
 const BASE_EMPREINTES = {
   fictive: { journee: 'c6470225405a648ce6aa7e862e20203d43c2c177e78e705519086671a40ea3a6', periode: 'a6eeb6e0a635d7fd49218954367fb80abff87e77a089acad133bc1fb11183f14' },
-  grande: { journee: '60e38d762985b3207b8302a76d41044138c2e496973bda0607ce3cc51d114968', periode: '0f65cfb12251c6f510a09f1b72caf4079587c575e785c38df120f99dc2410251' }
+  grande: { journee: '60e38d762985b3207b8302a76d41044138c2e496973bda0607ce3cc51d114968', periode: '0f65cfb12251c6f510a09f1b72caf4079587c575e785c38df120f99dc2410251' },
+  nonSaturee: { journee: 'f0f3aab81c1f58cf66d30928178e50a951172a9f8c81a1cb637e728e04369db2', periode: 'd424f693863b75f571ac13f98b181033d0e976277f50d6fe8853a0b95d5fecba' }
 };
 
-test('la règle coupée : le résultat de la base, octet pour octet, sur les deux unités fictives et le programme de trois jours', async () => {
+test('la règle coupée : le résultat de la base, octet pour octet, sur les unités fictives et leur programme de trois jours', async () => {
   assert.deepEqual(await E.empreintes(), BASE_EMPREINTES);
-  // En marche, la règle change ces journées (sinon la preuve ne prouverait rien).
+  // En marche, la règle change la journée et la période de l'unité non saturée (sinon la preuve ne prouverait rien).
+  const r = await E.jouer('nonSaturee');
+  assert.notEqual(E.empreinte(r.journee), BASE_EMPREINTES.nonSaturee.journee);
+  assert.notEqual(E.empreinte(r.periode), BASE_EMPREINTES.nonSaturee.periode);
+});
+
+test('l’unité fictive et la grande, saturées : en marche, la règle n’y enchaîne plus rien — le résultat de la base, octet pour octet', async () => {
+  // Avant la retouche 49.1, la règle y faisait passer un lot du Montage devant des commandes déjà en retard, qui
+  // finissaient plus tard. Une commande déjà en retard est maintenant protégée : le Montage garde son ordre.
   for (const cle of ['fictive', 'grande']) {
     const r = await E.jouer(cle);
-    assert.notEqual(E.empreinte(r.journee), BASE_EMPREINTES[cle].journee, cle);
-    assert.notEqual(E.empreinte(r.periode), BASE_EMPREINTES[cle].periode, cle);
+    assert.deepEqual({ journee: E.empreinte(r.journee), periode: E.empreinte(r.periode) }, BASE_EMPREINTES[cle], cle);
   }
 });
 
 test('deux fois la même unité fictive, par les outils : le même résultat', async () => {
-  const une = await E.jouer('fictive'), deux = await E.jouer('fictive');
-  assert.equal(E.empreinte(une), E.empreinte(deux));
+  for (const cle of ['fictive', 'nonSaturee']) {
+    const une = await E.jouer(cle), deux = await E.jouer(cle);
+    assert.equal(E.empreinte(une), E.empreinte(deux), cle);
+  }
 });
 
 /* ---- les outils : --sans-enchainer --------------------------------------------- */
@@ -307,14 +374,15 @@ test('les trois outils prennent --sans-enchainer ; leur sortie ne change pas de 
   const f = (nom, texte) => { const x = path.join(dir, nom); fs.writeFileSync(x, texte); return x; };
   const outil = nom => path.join(__dirname, '..', 'outils', nom);
   const lancer = (nom, ...args) => spawnSync(process.execPath, [outil(nom), ...args], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const sv = f('unite-fictive.json', JSON.stringify(F.sauvegardeFictive())), jour = f('vols-fictifs.csv', F.volsCsv()),
-    trois = f('trois-jours-fictifs.csv', F.volsDatesCsv(3));   // les noms de tests/enchainement-fictif.cjs : la sortie les porte
+  // L'unité non saturée : la règle y change la journée. Les noms de tests/enchainement-fictif.cjs : la sortie les porte.
+  const U = E.UNITES.nonSaturee, sv = f('unite-fictive.json', JSON.stringify(U.sauvegarde())), jour = f('vols-fictifs.csv', U.jour()),
+    trois = f('trois-jours-fictifs.csv', U.troisJours());
 
   // Une journée : avec l'option, la journée de la base ; sans elle, la règle joue. L'option se dit hors du JSON.
   const sans = lancer('simuler-journee.cjs', '--sans-enchainer', sv, jour), avec = lancer('simuler-journee.cjs', sv, jour);
   assert.equal(sans.status, 0, sans.stderr);
-  assert.equal(E.empreinte(JSON.parse(sans.stdout)), BASE_EMPREINTES.fictive.journee);
-  assert.notEqual(E.empreinte(JSON.parse(avec.stdout)), BASE_EMPREINTES.fictive.journee);
+  assert.equal(E.empreinte(JSON.parse(sans.stdout)), BASE_EMPREINTES.nonSaturee.journee);
+  assert.notEqual(E.empreinte(JSON.parse(avec.stdout)), BASE_EMPREINTES.nonSaturee.journee);
   assert.match(sans.stderr, /Règle d’enchaînement coupée \(--sans-enchainer\)/);
   assert.doesNotMatch(avec.stderr, /enchaînement/);
   assert.deepEqual(Object.keys(JSON.parse(sans.stdout)), Object.keys(JSON.parse(avec.stdout)));
@@ -322,8 +390,8 @@ test('les trois outils prennent --sans-enchainer ; leur sortie ne change pas de 
   // Une période : de même.
   const pSans = lancer('simuler-periode.cjs', sv, trois, '--sans-enchainer'), pAvec = lancer('simuler-periode.cjs', sv, trois);
   assert.equal(pSans.status, 0, pSans.stderr);
-  assert.equal(E.empreinte(JSON.parse(pSans.stdout)), BASE_EMPREINTES.fictive.periode);
-  assert.notEqual(E.empreinte(JSON.parse(pAvec.stdout)), BASE_EMPREINTES.fictive.periode);
+  assert.equal(E.empreinte(JSON.parse(pSans.stdout)), BASE_EMPREINTES.nonSaturee.periode);
+  assert.notEqual(E.empreinte(JSON.parse(pAvec.stdout)), BASE_EMPREINTES.nonSaturee.periode);
   assert.match(pSans.stderr, /Règle d’enchaînement coupée \(--sans-enchainer\)/);
   assert.doesNotMatch(pAvec.stderr, /enchaînement/);
 
