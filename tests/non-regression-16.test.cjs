@@ -16,6 +16,10 @@
  * chiffre ; chaque feuille est comparée à son empreinte d'avant avec ses mots
  * d'avant remis (`avecLesMotsDAvant`) ; tests/vocabulaire.test.cjs vérifie
  * les nouveaux mots.
+ * Depuis l'évolution 31, une équipe enchaîne les commandes d'une même compagnie :
+ * la règle joue par défaut, sans réglage. Ces empreintes datent d'avant elle ;
+ * elles se rejouent règle coupée (tests/empreintes-resultats.cjs), et restent
+ * celles d'avant.
  * Aucune donnée de l'unité : tout est fictif. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -111,7 +115,8 @@ test('lire la journée pour la vue en direct ne la change pas : la même emprein
   const L = require('../direct-lire.js'), E = require('../direct-etat.js'), D = require('../direct-scene.js'), Q = require('../direct-questions.js');
   const S = require('../moteur/site.js'), R = require('../moteur/reponses.js');
   const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
-  const sauvegarde = F.sauvegardeFictive(), p = F.heureDuPicAttendue(sauvegarde, F.volsCsv()), r = p.resultat, args = p.args, k = p.k;
+  // La règle d'enchaînement coupée (évolution 31) : les empreintes attendues datent d'avant elle.
+  const sauvegarde = F.sauvegardeFictive(), p = F.heureDuPicAttendue(sauvegarde, F.volsCsv(), { enchainer: false }), r = p.resultat, args = p.args, k = p.k;
   const journee = { r, args, k, reponses: R.reponses(r, args, { k }) };
   const de = () => ({ resultat: empreinte(r), indicateurs: empreinte(k), reponses: empreinte(journee.reponses), args: empreinte(args) });
   const avant = de();

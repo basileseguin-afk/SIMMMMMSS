@@ -181,6 +181,9 @@ async function comparer(page, U, C, bilan) {
     for (const unite of ['fictive', 'grande']) {
       const U = unite + ' : ';
       const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+      // La référence (tests/lire-base.attendu.json) date d'avant la règle d'enchaînement (évolution 31, qui joue par
+      // défaut) : la page la joue coupée.
+      await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
       const page = await ctx.newPage(), erreurs = [];
       page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
       const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');

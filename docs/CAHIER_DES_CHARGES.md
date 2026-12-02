@@ -112,6 +112,7 @@ de relire le cahier des charges initial :
 | M27 | **Le relais sur la ligne du robot** : deux équipes de robot se suivent sur la même ligne ; la première, ses commandes finies, avance le travail de la suivante, vol par vol, sans jamais s'arrêter au milieu d'un vol ni rester en heures sup pour cela | Banc d'essai, évolution 21 (a, c) | ✅ | Version 1 (`BANC_ESSAI.md` § 2). La règle est automatique, sans réglage, et ne change que les équipes de robot qui partagent une ligne (le même service, hors « ligne propre »), le même jour de travail. **La suivante** d'une équipe est celle dont le poste commence juste après le sien sur cette ligne ; une équipe sous condition qui ne vient pas ce jour-là n'en est pas une. **Qui avance** : une équipe qui a fini ses propres commandes, qui a son minimum de personnes et dont la présence n'est pas finie, tant que la suivante n'est pas arrivée. **Dans quel ordre** : d'abord la commande de la suivante dont le temps par vol est le plus petit (le barème du service du robot), puis la suivante dans cet ordre ; à égalité, ou sans temps par vol, la dernière de sa liste ; dans une commande, les vols dans l'ordre des départs. La suivante, elle, garde l'ordre de sa liste. **L'unité est le vol** : ses plateaux ÷ le débit de la suivante pour cette commande ; un vol ne s'avance que si son amont est prêt et si son matériel est là, selon les règles de toujours. **Un vol entamé se finit toujours** : une pause due pendant ce vol se prend à sa fin, pour sa durée entière. **Jamais d'heure sup pour une avance** : un vol qui ne tient pas avant la fin de la présence n'est pas commencé ; dès que la suivante est arrivée, plus aucun vol n'est commencé pour elle, celui en cours se finit, et elle attend la ligne. **La suivante reprend au premier vol non fait** ; une commande avancée en entier ne lui laisse rien. C'est **une seule commande, avec ses parts** (`parts`, comme un lavage en relais) : qui a fait quels vols, de quand à quand, pour combien de plateaux ; chaque équipe est créditée de sa part ; la commande est livrée à l'aval à la fin de sa dernière part. L'effectif calculé de chaque équipe reste calculé sur ses propres commandes. Ne changent pas : une équipe seule sur sa ligne, une « ligne propre », le débit, le minimum de personnes, les arrêts de la ligne, les renforts, les heures sup d'une équipe sur ses propres commandes, les autres équipes ; une journée où rien n'est avancé est celle d'avant, champ par champ. Dans les résultats (§ 6 bis) : la commande sur les deux lignes du planning, avec le repère de relais ; « … avance n vols de … » dans la Synthèse ; « Où ça coince » ne cite plus le robot quand le relais suffit à tenir les deux postes |
 | M28 | **L'effectif calculé d'un robot ne dépasse pas ses postes de travail** : autour d'une ligne, il y a toujours entre un minimum et un maximum de personnes, quel que soit le nombre de vols | Banc d'essai, évolution 21 (b) | ✅ | Version 1 (`BANC_ESSAI.md` § 10). Le réglage « Postes de travail » d'une équipe (`personnesMax`), qui ne limitait que ses renforts, plafonne aussi l'effectif **calculé** d'une équipe de robot : de son minimum (« Minimum pour tourner ») à ce maximum. Des personnes en plus n'accélèrent pas la ligne : sa durée ne change pas. Vide : pas de plafond. Dans la fiche d'une équipe de robot, le champ est toujours visible, à côté du minimum (« au plus, renforts compris ») ; un maximum sous le minimum est refusé, sous le champ ; venu d'un fichier d'avant, il ne s'applique pas (le minimum l'emporte, la journée se joue) et un avis « à corriger » le dit. Le besoin du service, les indicateurs de charge et les classeurs lisent l'effectif plafonné. Ne changent pas : un robot dont l'effectif est saisi, les équipes à la main, un calcul qui n'atteint pas le maximum |
 | M29 | **Les clients d'un fournisseur valent pour toute l'unité** : un service qui se sert chez un fournisseur s'y sert pour toutes ses commandes | Évolution 24 (a) | ✅ | Version 1. Un **fournisseur** est un service de mise à disposition où rien n'arrive : aucun lien n'y entre, dans aucun chemin (une mise à disposition qui reçoit d'un autre service reste une étape comme les autres). Ses clients se cochent une fois, dans « Chemins › Fournisseurs » ; le lien « fournisseur → client » est écrit dans chaque chemin où le client est une étape. **Le calcul ne change pas** : le moteur lit toujours les liens des chemins (voir §9, « Les fournisseurs ») |
+| M30 | **Une équipe enchaîne les commandes d'une même compagnie** tant que cela ne met aucune autre commande en retard ; sinon la commande la plus urgente passe devant | Décision du 01/12 ; évolution 31 | ✅ | Version 1 (ci-dessous, « Une équipe enchaîne les commandes d'une même compagnie »). Toutes les équipes qui préparent des commandes (à la main, robot) ; le handling, ses tournées et la plonge gardent leur ordre. La règle joue par défaut, sans réglage dans la page ; un interrupteur du moteur (`enchainer: false`, `--sans-enchainer` dans les outils) la coupe pour les tests et les mesures : la journée est alors celle d'avant, octet pour octet. La condition se juge avec ce que l'équipe sait à cet instant ; ses limites sont écrites (une commande déjà en retard, une commande pas encore prête) |
 
 ## 6. Simulation et visualisation
 
@@ -1370,6 +1371,134 @@ question ouverte pour ce tableau.
 Les captures de contrôle : `tests/captures-evolution-29-browser.cjs`, sur les
 deux unités, aux deux tailles et dans les deux thèmes, gardées hors du dépôt
 (chaque page, et chaque panneau ouvert depuis elle).
+
+### Une équipe enchaîne les commandes d'une même compagnie (version 1, évolution 31)
+
+Décision du 01/12 (`docs/decisions.md`) : une équipe enchaîne les commandes
+d'une même compagnie tant que cela ne met aucune autre commande en retard ;
+sinon la commande la plus urgente passe devant. La règle vaut pour toutes les
+équipes qui préparent des commandes ; entre compagnies, l'ordre reste celui
+d'avant.
+
+**Qui.** Les équipes qui préparent des commandes : à la main et au robot,
+celles d'un service par compagnie comprises (`moteur/production.js`, la boucle
+d'une équipe). Le handling, ses tournées et la plonge gardent leur ordre : les
+départs, l'urgence des vols, l'ordre où les retours arrivent. L'avance d'une
+équipe de robot sur la ligne de la suivante (M27) garde le sien : le plus
+petit temps par vol (décision du 17/11).
+
+**L'ordre d'avant.** Une équipe suit sa liste, ligne après ligne : en ordre
+strict, elle attend sa ligne suivante ; en ordre souple, elle prend la
+première ligne prête. Par défaut, la liste est dans l'ordre des échéances ;
+on peut la ranger autrement. « La plus urgente » est donc la première de la
+liste. Une ligne est **prête** quand chaque service d'avant, sur le chemin de
+chacune de ses commandes, les a livrées, et que la mise à disposition à
+heures fixes qu'elle attend a ouvert depuis le début du poste. Le matériel
+propre, la ligne du robot et le nombre de personnes n'en font pas partie.
+
+**La règle.** L'équipe vient de finir un lot, et le lot que son ordre
+prendrait (U) est prêt. Soit C le premier lot prêt de sa liste qui a une
+compagnie en commun avec le lot qu'elle vient de finir. Si C existe et n'est
+pas U, elle prend C, à une condition ; sinon elle prend U.
+
+- Un lot de plusieurs compagnies (des commandes réunies par « + ») est de
+  chacune : il s'enchaîne avec l'une, puis avec l'autre.
+- Une équipe qui n'a encore rien fini prend la première de sa liste.
+- Entre deux lots de la même compagnie : l'ordre de la liste.
+- Une équipe de plusieurs personnes fait un lot à la fois, toutes ensemble
+  (la durée du lot se divise) : elle enchaîne comme une seule.
+- Quand son ordre la fait attendre (ordre strict, la ligne suivante pas
+  prête), elle attend comme avant, même si une commande de la même compagnie
+  est prête : la règle ne change pas l'ordre strict en ordre souple.
+
+**La condition.** En faisant C, puis les autres lots prêts dans l'ordre de sa
+liste, aucun lot prêt ne finit après son échéance alors qu'il aurait fini
+avant dans l'ordre de sa liste. Finir à l'échéance n'est pas un retard.
+L'équipe juge avec ce qu'elle sait à cet instant : ses lots prêts ; la durée
+de chacun avec ses personnes présentes, ses renforts arrivés compris (un
+robot : à son débit ; une commande entamée par l'équipe d'avant sur la ligne :
+ce qu'il en reste) ; ses pauses fixes et celles de sa règle de poste ; la fin
+de son poste, heures sup permises comprises (un lot qu'elle ne finirait pas
+compte comme en retard). L'échéance d'un lot est la plus proche de celles de
+ses commandes. Le calcul est celui de la journée (`executerTache`), fait
+deux fois, sans rien changer à l'état de l'équipe.
+
+**Les limites.** Elles tiennent à ce que l'équipe sait, et à la lettre de la
+condition :
+
+1. **Une commande déjà en retard n'est pas protégée.** La condition ne
+   regarde que les commandes qui auraient fini à l'heure. Une commande déjà
+   en retard dans l'ordre de la liste peut finir plus tard encore. Or une
+   commande sert tous les vols de sa compagnie dans la journée, et son
+   échéance est celle du premier : la retarder peut faire partir en retard
+   des vols suivants qu'elle servait encore à temps.
+2. **Une commande pas encore prête n'est pas protégée.** L'équipe ne connaît
+   pas ce que le service d'avant livrera pendant le lot qu'elle enchaîne :
+   cette commande peut finir en retard alors qu'elle aurait fini à l'heure.
+3. Ne sont pas comptés : l'attente du matériel propre, celle de la ligne du
+   robot, un renfort qui arrive ou repart après le choix, les services
+   d'après (l'échéance est celle de la commande, pas l'heure de chargement de
+   chaque vol).
+4. Une durée que l'équipe ne sait pas dire (pas assez de monde pour un lot
+   prêt) : elle garde son ordre.
+
+**L'interrupteur.** La règle joue par défaut ; la page n'a aucun réglage pour
+elle, et la sauvegarde ne change pas. Le moteur a un interrupteur :
+`enchainer: false` dans les arguments de `MoteurProduction.simuler` la coupe,
+et la journée est alors celle d'avant, octet pour octet. `moteur/periode.js`
+le porte à chaque journée d'une période (`enchainer: false` dans ses
+options). Les trois outils le coupent par `--sans-enchainer` :
+`outils/simuler-journee.cjs`, `outils/simuler-periode.cjs` et, pour le calage
+du travail qu'il rejoue (`--travail`), `outils/caler-periode.cjs`. La sortie
+des outils ne change pas de forme et ne note pas l'option ; ils la disent sur
+la sortie d'erreur. L'interrupteur sert aux tests et aux mesures : les
+références relevées avant la règle se rejouent règle coupée, et leurs valeurs
+attendues ne changent pas. Dans un test navigateur, la page n'ayant aucun
+réglage, le test pose l'interrupteur sur le moteur de la page avant de
+l'ouvrir (`couperDansLaPage`, `tests/enchainement-fictif.cjs`) ; rien d'autre
+ne change dans la page.
+
+**Ce qui ne change pas.** Les effectifs calculés (le besoin se calcule sur le
+travail, pas sur l'ordre), le travail de chaque équipe qui prépare, le format
+des résultats, des classeurs et de la sauvegarde.
+
+**La mesure.** Trois unités fictives jouent leur programme de trois jours,
+règle coupée puis en marche (`node tests/enchainement-fictif.cjs`). Chaque
+jour donne les mêmes chiffres :
+
+| | Unité fictive | Grande unité fictive | Unité fictive, une ligne par commande au Montage |
+|---|---|---|---|
+| Changements de compagnie, toutes équipes | 7 → 6 | 7 → 6 | 17 → 9 |
+| dont le Montage | 2 → 1 | 2 → 1 | 12 → 4 |
+| Commandes en retard | 14 → 12 | 16 → 14 | 12 → 10 |
+| Plus grand retard d'une commande (min) | 226,8 → 156,8 | 226,8 → 156,8 | 187,7 → 222,1 |
+| Vols chargés à l'heure | 1 → 8 | 0 → 0 | 4 → 1 |
+| Vols pas chargés | 0 → 0 | 9 → 3 | 0 → 0 |
+| Plus grand retard d'un vol (min) | 241,8 → 166,8 | 471,8 → 271,6 | 217,3 → 237,1 |
+| Effectifs calculés | les mêmes | les mêmes | les mêmes |
+| Heures des équipes qui préparent | 84,98 | 157,68 | 84,2 |
+| Heures sup | 0 | 0 | 0 |
+| Séjour des commandes entre deux services (min) | 78 601,5 → 61 662,7 | 221 121,1 → 183 921,5 | 74 995,9 → 80 216,9 |
+
+Sur les deux premières unités, une seule équipe a de quoi enchaîner, le
+Montage : son lot de trois compagnies, le dernier de sa liste, passe en
+deuxième ; ses cinq commandes, les plus en retard, le sont beaucoup moins, et
+les sept commandes des lots qu'il double, déjà en retard de 7 à 80 min,
+finissent 77 à 92 min plus tard (la limite 1). Sur la grande unité, le
+handling charge six vols qu'il ne chargeait pas : 22 heures de chargement de
+plus. Sur la troisième, le Montage est saturé : la règle regroupe (12 → 4),
+mais trois commandes déjà en retard finissent plus tard, le plus grand retard
+monte et trois vols du soir ne partent plus à l'heure (la limite 1). Le cas
+est gardé tel quel dans `tests/enchainement-preuve.test.cjs`.
+
+Les tests : `tests/enchainement.test.cjs` (la règle, la condition, ses
+limites, l'interrupteur, les outils ; la règle coupée rend le résultat de la
+base, octet pour octet, sur les deux unités fictives et leur programme de
+trois jours), `tests/enchainement-preuve.test.cjs` (les bornes),
+`tests/enchainement-browser.cjs` (la page joue la règle sans réglage, sa
+journée est celle du moteur ; l'interrupteur posé par un test lui fait jouer
+la journée d'avant), et les unités fictives de
+`tests/enchainement-fictif.cjs`.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

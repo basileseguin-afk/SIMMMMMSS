@@ -141,6 +141,9 @@ async function verifierUnite(page, unite) {
   const erreurs = [], dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-synthese-charte-'));
   try {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce', acceptDownloads: true });
+    // La référence (tests/lire-base.attendu.json) date d'avant la règle d'enchaînement (évolution 31, qui joue par
+    // défaut) : la page la joue coupée.
+    await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
     const page = await ctx.newPage(); page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
     for (const unite of ['fictive', 'grande']) {
       const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');

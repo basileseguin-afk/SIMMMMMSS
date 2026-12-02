@@ -23,7 +23,11 @@ const P=require('../moteur/production.js');
 const {siteSansPlan}=require('./plan-fictif.cjs');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 
-const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),attendu=F.heureDOuvertureAttendue(sauvegarde,CSV);
+/* Les heures visitées (l'ouverture, le goulot, le vol suivi, le pic, une tournée) sont celles de la journée d'avant la
+ * règle d'enchaînement (évolution 31, qui joue par défaut) : la page la joue coupée (`couperDansLaPage`), et la journée
+ * attendue aussi (`enchainer: false`). Avec la règle, à l'heure du pic, la scène ne bouge pas et l'attente de deux images
+ * de `traitsSousLesCartouches` ne finit pas. */
+const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),attendu=F.heureDOuvertureAttendue(sauvegarde,CSV,{enchainer:false});
 const dossier=process.env.ORY_CAPTURES?path.resolve(process.env.ORY_CAPTURES):fs.mkdtempSync(path.join(os.tmpdir(),'ory-captures-direct-'));
 fs.mkdirSync(dossier,{recursive:true});
 /** La largeur et la hauteur d'un PNG, lues dans son en-tête (IHDR). */
@@ -50,6 +54,7 @@ const ANGLES=[
   for(const theme of ['clair','sombre'])for(const [largeur,hauteur] of [[1280,800],[1920,1080]]){
    const V=theme+', '+largeur+' px : ';
    const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},deviceScaleFactor:1,colorScheme:theme==='sombre'?'dark':'light',reducedMotion:'no-preference',acceptDownloads:true});
+   await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);   // la journée d'avant la règle d'enchaînement (voir plus haut)
    const page=await ctx.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    const ch=await F.charger(page,nav,site.url('index.html'),{sauvegarde,csv:CSV,pageId:'j-plan',relief:true});

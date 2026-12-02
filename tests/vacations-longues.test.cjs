@@ -95,7 +95,8 @@ test('non-régression : sans présence au contrat, les mesures du bilan ne chang
   const r3 = x => (x == null ? null : Math.round(x * 1000) / 1000);
   for (const [nom, attendu] of Object.entries(BASE.scenarios)) {
     const s = REF.scenarios.find(x => x.nom === nom);
-    const b = PE.depuisSauvegarde(s.sauvegarde, ['2026-11-02', '2026-11-03', '2026-11-04'].flatMap(d => s.args.vols.map(v => ({ ...v, date: d }))), s.options).bilan;
+    // La règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : la référence date d'avant elle.
+    const b = PE.depuisSauvegarde(s.sauvegarde, ['2026-11-02', '2026-11-03', '2026-11-04'].flatMap(d => s.args.vols.map(v => ({ ...v, date: d }))), s.options, { enchainer: false }).bilan;
     assert.deepEqual(b.joursTravail.map(w => ({ date: w.date, complet: w.complet, services: Object.fromEntries(Object.entries(w.services).map(([id, x]) => [id, BASE.mesures.map(k => r3(x[k]))])),
       total: BASE.mesures.map(k => r3(w.total[k])) })), attendu.joursTravail, nom);
     assert.deepEqual([b.periode.total.heuresSupOffice, b.periode.total.heuresSupOfficeEncadrement], [0, 0]);

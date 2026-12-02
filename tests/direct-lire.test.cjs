@@ -24,10 +24,12 @@ const UI = require('../ui-model.js');
 const F = require('./plan-rejoue-fictif.cjs');
 
 const lireJson = x => (typeof x === 'string' ? JSON.parse(x) : x);
-/** Une journée fictive : son résultat, ses indicateurs, ses réponses, son site ; `seuils` : ceux des réglages. */
+/** Une journée fictive : son résultat, ses indicateurs, ses réponses, son site ; `seuils` : ceux des réglages. Elle se joue
+ *  règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : ses goulots et ses arrivages qui attendent, que ces
+ *  tests lisent, sont ceux de la journée d'avant la règle. */
 function journeeDe({ sauvegarde = F.sauvegardeFictive(), csv = F.volsCsv(), seuils, heuresSup } = {}) {
   const vols = UI.parseFlights(csv, { eta: true, spmlParCabine: true, date: true });
-  const args = { ...J.argumentsDeLaJournee(sauvegarde, vols), ...(heuresSup ? { heuresSup } : {}) }, r = P.simuler(args), k = I.journee(r, args), etat = lireJson(sauvegarde.contenu['ory-ateliers-v1']);
+  const args = { ...J.argumentsDeLaJournee(sauvegarde, vols), enchainer: false, ...(heuresSup ? { heuresSup } : {}) }, r = P.simuler(args), k = I.journee(r, args), etat = lireJson(sauvegarde.contenu['ory-ateliers-v1']);
   const site = S.generer({ ateliers: etat.ateliers, parcours: etat.parcours, regime: args.regime });
   const journee = { r, args, k, reponses: R.reponses(r, args, { k, seuils }) };
   const heures = r.lots.flatMap(l => [l.debut, l.fin, l.arrivee]).filter(Number.isFinite), bornes = { de: Math.min(...heures), a: Math.max(1440, ...heures) };

@@ -20,6 +20,9 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1600,height:900},deviceScaleFactor:1}),erreurs=[];
+ // Les heures visitées sont celles de la journée d'avant la règle d'enchaînement (évolution 31, qui joue par défaut et
+ // finit la journée plus tôt) : la page la joue coupée.
+ await require('./enchainement-fictif.cjs').couperDansLaPage(page);
  page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
  const etat=()=>page.evaluate(()=>Sim.direct.etatVue());
  const dessinee=async()=>{await page.waitForFunction(()=>!Sim.direct.etatVue().enMouvement);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return etat();};

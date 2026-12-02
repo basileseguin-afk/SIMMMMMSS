@@ -26,7 +26,11 @@ const I=require('../moteur/indicateurs.js');
 const {siteSansPlan}=require('./plan-fictif.cjs');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 
-const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),pic=F.heureDuPicAttendue(sauvegarde,CSV),R=pic.resultat,SEJOURS=R.stocks.sejours,ouverture=F.heureDOuvertureAttendue(sauvegarde,CSV);
+/* Les heures visitées plus bas (les tournées en route à 09:20 et 09:35) sont celles de la journée d'avant la règle
+ * d'enchaînement (évolution 31, qui joue par défaut) : la page la joue coupée (`couperDansLaPage`), et la journée attendue
+ * aussi (`enchainer: false`). */
+const AVANT_LA_REGLE={enchainer:false};
+const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),pic=F.heureDuPicAttendue(sauvegarde,CSV,AVANT_LA_REGLE),R=pic.resultat,SEJOURS=R.stocks.sejours,ouverture=F.heureDOuvertureAttendue(sauvegarde,CSV,AVANT_LA_REGLE);
 /* Les créneaux de chaque service sur l'horloge du jour J, comme charge-vue.js : décalés de leur jour, additionnés. */
 const decale=g=>{const c=g.creneaux;if(c.debut===null)return c;const d=g.jour*1440,o={debut:c.debut+d};for(const m of I.MESURES)o[m]=c[m]?{debut:c[m].debut+d,valeurs:c[m].valeurs}:null;return o;};
 const groupes=new Map();for(const g of pic.k.services){if(!groupes.has(g.service))groupes.set(g.service,[]);groupes.get(g.service).push(g);}
@@ -47,6 +51,8 @@ const plat=s=>String(s).replace(/[\s  ]+/g,' ').trim();
   for(const theme of ['clair','sombre']){
    const V=theme+' : ';
    const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+   // La journée d'avant la règle d'enchaînement (voir AVANT_LA_REGLE) : la page la joue coupée.
+   await require('./enchainement-fictif.cjs').couperDansLaPage(page);
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    const attendre=(ms=200)=>page.waitForTimeout(ms);
    const ch=await F.charger(page,nav,site.url('index.html'),{sauvegarde,csv:CSV});

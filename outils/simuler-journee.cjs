@@ -12,6 +12,7 @@
  *      node outils/simuler-journee.cjs --arguments sauvegarde.json vols.xlsx    # ce que reçoit le moteur
  *      node outils/simuler-journee.cjs --xlsx charge.xlsx sauvegarde.json vols.csv > resultat.json
  *      node outils/simuler-journee.cjs --reponses sauvegarde.json vols.csv > resultat.json
+ *      node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv > resultat.json
  *
  *  Le résultat : { journee: { ce qui a été lu }, resultat: { ce que rend simuler },
  *  indicateursCharge: { les indicateurs de charge, moteur/indicateurs.js } }.
@@ -20,6 +21,9 @@
  *  l'option, la sortie est celle d'avant.
  *  `--xlsx` écrit aussi le classeur de la charge de la journée (Lisez-moi,
  *  Charge, Créneaux), le même que la page (echanges-charge.js).
+ *  `--sans-enchainer` (évolution 31) coupe la règle d'enchaînement du moteur
+ *  (une équipe enchaîne les commandes d'une même compagnie) : la journée
+ *  d'avant la règle, pour les tests et les mesures. La sortie ne le note pas.
  *  ⚠ Une sauvegarde contient le plan réel de l'unité : elle ne va jamais dans
  *  le dépôt (`.gitignore` refuse `ory-sauvegarde*.json`), le résultat non plus.
  * ==========================================================================*/
@@ -37,7 +41,10 @@ const Z = require('../classeur-compresse.js');
 const ER = require('../echanges-reponses.js');
 const EC = require('../echanges-charge.js');
 
-const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--xlsx charge.xlsx] sauvegarde.json vols.csv|vols.xlsx [options.json] > resultat.json';
+const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--sans-enchainer] [--xlsx charge.xlsx] sauvegarde.json vols.csv|vols.xlsx [options.json] > resultat.json';
+
+/** Ce que l'outil dit (hors du JSON) quand la règle d'enchaînement est coupée. */
+const SANS_ENCHAINER = 'Règle d’enchaînement coupée (--sans-enchainer) : chaque équipe suit l’ordre de sa liste, comme avant la règle.';
 
 /** Un fichier JSON lu, ou une erreur qui dit lequel. */
 function lireJson(chemin, quoi, max) {
@@ -47,8 +54,8 @@ function lireJson(chemin, quoi, max) {
   catch (e) { throw new Error(quoi + ' : JSON illisible (' + e.message + ').'); }
 }
 
-/** Joue la journée : rend { journee, resultat } (ou les arguments du moteur, avec `arguments`). */
-async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arguments: seulementArguments = false, reponses = false } = {}) {
+/** Joue la journée : rend { journee, resultat } (ou les arguments du moteur, avec `arguments`). `sansEnchainer` : la règle d'enchaînement coupée. */
+async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arguments: seulementArguments = false, reponses = false, sansEnchainer = false } = {}) {
   // Une sauvegarde complète tient en 20 Mo, comme « Restaurer » l'accepte.
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
   const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
@@ -65,6 +72,8 @@ async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arg
   const pret = CO.preparerSauvegarde(sauvegarde, vols);
   vols = pret.vols;
   const args = J.argumentsDeLaJournee(pret.sauvegarde, vols, options);
+  // La règle d'enchaînement coupée (évolution 31) : l'interrupteur du moteur, que la page ne règle pas.
+  if (sansEnchainer) args.enchainer = false;
   if (seulementArguments) return args;
   const resultat = J.jouer(args);
   const sortie = {
@@ -101,16 +110,17 @@ if (require.main === module) {
     if (brut[i] === '--xlsx') { xlsx = brut[++i] || ''; drapeaux.push('--xlsx'); }
     else (brut[i].startsWith('--') ? drapeaux : fichiers).push(brut[i]);
   }
-  const inconnus = drapeaux.filter(d => d !== '--arguments' && d !== '--xlsx' && d !== '--reponses');
-  const seulementArguments = drapeaux.includes('--arguments'), reponses = drapeaux.includes('--reponses');
+  const inconnus = drapeaux.filter(d => d !== '--arguments' && d !== '--xlsx' && d !== '--reponses' && d !== '--sans-enchainer');
+  const seulementArguments = drapeaux.includes('--arguments'), reponses = drapeaux.includes('--reponses'), sansEnchainer = drapeaux.includes('--sans-enchainer');
   if (inconnus.length || fichiers.length < 2 || fichiers.length > 3 || xlsx === '' || (xlsx && (!/\.xlsx$/i.test(xlsx) || seulementArguments))
     || (reponses && seulementArguments)) { console.error(USAGE); process.exit(2); }
-  simulerJournee(fichiers[0], fichiers[1], fichiers[2], { arguments: seulementArguments, reponses })
+  simulerJournee(fichiers[0], fichiers[1], fichiers[2], { arguments: seulementArguments, reponses, sansEnchainer })
     .then(sortie => {
       if (xlsx) { fs.writeFileSync(xlsx, classeurDeLaJournee(sortie)); console.error('Classeur de la charge : ' + xlsx + '.'); }
+      if (sansEnchainer) console.error(SANS_ENCHAINER);
       process.stdout.write(JSON.stringify(sortie) + '\n');
     })
     .catch(e => { console.error('Journée non jouée : ' + e.message); process.exitCode = 1; });
 }
 
-module.exports = { simulerJournee, lireJson, classeurDeLaJournee };
+module.exports = { simulerJournee, lireJson, classeurDeLaJournee, SANS_ENCHAINER };

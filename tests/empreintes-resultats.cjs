@@ -30,6 +30,13 @@ const MOTS_D_AVANT = Object.freeze([
 const avecLesMotsDAvant = lignes => lignes.map(l => l.map(c => (typeof c === 'string' ? MOTS_D_AVANT.reduce((t, [de, vers]) => t.split(de).join(vers), c) : c)));
 
 /**
+ * Évolution 31 — une équipe enchaîne les commandes d'une même compagnie : la règle joue par défaut, sans réglage. Ces
+ * empreintes datent d'avant elle : elles se rejouent règle coupée (`--sans-enchainer` des outils, `enchainer: false` du
+ * moteur), et restent celles d'avant, octet pour octet. Un arbre d'avant la règle ne connaît pas l'option : il joue sa journée.
+ */
+const SANS_ENCHAINER = Object.freeze({ sansEnchainer: true });
+
+/**
  * Les empreintes, avec les modules de `racine` : { journee (le JSON de simuler-journee), classeurJournee (chaque feuille du
  * classeur de la journée, relue), periode (le JSON de simuler-periode), classeurPeriode (chaque feuille, relue) }.
  * `retouche` (facultatif) : ce qu'on fait des lignes d'une feuille avant son empreinte (`avecLesMotsDAvant`).
@@ -44,9 +51,9 @@ async function empreintes(racine, retouche = lignes => lignes, sauvegarde = S.sa
     const sv = f('unite-fictive.json', JSON.stringify(sauvegarde));
     const jour = f('vols-fictifs.csv', TETE + '\n' + S.args.vols.map(LIGNE).join('\n') + '\n');
     const semaine = f('semaine-fictive.csv', 'date,' + TETE + '\n' + JOURS.flatMap((d, i) => S.args.vols.filter(v => !(i % 2 && v.id === 'NO101')).map(v => d + ',' + LIGNE(v))).join('\n') + '\n');
-    const j = await OJ.simulerJournee(sv, jour);
+    const j = await OJ.simulerJournee(sv, jour, undefined, SANS_ENCHAINER);
     const cj = await T.lireClasseur(OJ.classeurDeLaJournee(j, LE));
-    const p = await OP.simulerPeriode(sv, semaine);
+    const p = await OP.simulerPeriode(sv, semaine, undefined, SANS_ENCHAINER);
     const { _journees, _vols, ...json } = p;
     const cp = await T.lireClasseur(OP.classeurDeLaPeriode(p, LE));
     return { journee: empreinte(j), classeurJournee: Object.fromEntries(cj.map(x => [x.nom, empreinte(retouche(x.lignes))])),
@@ -63,7 +70,7 @@ function empreintesDuDirect(racine) {
   const F = require(path.join(racine, 'tests/plan-rejoue-fictif.cjs')), R = require(path.join(racine, 'moteur/reponses.js'));
   const out = {};
   for (const [nom, csv] of [['retards', F.volsCsv()], ['sansRetard', F.volsSansRetardCsv()]]) {
-    const p = F.heureDuPicAttendue(F.sauvegardeFictive(), csv);
+    const p = F.heureDuPicAttendue(F.sauvegardeFictive(), csv, { enchainer: false });   // la règle d'enchaînement coupée (évolution 31)
     out[nom] = { resultat: empreinte(p.resultat), indicateurs: empreinte(p.k), reponses: empreinte(R.reponses(p.resultat, p.args, { k: p.k })),
       reponsesAutresSeuils: empreinte(R.reponses(p.resultat, p.args, { k: p.k, seuils: { attenteLot: 60, retard: 30 } })) };
   }

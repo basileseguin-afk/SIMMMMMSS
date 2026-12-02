@@ -148,7 +148,7 @@ test('le calage du travail se refuse sans planning ou sans heures supp au réel 
   assert.throws(() => CT.creerCalageTravail({ unite: UNITE, vols: x.v, planning: x.pl, controle: { ...x.controle, avecSupp: false }, correspondance: x.correspondance }), /heures supp/);
 });
 
-test('les outils : simuler-periode --planning, le rejeu de la page ; caler-periode, sa comparaison et --travail', () => {
+test('les outils : simuler-periode --planning, le rejeu de la page ; caler-periode, sa comparaison et --travail', async () => {
   const x = quatreSemaines(), dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-rejeu-'));
   const f = nom => path.join(dossier, nom), outil = nom => path.join(__dirname, '..', 'outils', nom);
   const lancer = (o, ...a) => spawnSync(process.execPath, [outil(o), ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -199,5 +199,17 @@ test('les outils : simuler-periode --planning, le rejeu de la page ; caler-perio
     const t = calage.find(l => l[0] === 'Montage' && l[2] === 'calage du travail');
     assert.deepEqual([t[3], t[4], t[5]], ['facteur de travail', 'oui', Math.round(cal.travail.lignes[0].facteur * 1000) / 1000]);
     assert.ok(fs.existsSync(f('calage.xlsx')));
+    // --sans-enchainer (évolution 31) : le calage du travail se rejoue règle d'enchaînement coupée. L'interrupteur du
+    // moteur (`enchainer: false`) arrive à chaque période que le calage rejoue.
+    const { calerPeriode } = require('../outils/caler-periode.cjs');
+    const travail = { sauvegarde: f('sauvegarde.json'), vols: f('vols.csv'), planning: f('planning.csv') }, creer = PE.creerPeriode;
+    const vus = [];
+    PE.creerPeriode = (unite, v, o) => { vus.push(o && o.enchainer); return creer(unite, v, o); };
+    try {
+      const coupee = await calerPeriode(f('periode.json'), f('reel.csv'), f('correspondance.json'), travail, { sansEnchainer: true });
+      assert.ok(coupee.travail.lignes.length >= 1);
+    } finally { PE.creerPeriode = creer; }
+    assert.ok(vus.length > 1 && vus.every(x => x === false), 'chaque période rejouée a l’interrupteur coupé : ' + JSON.stringify(vus.slice(0, 5)));
+    assert.match(lancer('caler-periode.cjs', f('periode.json'), f('reel.csv'), f('correspondance.json'), '--sans-enchainer', '--travail').stderr, /^Usage/, 'l’option ne dispense pas des trois fichiers de --travail');
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 });

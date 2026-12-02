@@ -26,14 +26,15 @@ const faireLaListe = s => { const e = etatDe(s); return avecEtat(s, A.valider({ 
 /** Un geste de « Commandes », comme la page : l'état, puis ses classes retirées et ajoutées alignées sur la liste. */
 const geste = (s, f) => avecEtat(s, A.valider(G.aligner(f(etatDe(s)), IDS())));
 
-/** La période rejouée par outils/simuler-periode.cjs, telle qu'elle s'écrit (le même nom de fichier pour chaque sauvegarde). */
+/** La période rejouée par outils/simuler-periode.cjs, telle qu'elle s'écrit (le même nom de fichier pour chaque sauvegarde).
+ *  Règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : les empreintes attendues datent d'avant elle. */
 async function periode(sauvegarde, csv = CSV) {
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-sans-vol-'));
   try {
     const fs1 = path.join(dossier, 'unite.json'), fv = path.join(dossier, 'vols.csv');
     fs.writeFileSync(fs1, JSON.stringify(sauvegarde)); fs.writeFileSync(fv, csv);
     let texte = '';
-    ecrireJson(await simulerPeriode(fs1, fv, null), { write: x => { texte += x; } });
+    ecrireJson(await simulerPeriode(fs1, fv, null, { sansEnchainer: true }), { write: x => { texte += x; } });
     return texte;
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }
 }
@@ -94,7 +95,7 @@ test('(4) une commande fixe se calcule comme à 211aa12, sans les cases des comp
   try {
     const fs1 = path.join(dossier, 's.json'), fv = path.join(dossier, 'v.csv');
     fs.writeFileSync(fs1, JSON.stringify(s)); fs.writeFileSync(fv, F.volsDatesCsv(7, '2031-03-03'));
-    const o = await simulerPeriode(fs1, fv, null);
+    const o = await simulerPeriode(fs1, fv, null, { sansEnchainer: true });   // l'empreinte date d'avant la règle d'enchaînement (évolution 31)
     const x = JSON.stringify({ bilan: o.bilan, journees: o.journees.map(j => j.resultat) });
     assert.equal(crypto.createHash('sha256').update(x).digest('hex'), EMPREINTE_FIXE_27A, 'la période, champ par champ');
     assert.ok(o.journees.every(j => j.resultat.parClasse['CANTINE/BC']), 'sa classe sans départ reste ajoutée, sans vol');

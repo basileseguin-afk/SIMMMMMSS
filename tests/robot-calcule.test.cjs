@@ -180,7 +180,8 @@ test('un robot ne lit que le barème propre de son service, pas celui repris du 
 
 test('non-régression : les journées enregistrées ne changent pas (aucun robot n’y est calculé)', () => {
   for (const s of REF.scenarios) {
-    const r = J.jouer(J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options));
+    // La règle d'enchaînement coupée (évolution 31 : elle joue par défaut) : la référence date d'avant elle.
+    const r = J.jouer({ ...J.argumentsDeLaJournee(s.sauvegarde, s.args.vols, s.options), enchainer: false });
     for (const a of s.args.ateliers.filter(x => x.type === 'robot')) assert.ok(!(s.args.effectifCalcule || []).includes(a.service), s.nom + ' : ' + a.id);
     assert.deepEqual(JSON.parse(JSON.stringify(r.effectifs)), s.resultat.effectifs, s.nom);
     // L'instant où un lot à la main ou au robot est prêt (évolution 12) s'ajoute ; celui du handling y était déjà.
