@@ -34,6 +34,13 @@ commande prête après son échéance, plus tard que dans l'ordre de sa liste.
   contraire. Les références relevées avant la règle restent rejouées règle
   coupée, sans changer. `docs/CAHIER_DES_CHARGES.md` (M30, la condition, la
   limite, le tableau des mesures) et le README.
+- **(h) La page dit que la règle joue.** « Fichiers », « Ce que le calcul ne
+  sait pas faire », les limites connues : une ligne de plus — une équipe
+  enchaîne les commandes d'une même compagnie quand cela ne met rien en
+  retard ; le calcul ne compte aucun temps pour changer de compagnie, donc
+  cela change l'ordre et les heures de fin, pas le nombre de personnes. Rien
+  d'autre ne change dans la page (`index.html`). Test :
+  `fichiers-page-browser.cjs` (la ligne est là, une seule de plus).
 
 Le calcul change : par défaut, une équipe n'enchaîne plus quand une commande
 déjà en retard finirait plus tard. Règle coupée, rien ne change. `v2/`,
