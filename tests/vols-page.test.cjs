@@ -248,3 +248,19 @@ test('d’où vient la journée (évolution 30 d) : les quelques mots de la barr
   for (const o of [null, { source: 'programme', vols: 1, importeLe: le(2030, 1, 1, 0, 0), maintenant }, { source: 'exemple', vols: 1 }])
     assert.ok(V.origine(o).texte.split(' ').length <= 5);
 });
+
+test('d’où vient la journée (retouche 44.1) : à 0 vol, une commande fixe se lit', () => {
+  // À 0 vol, avec au moins un départ fixe : la journée ne montre que les commandes fixes, la barre du haut le dit.
+  assert.deepEqual(V.origine(null, { fixes: 1 }), { etat: 'fixes', mot: 'commandes fixes seules', quand: '', texte: 'commandes fixes seules',
+    titre: 'Aucun vol importé : la journée ne montre que les commandes fixes. Ouvrir « Programme des vols ».' });
+  assert.equal(V.origine(null, { fixes: 3 }).texte, 'commandes fixes seules', 'le nombre de départs fixes ne se dit pas');
+  // Sans départ fixe, rien ne change : « aucun vol ».
+  assert.deepEqual(V.origine(null, { fixes: 0 }), V.origine(null));
+  assert.equal(V.origine(null, {}).etat, 'aucun');
+  // Avec des vols, les départs fixes ne changent pas le mot.
+  const maintenant = new Date(2031, 2, 20), le = new Date(2031, 2, 12, 9, 40).toISOString();
+  assert.deepEqual(V.origine({ source: 'programme', vols: 40, periode: null, importeLe: le, maintenant }, { fixes: 2 }),
+    V.origine({ source: 'programme', vols: 40, periode: null, importeLe: le, maintenant }));
+  assert.equal(V.origine({ source: 'exemple', vols: 18 }, { fixes: 2 }).etat, 'exemple');
+  assert.ok(V.origine(null, { fixes: 1 }).texte.split(' ').length <= 5);
+});

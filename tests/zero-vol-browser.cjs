@@ -3,7 +3,8 @@
  *   2. l'unité fictive restaurée, sans programme : 0 vol sur chaque page du menu ; chaque page de « Lire » dit une seule
  *      chose à la place de son contenu, avec le bouton « Programme des vols », qui y mène ; les autres pages s'ouvrent ;
  *      « Contrôles » garde « il ne manque que les vols » ; aucune erreur de page ; le calcul se fait, vide ;
- *   3. à 0 vol avec une commande fixe : ses lots, et eux seuls ; le nombre de vols reste 0 ;
+ *   3. à 0 vol avec une commande fixe : ses lots, et eux seuls ; le nombre de vols reste 0 ; la Synthèse montre la journée
+ *      des commandes fixes, la barre du haut dit « commandes fixes seules » (retouche 44.1) ; défaite, « Aucun vol » revient ;
  *   4. « Charger des vols d'exemple » n'est proposé qu'à 0 vol ; chargés, ils sont dits « vols d'exemple », s'enregistrent
  *      sous leur marque et restent après une actualisation ; ↶ les retire, ↷ les remet ;
  *   5. ils n'entrent pas dans la liste des compagnies faite ensuite ;
@@ -109,12 +110,18 @@ const suivre=(page,erreurs)=>{page.on('pageerror',e=>erreurs.push(e.message));pa
   v=await vols(page);
   assert.deepEqual([v.nom,v.n,v.entree],['Aucun vol',0,null],'le programme reste vide');
   assert.match(v.compte,/^0 départs · 0 retours · 1 départ fixe$/,'le nombre de vols ne compte pas le départ fixe : '+v.compte);
+  // Retouche 44.1 : à 0 vol, une commande fixe se lit — la Synthèse montre la journée de ses départs (avant : « Aucun vol »).
   await nav.aller(page,'j-chiffres');await page.waitForTimeout(250);
-  assert.equal((await ecran(page)).message,MESSAGE,'à 0 vol, la Synthèse dit toujours « Aucun vol »');
+  const avecFixe=await ecran(page);
+  assert.deepEqual([avecFixe.message,avecFixe.reste,avecFixe.defile<=0],[null,['journee-chiffres'],true],'à 0 vol avec une commande fixe, la Synthèse montre la journée des commandes fixes');
+  assert.equal(await page.locator('#vols-origine').innerText(),'commandes fixes seules','la barre du haut dit « commandes fixes seules »');
   // ↶ deux fois : la quantité, puis la compagnie.
   await nav.aller(page,'mu-commandes');
   for(let i=0;i<4&&await page.evaluate(()=>(Sim.ateliers.state.compagnies||[]).some(c=>c.nom==='CANTINE'));i++){await page.locator('#btn-annuler').click();await page.waitForTimeout(500);}
   assert.deepEqual((await journee(page)).convives,{},'la commande fixe défaite : de nouveau vide');
+  await nav.aller(page,'j-chiffres');await page.waitForTimeout(250);
+  assert.equal((await ecran(page)).message,MESSAGE,'défaite : la Synthèse dit de nouveau « Aucun vol »');
+  assert.equal(await page.locator('#vols-origine').innerText(),'aucun vol','la barre du haut dit de nouveau « aucun vol »');
 
   /* ---- 4. « Charger des vols d'exemple » : sur demande, à 0 vol seulement ------------------------------------------------- */
   await nav.aller(page,'v-programme');await page.waitForTimeout(200);
@@ -172,6 +179,6 @@ const suivre=(page,erreurs)=>{page.on('pageerror',e=>erreurs.push(e.message));pa
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   console.log('zero-vol-browser : ok — un navigateur neuf et une unité restaurée s’ouvrent à 0 vol ; chaque page de « Lire » dit « Aucun vol » avec son bouton, les autres s’ouvrent ; '
-    +'une commande fixe donne ses lots, et eux seuls ; les vols d’exemple ne se chargent que sur demande, se disent, restent, et n’entrent pas dans la liste ; après un import, le geste n’est plus proposé');
+    +'une commande fixe donne ses lots, et eux seuls, que la Synthèse montre ; les vols d’exemple ne se chargent que sur demande, se disent, restent, et n’entrent pas dans la liste ; après un import, le geste n’est plus proposé');
  }finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});

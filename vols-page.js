@@ -185,12 +185,16 @@
    * D'où vient la journée, en quelques mots, pour la barre du haut (évolution 30 d) : « aucun vol », « vols d’exemple »
    * ou « vols importés le 12/03 » (avec l'année si ce n'est pas celle en cours). `mot` et `quand` : le mot, puis la date,
    * qu'une barre étroite retire ; `titre` : la phrase entière de « Programme des vols », pour l'infobulle.
+   * À 0 vol, une commande fixe se lit (retouche 44.1) : si la journée a au moins un départ fixe, le mot est « commandes
+   * fixes seules » ; sans départ fixe, « aucun vol », comme avant.
    * @param {?{source:string, vols:number, periode:?{debut:string, fin:string}, importeLe:?string, maintenant?:Date}} o
    *   ce qui est chargé, comme pour `charges` ; null : aucun vol.
+   * @param {{fixes?:number}} [jour] le nombre de départs fixes de la journée calculée (il ne compte qu'à 0 vol).
    * @returns {{etat:string, mot:string, quand:string, texte:string, titre:string}}
    */
-  function origine(o) {
+  function origine(o, { fixes = 0 } = {}) {
     const GESTE = ' Ouvrir « Programme des vols ».', dire = (etat, mot, quand, titre) => ({ etat, mot, quand, texte: mot + quand, titre: titre + GESTE });
+    if (!o && fixes > 0) return dire('fixes', 'commandes fixes seules', '', 'Aucun vol importé : la journée ne montre que les commandes fixes.');
     if (!o) return dire('aucun', 'aucun vol', '', 'Aucun vol n’est chargé : importez votre programme.');
     const phrase = charges(o).join(' '), titre = phrase.charAt(0).toUpperCase() + phrase.slice(1) + '.';
     if (o.source === 'exemple') return dire('exemple', 'vols d’exemple', '', titre);
