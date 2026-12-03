@@ -5,6 +5,39 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-03 — Retouche 44.1 : à 0 vol, une commande fixe se lit
+
+Décision du 03/12 (`docs/decisions.md`). Avant, à 0 vol, chaque page de
+« Lire » cachait son contenu et disait « Aucun vol. Importez votre programme
+pour lire cette page. », même quand une commande fixe donnait des départs :
+le calcul, lui, se faisait déjà. `moteur/`, `v2/`, `ateliers.js`,
+`vols-enregistres.js` et les fichiers des pages de « Lire » ne changent pas ;
+aucun calcul ne change ; le format de sauvegarde non plus.
+
+- **(f) La journée des commandes fixes se lit.** À 0 vol, si la journée
+  calculée a au moins un départ fixe, les pages de « Lire » montrent leur
+  contenu, comme avec des vols : la journée n'a que les commandes fixes
+  (`sim.js`). Sans départ fixe, le message et son bouton, comme avant. La page
+  ne gagne aucune phrase : la barre du haut dit « commandes fixes seules »,
+  avec l'infobulle « Aucun vol importé : la journée ne montre que les
+  commandes fixes. Ouvrir « Programme des vols ». » (`vols-page.js`,
+  `origine`), de la couleur de « aucun vol » (`visuel.css` : la même règle).
+  Le mot suit la journée : une commande fixe ajoutée, retirée, ses jours, un
+  import, « Retirer les vols ». Rien d'autre ne change à 0 vol : le nombre de
+  vols reste 0, « Charger des vols d'exemple » reste proposé, l'étape des vols
+  de l'accueil reste « à faire », « Contrôles » garde « il ne manque que les
+  vols ». L'unité garde ce que sa sauvegarde disait. Tests :
+  `tests/commandes-fixes-seules-browser.cjs`,
+  `tests/charte-fixes-seules-browser.cjs` (les mesures des tests de la
+  charte, sur les pages de « Lire » dans ce nouvel état, dans les deux
+  thèmes), `tests/vols-page.test.cjs` ; les captures :
+  `tests/captures-retouche-44-1-browser.cjs`. Valeur attendue changée :
+  `tests/zero-vol-browser.cjs`, scène 3 (la Synthèse montre la journée des
+  commandes fixes, au lieu de « Aucun vol »).
+- **(g) Le registre et la doc.** `docs/decisions.md` (la ligne du 03/12),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 30 (b) et (d), la liste des
+  captures), `README.md`, ce journal.
+
 ## 2026-12-02 — Prompt 44 : évolution 30, les vols restent
 
 Décisions du 30/11. Les vols importés ne vivaient que le temps de la page :

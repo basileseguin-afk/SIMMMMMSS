@@ -1443,13 +1443,25 @@ pour chaque compagnie qu'une équipe prépare disparaissent avec eux.
   compagnies. ↶ les retire.
 - À 0 vol, le calcul se fait : une commande fixe donne ses départs, le reste
   est vide. Aucune page ne plante ni ne montre un chiffre d'exemple.
-- Chaque page de « Lire » dit alors une seule chose, à la place de son
-  contenu : « Aucun vol. Importez votre programme pour lire cette page. »,
-  avec le bouton « Programme des vols ». L'accueil garde son guide : son étape
-  des vols est « à faire ». « Contrôles » garde « il ne manque que les vols ».
+- Sans départ fixe ce jour-là, chaque page de « Lire » dit alors une seule
+  chose, à la place de son contenu : « Aucun vol. Importez votre programme
+  pour lire cette page. », avec le bouton « Programme des vols ». Avec au
+  moins un départ fixe, une commande fixe se lit (retouche 44.1, décision du
+  03/12) : chaque page de « Lire » montre son contenu, comme avec des vols, et
+  la journée n'a que les commandes fixes. La page ne gagne aucune phrase : la
+  barre du haut dit « commandes fixes seules » (voir (d)). Dans les deux cas,
+  le nombre de vols affiché reste 0 (les départs fixes ne comptent pas),
+  « Charger des vols d'exemple » reste proposé, l'accueil garde son guide (son
+  étape des vols est « à faire ») et « Contrôles » garde « il ne manque que
+  les vols ».
 - À 0 vol, l'unité garde ce que sa sauvegarde disait : l'effectif calculé
   d'une équipe et les commandes d'une équipe « par compagnie » ne se refont
-  pas sur une journée vide. Ils se refont dès que des vols sont chargés.
+  pas sur une journée vide, ni sur la journée des seules commandes fixes. Ils
+  se refont dès que des vols sont chargés. Sur la journée des commandes
+  fixes, la Synthèse compte les présents de la journée calculée : pour une
+  équipe dont l'effectif se calcule, celui que le moteur calcule pour ce jour
+  (sans l'écrire dans l'unité) ; pour les autres, l'effectif de la
+  sauvegarde.
 
 **La sauvegarde porte les vols** (c). Le fichier de sauvegarde gagne l'entrée
 des vols, la dernière de son contenu, avec le jour affiché ; elle s'écrit une
@@ -1483,14 +1495,18 @@ journée, en quelques mots, à côté de l'état de sauvegarde :
 | Les vols | Le mot |
 |---|---|
 | Aucun | « aucun vol » |
+| Aucun, avec au moins un départ fixe ce jour-là (retouche 44.1) | « commandes fixes seules » ; l'infobulle : « Aucun vol importé : la journée ne montre que les commandes fixes. Ouvrir « Programme des vols ». » |
 | Les vols d'exemple, chargés sur demande | « vols d'exemple » |
 | Un programme importé | « vols importés le 12/03 » : la date de l'import, avec l'année si ce n'est pas celle en cours |
 
 - Un clic mène à « Programme des vols ». L'infobulle dit la phrase entière de
   cette page (« 960 vols, du 01/03 au 31/03, importés le 12/03 à 09:40 »).
 - C'est un mot, sans point : ce n'est pas un état à surveiller. « aucun vol »
-  se lit plus fort que les deux autres, sans couleur d'alerte. Sur une barre
-  étroite (1 180 px et moins), seule la date se retire.
+  se lit plus fort que les deux autres, sans couleur d'alerte ; « commandes
+  fixes seules » prend la même couleur, sans couleur nouvelle. Le mot suit la
+  journée : une commande fixe ajoutée, retirée ou dont les jours changent, un
+  import, « Retirer les vols ». Sur une barre étroite (1 180 px et moins),
+  seule la date se retire.
 - L'état de sauvegarde compte un import comme un changement à sauvegarder :
   après un import, « Non sauvegardé depuis… » ; après « Tout sauvegarder »,
   « Sauvegardé à… ». Un retrait et des vols d'exemple chargés comptent de
@@ -1499,12 +1515,18 @@ journée, en quelques mots, à côté de l'état de sauvegarde :
 
 Contrôlé par `tests/vols-enregistres.test.cjs`, `tests/vols-sauvegarde.test.cjs`,
 `tests/vols-page.test.cjs`, `tests/vols-restent-browser.cjs`,
-`tests/zero-vol-browser.cjs`, `tests/vols-sauvegarde-browser.cjs` et
-`tests/vols-origine-browser.cjs`. Les captures de contrôle :
-`tests/captures-evolution-30-browser.cjs`, sur l'unité fictive, aux deux
-tailles et dans les deux thèmes (chaque page de « Lire » à 0 vol ;
-« Programme des vols » à 0 vol, avec des vols d'exemple, avec des vols
-importés ; la barre du haut dans ses trois états). Les tests qui comptaient sur les vols
+`tests/zero-vol-browser.cjs`, `tests/vols-sauvegarde-browser.cjs`,
+`tests/vols-origine-browser.cjs` et, pour la retouche 44.1,
+`tests/commandes-fixes-seules-browser.cjs` et
+`tests/charte-fixes-seules-browser.cjs` (les mesures des tests de la charte
+sur les pages de « Lire » à 0 vol avec une commande fixe, dans les deux
+thèmes). Les captures de contrôle, sur l'unité fictive, aux deux tailles et
+dans les deux thèmes : `tests/captures-evolution-30-browser.cjs` (chaque page
+de « Lire » à 0 vol sans commande fixe ; « Programme des vols » à 0 vol, avec
+des vols d'exemple, avec des vols importés ; la barre du haut dans ses trois
+premiers états) et `tests/captures-retouche-44-1-browser.cjs` (la Synthèse et
+le Planning à 0 vol avec une commande fixe ; la barre du haut qui dit
+« commandes fixes seules »). Les tests qui comptaient sur les vols
 d'exemple à l'ouverture les chargent eux-mêmes, par un seul utilitaire
 (`tests/vols-exemple.cjs`).
 

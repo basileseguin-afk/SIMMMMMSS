@@ -231,7 +231,7 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
   transition:background var(--ds-t-rapide),color var(--ds-t-rapide)}
 .vols-origine:hover{background:var(--ds-survol);color:var(--ds-texte-1)}
 .vols-origine:focus-visible{outline:none;box-shadow:var(--ds-focus)}
-.vols-origine[data-etat="aucun"]{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
+.vols-origine[data-etat="aucun"],.vols-origine[data-etat="fixes"]{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
 @media (max-width:1180px){.vols-origine-quand{display:none}}
 
 /* Le haut d'une page : plus de bandeau ni d'ombre derrière le titre, qui se pose sur le fond de la page. */

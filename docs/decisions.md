@@ -101,6 +101,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-30 — Le nombre de vols affiché ne compte pas les départs des commandes fixes.
 - 2026-11-30 — Les vols importés restent, après une actualisation comme après la fermeture du navigateur, jusqu'à ce qu'un nouvel import les remplace ; ils entrent dans le fichier de sauvegarde.
 - 2026-11-30 — L'outil ne charge jamais de vols d'exemple de lui-même : sans vols importés, il affiche 0 vol. Les vols d'exemple ne se chargent que sur demande, et se disent.
+- 2026-12-03 — À 0 vol, une commande fixe se lit : les pages de « Lire » montrent la journée de ses départs, et la barre du haut dit « commandes fixes seules ». Sans départ fixe ce jour-là, elles disent « Aucun vol ».
 - 2026-11-30 — Avec une liste, une classe d'une compagnie « Avec des vols » qu'aucun vol du programme ne porte ne se calcule pas ; les classes ajoutées à la main avant la liste se calculent comme avant.
 - 2026-11-30 — La liste des compagnies se fait sur les réglages de l'unité (ce que ses équipes préparent, ses chemins, ses temps par vol), sans attendre aucun vol ; le programme d'exemple n'y entre jamais. Remplace la règle du même jour (« attendent l'import »).
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.

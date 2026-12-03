@@ -213,6 +213,9 @@ let entreeVols = null, origineVols = 'aucun', reglesDeLaLecture = null, volsNonE
 function programmeDExemple() { return origineVols === 'exemple'; }
 /** Aucun vol n'est chargé : 0 vol. Le calcul se fait — une commande fixe donne ses départs, le reste est vide. */
 function aucunVol() { return origineVols === 'aucun'; }
+/** À 0 vol, la journée calculée a au moins un départ fixe (retouche 44.1) : elle ne montre que les commandes fixes, et
+ *  les pages de « Lire » la montrent. Le nombre de vols affiché reste 0. */
+function commandesFixesSeules() { return aucunVol() && departsFixesDuJour().size > 0; }
 /** Le programme d'une entrée, aux règles d'import du moment (des règles illisibles se lisent comme les règles par défaut). */
 function programmeDeLEntree(e) {
   reglesDeLaLecture = reglesImportBrutes();
@@ -4567,13 +4570,14 @@ function direVolsCharges(){
   if(report&&erreurVols&&!report.classList.contains('error')){report.classList.add('error');report.textContent=erreurVols;}
 }
 /* La barre du haut dit d'où vient la journée (évolution 30 d), à côté de l'état de sauvegarde : « vols importés le 12/03 »,
- * « vols d'exemple » ou « aucun vol » ; un clic mène à « Programme des vols » (`data-page`). La date se retire sur une
- * barre étroite ; l'infobulle dit la phrase entière. */
+ * « vols d'exemple » ou « aucun vol » — à 0 vol avec un départ fixe, « commandes fixes seules » (retouche 44.1) ; un clic
+ * mène à « Programme des vols » (`data-page`). La date se retire sur une barre étroite ; l'infobulle dit la phrase entière. */
 function direOrigineDesVols(){
   const b=document.getElementById('vols-origine');
   if(!b||!window.OrlyVolsPage||!OrlyVolsPage.origine)return;
   const data=Sim.dataCourante||[],d=entreeVols?descriptionDuProgramme(data):null;
-  const o=OrlyVolsPage.origine(entreeVols?{source:entreeVols.source,vols:data.length,periode:d?{debut:d.debut,fin:d.fin}:null,importeLe:entreeVols.importeLe}:null);
+  const o=OrlyVolsPage.origine(entreeVols?{source:entreeVols.source,vols:data.length,periode:d?{debut:d.debut,fin:d.fin}:null,importeLe:entreeVols.importeLe}:null,
+    {fixes:aucunVol()?departsFixesDuJour().size:0});
   const mot=b.querySelector('.vols-origine-mot');
   if(b.dataset.etat!==o.etat)b.dataset.etat=o.etat;
   if(mot&&mot.textContent!==o.texte){
@@ -4585,9 +4589,11 @@ function direOrigineDesVols(){
 }
 /* À 0 vol (évolution 30 b), chaque page de « Lire » dit une seule chose à la place de son contenu : « Aucun vol. Importez
  * votre programme pour lire cette page. », avec le bouton « Programme des vols ». La page le sait par `data-aucun-vol`, sur
- * `body` ; la règle qui cache le contenu de ces pages, et d'elles seules, est écrite une fois, d'après le menu. */
+ * `body` ; la règle qui cache le contenu de ces pages, et d'elles seules, est écrite une fois, d'après le menu.
+ * Une commande fixe se lit (retouche 44.1) : si la journée calculée a au moins un départ fixe, les pages de « Lire »
+ * montrent leur contenu, comme avec des vols ; la barre du haut dit « commandes fixes seules ». */
 function direAucunVol(){
-  document.body.toggleAttribute('data-aucun-vol',aucunVol());
+  document.body.toggleAttribute('data-aucun-vol',aucunVol()&&!commandesFixesSeules());
   if(document.getElementById('regle-aucun-vol')||!window.OrlyOnglets)return;
   const lire=OrlyOnglets.PARTIES.filter(p=>p.bloc==='lire').flatMap(p=>OrlyOnglets.pagesDe(p.id)).filter(Boolean).map(pg=>pg.id);
   if(!lire.length)return;
