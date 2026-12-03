@@ -72,8 +72,11 @@
    * @returns {{ lignes: [{ ligne, date, role, titulaires, interim, supp, vide? }], avecSupp, avecService }}
    */
   function lireReel(feuilles) {
-    const f = feuilleDuReel(feuilles);
-    const { entetes, objets } = T().enObjets(f.lignes);
+    return reelDesLignes(feuilleDuReel(feuilles).lignes);
+  }
+  /** Le format d'aujourd'hui, lu dans les lignes d'une feuille : ce que rend lireReel. */
+  function reelDesLignes(lignes) {
+    const { entetes, objets } = T().enObjets(lignes);
     const a = new Set(entetes), seule = !a.has('heures_titulaires') && !a.has('heures_interim') && a.has('heures');
     for (const c of ['date', 'role']) if (!a.has(c)) throw new Error('colonne « ' + c + ' » manquante (attendu : date, role, heures_titulaires, heures_interim).');
     if (!seule && !a.has('heures_titulaires')) throw new Error('colonne « heures_titulaires » (ou « heures ») manquante.');
@@ -90,10 +93,10 @@
    * erreur. Quand toutes les valeurs numériques non nulles des colonnes d'heures sont des fractions de moins d'une heure,
    * le fichier est refusé, en disant comment l'écrire (une demi-heure d'intérim, à côté de vraies heures, se lit).
    */
-  function heuresAuFormatHeure(objets, colonnes) {
+  function heuresAuFormatHeure(objets, colonnes, noms) {
     const n = colonnes.flatMap(c => objets.map(x => [c, x[c]])).filter(([, v]) => typeof v === 'number' && v !== 0);
     if (n.length && n.every(([, v]) => Math.abs(v) < 1) && n.some(([, v]) => !Number.isInteger(v)))
-      throw new Error('colonne « ' + n[0][0] + ' » : des heures au format heure d’Excel (7:30 lu 0,3125). Écrivez-les en nombre (7,5) ou en texte (7:30).');
+      throw new Error('colonne « ' + ((noms && noms[n[0][0]]) || n[0][0]) + ' » : des heures au format heure d’Excel (7:30 lu 0,3125). Écrivez-les en nombre (7,5) ou en texte (7:30).');
   }
 
   function ligneDuReel(x, o) {
@@ -111,6 +114,106 @@
       return { ligne: x._ligne, date, role, titulaires: t ?? 0, interim: i ?? 0, supp: o.supp ? heuresDe(x.heures_supp) : null,
         ...(t === null && i === null ? { vide: true } : {}) };
     } catch (e) { throw new Error('ligne ' + x._ligne + ' : ' + e.message); }
+  }
+
+  /* ----------------------------------------------------------------------
+   *  Le classeur standard d'apprentissage (évolution 32 b) : sa feuille
+   *  « Heures », une ligne par jour et par rôle, les heures réalisées (heures
+   *  supp comprises) et les heures supp à part, titulaires et intérim. Le
+   *  calage apprend sur les heures standard : réalisées moins supp.
+   * --------------------------------------------------------------------*/
+
+  /** Les colonnes de la feuille « Heures », dans l'ordre du modèle, telles qu'on les écrit. */
+  const COLONNES_HEURES = ['date', 'secteur', 'rôle', 'heures réalisées titulaires', 'heures réalisées intérim', 'heures supp titulaires', 'heures supp intérim'];
+  /** Les quatre nombres lus d'une ligne, dans l'ordre : réalisées titulaires, réalisées intérim, supp titulaires, supp intérim. */
+  const LUS = ['heures_realisees_titulaires', 'heures_realisees_interim', 'heures_supp_titulaires', 'heures_supp_interim'];
+  const NOMS_LUS = Object.fromEntries(LUS.map((k, i) => [k, COLONNES_HEURES[3 + i]]));
+  /** Les colonnes d'heures du format d'aujourd'hui (« Réel par jour »). */
+  const ANCIENNES = ['heures', 'heures_titulaires', 'heures_interim', 'heures_supp'];
+
+  /**
+   * Le format d'une feuille d'heures, d'après ses seuls en-têtes (rien ne se devine sur les valeurs) : « standard »
+   * dès qu'une colonne d'heures du classeur standard est là (ou « secteur », sans colonne d'heures d'aujourd'hui),
+   * sinon « ancien ». Une colonne de chacun : le fichier mélange les deux formats, il est refusé.
+   */
+  function formatDesHeures(entetes) {
+    const a = new Set(entetes), neuves = LUS.filter(c => a.has(c)), anciennes = ANCIENNES.filter(c => a.has(c));
+    if (neuves.length && anciennes.length)
+      throw new Error('le fichier mélange les deux formats : « ' + anciennes[0] + ' » (le format d’avant) et « ' + NOMS_LUS[neuves[0]]
+        + ' » (le classeur standard). Gardez les colonnes d’un seul format.');
+    return neuves.length || (a.has('secteur') && !anciennes.length) ? 'standard' : 'ancien';
+  }
+
+  /**
+   * Les heures standard d'une ligne d'après ses quatre nombres lus ([réalisées titulaires, réalisées intérim, supp
+   * titulaires, supp intérim], null pour une case vide). Une case vide n'est pas un zéro (décision du 2026-10-29) :
+   * réalisées ou supp vides, les heures standard de la catégorie sont inconnues (null) ; une catégorie dont les deux
+   * cases sont vides vaut 0 quand l'autre est écrite, comme une des deux colonnes d'aujourd'hui ; tout vide, la ligne
+   * n'a pas de réel (`vide`). Les heures supp de la ligne : celles des deux catégories, inconnues si l'une l'est.
+   */
+  function heuresStandard(lus) {
+    const [rt, ri, st, si] = lus;
+    const categorie = (r, s) => (r === null && s === null ? null : { standard: r === null || s === null ? null : r - s, supp: s });
+    const t = categorie(rt, st), i = categorie(ri, si);
+    if (!t && !i) return { titulaires: 0, interim: 0, supp: null, vide: true };
+    const supp = [t, i].map(c => (c ? c.supp : 0));
+    return { titulaires: t ? t.standard : 0, interim: i ? i.standard : 0, supp: supp.includes(null) ? null : supp[0] + supp[1] };
+  }
+
+  /** Les quatre nombres d'une ligne, vérifiés : aucune heure négative, des heures supp au plus égales aux heures réalisées. */
+  function verifierLus(lus) {
+    lus.forEach((v, k) => {
+      if (v !== null && v < 0) throw new Error(NOMS_LUS[LUS[k]] + ' négatives (' + fr(v) + ' h) : écrivez des heures positives ou nulles');
+    });
+    for (const [r, s, quoi] of [[lus[0], lus[2], 'titulaires'], [lus[1], lus[3], 'intérim']])
+      if (r !== null && s !== null && s > r)
+        throw new Error('heures supp ' + quoi + ' (' + fr(s) + ' h) plus grandes que les heures réalisées ' + quoi + ' (' + fr(r)
+          + ' h) : les heures réalisées comprennent les heures supp, corrigez l’une ou l’autre');
+  }
+
+  /** Une ligne du classeur standard : son jour, son rôle (« secteur / rôle »), ses heures standard, et ses quatre nombres lus (`lus`). */
+  function ligneStandard(x) {
+    try {
+      const date = U().dateDe(x.date);
+      if (!date) throw new Error('date manquante');
+      const nom = String(x.role ?? '').trim(), secteur = String(x.secteur ?? '').trim();
+      if (!nom) throw new Error('rôle manquant');
+      const role = (secteur ? secteur + SEP_ROLE : '') + nom;
+      if (role.length > MAX_NOM) throw new Error('rôle trop long (' + MAX_NOM + ' caractères au plus)');
+      if (role.includes('|')) throw new Error('rôle « ' + role + ' » : le caractère « | » n’y est pas permis');
+      const lus = LUS.map(c => heuresDe(x[c]));
+      verifierLus(lus);
+      return { ligne: x._ligne, date, role, ...heuresStandard(lus), lus };
+    } catch (e) { throw new Error('ligne ' + x._ligne + ' : ' + e.message); }
+  }
+
+  /**
+   * Lit une feuille d'heures (ses lignes, comme tableur.js les rend) : le classeur standard d'apprentissage, ou le
+   * format d'aujourd'hui, que décident les en-têtes. Rend { format, lu } : `lu` se contrôle et se compare comme le
+   * réel d'aujourd'hui ; au format d'aujourd'hui, c'est ce que lireReel rend, à l'octet près. Une feuille sans
+   * aucune ligne d'heures rend `lu` vide (le modèle se relit sans erreur). Une ligne illisible refuse le fichier
+   * entier, en la nommant et en disant quoi corriger.
+   */
+  function lireHeures(lignes) {
+    const { entetes, objets } = T().enObjets(lignes);
+    // Une feuille sans rien, pas même ses en-têtes : aucune heure.
+    if (!entetes.length) return { format: 'standard', lu: null };
+    const format = formatDesHeures(entetes);
+    if (format === 'ancien') {
+      // Des en-têtes qui ne sont d'aucun des deux formats : le message dit d'abord ceux du classeur standard.
+      if (!ANCIENNES.some(c => entetes.includes(c)))
+        throw new Error('ni les colonnes du classeur standard, ni celles du format d’avant. Colonnes attendues : ' + COLONNES_HEURES.join(', ')
+          + ' (le format d’avant : date, role, heures_titulaires, heures_interim, heures_supp).');
+      if (!objets.length) return { format, lu: null };
+      return { format, lu: reelDesLignes(lignes) };
+    }
+    const a = new Set(entetes);
+    for (const [k, nom] of ['date', 'secteur', 'role', ...LUS].map((k, i) => [k, COLONNES_HEURES[i]]))
+      if (!a.has(k)) throw new Error('colonne « ' + nom + ' » manquante. Colonnes attendues : ' + COLONNES_HEURES.join(', ') + '.');
+    if (!objets.length) return { format, lu: null };
+    if (objets.length > MAX_LIGNES_REEL) throw new Error('trop de lignes (' + MAX_LIGNES_REEL + ' au plus).');
+    heuresAuFormatHeure(objets, LUS, NOMS_LUS);
+    return { format, lu: { lignes: objets.map(ligneStandard), avecSupp: true, avecService: true } };
   }
 
   /* ----------------------------------------------------------------------
@@ -169,7 +272,10 @@
       }
       // Des heures supp vides sont inconnues : la cellule n'en a pas (ses ETP restent).
       const supp = !lu.avecSupp ? null : ls.some(l => l.supp === null) ? null : somme(ls, l => l.supp);
-      const c = { date, role, titulaires: somme(ls, l => l.titulaires), interim: somme(ls, l => l.interim), supp };
+      // Des heures standard inconnues (le classeur standard, évolution 32 b : des heures supp vides) le restent ; le format
+      // d'aujourd'hui n'en a jamais.
+      const standard = k => (ls.some(l => l[k] === null) ? null : somme(ls, l => l[k]));
+      const c = { date, role, titulaires: standard('titulaires'), interim: standard('interim'), supp };
       for (const cat of CATEGORIES) {
         if (c[cat] === null || c[cat] >= 0 || reint.has(cle(date, role, cat))) continue;
         ecartees.push({ cle: cle(date, role, cat), date, role, categorie: cat, code: 'negatif', raison: NOMS_CATEGORIES[cat] + ' négatives (' + fr(c[cat]) + ' h)' });
@@ -374,7 +480,9 @@
         if (e !== null) etps.push(e);
         else raisons.push(ecartees.has(k) ? 'cellule écartée (' + r + ') : ' + ecartees.get(k).join(', ')
           : vides.has(k) ? 'rôle ' + r + ' : heures vides' + (vides.get(k).suppNonComptees ? ' (ses ' + fr(vides.get(k).suppNonComptees) + ' h supp non comptées)' : '')
-            : 'rôle ' + r + ' sans ligne ce jour-là');
+            // Le classeur standard (évolution 32 b) : réalisées ou supp vides, les heures standard sont inconnues.
+            : c && (c.titulaires === null || c.interim === null) ? 'rôle ' + r + ' : heures réalisées ou heures supp vides, heures standard inconnues'
+              : 'rôle ' + r + ' sans ligne ce jour-là');
       }
       if (raisons.length) { sans.push({ date: w.date, raison: raisons.join(' ; ') }); continue; }
       const reel = somme(etps, x => x), simule = simuleDe(l, w);
@@ -541,7 +649,9 @@
   }
 
   const api = { CATEGORIES, BASE_DEFAUT, SEP_ROLE, heuresDe, lireReel, controler, validerDecisions, validerCorrespondance, couvertureDe,
-    etpDe, baseDe, simuleDe, correlation, mesures, comparer, modeleCsv, validerReglages, cle };
+    etpDe, baseDe, simuleDe, correlation, mesures, comparer, modeleCsv, validerReglages, cle,
+    // Le classeur standard d'apprentissage (évolution 32 b).
+    COLONNES_HEURES, formatDesHeures, lireHeures, heuresStandard, verifierLus };
   if (enNode) module.exports = api;
   else root.OrlyReel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
