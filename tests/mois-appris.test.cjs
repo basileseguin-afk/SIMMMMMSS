@@ -165,3 +165,22 @@ test('la place : chaque entrée de l’outil, de la plus grosse à la plus petit
   assert.ok(p.total < 4.5 * 1024 * 1024, 'douze mois appris et un programme d’un mois : ' + p.total + ' caractères');
   assert.ok(MA.listerDe(entree).every(m => m.apprend && m.heures.roles === 40));
 });
+
+test('dans le fichier de sauvegarde : l’entrée s’ajoute la dernière, un mois par ligne ; sans mois appris, le texte ne change pas', () => {
+  const entree = MA.ajouterA(MA.vide(), classeur(HEURES)).entree;
+  const vide = JSON.stringify({ schema: 'ory-sauvegarde', version: 1, date: LE, contenu: {} }, null, 2);
+  const plein = JSON.stringify({ schema: 'ory-sauvegarde', version: 1, date: LE, contenu: { 'ory-graphes-v1': { a: 1 } } }, null, 2);
+  for (const base of [vide, plein]) {
+    assert.equal(MA.texteDeLaSauvegarde(base, null), base);
+    assert.equal(MA.texteDeLaSauvegarde(base, MA.vide()), base, 'aucun mois : le fichier tel quel');
+    const texte = MA.texteDeLaSauvegarde(base, entree), lu = JSON.parse(texte);
+    assert.deepEqual(lu, { ...JSON.parse(base), contenu: { ...JSON.parse(base).contenu, [MA.CLE]: entree } });
+    assert.deepEqual(Object.keys(lu.contenu).slice(-1), [MA.CLE], 'la dernière entrée');
+    assert.equal(texte.split('\n').filter(l => /^ {8}\{"mois":"2031-0[34]",/.test(l)).length, 2, 'un mois par ligne');
+    assert.deepEqual(MA.deLaSauvegarde(lu), entree);
+  }
+  assert.throws(() => MA.texteDeLaSauvegarde('{"contenu": {"a": 1}}', entree), /mois appris : la sauvegarde ne finit pas par son contenu\./);
+  assert.equal(MA.deLaSauvegarde({ contenu: {} }), null, 'une sauvegarde sans mois appris : rien');
+  assert.equal(MA.deLaSauvegarde(null), null);
+  assert.throws(() => MA.deLaSauvegarde({ contenu: { [MA.CLE]: { ...entree, version: 2 } } }), /^Error: mois appris : version 2 inconnue/);
+});

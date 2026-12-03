@@ -21,6 +21,10 @@
  *      retirer un mois (de quoi le remettre), remettre, lister ; la place
  *      de chaque entrée de l'outil, et le total.
  *
+ *  (f) Dans le fichier de « Tout sauvegarder » : l'entrée s'écrit la
+ *      dernière, chaque mois sur une ligne ; « Exporter sans les vols » la
+ *      laisse de côté (sim.js).
+ *
  *  Un seul module lit le classeur, en Node (outils/apprendre-calage.cjs) et
  *  dans le navigateur ; tout est pur, testé en Node.
  *
@@ -474,10 +478,47 @@
     return erreur ? { ok: false, raison: erreur } : { ok: true, mois: listerDe(entree) };
   }
 
+  /* ---- (f) dans le fichier de sauvegarde ------------------------------------------- */
+
+  /**
+   * L'entrée écrite dans le fichier de sauvegarde : un champ par ligne, et chaque mois sur une ligne à lui (ses vols et
+   * ses heures, compacts) — un fichier qui reste lisible, sans une ligne par nombre. `retrait` : l'indentation de l'entrée.
+   */
+  function texteDeLEntree(entree, retrait = '') {
+    const e = valider(entree);
+    const valeur = (k, v) => (k !== 'mois' || !v.length ? JSON.stringify(v)
+      : '[\n' + v.map(m => retrait + '    ' + JSON.stringify(m)).join(',\n') + '\n' + retrait + '  ]');
+    return '{\n' + Object.entries(e).map(([k, v]) => retrait + '  ' + JSON.stringify(k) + ': ' + valeur(k, v)).join(',\n') + '\n' + retrait + '}';
+  }
+
+  /**
+   * Le texte d'un fichier de sauvegarde (« Tout sauvegarder », sim.js), les mois appris en plus : leur entrée s'ajoute, la
+   * dernière de `contenu`. Sans mois appris, le texte reste tel quel, à l'octet près.
+   * @param {string} texte  le fichier, tel que sim.js l'écrit (du JSON indenté de deux espaces ; les vols, s'il y en a, à la fin)
+   * @param {object|null} entree  l'entrée des mois appris
+   */
+  function texteDeLaSauvegarde(texte, entree) {
+    if (!entree || !entree.mois || !entree.mois.length) return texte;
+    const mois = JSON.stringify(CLE) + ': ' + texteDeLEntree(entree, '    ');
+    const fin = '\n  }\n}', vide = '"contenu": {}\n}';
+    if (texte.endsWith(vide)) return texte.slice(0, texte.length - vide.length) + '"contenu": {\n    ' + mois + fin;
+    if (!texte.endsWith(fin)) throw refus('la sauvegarde ne finit pas par son contenu.');
+    return texte.slice(0, texte.length - fin.length) + ',\n    ' + mois + fin;
+  }
+
+  /** Les mois appris que porte une sauvegarde complète (la restauration) : l'entrée validée, ou null si elle n'en porte pas. */
+  function deLaSauvegarde(sauvegarde) {
+    const contenu = sauvegarde && sauvegarde.contenu;
+    if (!objet(contenu) || !Object.prototype.hasOwnProperty.call(contenu, CLE)) return null;
+    return valider(contenu[CLE]);
+  }
+
   const api = { COLONNES_VOLS, LISEZ_MOI, modele, lireClasseur, lireExport, luDesMois, volsDuMois,
     // (c) l'entrée des mois appris
     CLE, SCHEMA, VERSION, valider, vide, remplaceraitDans, ajouterA, retirerDe, remettreDans, listerDe,
-    lire, ecrire, place, remplacerait, ajouter, retirer, remettre, lister };
+    lire, ecrire, place, remplacerait, ajouter, retirer, remettre, lister,
+    // (f) le fichier de sauvegarde
+    texteDeLEntree, texteDeLaSauvegarde, deLaSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyMoisAppris = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
