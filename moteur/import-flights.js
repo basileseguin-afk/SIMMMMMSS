@@ -210,8 +210,11 @@
   /** Le nom d'une livraison dans un message : son numéro, son Flight No et sa date quand ils existent. */
   const nommer = x => { const q = [x.vol, x.date && dateFr(x.date)].filter(Boolean); return 'livraison ' + x.no + (q.length ? ' (' + q.join(', ') + ')' : ''); };
 
-  /** Règles 1 à 3 : les livraisons, dans l'ordre de leur première ligne. */
-  function livraisonsDe(lignes, rapport) {
+  /**
+   * Règles 1 à 3 : les livraisons, dans l'ordre de leur première ligne. Exportée : vols-enregistres.js s'en sert pour
+   * garder un export (évolution 32 g), un seul regroupement pour les deux. `rapport.lignes` compte les lignes lues.
+   */
+  function livraisonsDe(lignes, rapport = { lignes: 0 }) {
     const tete = (lignes[0] || []).map(cle), col = {};
     for (const [k, nom] of Object.entries(ENTETES)) {
       const i = tete.indexOf(cle(nom));
@@ -424,7 +427,9 @@
   }
 
   const api = { ENTETES, CLASSES, COLONNES, REGLES_DEFAUT, CLE_STOCKAGE, reglesCompletes, lignesDeLExport, convertir, versCsv, volIdDe, lireDate, lireHeure,
-    enveloppe, lireEnveloppe, reglesDeLaSauvegarde };
+    enveloppe, lireEnveloppe, reglesDeLaSauvegarde,
+    // Le regroupement des livraisons et ses lectures (évolution 32 g) : vols-enregistres.js s'en sert.
+    livraisonsDe, lireQte, typeDe };
   if (enNode) module.exports = api;
   else root.OrlyWinrest = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
