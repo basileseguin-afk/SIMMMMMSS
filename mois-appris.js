@@ -16,6 +16,11 @@
  *      prix), ses heures en une ligne par jour et par rôle, les nombres lus
  *      et rien d'autre : ni nom de personne, ni prix.
  *
+ *  (c) L'entrée « ory-apprentissage-v1 » : les mois appris, gardés dans le
+ *      navigateur ; ajouter (en disant d'abord ce qui serait remplacé),
+ *      retirer un mois (de quoi le remettre), remettre, lister ; la place
+ *      de chaque entrée de l'outil, et le total.
+ *
  *  Un seul module lit le classeur, en Node (outils/apprendre-calage.cjs) et
  *  dans le navigateur ; tout est pur, testé en Node.
  *
@@ -215,7 +220,264 @@
   /** Les vols d'un mois gardé, tels que la période les lit : relus aux règles d'import du moment (évolution 30). */
   const volsDuMois = (m, o = {}) => (m && m.vols ? V().programme(m.vols, { regles: o.regles }) : []);
 
-  const api = { COLONNES_VOLS, LISEZ_MOI, modele, lireClasseur, lireExport, luDesMois, volsDuMois };
+  /* ==========================================================================
+   *  (c) L'ENTRÉE DES MOIS APPRIS : « ory-apprentissage-v1 »
+   *
+   *  Dans le navigateur, une entrée à elle, versionnée : par mois, ses vols
+   *  (une entrée « ory-vols » de l'évolution 30, programme ou export, sans
+   *  jour affiché) et ses heures (une ligne par jour et par rôle, les nombres
+   *  lus). Rien d'autre : ni nom de personne, ni prix. Un mois peut avoir ses
+   *  vols sans ses heures, ou l'inverse : il le dit, et n'apprend qu'avec les
+   *  deux. Les gestes, sans écran : ajouter (qui dit d'abord ce qu'il
+   *  remplacerait), retirer un mois (qui rend de quoi le remettre), remettre,
+   *  lister ; et la place de chaque entrée de l'outil.
+   * ==========================================================================*/
+
+  const SCHEMA = 'ory-apprentissage', VERSION = 1;
+  const CLE = 'ory-apprentissage-v1';
+  const NOM = 'mois appris';
+  const LIMITE = { mois: 60, roles: 500, lignes: 20000 };
+  /** Une ligne d'heures gardée : le jour, le rang du rôle, puis les nombres lus (quatre au classeur standard, trois au format d'aujourd'hui). */
+  const NOMBRES = { standard: 4, ancien: 3 };
+  const refus = quoi => new Error(NOM + ' : ' + quoi);
+  const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  const entier = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
+  const chaine = (v, max = MAX_TEXTE) => typeof v === 'string' && v.length <= max;
+  const estMois = v => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+  const estInstant = v => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(Date.parse(v)).toISOString() === v;
+  const joursDuMois = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+  const copie = x => JSON.parse(JSON.stringify(x));
+
+  /** Les vols d'un mois : une entrée de l'évolution 30 (programme daté ou export), dont chaque jour est de ce mois. */
+  function validerVols(x, mois) {
+    let e;
+    try { e = V().valider(x); } catch (err) { throw refus(mois + ', vols : ' + err.message); }
+    if (e.source === 'exemple' || e.jour !== undefined) throw refus(mois + ', vols : un programme daté ou un export, sans jour affiché.');
+    const jours = e.source === 'programme' ? e.vols.map(l => l[0]) : e.jours.concat(e.livraisons.some(f => f[1] === null) ? [null] : []);
+    if (!jours.length || !jours.every(j => typeof j === 'string' && j.startsWith(mois)))
+      throw refus(mois + ', vols : chaque vol est daté, de ce mois.');
+    return e;
+  }
+
+  /** Les heures d'un mois : les rôles, et une ligne par jour et par rôle (le jour, le rang du rôle, les nombres lus). */
+  function validerHeures(h, mois) {
+    const ou = mois + ', heures : ';
+    if (!objet(h)) throw refus(ou + 'un objet est attendu.');
+    const connues = ['fichier', 'importeLe', 'format', 'roles', 'lignes', ...(h.format === 'ancien' ? ['avecSupp'] : [])];
+    for (const k of Object.keys(h)) if (!connues.includes(k)) throw refus(ou + 'champ inconnu « ' + k + ' ».');
+    if (!chaine(h.fichier) || !h.fichier.trim()) throw refus(ou + 'le nom du fichier manque.');
+    if (!estInstant(h.importeLe)) throw refus(ou + 'la date de l’import est illisible.');
+    if (!NOMBRES[h.format]) throw refus(ou + 'format inconnu « ' + h.format + ' » (standard, ancien).');
+    if (h.format === 'ancien' && typeof h.avecSupp !== 'boolean') throw refus(ou + '« avecSupp » : vrai ou faux.');
+    const roles = h.roles;
+    if (!Array.isArray(roles) || !roles.length || roles.length > LIMITE.roles
+      || !roles.every(r => chaine(r, 160) && r.trim() === r && r && !r.includes('|')) || new Set(roles).size !== roles.length)
+      throw refus(ou + 'la liste des rôles est invalide.');
+    if (!Array.isArray(h.lignes) || !h.lignes.length || h.lignes.length > LIMITE.lignes) throw refus(ou + 'la liste des lignes est invalide.');
+    const n = NOMBRES[h.format], fin = joursDuMois(mois);
+    h.lignes.forEach((l, i) => {
+      const ici = ou + 'ligne ' + (i + 1) + ' : ';
+      if (!Array.isArray(l) || l.length !== 2 + n) throw refus(ici + (2 + n) + ' valeurs sont attendues.');
+      if (!entier(l[0], 1, fin)) throw refus(ici + 'jour du mois invalide.');
+      if (!entier(l[1], 0, roles.length - 1)) throw refus(ici + 'rôle inconnu.');
+      const nombres = l.slice(2);
+      if (!nombres.every(v => v === null || (typeof v === 'number' && Number.isFinite(v)))) throw refus(ici + 'des heures en nombre, ou vides.');
+      if (h.format === 'standard') { try { R().verifierLus(nombres); } catch (err) { throw refus(ici + err.message); } }
+      else if (!h.avecSupp && nombres[2] !== null) throw refus(ici + 'des heures supp sans leur colonne.');
+    });
+    return { fichier: h.fichier, importeLe: h.importeLe, format: h.format, ...(h.format === 'ancien' ? { avecSupp: h.avecSupp } : {}),
+      roles: roles.slice(), lignes: h.lignes.map(l => l.slice()) };
+  }
+
+  /** Un mois gardé : { mois, vols?, heures? }, l'un des deux au moins. */
+  function validerMois(m) {
+    if (!objet(m) || !estMois(m.mois)) throw refus('un mois (AAAA-MM) est attendu.');
+    for (const k of Object.keys(m)) if (!['mois', 'vols', 'heures'].includes(k)) throw refus(m.mois + ' : champ inconnu « ' + k + ' ».');
+    if (m.vols === undefined && m.heures === undefined) throw refus(m.mois + ' : ni vols, ni heures.');
+    return { mois: m.mois, ...(m.vols === undefined ? {} : { vols: validerVols(m.vols, m.mois) }),
+      ...(m.heures === undefined ? {} : { heures: validerHeures(m.heures, m.mois) }) };
+  }
+
+  /**
+   * L'entrée relue (le navigateur, un fichier de sauvegarde) → l'entrée, validée et recopiée : les mois dans l'ordre,
+   * chacun une fois. Un autre schéma, une autre version, un champ inconnu, une valeur fausse : refusée, en disant quoi.
+   */
+  function valider(x) {
+    if (!objet(x) || x.schema !== SCHEMA) throw refus('ce ne sont pas des mois appris (« ' + SCHEMA + ' »).');
+    if (x.version !== VERSION) throw refus('version ' + x.version + ' inconnue (' + VERSION + ' attendue).');
+    for (const k of Object.keys(x)) if (!['schema', 'version', 'mois'].includes(k)) throw refus('champ inconnu « ' + k + ' ».');
+    if (!Array.isArray(x.mois) || x.mois.length > LIMITE.mois) throw refus('la liste des mois est invalide (' + LIMITE.mois + ' au plus).');
+    const mois = x.mois.map(validerMois);
+    mois.forEach((m, i) => { if (i && m.mois <= mois[i - 1].mois) throw refus('les mois se suivent dans l’ordre, chacun une fois (' + m.mois + ').'); });
+    return { schema: SCHEMA, version: VERSION, mois };
+  }
+
+  /** Une entrée sans aucun mois. */
+  const vide = () => ({ schema: SCHEMA, version: VERSION, mois: [] });
+
+  /* ---- les gestes, sur une entrée ------------------------------------------------- */
+
+  /** Ce qu'apporte un fichier lu (`lireClasseur`, `lireExport`), mois par mois : { mois, vols?, heures? }, validé. */
+  function apports(lu) {
+    if (!objet(lu) || !Array.isArray(lu.mois)) throw refus('rien à ajouter.');
+    return lu.mois.map(m => validerMois({ mois: m.mois, ...(m.vols ? { vols: m.vols } : {}), ...(m.heures ? { heures: m.heures } : {}) }));
+  }
+
+  /**
+   * Ce qu'un fichier lu remplacerait : les mois qui ont déjà la partie qu'il apporte (ses vols, ses heures). Un mois
+   * se remplace partie par partie : un classeur sans vols garde les vols d'un mois, et l'inverse.
+   * @returns {Array<{mois:string, vols:boolean, heures:boolean}>}
+   */
+  function remplaceraitDans(entree, lu) {
+    const avant = new Map(entree.mois.map(m => [m.mois, m]));
+    return apports(lu).filter(m => avant.has(m.mois)).map(m => ({ mois: m.mois, vols: !!(m.vols && avant.get(m.mois).vols),
+      heures: !!(m.heures && avant.get(m.mois).heures) })).filter(x => x.vols || x.heures);
+  }
+
+  /**
+   * Ajoute un fichier lu : chaque mois qu'il apporte prend ses parties, les autres restent. Rend l'entrée nouvelle,
+   * ce qui a été remplacé, et de quoi défaire (chaque mois touché, tel qu'il était ; null s'il n'existait pas).
+   */
+  function ajouterA(entree, lu) {
+    const remplaces = remplaceraitDans(entree, lu), par = new Map(entree.mois.map(m => [m.mois, m])), defaire = [];
+    for (const m of apports(lu)) {
+      const avant = par.get(m.mois) || null;
+      defaire.push({ mois: m.mois, avant: avant && copie(avant) });
+      par.set(m.mois, { ...(avant || {}), ...m });
+    }
+    const mois = [...par.values()].sort((a, b) => (a.mois < b.mois ? -1 : 1));
+    return { entree: valider({ schema: SCHEMA, version: VERSION, mois }), remplaces, defaire: { mois: defaire } };
+  }
+
+  /** Retire un mois : l'entrée sans lui, et de quoi le remettre. */
+  function retirerDe(entree, mois) {
+    const m = entree.mois.find(x => x.mois === mois);
+    if (!m) throw refus('aucun mois appris ' + mois + '.');
+    return { entree: valider({ ...entree, mois: entree.mois.filter(x => x !== m) }), defaire: { mois: [{ mois, avant: copie(m) }] } };
+  }
+
+  /** Remet ce qu'un geste a changé (`defaire`) : chaque mois redevient ce qu'il était, ou s'en va. Rend aussi de quoi refaire. */
+  function remettreDans(entree, defaire) {
+    if (!objet(defaire) || !Array.isArray(defaire.mois) || !defaire.mois.length) throw refus('rien à remettre.');
+    const par = new Map(entree.mois.map(m => [m.mois, m])), refaire = [];
+    for (const x of defaire.mois) {
+      if (!objet(x) || !estMois(x.mois)) throw refus('rien à remettre.');
+      refaire.push({ mois: x.mois, avant: par.has(x.mois) ? copie(par.get(x.mois)) : null });
+      if (x.avant === null) par.delete(x.mois);
+      else if (objet(x.avant) && x.avant.mois === x.mois) par.set(x.mois, validerMois(x.avant));
+      else throw refus(x.mois + ' : rien à remettre.');
+    }
+    const mois = [...par.values()].sort((a, b) => (a.mois < b.mois ? -1 : 1));
+    return { entree: valider({ schema: SCHEMA, version: VERSION, mois }), defaire: { mois: refaire } };
+  }
+
+  /** Les jours d'une partie : ceux de ses vols (des dates), ceux de ses heures (des jours du mois). */
+  const joursDesVols = v => new Set(v.source === 'programme' ? v.vols.map(l => l[0]) : v.livraisons.map(f => v.jours[f[1]]));
+  const joursDesHeures = (mois, h) => new Set(h.lignes.map(l => mois + '-' + String(l[0]).padStart(2, '0')));
+
+  /**
+   * Les mois gardés, pour une liste : leurs vols (d'où, combien, sur combien de jours), leurs heures (d'où, combien de
+   * rôles et de lignes, sur combien de jours), les jours qui ont les deux, la place prise (en caractères), et s'ils
+   * apprennent : un mois apprend quand il a ses vols et ses heures ; sinon, `manque` le dit.
+   */
+  function listerDe(entree) {
+    return entree.mois.map(m => {
+      const jv = m.vols ? joursDesVols(m.vols) : new Set(), jh = m.heures ? joursDesHeures(m.mois, m.heures) : new Set();
+      return { mois: m.mois,
+        vols: m.vols ? { source: m.vols.source, fichier: m.vols.fichier, importeLe: m.vols.importeLe,
+          ...(m.vols.source === 'programme' ? { vols: m.vols.vols.length } : { livraisons: m.vols.livraisons.length }), jours: jv.size } : null,
+        heures: m.heures ? { format: m.heures.format, fichier: m.heures.fichier, importeLe: m.heures.importeLe, roles: m.heures.roles.length,
+          lignes: m.heures.lignes.length, jours: jh.size } : null,
+        jours: [...jh].filter(j => jv.has(j)).length, place: JSON.stringify(m).length, apprend: !!(m.vols && m.heures),
+        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’apprend pas' : 'ce mois a ses heures, pas ses vols : il n’apprend pas' };
+    });
+  }
+
+  /* ---- dans le navigateur : lire, écrire, la place --------------------------------- */
+
+  /** L'entrée gardée : { entree, erreur }. Absente : une entrée vide. Abîmée : pas d'entrée, l'erreur dit pourquoi ; rien n'y touche. */
+  function lire(stockage) {
+    let brut = null;
+    try { brut = stockage.getItem(CLE); } catch (e) { return { entree: vide(), erreur: null }; }
+    if (brut === null || brut === '') return { entree: vide(), erreur: null };
+    try { return { entree: valider(JSON.parse(brut)), erreur: null }; }
+    catch (err) { return { entree: null, erreur: err instanceof SyntaxError ? NOM + ' : l’entrée ne se lit pas.' : err.message }; }
+  }
+
+  const MO = 1024 * 1024;
+  /** Des caractères, en Mo (un caractère gardé compte pour un), à la virgule. */
+  const enMo = n => String(Math.round(n / MO * 100) / 100).replace('.', ',') + ' Mo';
+
+  /**
+   * La place prise dans le navigateur par chaque entrée de l'outil (sa clé et sa valeur, en caractères : ce que le
+   * navigateur compte), de la plus grosse à la plus petite, et le total.
+   * @returns {{entrees: Array<{cle:string, caracteres:number}>, total:number}}
+   */
+  function place(stockage) {
+    const entrees = [];
+    try {
+      for (let i = 0; i < stockage.length; i++) {
+        const cle = stockage.key(i), v = cle === null ? null : stockage.getItem(cle);
+        if (v !== null) entrees.push({ cle, caracteres: cle.length + v.length });
+      }
+    } catch (e) { /* un stockage illisible ne prend aucune place connue */ }
+    entrees.sort((a, b) => b.caracteres - a.caracteres || (a.cle < b.cle ? -1 : 1));
+    return { entrees, total: entrees.reduce((n, e) => n + e.caracteres, 0) };
+  }
+
+  /**
+   * Garde l'entrée (sans mois : elle s'en va). Le navigateur refuse, faute de place : rien n'est écrit à moitié,
+   * l'entrée reste celle d'avant, et la raison dit ce qu'il faut retirer.
+   * @returns {{ok:true, taille:number}|{ok:false, raison:string}}
+   */
+  function ecrire(stockage, entree) {
+    let texteEntree;
+    try { texteEntree = JSON.stringify(valider(entree)); } catch (err) { return { ok: false, raison: err.message }; }
+    try {
+      if (!entree.mois.length) stockage.removeItem(CLE); else stockage.setItem(CLE, texteEntree);
+      return { ok: true, taille: entree.mois.length ? texteEntree.length : 0 };
+    } catch (err) {
+      const autres = place(stockage).entrees.filter(e => e.cle !== CLE).slice(0, 2).map(e => '« ' + e.cle + ' » (' + enMo(e.caracteres) + ')');
+      return { ok: false, raison: NOM + ' : le navigateur n’a plus de place pour ces ' + entree.mois.length + ' mois (' + enMo(texteEntree.length)
+        + '). Retirez des mois appris' + (autres.length ? ', ou ce qui prend le plus de place : ' + autres.join(', ') : '')
+        + ', puis recommencez. Rien n’a changé.' };
+    }
+  }
+
+  /** Un geste sur l'entrée gardée : lue (abîmée : refusé, rien ne bouge), changée, écrite (refusée : rien ne bouge). */
+  function geste(stockage, faire) {
+    const { entree, erreur } = lire(stockage);
+    if (erreur) return { ok: false, raison: erreur };
+    let r;
+    try { r = faire(entree); } catch (err) { return { ok: false, raison: err.message }; }
+    const e = ecrire(stockage, r.entree);
+    if (!e.ok) return e;
+    const { entree: _, ...reste } = r;
+    return { ok: true, ...reste };
+  }
+
+  /** Ce qu'ajouter ce fichier lu remplacerait, avant de l'ajouter : { ok, mois }. */
+  function remplacerait(stockage, lu) {
+    const { entree, erreur } = lire(stockage);
+    if (erreur) return { ok: false, raison: erreur };
+    try { return { ok: true, mois: remplaceraitDans(entree, lu) }; } catch (err) { return { ok: false, raison: err.message }; }
+  }
+  /** Ajoute un classeur lu, ou un export de l'ERP lu : { ok, remplaces, defaire }. */
+  const ajouter = (stockage, lu) => geste(stockage, e => ajouterA(e, lu));
+  /** Retire un mois : { ok, defaire } — `defaire` le remet. */
+  const retirer = (stockage, mois) => geste(stockage, e => retirerDe(e, mois));
+  /** Remet ce qu'un geste a changé : { ok, defaire } — `defaire` refait le geste. */
+  const remettre = (stockage, defaire) => geste(stockage, e => remettreDans(e, defaire));
+  /** Les mois gardés : { ok, mois } ; une entrée abîmée : { ok:false, raison }. */
+  function lister(stockage) {
+    const { entree, erreur } = lire(stockage);
+    return erreur ? { ok: false, raison: erreur } : { ok: true, mois: listerDe(entree) };
+  }
+
+  const api = { COLONNES_VOLS, LISEZ_MOI, modele, lireClasseur, lireExport, luDesMois, volsDuMois,
+    // (c) l'entrée des mois appris
+    CLE, SCHEMA, VERSION, valider, vide, remplaceraitDans, ajouterA, retirerDe, remettreDans, listerDe,
+    lire, ecrire, place, remplacerait, ajouter, retirer, remettre, lister };
   if (enNode) module.exports = api;
   else root.OrlyMoisAppris = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

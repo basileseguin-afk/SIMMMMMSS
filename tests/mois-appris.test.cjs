@@ -1,0 +1,167 @@
+/* Évolution 32 (c) — l'entrée des mois appris, « ory-apprentissage-v1 » (mois-appris.js) : par mois, ses vols (la forme
+ * compacte de l'évolution 30) et ses heures (une ligne par jour et par rôle, les nombres lus), rien d'autre. Les gestes
+ * sans écran : ajouter (qui dit d'abord ce qu'il remplacerait), retirer un mois (qui rend de quoi le remettre),
+ * remettre, lister ; la place de chaque entrée ; une entrée abîmée ou une écriture refusée ne changent rien. Tout est
+ * inventé : vols, compagnies, secteurs, rôles, heures. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const MA = require('../mois-appris.js');
+const V = require('../vols-enregistres.js');
+const EX = require('./export-fictif.cjs');
+const AF = require('./apprentissage-fictif.cjs');
+
+const LE = '2031-06-01T08:00:00.000Z';
+/** Un stockage du navigateur, en mémoire ; `plein` : il refuse toute écriture, faute de place. */
+function nouveau(plein = false) {
+  const m = new Map();
+  const st = { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { if (st.plein) throw new Error('QuotaExceededError'); m.set(k, String(v)); },
+    removeItem: k => { m.delete(k); }, key: i => [...m.keys()][i] ?? null, get length() { return m.size; }, m, plein };
+  return st;
+}
+const VOLS = [['date', 'vol_id', 'compagnie', 'type_avion', 'sens', 'heure_std', 'heure_sta', 'nb_BC', 'nb_PC', 'nb_YC', 'nb_CREW', 'nb_SPML'],
+  ['2031-03-02', 'ZX101', 'Compagnie fictive', 'A320', 'DEP', '07:10', '', 0, 0, 150, 6, 2],
+  ['2031-04-02', 'ZX101', 'Compagnie fictive', 'A320', 'DEP', '07:10', '', 0, 0, 120, 6, 1]];
+const classeur = (heures, vols = VOLS, fichier = 'classeur.xlsx') => MA.lireClasseur([{ nom: 'Vols', lignes: vols }, { nom: 'Heures', lignes: heures }],
+  { fichier, importeLe: LE });
+const HEURES = AF.heures({ mois: 2, debut: '2031-03', roles: 3 });
+
+test('ajouter un classeur : ses mois se rangent dans l’ordre ; un second dit d’abord ce qu’il remplacerait, partie par partie', () => {
+  const st = nouveau();
+  assert.deepEqual(MA.lister(st), { ok: true, mois: [] }, 'sans entrée : aucun mois');
+  const r = MA.ajouter(st, classeur(HEURES));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.remplaces, []);
+  const liste = MA.lister(st).mois;
+  assert.deepEqual(liste.map(m => [m.mois, m.vols.vols, m.heures.roles, m.heures.lignes, m.heures.jours, m.jours, m.apprend]),
+    [['2031-03', 1, 3, 93, 31, 1, true], ['2031-04', 1, 3, 90, 30, 1, true]]);
+  assert.ok(liste.every(m => m.place > 0 && m.manque === null));
+  // Un classeur des seules heures de mars : il remplacerait les heures de mars, pas ses vols.
+  const mars = classeur(AF.heures({ mois: 1, debut: '2031-03', roles: 2, graine: 5 }), [VOLS[0]], 'mars.xlsx');
+  assert.deepEqual(MA.remplacerait(st, mars), { ok: true, mois: [{ mois: '2031-03', vols: false, heures: true }] });
+  const avant = st.m.get(MA.CLE);
+  assert.equal(st.m.get(MA.CLE), avant, 'demander ce qu’il remplacerait ne change rien');
+  const r2 = MA.ajouter(st, mars);
+  assert.deepEqual(r2.remplaces, [{ mois: '2031-03', vols: false, heures: true }]);
+  const m3 = MA.lister(st).mois[0];
+  assert.deepEqual([m3.heures.fichier, m3.heures.roles, m3.vols.fichier], ['mars.xlsx', 2, 'classeur.xlsx'], 'les vols de mars restent');
+  // ↶ : ce que l'ajout a changé revient tel quel.
+  assert.equal(MA.remettre(st, r2.defaire).ok, true);
+  assert.equal(st.m.get(MA.CLE), avant);
+});
+
+test('l’export de l’ERP s’ajoute pour les vols ; un mois sans heures le dit, et n’apprend pas', () => {
+  const st = nouveau();
+  MA.ajouter(st, classeur(AF.heures({ mois: 1, debut: '2031-03', roles: 2 }), VOLS.slice(0, 2)));
+  const ex = MA.lireExport([{ nom: 'Flights', lignes: EX.lignes({ mois: 2, parMois: 400, debut: '2031-03-01' }) }], { fichier: 'export.xlsx', importeLe: LE });
+  assert.deepEqual(MA.remplacerait(st, ex).mois, [{ mois: '2031-03', vols: true, heures: false }]);
+  assert.equal(MA.ajouter(st, ex).ok, true);
+  const [mars, avril] = MA.lister(st).mois;
+  assert.deepEqual([mars.vols.source, mars.vols.fichier, mars.heures.fichier, mars.apprend], ['export', 'export.xlsx', 'classeur.xlsx', true]);
+  assert.deepEqual([avril.mois, avril.heures, avril.apprend, avril.manque, avril.jours], ['2031-04', null, false, 'ce mois a ses vols, pas ses heures : il n’apprend pas', 0]);
+  // Et l'inverse : des heures sans vols.
+  const st2 = nouveau();
+  MA.ajouter(st2, MA.lireClasseur([{ nom: 'Heures', lignes: AF.heures({ mois: 1, debut: '2031-05', roles: 2 }) }], { importeLe: LE }));
+  assert.deepEqual(MA.lister(st2).mois.map(m => [m.mois, m.vols, m.apprend, m.manque]), [['2031-05', null, false, 'ce mois a ses heures, pas ses vols : il n’apprend pas']]);
+});
+
+test('retirer un mois rend de quoi le remettre ; le remettre rend l’entrée d’avant, à l’octet près', () => {
+  const st = nouveau();
+  MA.ajouter(st, classeur(HEURES));
+  const avant = st.m.get(MA.CLE);
+  const r = MA.retirer(st, '2031-03');
+  assert.equal(r.ok, true);
+  assert.deepEqual(MA.lister(st).mois.map(m => m.mois), ['2031-04']);
+  assert.equal(r.defaire.mois[0].mois, '2031-03');
+  const remis = MA.remettre(st, r.defaire);
+  assert.equal(remis.ok, true);
+  assert.equal(st.m.get(MA.CLE), avant);
+  // ↷ : le retirer de nouveau.
+  assert.equal(MA.remettre(st, remis.defaire).ok, true);
+  assert.deepEqual(MA.lister(st).mois.map(m => m.mois), ['2031-04']);
+  assert.deepEqual(MA.retirer(st, '2031-09'), { ok: false, raison: 'mois appris : aucun mois appris 2031-09.' });
+  // Le dernier mois retiré : l'entrée s'en va.
+  MA.retirer(st, '2031-04');
+  assert.equal(st.m.has(MA.CLE), false);
+});
+
+test('une entrée abîmée est refusée, sans rien perdre : aucun geste n’y touche', () => {
+  const st = nouveau();
+  MA.ajouter(st, classeur(HEURES));
+  const bonne = JSON.parse(st.m.get(MA.CLE));
+  const abimees = [['{"schema":"ory-apprentissage"', /l’entrée ne se lit pas/],
+    [JSON.stringify({ ...bonne, version: 2 }), /version 2 inconnue/],
+    [JSON.stringify({ ...bonne, mois: [{ ...bonne.mois[0], prix: 3 }] }), /2031-03 : champ inconnu « prix »/],
+    [JSON.stringify({ ...bonne, mois: [{ ...bonne.mois[0], heures: { ...bonne.mois[0].heures, nom: 'x' } }] }), /2031-03, heures : champ inconnu « nom »/],
+    [JSON.stringify({ ...bonne, mois: [{ ...bonne.mois[0], heures: { ...bonne.mois[0].heures, lignes: [[2, 0, 5, 0, 6, 0]] } }] }),
+      /ligne 1 : heures supp titulaires \(6 h\) plus grandes que les heures réalisées titulaires \(5 h\)/],
+    [JSON.stringify({ ...bonne, mois: [{ ...bonne.mois[0], heures: { ...bonne.mois[0].heures, lignes: [[32, 0, 5, 0, 0, 0]] } }] }), /ligne 1 : jour du mois invalide/],
+    [JSON.stringify({ ...bonne, mois: [bonne.mois[1], bonne.mois[0]] }), /les mois se suivent dans l’ordre/],
+    [JSON.stringify({ ...bonne, mois: [{ ...bonne.mois[0], mois: '2031-04' }, bonne.mois[1]] }), /chaque vol est daté, de ce mois/]];
+  for (const [texte, raison] of abimees) {
+    st.m.set(MA.CLE, texte);
+    assert.match(MA.lister(st).raison, raison);
+    assert.match(MA.ajouter(st, classeur(HEURES)).raison, raison);
+    assert.match(MA.retirer(st, '2031-03').raison, raison);
+    assert.equal(MA.remplacerait(st, classeur(HEURES)).ok, false);
+    assert.equal(st.m.get(MA.CLE), texte, 'l’entrée abîmée reste telle quelle : rien n’est perdu');
+  }
+});
+
+test('une écriture refusée faute de place ne change rien, et dit quoi retirer', () => {
+  const st = nouveau();
+  MA.ajouter(st, classeur(HEURES));
+  st.m.set(V.CLE, 'x'.repeat(5000));
+  const avant = st.m.get(MA.CLE);
+  st.plein = true;
+  const r = MA.ajouter(st, classeur(AF.heures({ mois: 1, debut: '2031-05', roles: 3 }), [VOLS[0]]));
+  assert.equal(r.ok, false);
+  assert.match(r.raison, /^mois appris : le navigateur n’a plus de place pour ces 3 mois \(0,\d+ Mo\)\. Retirez des mois appris, ou ce qui prend le plus de place : « ory-vols-v1 » \(0 Mo\), puis recommencez\. Rien n’a changé\.$/);
+  assert.equal(st.m.get(MA.CLE), avant, 'l’entrée reste celle d’avant');
+  assert.equal(MA.retirer(st, '2031-03').ok, false);
+  assert.equal(st.m.get(MA.CLE), avant);
+});
+
+test('aucune colonne de prix ni de nom ne sort jamais d’une entrée', () => {
+  const st = nouveau();
+  // Une feuille « Heures » qui porte en plus des noms de personnes et des montants : ni leurs en-têtes ni leurs valeurs ne sont gardés.
+  const h = AF.heures({ mois: 1, debut: '2031-03', roles: 2 });
+  const plus = h.map((l, i) => l.concat(i ? ['Personne fictive ' + i, 'Matricule-' + i, (i * 1.77).toFixed(2)] : ['nom', 'matricule', 'prix']));
+  MA.ajouter(st, classeur(plus, [VOLS[0]]));
+  MA.ajouter(st, MA.lireExport([{ nom: 'Flights', lignes: EX.lignes({ mois: 1, parMois: 600, debut: '2031-04-01' }) }], { fichier: 'export.xlsx', importeLe: LE }));
+  const texte = st.m.get(MA.CLE);
+  assert.doesNotMatch(texte, /Personne fictive|Matricule|nom"|prix|matricule/i);
+  assert.doesNotMatch(texte, EX.INTERDITS);
+  // L'entrée ne garde que ses champs : le mois, des vols (forme de l'évolution 30), des heures (rôles et nombres).
+  const e = JSON.parse(texte);
+  assert.deepEqual(Object.keys(e), ['schema', 'version', 'mois']);
+  assert.deepEqual(Object.keys(e.mois[0].heures), ['fichier', 'importeLe', 'format', 'roles', 'lignes']);
+  assert.ok(e.mois[0].heures.lignes.every(l => l.length === 6 && l.every(v => v === null || typeof v === 'number')));
+});
+
+test('les vols d’un mois appris se relisent aux règles d’import du moment', () => {
+  const st = nouveau();
+  MA.ajouter(st, MA.lireExport([{ nom: 'Flights', lignes: EX.lignes({ mois: 1, parMois: 600, debut: '2031-04-01' }) }], { fichier: 'export.xlsx', importeLe: LE }));
+  const m = MA.lire(st).entree.mois[0];
+  const tous = MA.volsDuMois(m), sansNord = MA.volsDuMois(m, { regles: { icaoExclus: ['NRD'] } });
+  assert.ok(tous.some(v => v.cie === 'NRD') && sansNord.length < tous.length && !sansNord.some(v => v.cie === 'NRD'));
+});
+
+test('la place : chaque entrée de l’outil, de la plus grosse à la plus petite, et le total ; douze mois et un programme tiennent sous 4,5 Mo', () => {
+  const st = nouveau();
+  let entree = MA.vide();
+  for (let k = 0; k < 12; k++) {
+    const m = AF.moisApres('2031-03', k);
+    const ex = MA.lireExport([{ nom: 'Flights', lignes: AF.exportDuMois(m, 20000, 7 + k) }], { fichier: 'export.xlsx', importeLe: LE });
+    entree = MA.ajouterA(entree, { mois: ex.mois.filter(x => x.mois === m) }).entree;
+    entree = MA.ajouterA(entree, MA.lireClasseur([{ nom: 'Heures', lignes: AF.heures({ mois: 1, debut: m, graine: 11 + k }) }], { importeLe: LE })).entree;
+  }
+  assert.equal(MA.ecrire(st, entree).ok, true);
+  assert.equal(V.ecrire(st, V.CLE, V.deLExport(AF.exportDuMois('2032-03', 20000, 99), { fichier: 'programme.xlsx', importeLe: LE })).ok, true);
+  st.m.set('ory-ui-theme', 'clair');
+  const p = MA.place(st);
+  assert.deepEqual(p.entrees.map(e => e.cle), [MA.CLE, V.CLE, 'ory-ui-theme']);
+  assert.equal(p.total, p.entrees.reduce((n, e) => n + e.caracteres, 0));
+  assert.equal(p.entrees[0].caracteres, MA.CLE.length + st.m.get(MA.CLE).length);
+  assert.ok(p.total < 4.5 * 1024 * 1024, 'douze mois appris et un programme d’un mois : ' + p.total + ' caractères');
+  assert.ok(MA.listerDe(entree).every(m => m.apprend && m.heures.roles === 40));
+});
