@@ -42,7 +42,38 @@ function heures({ mois = 1, debut = '2031-03', roles = 40, graine = 11 } = {}) {
   return out;
 }
 
+/** Un tirage de loi normale centrée réduite (Box-Muller), à partir d'un tirage uniforme. */
+const normale = h => Math.sqrt(-2 * Math.log(Math.max(h(), 1e-12))) * Math.cos(2 * Math.PI * h());
+const r2 = x => Math.round(x * 100) / 100;
+
+/** La correspondance de l'unité fictive de l'évolution 17 (tests/calage-17-fictif.cjs), avec les secteurs du classeur standard. */
+const CORRESPONDANCE = { bases: { defaut: { titulaires: 7, interim: 7 } }, lignes: [
+  { nom: 'Cuisine', roles: ['Secteur chaud / Cuisinier'], services: ['cuisine'] }, { nom: 'Plonge', roles: ['Secteur plonge / Plongeur'], services: ['plonge'] },
+  { nom: 'Bureau', roles: ['Secteur bureau / Agent de bureau'], hors: true }] };
+/** Les facteurs connus du réel fabriqué : les heures standard valent ce facteur × le travail simulé (7 h par ETP). */
+const FACTEURS = { cuisine: 1.3, plonge: 0.8 };
+
+/**
+ * La feuille « Heures » d'un réel fabriqué d'après le bilan d'une période (ses jours de travail complets), au classeur
+ * standard : « facteur », les heures standard de la cuisine et de la plonge valent leur facteur connu × leur travail
+ * simulé, à un bruit tiré près (4 %) ; « sans lien », des heures tirées au hasard, sans rapport avec le travail. Le
+ * bureau, hors simulation, fait deux personnes. Des heures supp en cuisine : réalisées = standard + supp.
+ */
+function heuresDuBilan(bilan, { mode = 'facteur', graine = 17 } = {}) {
+  const h = tirage(graine), out = [ENTETES.slice()];
+  for (const w of bilan.joursTravail.filter(x => x.complet)) {
+    const c = w.services.cuisine.charge, p = w.services.plonge.charge;
+    const cuisine = mode === 'facteur' ? 7 * FACTEURS.cuisine * c * (1 + 0.04 * normale(h)) : 7 * (8 + 6 * h());
+    const plonge = mode === 'facteur' ? 7 * FACTEURS.plonge * p * (1 + 0.04 * normale(h)) : 7 * (4 + 3 * h());
+    const supp = r2(cuisine * 0.08 * h());
+    out.push([w.date, 'Secteur chaud', 'Cuisinier', r2(cuisine + supp), 0, supp, 0],
+      [w.date, 'Secteur plonge', 'Plongeur', r2(plonge * 0.7), r2(plonge * 0.3), 0, 0],
+      [w.date, 'Secteur bureau', 'Agent de bureau', r2(14 * (1 + 0.02 * normale(h))), 0, 0, 0]);
+  }
+  return out;
+}
+
 /** Les lignes d'un export fictif d'un mois (trente jours à partir du premier), de `parMois` lignes. */
 const exportDuMois = (m, parMois = 20000, graine = 7) => EX.lignes({ mois: 1, parMois, debut: m + '-01', graine });
 
-module.exports = { ENTETES, heures, exportDuMois, moisApres, rolesFictifs };
+module.exports = { ENTETES, CORRESPONDANCE, FACTEURS, heures, heuresDuBilan, exportDuMois, moisApres, rolesFictifs };
