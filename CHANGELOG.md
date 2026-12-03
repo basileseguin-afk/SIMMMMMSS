@@ -5,6 +5,59 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-03 — Prompt 50a : évolution 32, première moitié, les données du calage se gardent
+
+Décisions du 01/12 et du 03/12 (`docs/decisions.md`). Le calage a ses propres
+entrées : des mois passés, avec leurs vols et leurs heures réelles, gardés
+dans l'outil ; les heures arrivent dans un classeur standard ; les calages se
+gardent. Cette première moitié pose les données, le calcul et l'outil :
+aucune page ne change, `v2/` et `moteur/noyau.js` non plus. Pour les mêmes
+réglages et les mêmes vols, aucun résultat ne change (journée, période,
+calage d'aujourd'hui) ; une sauvegarde sans les deux nouvelles entrées
+s'exporte comme avant, octet pour octet.
+
+- **(b) Le classeur standard d'apprentissage.** `moteur/reel.js` lit la
+  feuille « Heures » (date, secteur, rôle, heures réalisées et heures supp,
+  titulaires et intérim) : heures standard = réalisées − supp ; ses refus ;
+  une cellule vide n'est pas un zéro ; le format d'avant, à l'identique.
+  `mois-appris.js` (nouveau) : le modèle vide, la lecture du classeur et
+  d'un export de l'ERP, mois par mois. Tests :
+  `tests/classeur-apprentissage.test.cjs`.
+- **(c) Les mois appris se gardent.** L'entrée « ory-apprentissage-v1 »
+  (`mois-appris.js`) : ajouter (ce qui serait remplacé d'abord), retirer,
+  remettre, lister, la place de chaque entrée ; douze mois et un programme
+  d'un mois : 0,86 Mo. Tests : `tests/mois-appris.test.cjs`,
+  `tests/apprentissage-fictif.cjs` (des mois fictifs).
+- **(d) Apprendre sur les mois appris.** `moteur/apprendre.js` (nouveau) :
+  les mois joués par blocs avec `moteur/periode.js`, pas à pas, comparés,
+  calés, la politique, le verdict hors échantillon contre les seuils, la
+  signature ; `moteur/calage-periode.js` : `calerEtPrevoir` (le rapport de
+  `caler`, inchangé, et les prévisions hors échantillon de chaque jour).
+  `outils/apprendre-calage.cjs` (nouveau). Tests :
+  `tests/apprendre-calage.test.cjs`.
+- **(e) Les calages gardés.** `calages-gardes.js` (nouveau), l'entrée
+  « ory-calages-v1 » : vingt au plus, un utilisé ou aucun ; garder,
+  renommer, supprimer, remettre, utiliser ; « à refaire » quand ce qu'un
+  calage suppose a changé ; la reprise de la politique d'avant (non
+  branchée). Tests : `tests/calages-gardes.test.cjs`.
+- **(f) La sauvegarde porte les deux entrées.** `sim.js` (`PARTIES`, l'export,
+  la restauration), `secours.html` (sa liste), `mois-appris.js` (l'entrée
+  écrite à la fin du fichier, un mois par ligne), `index.html` (les trois
+  modules, chargés). « Exporter sans les vols » laisse de côté les mois
+  appris et garde les calages ; une sauvegarde sans mois appris garde ceux
+  du navigateur, en le disant ; sans calages gardés, ceux du navigateur s'en
+  vont. Tests : `tests/calage-sauvegarde-browser.cjs` ; valeur attendue
+  changée : `tests/etat-sauvegarde.test.cjs` (onze parties au lieu de neuf).
+- **(g) Un seul regroupement des livraisons.** `moteur/import-flights.js`
+  exporte `livraisonsDe`, `lireQte`, `typeDe` ; `vols-enregistres.js` s'en
+  sert et perd sa copie. Les mêmes entrées, les mêmes vols relus et la même
+  période : `tests/regroupement-livraisons.test.cjs`.
+- **(h) Le registre et la doc.** `docs/decisions.md` (les quatre lignes du
+  01/12 et du 03/12), `docs/FORMATS_EXCEL.md` (le classeur standard),
+  `docs/BANC_ESSAI.md` (§ 10, « Apprendre sur des mois passés »),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 32, première moitié),
+  `README.md`, ce journal.
+
 ## 2026-12-03 — Retouche 44.1 : à 0 vol, une commande fixe se lit
 
 Décision du 03/12 (`docs/decisions.md`). Avant, à 0 vol, chaque page de
