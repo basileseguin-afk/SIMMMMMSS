@@ -35,6 +35,7 @@
   const A = () => dep('OrlyApprendre', './moteur/apprendre.js');
   const C = () => dep('OrlyCalagePeriode', './moteur/calage-periode.js');
   const MA = () => dep('OrlyMoisAppris', './mois-appris.js');
+  const R = () => dep('OrlyReel', './moteur/reel.js');
 
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   // Ce que le calcul dit (une formule, une raison) s'affiche avec les mots de la page (évolution 19 a).
@@ -184,9 +185,58 @@
     return (g.services || []).map(nomService).join(', ') || 'aucun service';
   }
 
-  const api = { MOIS, SEUILS, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
+
+  /* ---- ce que « Période » et la Synthèse lisent du calage utilisé (évolution 32, seconde moitié, partie e) ---- */
+
+  /**
+   * L'effectif prévu de jours de travail par un calage gardé : sa politique et ses rôles et services
+   * (moteur/calage-periode.js, `prevuDesJours`) ; null sans calage, sans politique ou sans jour.
+   * @param {object|null} calage  le calage utilisé (calages-gardes.js)
+   * @param {Array} jours  des jours de travail d'un bilan (ou la journée affichée, `jourDeLaJournee`)
+   */
+  function prevuDuCalage(calage, jours) {
+    if (!calage || !calage.politique || !jours || !jours.length) return null;
+    return C().prevuDesJours(calage.politique, calage.correspondance, jours, R().simuleDe);
+  }
+  /**
+   * Le réel de l'unité, jour par jour, pour la courbe de « Période » : les jours de la période simulée qui ont des heures
+   * dans les mois passés, comparés avec les rôles et services et les décisions du moment (moteur/reel.js, `comparer`),
+   * comme le réel importé d'avant. [{ date, reel, simule, ecart }], ou null : pas de bilan, pas de groupe, pas d'heures.
+   * @param {object|null} bilan  le bilan de la période simulée
+   * @param {object|null} entree  les mois passés (mois-appris.js)
+   * @param {{correspondance:object, decisions:object}} reglages  « ory-calage-v1 », relu
+   * @param {string[]} [services]  les services de l'unité
+   */
+  function reelDesMois(bilan, entree, reglages, services) {
+    const jours = (bilan && bilan.joursTravail) || [];
+    if (!jours.length || !entree || !reglages || !reglages.correspondance || !(reglages.correspondance.lignes || []).length) return null;
+    const debut = jours[0].date.slice(0, 7), fin = jours[jours.length - 1].date.slice(0, 7);
+    const mois = entree.mois.filter(m => m.heures && m.mois >= debut && m.mois <= fin);
+    if (!mois.length) return null;
+    try {
+      const ctrl = R().controler(MA().luDesMois(mois), reglages.decisions);
+      const x = R().comparer(bilan, ctrl, reglages.correspondance, services ? { services } : {}).unite.jours;
+      return x.length ? x : null;
+    } catch (e) { return null; }
+  }
+
+  /** Les heures d'un ETP que la page propose quand rien n'est réglé (évolution 15 d) : 7,5 h titulaire, 7 h intérim. */
+  const BASE_PROPOSEE = Object.freeze({ titulaires: 7.5, interim: 7 });
+  /**
+   * Les réglages du calage lus de « ory-calage-v1 » (l'entrée lue, ou null) : la correspondance, les décisions, les facteurs
+   * appliqués. Rien de réglé : la base proposée, qui ne s'écrit pas d'elle-même. Une entrée qui ne se lit pas : rien de réglé.
+   */
+  function reglagesDe(brut) {
+    try {
+      const r = R().validerReglages(brut);
+      if (brut === null) r.correspondance.bases.defaut = { ...BASE_PROPOSEE };
+      return r;
+    } catch (e) { return R().validerReglages(null); }
+  }
+
+  const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
     tientLesSeuils, raisonCourte, etatDuCalage, ecartMoyen, etatDuGroupe, effectifPrevu, groupesDuCalage, roleEnMots, jourEnMots, volsEnMots,
-    heuresEnMots, etatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots };
+    heuresEnMots, etatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
   if (NODE) { module.exports = api; return; }
 
   /* ==========================================================================
@@ -194,10 +244,8 @@
    * ==========================================================================*/
 
   const d = root.document;
-  const CG = () => root.OrlyCalagesGardes, R = () => root.OrlyReel, T = () => root.OrlyTableur;
+  const CG = () => root.OrlyCalagesGardes, T = () => root.OrlyTableur;
   const CLE_REGLAGES = 'ory-calage-v1';
-  /** Les heures d'un ETP que la page propose quand rien n'est réglé (évolution 15 d) : 7,5 h titulaire, 7 h intérim. */
-  const BASE_PROPOSEE = Object.freeze({ titulaires: 7.5, interim: 7 });
   const MAX_FICHIER = 50 * 1024 * 1024;
   /** Un pas de l'apprentissage : des jours joués pendant ce temps au plus, puis la page reprend la main. */
   const TRANCHE_MS = 30;
@@ -218,7 +266,8 @@
    *   changement()                 — un calage, un mois, un groupe a changé : « Période », la Synthèse, « Contrôles » suivent ;
    *   unGeste(fn)                  — un geste qui touche plusieurs historiques (« Appliquer au barème ») ;
    *   appliquerTravail(services, k), annulerTravail(avant), verifierTravail(services, k) — le barème (calage-vue.js) ;
-   *   ateliers()                   — les équipes (pour lire un planning).
+   *   ateliers()                   — les équipes (pour lire un planning) ;
+   *   journee()                    — la journée affichée en jour de travail (moteur/calage-periode.js, `jourDeLaJournee`), ou null.
    */
   class PageCalage {
     constructor(a) {
@@ -260,11 +309,7 @@
     reglages() {
       let brut = null;
       try { brut = JSON.parse(this.st().getItem(CLE_REGLAGES) || 'null'); } catch (e) { brut = null; }
-      try {
-        const r = R().validerReglages(brut);
-        if (brut === null) r.correspondance.bases.defaut = { ...BASE_PROPOSEE };
-        return r;
-      } catch (e) { return R().validerReglages(null); }
+      return reglagesDe(brut);
     }
     services() { return (this.a.services && this.a.services()) || []; }
     nomService(id) { return (this.services().find(s => s.id === id) || {}).nom || id; }
@@ -291,6 +336,37 @@
       if (!c.signature.parties) return { aRefaire: true, parties: [], noms: ['ce qu’il suppose n’est pas connu'], texte: 'à refaire : repris d’avant' };
       // Ce qu'il suppose ne se relit pas (une entrée abîmée) : on ne peut pas dire qu'il est à jour.
       try { return A().aRefaire(c.signature, this.signatureDe(c.mois)); } catch (e) { return { aRefaire: true, parties: [], noms: ['ce qu’il suppose ne se relit pas'], texte: 'à refaire' }; }
+    }
+
+    /* ---- ce que « Période » et la Synthèse lisent (partie e) ---------------------------- */
+
+    /** Le calage utilisé, ou null (aucun, ou une entrée abîmée). */
+    utilise() {
+      const { entree } = this.calages();
+      return entree && entree.utilise ? entree.calages.find(c => c.id === entree.utilise) || null : null;
+    }
+    /** La ligne de « Période » : { nom, aRefaire } du calage utilisé ; null : aucun calage, le calcul tel quel. */
+    ligneDuCalage() {
+      const c = this.utilise();
+      return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire } : null;
+    }
+    /** L'effectif prévu de ces jours de travail par le calage utilisé (sa politique, ses rôles et services), ou null. */
+    prevuDesJours(jours) { return prevuDuCalage(this.utilise(), jours); }
+    /** Le prévu de la journée affichée (la Synthèse) : null sans calage utilisé, sans journée calculée ou sans groupe. */
+    prevuDuJour() {
+      if (!this.utilise() || !this.a.journee) return null;
+      const j = this.a.journee(), x = j ? this.prevuDesJours([j]) : null;
+      return x && x.lignes.length ? x : null;
+    }
+    /** Le réel de l'unité des jours simulés qui ont des heures dans les mois passés : le même tant que rien ne change. */
+    reelDeLUnite(bilan) {
+      let brut = null;
+      try { brut = this.st().getItem(CLE_REGLAGES); } catch (e) { brut = null; }
+      const c = this.mois(), k = this.cacheReel;
+      if (k && k.bilan === bilan && k.brut === c.brut && k.reglages === brut) return k.x;
+      const x = c.entree ? reelDesMois(bilan, c.entree, this.reglages(), this.services().map(s => s.id)) : null;
+      this.cacheReel = { bilan, brut: c.brut, reglages: brut, x };
+      return x;
     }
 
     /* ---- l'historique : « Annuler » et Ctrl Z ----------------------------------------- */

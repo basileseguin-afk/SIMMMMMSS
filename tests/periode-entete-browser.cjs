@@ -7,8 +7,8 @@
  *      s'atteint.
  *   3. Après un défilement sur le côté, la première colonne est toujours à gauche du cadre ; le coin (« Jour ») reste
  *      en haut à gauche, par-dessus les deux.
- *   4. Ce qui suit le tableau (« Réel et calage », dans le panneau à côté depuis l'évolution 29 d) défile à part ; le
- *      cadre garde son défilement.
+ *   4. Le panneau à côté (« ? » ; « Réel et calage » jusqu'à l'évolution 32, devenu la page « Calage ») défile à part ;
+ *      le cadre garde son défilement.
  *   5. Une période courte : le cadre a la hauteur de son tableau, il ne défile pas.
  * Unité, vols et compagnies fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
@@ -121,15 +121,15 @@ const CADRE='#journee-periode .pv-tableau .table-scroll';
    if(aide){await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(400);await defiler(CADRE,260,0);}
 
    /* ---- 4. ce qui suit le tableau défile à part ; le cadre garde son défilement ----------------------------------- */
-   // (Évolution 29 d : « Réel et calage », qui suivait le tableau dans la zone, s'ouvre dans le panneau à côté ; c'est lui
-   // qui défile, la zone de la période et le cadre du tableau restent où ils sont.)
-   await page.locator('#journee-periode [data-pv="panneau"][data-genre="reel"]').click();await attendre(400);
+   // (Évolution 29 d : le panneau à côté défile, la zone de la période et le cadre du tableau restent où ils sont. « Réel et
+   // calage », qui l'ouvrait, est devenu la page « Calage » à l'évolution 32 : « ? » l'ouvre.)
+   await page.locator('#journee-periode [data-pv="panneau"][data-genre="aide"]').click();await attendre(400);
    const panneau=()=>page.evaluate(()=>{const a=document.getElementById('pv-panneau');return {depasse:a.scrollHeight-a.clientHeight,top:Math.round(a.scrollTop),ouvert:!a.hidden};});
    const p0=await panneau();
-   assert.ok(p0.ouvert,T+' : « Réel et calage » s’ouvre à côté');
+   assert.ok(p0.ouvert,T+' : « ? » s’ouvre à côté');
    await page.evaluate(()=>{document.getElementById('pv-panneau').scrollTop=99999;});await attendre(200);
    m=await lire();
-   assert.equal((await panneau()).top,p0.depasse,T+' : le panneau défile, s’il le faut, jusqu’au bout de « Réel et calage » ('+p0.depasse+' px)');
+   assert.equal((await panneau()).top,p0.depasse,T+' : le panneau défile, s’il le faut, jusqu’au bout ('+p0.depasse+' px)');
    assert.equal(m.cadre.top,260,T+' : le cadre garde l’endroit où il a défilé');
    for(const c of m.tete)assert.ok(Math.abs(c.h-m.cadre.h)<=1,T+' : l’en-tête ne quitte pas le haut de son cadre quand le panneau défile');
    assert.deepEqual(m.fenetre,[0,0],T+' : la fenêtre ne défile toujours pas');
@@ -146,6 +146,6 @@ const CADRE='#journee-periode .pv-tableau .table-scroll';
   assert.deepEqual(court.fenetre,[0,0]);
 
   assert.deepEqual(erreurs,[],'aucune erreur de page : '+erreurs.join(' | '));
-  console.log('OK periode-entete : un mois simulé, à 1 366 × 768 et 1 920 × 1 080 — le tableau jour par jour défile dans son cadre, qui tient dans la zone de la page ; après un défilement du cadre, l’en-tête est toujours en haut du cadre, par-dessus les lignes ; sur le côté, la première colonne et le coin restent en place ; « Réel et calage » défile dans son panneau ; une période courte ne défile pas ; la fenêtre ne défile jamais');
+  console.log('OK periode-entete : un mois simulé, à 1 366 × 768 et 1 920 × 1 080 — le tableau jour par jour défile dans son cadre, qui tient dans la zone de la page ; après un défilement du cadre, l’en-tête est toujours en haut du cadre, par-dessus les lignes ; sur le côté, la première colonne et le coin restent en place ; le panneau à côté défile à part ; une période courte ne défile pas ; la fenêtre ne défile jamais');
  }finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});

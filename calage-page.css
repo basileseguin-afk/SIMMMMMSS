@@ -104,7 +104,7 @@ tr:is(:hover,:focus-within) .ca-discret,.ca-discret:focus-visible{opacity:1}
 .ca-services label{display:inline-flex;align-items:center;gap:6px}
 #rg-calage .ca-services input{flex:none;width:auto;margin:0}
 .ca-base{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--ds-texte-1)}
-#rg-calage .ca-base input{width:64px;min-height:32px;padding:4px 8px;border:1px solid var(--ds-saisi-bord);border-radius:8px;background:var(--ds-saisi-fond);
+#rg-calage .ca-base input{flex:none;width:76px;min-height:32px;padding:4px 8px;border:1px solid var(--ds-saisi-bord);border-radius:8px;background:var(--ds-saisi-fond);
   color:var(--ds-texte-1);font:inherit;font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums}
 
 /* Le nuage d'un groupe (calage-nuage.js) : ses textes lus à 13 px au moins dans le panneau (règle 8). */
@@ -118,6 +118,10 @@ tr:is(:hover,:focus-within) .ca-discret,.ca-discret:focus-visible{opacity:1}
 #workspace #rg-calage .btn.btn-play[data-ca-plein]{background:var(--ds-accent);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent);box-shadow:var(--ds-ombre-bouton)}
 #workspace #rg-calage .btn.btn-play[data-ca-plein]:hover:not(:disabled){background:var(--ds-accent-fort);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent)}
 #workspace #rg-calage .btn.btn-play[data-ca-plein]:focus-visible{outline:none;box-shadow:var(--ds-focus)}
+
+/* La ligne du calage utilisé, sous le résumé de « Période » (partie e) : un lien vers la page, « à refaire » s'il l'est. */
+.pv-tete .pv-calage{margin:0 0 var(--ds-e-2);font-size:var(--ds-t-14);color:var(--ds-texte-2)}
+.pv-tete .pv-calage .lien-discret{padding-left:0}
 
 @media (max-width:900px){
   .ca-cadre.avec-panneau{grid-template-columns:minmax(0,1fr)}

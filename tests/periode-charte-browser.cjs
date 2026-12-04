@@ -4,7 +4,8 @@
  * jours, à 1 366 × 768 :
  *   1. la Période, à l'ouverture, tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs), sans dette :
  *      une phrase, aucune section à déplier ; « ? » ouvre à côté comment les jours sont comptés et ce qu'est un jour
- *      incomplet, « Réel et calage » ouvre à côté le calage de la base, mot pour mot ;
+ *      incomplet ; « Réel et calage », qui ouvrait à côté le calage de la base, est devenu la page « Calage » (évolution 32,
+ *      seconde moitié) : sous le résumé, « Aucun calage : le calcul tel quel → » y mène ;
  *   2. la période simulée : sa ligne d'état, le tableau de chaque mesure, valeur pour valeur, comme à la base ; une phrase,
  *      rien à déplier, 12 boutons au plus ; la note d'une mesure dans l'infobulle du choix et sous « ? » ; un jour (un clic,
  *      Entrée) ouvre à côté son détail par équipe et par compagnie de la base, et le lien vers sa journée de vols ; Échap
@@ -30,7 +31,7 @@ const PANNEAU = () => {
   const blocs = Object.fromEntries([...a.querySelectorAll('.pv-p-corps .pv-p-bloc')].map(b => [n(b.querySelector('h4').textContent),
     [...b.querySelectorAll('.pv-p-texte')].map(p => n(p.textContent)).join(' ')]));
   return { ouvert: !a.hidden && ra.width > 250, genre: a.dataset.genre, aCote: ra.left >= rb.right - 1 && rb.width > 300, titre: n(a.querySelector('.pv-p-titre').textContent),
-    sous: n(a.querySelector('.pv-p-sous').textContent), blocs, reel: n((a.querySelector('.pv-p-reel:not([hidden]) #pv-reel') || {}).textContent),
+    sous: n(a.querySelector('.pv-p-sous').textContent), blocs,
     fenetre: document.documentElement.scrollHeight > innerHeight + 1 || scrollY > 0,
     presses: [...box.querySelectorAll('[data-pv="panneau"]')].map(b => b.dataset.genre + ':' + b.getAttribute('aria-pressed')).join(' ') };
 };
@@ -64,15 +65,13 @@ async function periodeALOuverture(page, U, B, bilan) {
   assert.ok(p.ouvert && p.aCote && p.genre === 'aide' && p.titre === 'Lire la période', U + '« ? » ouvre « Lire la période » à côté : ' + JSON.stringify(p));
   assert.equal(p.blocs['Comment les jours sont comptés'], B.avant.comment, U + '« Comment les jours sont comptés », mot pour mot');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'pv-panneau', U + 'le focus va au panneau');
-  // « Réel et calage » : le calage de la base, dans le même panneau.
-  await page.locator('#pv-periode [data-pv="panneau"][data-genre="reel"]').click(); await attendre(page, 300);
-  p = await page.evaluate(PANNEAU);
-  assert.ok(p.ouvert && p.aCote && p.genre === 'reel' && p.titre === 'Réel et calage' && p.presses === 'reel:true aide:false', U + '« Réel et calage » à côté : ' + JSON.stringify(p));
-  assert.equal(p.reel, B.avant.reel, U + '« Réel et calage » : le texte de la base, mot pour mot');
-  assert.ok(!p.fenetre, U + 'la fenêtre ne défile pas (règle 10)');
+  assert.ok(p.presses === 'aide:true' && !p.fenetre, U + '« ? » seul, pressé ; la fenêtre ne défile pas (règle 10) : ' + JSON.stringify(p));
   await page.keyboard.press('Escape'); await attendre(page, 200);
-  assert.deepEqual([(await page.evaluate(PANNEAU)).ouvert, await page.evaluate(() => document.activeElement.dataset.genre)], [false, 'reel'], U + 'Échap ferme ; le focus revient au bouton');
-  bilan.push(U + 'Période à l’ouverture : ' + JSON.stringify(m.mesures) + ' ; « ? » et « Réel et calage » à côté, le texte de la base');
+  assert.deepEqual([(await page.evaluate(PANNEAU)).ouvert, await page.evaluate(() => document.activeElement.dataset.genre)], [false, 'aide'], U + 'Échap ferme ; le focus revient au bouton');
+  // Évolution 32 (seconde moitié) : plus de « Réel et calage » ; sous le résumé, la ligne du calage, qui mène à la page Calage.
+  assert.equal(await page.locator('#journee-periode [data-genre="reel"], #pv-reel').count(), 0, U + 'plus de « Réel et calage »');
+  assert.equal(L.net(await page.locator('#pv-periode [data-pv-calage]').textContent()), 'Aucun calage : le calcul tel quel →', U + 'sans calage gardé, la ligne du calage');
+  bilan.push(U + 'Période à l’ouverture : ' + JSON.stringify(m.mesures) + ' ; « ? » à côté, le texte de la base ; « Aucun calage : le calcul tel quel → »');
 }
 
 async function periodeSimulee(page, U, B, bilan) {
@@ -131,10 +130,8 @@ async function periodeSimulee(page, U, B, bilan) {
   assert.deepEqual((await page.evaluate(JOUR)).choisies, [premier], U + 'Entrée ouvre le détail du jour');
   await page.keyboard.press('Escape'); await attendre(page, 200);
   assert.deepEqual([(await page.evaluate(PANNEAU)).ouvert, await page.evaluate(() => document.activeElement.dataset.pvJour)], [false, premier], U + 'Échap ferme ; le focus revient à la ligne');
-  // « Réel et calage », période simulée : le texte de la base.
-  await page.locator('#pv-periode [data-pv="panneau"][data-genre="reel"]').click(); await attendre(page, 300);
-  assert.equal((await page.evaluate(PANNEAU)).reel, B.apres.reel, U + '« Réel et calage » : le texte de la base');
-  await page.locator('#pv-panneau [data-pv="fermer"]').click(); await attendre(page, 200);
+  // Évolution 32 (seconde moitié) : la période simulée, sans calage gardé ; la ligne du calage, et rien d'autre de plus.
+  assert.equal(L.net(await page.locator('#pv-periode [data-pv-calage]').textContent()), 'Aucun calage : le calcul tel quel →', U + 'la ligne du calage');
   // « Ouvrir sa journée de vols » : la journée, dans la Synthèse.
   await page.locator(`#pv-periode tr[data-pv-jour="${premier}"] th`).click(); await attendre(page, 200);
   await page.locator('#pv-panneau [data-pv="ouvrir"]').click(); await attendre(page, 600);

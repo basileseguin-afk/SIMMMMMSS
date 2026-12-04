@@ -833,7 +833,7 @@ function initAteliers(){
     // Le plan dit « aménagé » d'après les ateliers : il doit suivre leur saisie.
     // La liste du barème marque les services qui portent une équipe : elle doit
     // donc se redessiner quand les ateliers bougent.
-    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();if(Sim.calage)Sim.calage.rendreJour();majDisposer();majSiteReglages();},
+    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();},
     // Une case se règle dans le chemin d'une commande : l'ouvrir d'ailleurs y mène.
     onglet:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // Le chemin d'une commande mène à son flux (Chemins) et à ses services (Équipes).
@@ -1625,9 +1625,9 @@ function appliquerLectureSeule(oui){
   lectureSeule=!!oui;
   if(lectureSeule)document.body.dataset.lecture='seule';else delete document.body.dataset.lecture;
   majInterrupteurLecture();
-  // « Disposer les zones » règle la disposition : son panneau se referme. Le calage sur le réel garde des réglages : il attend.
+  // « Disposer les zones » règle la disposition : son panneau se referme. (Le calage sur le réel, dans « Période » jusqu'à
+  // l'évolution 32, est la page « Calage » : en lecture seule, elle est fermée comme les autres pages de « Régler ».)
   if(lectureSeule)disposerLesZones(false);
-  const reel=document.getElementById('pv-reel');if(reel)reel.inert=lectureSeule;
   // Une page fermée, ouverte à l'instant : on la quitte — pour la Synthèse si la journée se calcule, sinon pour l'accueil.
   if(lectureSeule&&activeView!=='accueil'&&pageFermee(document.body.dataset.sous)){
     if(journeeCalculee()&&Sim.onglets)Sim.onglets.choisir('j-chiffres');else showView('accueil');
@@ -1745,6 +1745,8 @@ function initOnglets(){
       if((id==='mu-services'||id==='mu-pas'||id==='mu-flux')&&Sim.unite)Sim.unite.rendre();
       if(id==='mu-commandes'&&Sim.commandes)Sim.commandes.rendre();
       if(id==='rg-calage'&&Sim.calagePage)Sim.calagePage.rendre();
+      // La ligne du calage utilisé se relit à l'arrivée sur « Période » (évolution 32, seconde moitié).
+      if(id==='j-periode'&&Sim.periode)Sim.periode.rendreVue();
     }
   });
   // Les outils d'une vue (annuler, Excel, importer) montent sur la barre des
@@ -3032,48 +3034,25 @@ function initPeriode(){
     mesurer:majHauteurEntete,
     exporter:exporterPeriode,
     notifier:toast,
-    rendu:()=>{if(Sim.calage)Sim.calage.rafraichir();},
-    // Le réel de l'unité jour par jour, pour la courbe (évolution 15 d) : celui du dernier rendu de « Réel et calage ».
-    reel:()=>(Sim.calage?Sim.calage.reelDeLUnite():null),
+    // Le réel de l'unité jour par jour, pour la courbe (évolution 15 d) : depuis l'évolution 32, celui des mois passés.
+    reel:bilan=>(Sim.calagePage?Sim.calagePage.reelDeLUnite(bilan):null),
+    // La ligne du calage utilisé, sous le résumé (évolution 32, seconde moitié) : son nom, « à refaire » ; ou aucun.
+    calage:()=>(Sim.calagePage?Sim.calagePage.ligneDuCalage():null),
     // Les colonnes des services dans l'ordre des chemins (correction 17 b), comme la Synthèse et le planning ; sans chemin, l'ordre du bilan.
     ordre:ids=>{const p=((Sim.ateliers&&Sim.ateliers.args)||{}).parcours;
       return window.OrlyOrdreServices&&OrlyOrdreServices.avecCases(p)?OrlyOrdreServices.ordreDesServices(p,ids):ids;}
   });
-  initCalage();
   Sim.periode.rendre();
 }
 
 /* ==========================================================================
- *  RÉEL ET CALAGE (banc d'essai, évolution 11 — docs/BANC_ESSAI.md, § 10)
- *  Sous le tableau de la page Période : le réel par jour et par rôle, en
- *  mémoire le temps de la page ; la correspondance et les décisions, gardées
- *  dans « ory-calage-v1 » (et dans « Tout sauvegarder »).
+ *  LE CALAGE (banc d'essai, évolution 11 ; depuis l'évolution 32, la page
+ *  « Calage », calage-page.js). « ory-calage-v1 » garde les rôles et services
+ *  (la correspondance), les décisions et les facteurs appliqués ; les calages
+ *  gardés et les mois passés ont leurs entrées (calages-gardes.js,
+ *  mois-appris.js). Le panneau « Réel et calage » de la page Période n'est plus.
  * ==========================================================================*/
 const CLE_CALAGE='ory-calage-v1';
-function initCalage(){
-  if(!window.OrlyCalageVue||!window.OrlyReel)return;
-  Sim.calage=new OrlyCalageVue.VueCalage({
-    bilan:()=>(Sim.periode&&Sim.periode.aJour()?Sim.periode.resultat.bilan:null),
-    periode:()=>(Sim.periode&&Sim.periode.aJour()?Sim.periode.resultat.periode:null),
-    services:servicesDisponibles,
-    reglages:()=>{try{return JSON.parse(localStorage.getItem(CLE_CALAGE)||'null');}catch(e){return null;}},
-    enregistrer:r=>{if(lectureSeule)return;   // (évolution 22 f : en lecture seule, les réglages du calage ne changent pas)
-      try{localStorage.setItem(CLE_CALAGE,JSON.stringify(r));}catch(e){toast('Réglages du calage non enregistrés : stockage indisponible.');}},
-    notifier:toast,
-    // La politique d'effectif (évolution 11 d) : ce que suppose un calage, appliquer un × a au barème, la journée affichée.
-    signature:signatureCalage,
-    // Le travail des services × k au barème : le refus s'il ne corrigerait pas tout leur travail ; sinon, fait, et de quoi revenir.
-    ...gestesDuTravail(),
-    journee:journeeCalee,
-    // Le rejeu à effectif imposé (évolution 11 f) : les équipes, pour lire un planning ; la période à rejouer, et sa signature.
-    ateliers:()=>(Sim.ateliers?Sim.ateliers.state.ateliers:[]),
-    periodeDuRejeu:()=>(Sim.periode&&programmeDate()?{unite:Sim.periode.a.unite(),vols:programmeDate(),options:Sim.periode.a.options()}:null),
-    signaturePeriode:signaturePeriode,
-    // Un réel importé, écarté, une correspondance changée : la courbe de la page Période suit (évolution 15 d).
-    // Une politique gardée ou oubliée : la phrase de tête de la Synthèse suit (évolution 17 c).
-    apres:()=>{if(Sim.periode)Sim.periode.rendreCourbe();if(Sim.vue&&Sim.vue.rendreBilan)Sim.vue.rendreBilan();}
-  });
-}
 /** Le travail des services × k au barème (évolution 11 d) : vérifier, appliquer (rend de quoi revenir), revenir. */
 function gestesDuTravail(){
   return{
@@ -3107,6 +3086,7 @@ function sauvegardeDeLUnite(){
 }
 function initCalagePage(){
   if(!window.OrlyCalagePage||!OrlyCalagePage.PageCalage||!window.OrlyCalagesGardes||!window.OrlyMoisAppris)return;
+  reprendreLeCalageDAvant();
   Sim.calagePage=new OrlyCalagePage.PageCalage({
     stockage:localStorage,
     sauvegarde:sauvegardeDeLUnite,
@@ -3115,33 +3095,54 @@ function initCalagePage(){
     verrou:()=>lectureSeule,
     notifier:toast,
     marquer:()=>{if(window.OrlyNotif)OrlyNotif.marquer('calage');},
-    // Un calage, un mois, un groupe de rôles a changé : le panneau « Réel et calage » relit ses réglages ; la courbe de
-    // « Période », la Synthèse et « Contrôles » suivent.
-    changement:()=>{
-      if(Sim.calage){const r=Sim.calage.relire();Object.assign(Sim.calage,{correspondance:r.correspondance,decisions:r.decisions,politique:r.politique||null,applications:r.applications||[]});Sim.calage.rendre();}
-      if(Sim.periode)Sim.periode.rendreCourbe();
-      if(Sim.vue&&Sim.vue.rendreBilan)Sim.vue.rendreBilan();
-      if(Sim.problemes)Sim.problemes.maj();
-    },
+    changement:calageChange,
     unGeste,
     ...gestesDuTravail(),
-    ateliers:()=>(Sim.ateliers?Sim.ateliers.state.ateliers:[])
+    ateliers:()=>(Sim.ateliers?Sim.ateliers.state.ateliers:[]),
+    journee:journeeCalee
   });
   if(window.OrlyNotif)OrlyNotif.inscrire('calage',{version:()=>Sim.calagePage.histoire.version,defaire:()=>Sim.calagePage.jouer(false)});
   Sim.calagePage.rendre();
+  // « Période » et la Synthèse se sont dessinées avant la page : elles lisent maintenant le calage utilisé.
+  calageChange();
+}
+/** Un calage, un mois, un groupe de rôles a changé : la ligne et la courbe de « Période », la Synthèse et « Contrôles » suivent. */
+function calageChange(){
+  if(Sim.periode)Sim.periode.rendreVue();
+  if(Sim.vue&&Sim.vue.rendreBilan)Sim.vue.rendreBilan();
+  rendreJourCale();
+  if(Sim.problemes)Sim.problemes.maj();
 }
 /**
- * Ce que suppose un calage : les réglages du barème (minutes, rendement, poste…), les liens, les équipes (l'effectif
- * saisi, pas celui du jour ; sans les commandes qu'une équipe « par compagnie » tire des vols du jour affiché), les
- * modes d'effectif, l'armement, l'encadrement et la correspondance.
+ * La reprise (évolution 32, seconde moitié), à la première ouverture : la politique d'effectif gardée dans « ory-calage-v1 »
+ * devient un calage gardé, utilisé et « à refaire » (calages-gardes.js, `reprendreDuStockage`), puis elle quitte
+ * « ory-calage-v1 » ; la correspondance, les décisions et les facteurs appliqués y restent. Une notification le dit, une
+ * fois : la politique partie, rien ne revient, même après la suppression du calage repris. En lecture seule, rien ne
+ * s'écrit : la reprise attend la prochaine ouverture. Refusée (une politique illisible, plus de place), rien ne bouge.
  */
-function signatureCalage(correspondance){
-  const st=(Sim.ateliers&&Sim.ateliers.state)||{};
-  // La présence au contrat (évolution 11 e) ne change pas la charge : elle n'y entre pas.
-  const equipes=(st.ateliers||[]).map(({personnes,personnesSaisies,lots,presenceContrat,...a})=>({...a,...(a.parCompagnie?{}:{lots}),personnes:Number.isInteger(personnesSaisies)?personnesSaisies:personnes}));
-  const encadrement=Object.fromEntries(Object.entries(st.encadrement||{}).map(([k,x])=>[k,x&&typeof x==='object'?{personnes:x.personnes,presence:x.presence}:x]));
-  return OrlyCalagePeriode.empreinte(JSON.stringify({modele:(Sim.reglages&&Sim.reglages.etat)||{},flux:Sim.flows?Sim.flows.state:null,equipes,
-    effectifs:st.effectifs||{},categories:st.categories||{},encadrement,correspondance}));
+function reprendreLeCalageDAvant(){
+  if(lectureSeule)return;
+  let ancien=null;
+  try{ancien=JSON.parse(localStorage.getItem(CLE_CALAGE)||'null');}catch(e){return;}
+  if(!ancien||typeof ancien!=='object'||Array.isArray(ancien)||ancien.politique===undefined||ancien.politique===null)return;
+  const r=OrlyCalagesGardes.reprendreDuStockage(localStorage);
+  if(!r.ok){toast('Le calage d’avant n’est pas repris : '+r.raison);return;}
+  const {politique,...reste}=ancien;
+  try{
+    if(Object.keys(reste).length)localStorage.setItem(CLE_CALAGE,JSON.stringify(reste));else localStorage.removeItem(CLE_CALAGE);
+  }catch(e){return;}
+  const c=r.id?OrlyCalagesGardes.utilise(localStorage):null;
+  // Sa propre clé : la notification d'une restauration, qui suit au même chargement, ne la remplace pas.
+  if(c)toast('Votre calage d’avant est gardé sous le nom « '+c.nom+' » : refaites-le pour avoir son verdict.',{cle:'calage-reprise',annulable:false});
+}
+/** Le prévu de la journée affichée par le calage utilisé (la Synthèse), ou null : aucun calage, ou rien à prévoir. */
+function prevuDuJourCale(){return Sim.calagePage?Sim.calagePage.prevuDuJour():null;}
+/** Le bloc « Politique d'effectif » de la Synthèse d'une journée : celui du calage utilisé (calage-vue.js, `rendreJour`). */
+function rendreJourCale(){
+  const box=document.getElementById('bilan-cale');
+  if(!box||!window.OrlyCalageVue||!OrlyCalageVue.rendreJour)return;
+  const c=Sim.calagePage?Sim.calagePage.utilise():null;
+  OrlyCalageVue.rendreJour(box,c?prevuDuJourCale():null,c?c.politique:null);
 }
 /** Le travail tel que le barème et les cases le portent. */
 function etatDuTravail(){
@@ -3191,7 +3192,7 @@ function initVueSimulation() {
     Sim.vue.rendreBilan = () => {
       const j = Sim.vue.vide ? null : journeeLue(), box = document.getElementById('bilan-journee');
       // Une politique d'effectif gardée (évolution 17 c) : la phrase de tête dit ce que l'unité mettrait, d'après les heures réelles.
-      const cale = j && Sim.calage ? Sim.calage.prevuDuJour() : null;
+      const cale = j ? prevuDuJourCale() : null;
       const ra = rattachementDeLImport();
       OrlySyntheseVue.rendre(box, j ? { reponses: j.reponses, resultat: j.r, k: j.k, essais: essaisRetenus(), prevuCale: cale ? cale.unite[0] : null,
         // Évolution 27 (c) : le nombre de vols ne compte pas les départs fixes.
@@ -4472,8 +4473,9 @@ function exporterVols() {
 async function exporterPeriode(){
   const pe=Sim.periode;if(!pe||!pe.resultat||!pe.aJour())return;
   const r=pe.resultat,d=r.periode;
-  // Avec une politique d'effectif (évolution 11 d) : le prévu calé de chaque ligne, sa bande P10–P90.
-  const prevu=Sim.calage?Sim.calage.prevuPeriode():null;
+  // Avec une politique d'effectif (évolution 11 d) : le prévu calé de chaque ligne, sa bande P10–P90 ; depuis l'évolution
+  // 32, celui du calage utilisé (sa politique, ses rôles et services).
+  const prevu=Sim.calagePage?Sim.calagePage.prevuDesJours(r.bilan.joursTravail):null;
   // Les feuilles « Charge » et « Créneaux » (évolution 12 d) : echanges-charge.js, comme l'outil.
   const classeur=OrlyEchanges.periodeVersClasseur(r,{sauvegarde:'l’unité enregistrée dans ce navigateur',vols:dataSource,
     calculeLe:pe.calculeLe,reglages:pe.reglages||{delaiChargement:CFG.loadDelay,decalage:CFG.shift},...(prevu?{prevu}:{})});

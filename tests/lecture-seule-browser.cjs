@@ -197,7 +197,8 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   await page.locator('#zone-picker').selectOption({index:1});await attendre(200);
   assert.equal(await page.locator('#service-storages').isVisible(),false,'les stockages d’un service ne se règlent pas');
   assert.equal(await page.locator('#direct-disposer-btn').isVisible(),false);
-  assert.equal(await page.locator('#pv-reel').evaluate(e=>e.inert),true,'le calage sur le réel attend');
+  // Le calage (la page « Calage » depuis l'évolution 32 ; avant, « Réel et calage » dans la Période) attend.
+  assert.equal(await page.evaluate(()=>Sim.calagePage.verrouille()),true,'le calage attend');
   // (b) Les portes des réglages, essayées une à une : rien ne passe.
   const portes=await page.evaluate(()=>{const A=Sim.ateliers,R=Sim.reglages,a=A.state.ateliers.find(x=>x.type==='manuel'),avant=a.personnes;
     const r1=A.changer(()=>{a.personnes=avant+3;},'');const p1=A.state.ateliers.find(x=>x.id===a.id).personnes;
@@ -209,8 +210,8 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   // Annuler et Rétablir : éteints, au bouton comme au clavier.
   assert.deepEqual([await page.locator('#btn-annuler').isDisabled(),await page.locator('#btn-retablir').isDisabled()],[true,true]);
   await page.locator('#workspace').focus();await page.keyboard.press('Control+z');await page.keyboard.press('Control+y');await attendre(150);
-  // Le calage ne garde rien.
-  await page.evaluate(()=>{if(Sim.calage&&Sim.calage.enregistrer)Sim.calage.enregistrer();});
+  // Le calage ne garde rien : ses gestes sont refusés.
+  assert.equal(await page.evaluate(()=>Sim.calagePage.changerReglages('',x=>{x.correspondance.bases.defaut.titulaires=8;})),false,'le calage ne garde rien');
   assert.equal(await donnees(),avant,'les portes essayées : les mêmes données, à l’octet près');
   // (c) Tout ce qui se clique sur les pages ouvertes est cliqué (les téléchargements sont laissés tomber).
   let passe=true,clics=0;
@@ -278,7 +279,7 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   await nav.aller(page,'at-repas');await attendre(300);
   assert.equal(await page.locator('#at-classes .at-vers-commandes').isVisible(),true);
   assert.equal(await page.locator('#at-etapes').isVisible(),true);
-  assert.equal(await page.locator('#pv-reel').evaluate(e=>e.inert),false);
+  assert.equal(await page.evaluate(()=>Sim.calagePage.verrouille()),false);
   // Un réglage change de nouveau, et se défait.
   const id0=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(x=>x.type==='manuel').id);
   assert.equal(await page.evaluate(i=>Sim.ateliers.changer(()=>{const a=Sim.ateliers.state.ateliers.find(x=>x.id===i);a.nom=a.nom+' bis';},'Une équipe renommée, pour le test.'),id0),true);
