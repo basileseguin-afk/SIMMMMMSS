@@ -1792,6 +1792,16 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
 | Le planning rejoué, le facteur de travail, « Caler le travail » | Le détail d'un groupe : « Rejouer avec un planning », sur les mois du calage |
 | Le classeur de comparaison | Le détail d'un groupe : « Exporter la comparaison » |
 
+**Retouche 50b.1.**
+
+- **La signature** (h) : une seule fonction dit ce que suppose un calage,
+  aux règles d'import de l'unité (`signatureDuCalage`, `moteur/apprendre.js`).
+  L'apprentissage, la page « Calage », « Période », « Contrôles » et
+  `outils/apprendre-calage.cjs` s'en servent : un calage qui vient d'être
+  gardé est « à jour » partout, même sur une unité qui a ses propres règles
+  d'import ; une règle d'import changée le rend « à refaire : les règles
+  d'import ont changé ».
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

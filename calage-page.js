@@ -363,16 +363,15 @@
     }
 
     /**
-     * Ce que suppose maintenant un calage de ces mois (moteur/apprendre.js, `signatureDe`) : les réglages de l'unité, la
-     * correspondance et les décisions d'aujourd'hui, les mois gardés. La part des mois (des Mo à résumer) se garde tant que
-     * les mois passés ne changent pas.
+     * Ce que suppose maintenant un calage de ces mois (moteur/apprendre.js, `signatureDuCalage`, celle de l'apprentissage) :
+     * les réglages de l'unité et ses règles d'import, la correspondance et les décisions d'aujourd'hui, les mois gardés. La
+     * part des mois (des Mo à résumer) se garde tant que les mois passés ne changent pas.
      */
     signatureDe(listeMois) {
       const sauvegarde = this.a.sauvegarde(), r = this.reglages(), options = this.a.options ? this.a.options() : {};
-      const o = { sauvegarde, correspondance: r.correspondance, decisions: r.decisions, options };
-      const base = A().signatureDe({ ...o, mois: [] }), c = this.mois(), cle = (listeMois || []).join(',');
-      if (!c.signatures.has(cle)) c.signatures.set(cle, A().signatureDe({ ...o, mois: this.moisDe(listeMois) }).parties.mois);
-      return { empreinte: base.empreinte, parties: { ...base.parties, mois: c.signatures.get(cle) } };
+      const o = { correspondance: r.correspondance, decisions: r.decisions, options }, c = this.mois(), cle = (listeMois || []).join(',');
+      if (!c.signatures.has(cle)) c.signatures.set(cle, A().signatureDuCalage(sauvegarde, this.moisDe(listeMois), o).parties.mois);
+      return A().signatureDuCalage(sauvegarde, [], { ...o, partDesMois: c.signatures.get(cle) });
     }
     /** Un calage gardé est-il à refaire ? ({ aRefaire, parties, noms, texte }) */
     refaire(c) {

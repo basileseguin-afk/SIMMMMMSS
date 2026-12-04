@@ -3126,7 +3126,15 @@ calage gardé et utilisé, nommé d'après sa période (« Calage du 28 septembr
 sans verdict ; « ory-calage-v1 » ne change pas. (Seconde moitié : la page
 « Calage » la branche à la première ouverture, une fois, et la politique
 quitte alors « ory-calage-v1 » ; la correspondance, les décisions et les
-facteurs appliqués y restent.)
+facteurs appliqués y restent.) (Retouche 50b.1 : la signature d'un calage se
+fait par une seule fonction, `signatureDuCalage`, aux règles d'import de
+l'unité, celles de sa sauvegarde, pour l'apprentissage, la page « Calage »,
+« Période », « Contrôles » et l'outil. Avant, la page signait aux règles
+par défaut : sur une unité qui a ses règles, un calage se disait « à
+refaire » dès qu'il était gardé. Un calage gardé avant la retouche, s'il n'a
+rien d'autre à refaire, redevient « à jour » sans rien réécrire : sa
+signature a toujours été faite aux règles de l'unité, par l'apprentissage.
+`tests/calage-regles-browser.cjs`.)
 
 **La sauvegarde.** « Tout sauvegarder » porte les deux entrées : les
 calages gardés parmi les parties, les mois appris à la fin, après les vols,

@@ -60,4 +60,16 @@ const CORRESPONDANCE = { bases: { defaut: { titulaires: HEURES_PAR_ETP, interim:
   { nom: 'Cuisine', roles: ['Cuisinier'], services: ['cuisine'] }, { nom: 'Plonge', roles: ['Plongeur'], services: ['plonge'] },
   { nom: 'Bureau', roles: ['Agent de bureau'], hors: true }] };
 
-module.exports = { S, JOURS, EXPOSANT, K, PLONGEURS, sauvegarde, vols, volsCsv, reelCsv, CORRESPONDANCE, options: S.options };
+/**
+ * Les règles d'import propres à l'unité (retouche 50b.1) : un statut exclu de plus, un code exclu, une production fictive
+ * gardée. Tout est inventé. `sauvegardeAvecRegles` : l'unité fictive qui les porte (« ory-import-winrest-v1 »).
+ */
+const REGLES_PROPRES = { statutsExclus: ['Cancelled', 'Reporté'], icaoExclus: ['ZZT'],
+  fictifs: [{ flightNo: 'PROD JOUR', compagnie: 'PROD', volId: 'PROD1', heure: '10:00', types: ['ECONOMY', 'CREW'] }] };
+function sauvegardeAvecRegles(regles = REGLES_PROPRES) {
+  const s = sauvegarde();
+  s.contenu['ory-import-winrest-v1'] = require('../moteur/import-flights.js').enveloppe(regles);
+  return s;
+}
+
+module.exports = { S, JOURS, EXPOSANT, K, PLONGEURS, sauvegarde, vols, volsCsv, reelCsv, CORRESPONDANCE, options: S.options, REGLES_PROPRES, sauvegardeAvecRegles };

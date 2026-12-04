@@ -174,7 +174,7 @@
 
   /**
    * Les calages gardés, pour une liste : leur nom, leur date, leurs mois appris, leur verdict, s'ils sont utilisés, et,
-   * avec la signature de ce que l'unité suppose maintenant (moteur/apprendre.js, `signatureDe`), s'ils sont à refaire.
+   * avec la signature de ce que l'unité suppose maintenant (moteur/apprendre.js, `signatureDuCalage`), s'ils sont à refaire.
    */
   function listerDans(e, signature) {
     const A = signature ? dep('OrlyApprendre', './moteur/apprendre.js') : null;

@@ -171,6 +171,34 @@ test('la même entrée deux fois : le même calage, champ par champ', () => {
   assert.notEqual(A.calageDe(coupe).id, garde.id);
 });
 
+test('retouche 50b.1 : une seule signature d’un calage, aux règles d’import de l’unité ; l’apprentissage la rend telle quelle', () => {
+  const W = require('../moteur/import-flights.js');
+  const mois = moisAppris(AF.heuresDuBilan(bilanDeLaPeriode())), s = F.sauvegardeAvecRegles();
+  const o = { correspondance: AF.CORRESPONDANCE };
+  // Les règles de l'unité, celles de sa sauvegarde : pas les règles par défaut.
+  const sig = A.signatureDuCalage(s, mois, o);
+  assert.equal(sig.parties.regles, C.empreinte(JSON.stringify(W.reglesCompletes(F.REGLES_PROPRES))));
+  assert.notEqual(sig.parties.regles, A.signatureDuCalage(F.sauvegarde(), mois, o).parties.regles, 'une unité sans règles : les défauts');
+  assert.deepEqual(A.signatureDuCalage(s, mois, { ...o, regles: W.reglesCompletes() }).parties.regles,
+    A.signatureDuCalage(F.sauvegarde(), mois, o).parties.regles, 'des règles données l’emportent');
+  // L'apprentissage signe par elle : le calage appris est « à jour » dès qu'il est appris, sur la même unité.
+  const r = A.apprendre(s, mois, { ...o, date: LE });
+  assert.deepEqual(r.signature, sig);
+  assert.deepEqual(A.aRefaire(r.signature, A.signatureDuCalage(s, mois, o)), { aRefaire: false, parties: [], noms: [], texte: 'à jour' });
+  // La correspondance et les décisions de la sauvegarde, sans elles ; les mois qui apprennent, dans l'ordre ; la part des mois déjà signée.
+  const avecCalage = { ...s, contenu: { ...s.contenu, 'ory-calage-v1': { correspondance: AF.CORRESPONDANCE, decisions: {} } } };
+  assert.deepEqual(A.signatureDuCalage(avecCalage, mois), sig);
+  assert.deepEqual(A.signatureDuCalage(s, [...mois].reverse().concat([{ mois: '2026-12', heures: mois[0].heures }]), o), sig);
+  assert.deepEqual(A.signatureDuCalage(s, [], { ...o, partDesMois: sig.parties.mois }), r.signature, 'la part des mois gardée (la page) : la signature de l’apprentissage');
+  // Une règle d'import changée : « à refaire : les règles d'import ont changé » ; remise : à jour.
+  const autre = F.sauvegardeAvecRegles({ ...F.REGLES_PROPRES, icaoExclus: ['ZZT', 'ZZU'] });
+  assert.equal(A.aRefaire(sig, A.signatureDuCalage(autre, mois, o)).texte, 'à refaire : les règles d’import ont changé');
+  assert.equal(A.aRefaire(sig, A.signatureDuCalage(F.sauvegardeAvecRegles(), mois, o)).texte, 'à jour');
+  // Des règles illisibles : une erreur, rien n'est « à jour ».
+  const abimee = { ...s, contenu: { ...s.contenu, 'ory-import-winrest-v1': { schema: 'ory-import-winrest', version: 9, regles: {} } } };
+  assert.throws(() => A.signatureDuCalage(abimee, mois, o), /version 9 inconnue/);
+});
+
 test('ce que le calage garde tient dans calages-gardes.js : un nom rogné de 80 caractères, des textes de 2000 ; le découpage suit les lignes', () => {
   const r = { date: LE, mois: ['2026-09', '2026-10'], politique: { date: LE, periode: null, signature: null, lignes: [] }, correspondance: AF.CORRESPONDANCE,
     signature: { empreinte: '00000000', parties: { unite: '00000000', correspondance: '00000000', regles: '00000000', mois: '00000000' } },

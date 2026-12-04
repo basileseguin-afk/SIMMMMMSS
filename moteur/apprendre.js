@@ -91,9 +91,11 @@
    * d'aujourd'hui, sim.js).
    * Les réglages de l'unité ont aussi leur détail : les temps par vol (le barème), les équipes, le reste (les flux, les
    * services, les options) ; un calage gardé avant ce détail n'a que leur empreinte d'ensemble.
+   * Elle signe ce qu'on lui donne, les règles d'import comprises : pour un calage, `signatureDuCalage` lui donne celles de
+   * l'unité. `partDesMois` : la part des mois déjà signée (la page la garde tant que ses mois passés ne changent pas).
    * @returns {{empreinte:string, parties:{unite:string, temps:string, equipes:string, autres:string, correspondance:string, regles:string, mois:string}}}
    */
-  function signatureDe({ sauvegarde, correspondance, decisions, regles, mois, options, enchainer }) {
+  function signatureDe({ sauvegarde, correspondance, decisions, regles, mois, options, enchainer, partDesMois }) {
     const c = (sauvegarde && sauvegarde.contenu) || {}, E = C().empreinte, o = options || {};
     const { delaiChargement, decalage, ...autres } = o;
     const at = c['ory-ateliers-v1'] && typeof c['ory-ateliers-v1'] === 'object' ? c['ory-ateliers-v1'] : {};
@@ -116,9 +118,31 @@
       temps: E(JSON.stringify(modele)), equipes: E(JSON.stringify(ateliers)), autres: E(JSON.stringify(reste)),
       correspondance: E(JSON.stringify({ correspondance: correspondance ?? null, decisions: decisions ?? null })),
       regles: E(JSON.stringify(W().reglesCompletes(regles))),
-      mois: E(JSON.stringify((mois || []).map(m => [m.mois, E(JSON.stringify(m))])))
+      mois: partDesMois !== undefined ? partDesMois : E(JSON.stringify((mois || []).map(m => [m.mois, E(JSON.stringify(m))])))
     };
     return { empreinte: E(JSON.stringify(parties)), parties };
+  }
+
+  /**
+   * Ce que suppose un calage de ces mois, pour cette unité (retouche 50b.1) : la seule fonction qui le dit. L'apprentissage
+   * (`creerApprentissage`, donc outils/apprendre-calage.cjs), la page « Calage », « Période » et « Contrôles » s'en servent,
+   * si bien qu'un calage qui vient d'être gardé est « à jour » partout.
+   * - Les règles d'import : celles de l'unité (sa sauvegarde, `reglesDeLaSauvegarde`), sauf `o.regles`.
+   * - La correspondance et les décisions : celles de la sauvegarde (« ory-calage-v1 »), sauf `o.correspondance`, `o.decisions`.
+   * - Les mois : ceux qui apprennent (leurs vols et leurs heures), dans l'ordre ; `o.partDesMois`, leur part déjà signée.
+   * - Les options de la période (`o.options`) et la règle d'enchaînement (`o.enchainer: false` la coupe).
+   * Une sauvegarde ou des règles illisibles lèvent une erreur : rien ne se dit « à jour » sur ce qui ne se relit pas.
+   * @param {object} sauvegarde une sauvegarde complète (« Tout sauvegarder »)
+   * @param {Array<object>} mois les mois gardés (mois-appris.js)
+   * @param {{correspondance?:object, decisions?:object, regles?:object, options?:object, enchainer?:boolean, partDesMois?:string}} [o]
+   */
+  function signatureDuCalage(sauvegarde, mois, o = {}) {
+    const reglages = R().validerReglages(sauvegarde && sauvegarde.contenu ? sauvegarde.contenu['ory-calage-v1'] : undefined);
+    const correspondance = o.correspondance !== undefined ? o.correspondance : reglages.correspondance;
+    const decisions = R().validerDecisions(o.decisions !== undefined ? o.decisions : reglages.decisions);
+    const regles = o.regles !== undefined ? W().reglesCompletes(o.regles) : W().reglesDeLaSauvegarde(sauvegarde);
+    return signatureDe({ sauvegarde, correspondance, decisions, regles, mois: moisQuiApprennent(mois), options: o.options || {},
+      enchainer: o.enchainer, ...(o.partDesMois !== undefined ? { partDesMois: o.partDesMois } : {}) });
   }
 
   /** Ce qui a changé, en mots (évolution 32, seconde moitié : les mots de la page « Calage »). */
@@ -264,7 +288,7 @@
     const correspondance = o.correspondance !== undefined ? o.correspondance : reglages.correspondance;
     const decisions = R().validerDecisions(o.decisions !== undefined ? o.decisions : reglages.decisions);
     if (!correspondance || !Array.isArray(correspondance.lignes) || !correspondance.lignes.length)
-      throw new Error('aucune correspondance des rôles avec la simulation : donnez-la (« Réel et calage », ou --correspondance).');
+      throw new Error('aucune correspondance des rôles avec la simulation : donnez-la (« Rôles et services » de la page « Calage », ou --correspondance).');
     const regles = o.regles !== undefined ? W().reglesCompletes(o.regles) : W().reglesDeLaSauvegarde(sauvegarde);
     const options = o.options || {};
     // Les vols de tous les mois appris, relus aux règles d'import du moment, préparés d'un coup comme un programme.
@@ -277,7 +301,7 @@
     const oPeriode = { delaiChargement: J().delaiDe(options), decalage: options.decalage, ...(o.enchainer === false ? { enchainer: false } : {}) };
     const periodes = blocs.map(b => PE().creerPeriode(unite, b.vols, oPeriode));
     const total = periodes.reduce((n, p) => n + p.total, 0);
-    const signature = signatureDe({ sauvegarde, correspondance, decisions, regles, mois: appris, options, enchainer: o.enchainer });
+    const signature = signatureDuCalage(sauvegarde, appris, { correspondance, decisions, regles, options, enchainer: o.enchainer });
     let resultat = null;
     return {
       blocs: blocs.map((b, i) => ({ mois: b.mois.slice(), du: periodes[i].description.debut, au: periodes[i].description.fin, jours: periodes[i].total })),
@@ -340,7 +364,7 @@
         ...(Number.isFinite(l.erreur) ? { erreur: l.erreur } : {}), texte: borne(l.texte) })) };
   }
 
-  const api = { SEUILS, ETATS, MAX_NOM, MAX_TEXTE, blocsDe, decoupageDe, nomDesMois, moisQuiApprennent, signatureDe, aRefaire, verdictDe, creerApprentissage, apprendre, calageDe, resumeDuVerdict };
+  const api = { SEUILS, ETATS, MAX_NOM, MAX_TEXTE, blocsDe, decoupageDe, nomDesMois, moisQuiApprennent, signatureDe, signatureDuCalage, aRefaire, verdictDe, creerApprentissage, apprendre, calageDe, resumeDuVerdict };
   if (enNode) module.exports = api;
   else root.OrlyApprendre = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

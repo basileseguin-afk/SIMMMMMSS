@@ -5,6 +5,22 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-04 — Retouche 50b.1 : un calage gardé est « à jour » ; la carte de « Fichiers »
+
+- **(h) Une seule signature.** `moteur/apprendre.js` : `signatureDuCalage`
+  dit ce que suppose un calage, aux règles d'import de l'unité ;
+  l'apprentissage, la page « Calage » (`calage-page.js`), « Période »,
+  « Contrôles » et `outils/apprendre-calage.cjs` s'en servent. Avant, la page
+  signait aux règles par défaut : sur une unité qui a ses propres règles
+  d'import, un calage se disait « à refaire : les règles d'import ont
+  changé » dès qu'il était gardé. Ce que l'apprentissage garde ne change
+  pas (l'outil rend le même calage, octet pour octet) ; un calage gardé
+  avant redevient « à jour » s'il n'a rien d'autre à refaire. Le message
+  d'un apprentissage sans correspondance nomme « Rôles et services ».
+  Tests : `tests/calage-regles-browser.cjs` (nouveau), une unité fictive qui
+  a ses règles d'import (`tests/calage-17-fictif.cjs`),
+  `tests/apprendre-calage.test.cjs`.
+
 ## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
 
 Décisions du 04/12 (`docs/decisions.md`). Le calage a sa page, « Calage »,
