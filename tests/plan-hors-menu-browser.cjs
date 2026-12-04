@@ -47,15 +47,15 @@ const A_PLAT='En direct, à plat';
     pied:[...document.querySelectorAll('#barre .barre-pied > button')].map(b=>b.textContent.trim()),entrees:OrlyOnglets.entrees().length}));
   let m=await menu();
   assert.deepEqual(m.espaces,[['resultats',['Synthèse','En direct','Planning','Détails','Comparer']],['commandes',['Commandes']],['organisation',['Services et équipes','Chemins']],
-    ['donnees',['Programme des vols','Planche retour']],['reglages',['Réglages','Contrôles']]]);
+    ['donnees',['Programme des vols','Planche retour']],['reglages',['Réglages','Calage','Contrôles']]]);
   assert.deepEqual(m.pied.slice(0,1),['Fichiers']);
-  assert.equal(m.entrees,13,'sans programme daté : treize entrées (évolution 26 c : « Commandes »)');
+  assert.equal(m.entrees,14,'sans programme daté : quatorze entrées (évolution 26 c : « Commandes » ; évolution 32 : « Calage »)');
   assert.equal(await page.locator('#menu [data-entree="u-plan"], #menu [data-sous-onglet="u-plan"]').count(),0,'« Plan » n’est plus une entrée');
   // Avec un programme daté, « Période » fait la treizième.
   await F.importerVols(page,nav,site.fichier,'vols-dates.csv',F.volsDatesCsv(3));
   await attendre(400);
   m=await menu();
-  assert.equal(m.entrees,14,'avec un programme daté : quatorze entrées (« Plan » parti, « Commandes » venue)');
+  assert.equal(m.entrees,15,'avec un programme daté : quinze entrées (« Plan » parti, « Commandes » et « Calage » venues)');
   assert.deepEqual(m.espaces[0],['resultats',['Synthèse','En direct','Planning','Période','Détails','Comparer']]);
   assert.deepEqual(m.espaces[2],['organisation',['Services et équipes','Chemins']]);
   await F.importerVols(page,nav,site.fichier,'vols-fictifs.csv',F.volsCsv());
@@ -193,6 +193,6 @@ const A_PLAT='En direct, à plat';
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await site.effacer();
-  console.log('plan-hors-menu-browser : ok — le menu a treize entrées (douze sans programme daté), « Plan » n’y est plus ; « En direct » n’a plus le choix « À plat » et s’ouvre en relief, y compris après une visite de la vue à plat et après un rechargement ; « Aller à… » ouvre la vue à plat et la page du plan ; la fiche d’un service y mène par un lien discret, en bas des « Réglages avancés » ; aucun lien d’une page du menu, ni l’accueil, ni « Liens entre services », ne mène au plan ; en lecture seule, le plan reste verrouillé et la vue à plat s’ouvre ; une sauvegarde d’avant se restaure, ses services et son plan intacts.');
+  console.log('plan-hors-menu-browser : ok — le menu a quinze entrées (quatorze sans programme daté), « Plan » n’y est plus ; « En direct » n’a plus le choix « À plat » et s’ouvre en relief, y compris après une visite de la vue à plat et après un rechargement ; « Aller à… » ouvre la vue à plat et la page du plan ; la fiche d’un service y mène par un lien discret, en bas des « Réglages avancés » ; aucun lien d’une page du menu, ni l’accueil, ni « Liens entre services », ne mène au plan ; en lecture seule, le plan reste verrouillé et la vue à plat s’ouvre ; une sauvegarde d’avant se restaure, ses services et son plan intacts.');
  }finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});

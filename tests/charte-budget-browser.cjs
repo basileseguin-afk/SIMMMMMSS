@@ -30,9 +30,9 @@ const FICHIER_DETTE=path.join(__dirname,'charte-dette.json');
  *  dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par service. */
 const BUDGET={mots:150,phrases:1,deplier:0,boutons:12,colonnes:7};
 const EXCEPTIONS={'j-chiffres':{colonnes:8},'recap-commandes':{colonnes:Infinity}};
-/** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e) :
- *  aucune dette. */
-const NEUVES=['mu-commandes','fiche-commande','recap-commandes'];
+/** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e), la
+ *  page « Calage » (évolution 32) : aucune dette. */
+const NEUVES=['mu-commandes','fiche-commande','recap-commandes','rg-calage'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */

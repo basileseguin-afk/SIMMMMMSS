@@ -127,8 +127,8 @@ function mesurer([texteMin,dessinMin,tolerance]){
    await page.waitForTimeout(500);
    // Les pages du menu : chaque entrée (une page, ou chaque onglet de son groupe), puis « Fichiers ».
    const pages=await page.evaluate(()=>OrlyOnglets.entrees().flatMap(o=>o.pages||[o.id]));
-   assert.equal(await page.evaluate(()=>OrlyOnglets.entrees().length),14,T+' : les quatorze entrées du menu (évolution 26 c : « Commandes »)');
-   assert.deepEqual(pages,['j-chiffres','j-plan','at-planning','j-periode','at-repas','v-departs','j-stocks','j-details','j-comparer','mu-commandes','mu-services','mu-flux','v-programme','v-planche','rg-simulation','mu-pas','u-sauvegarde'],T+' : les pages du menu (évolution 26 f : « Régler » dans l’ordre du travail)');
+   assert.equal(await page.evaluate(()=>OrlyOnglets.entrees().length),15,T+' : les quinze entrées du menu (évolution 26 c : « Commandes » ; évolution 32 : « Calage »)');
+   assert.deepEqual(pages,['j-chiffres','j-plan','at-planning','j-periode','at-repas','v-departs','j-stocks','j-details','j-comparer','mu-commandes','mu-services','mu-flux','v-programme','v-planche','rg-simulation','rg-calage','mu-pas','u-sauvegarde'],T+' : les pages du menu (évolution 26 f : « Régler » dans l’ordre du travail)');
    const verifier=async(nom)=>{
      const m=await page.evaluate(mesurer,[TEXTE_MIN,DESSIN_MIN,TOLERANCE]);
      const ou=T+', '+nom;
@@ -188,7 +188,7 @@ function mesurer([texteMin,dessinMin,tolerance]){
   if(releve){console.log(manques.join('\n'));console.log('— '+manques.length+' manque(s) sur '+pagesVues+' pages vues.');}
   else assert.deepEqual(manques,[],'les trois règles tiennent sur chaque page du menu, aux deux tailles et dans les deux thèmes :\n'+manques.join('\n'));
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  if(!releve)console.log('pages-menu-browser : ok — '+pagesVues+' pages vues (les seize pages du menu, les dix sections de « Réglages », la fiche d’un service, celle d’une équipe, un chemin), à 1 366 × 768 et à 1 920 × 1 080, en thème clair et en thème sombre : '
+  if(!releve)console.log('pages-menu-browser : ok — '+pagesVues+' pages vues (les dix-sept pages du menu, les dix sections de « Réglages », la fiche d’un service, celle d’une équipe, un chemin), à 1 366 × 768 et à 1 920 × 1 080, en thème clair et en thème sombre : '
     +'aucun texte sous 13 px (12 px à l’écran dans un dessin) ; la fenêtre et la page ne défilent pas, seules défilent des zones, une par colonne, jamais l’une dans l’autre ; le contenu prend la largeur ; aucun champ ne coupe sa valeur ni son texte d’attente ; aucune capitale forcée ; le menu uni et l’accent du nouveau visuel.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

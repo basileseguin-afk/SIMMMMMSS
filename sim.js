@@ -4539,6 +4539,14 @@ function installerCentreReglages() {
     const unite=document.getElementById('view-flux');
     if(unite)unite.appendChild(donnees);
   }
+  // « Calage » (évolution 32, seconde moitié) : sa page, dans la vue des équipes, comme en version 2 ; calage-page.js la dessine.
+  const vueEquipes=document.getElementById('view-ateliers');
+  if(vueEquipes&&!document.getElementById('rg-calage')){
+    const ca=document.createElement('section');ca.id='rg-calage';ca.className='ca-page';ca.dataset.sous='rg-calage';ca.setAttribute('aria-label','Calage');
+    ca.innerHTML='<div class="ca-carte"><div class="ca-carte-tete"><h3>Calages gardés</h3></div><div class="ca-liste"><table class="ca-table">'
+      +'<caption class="sr-only">Les calages gardés</caption><tbody><tr><td>Aucun : le calcul tel quel</td></tr></tbody></table></div></div>';
+    vueEquipes.appendChild(ca);
+  }
   // Les horaires des vols (délai de chargement, décalage) sont un réglage de la
   // simulation : ils rejoignent « Simulation › Réglages de la simulation ».
   const simHoraires=document.getElementById('rg-sim-horaires');

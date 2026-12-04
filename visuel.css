@@ -150,8 +150,10 @@
 
 /* Le menu : « Lire » et « Régler » sont des titres de bloc (graisse 600, plus d'air au-dessus) ; « Vols », « L'unité »,
    « Simulation » des sous-titres (graisse 400), leurs entrées en retrait. */
-.menu-bloc-titre{margin:4px 0 4px;font-weight:var(--ds-g-fort);color:var(--ds-nav-texte-2)}
-.menu-bloc+.menu-bloc{margin-top:14px;padding-top:14px}
+.menu-bloc-titre{margin:3px 0 4px;font-weight:var(--ds-g-fort);color:var(--ds-nav-texte-2)}
+/* (Évolution 32 : « Calage », quinzième entrée. Pour que le menu tienne à 1 366 × 768, l'air entre les blocs passe de 28 à
+   24 px, et celui au-dessus d'un titre de bloc de 4 à 3 px.) */
+.menu-bloc+.menu-bloc{margin-top:12px;padding-top:12px}
 .menu-espace-titre{font-weight:var(--ds-g-normal);color:var(--ds-nav-texte-3)}
 .menu-espace:has(>.menu-espace-titre) .menu-entree{padding-left:20px}
 /* Le numéro de version, au bas du menu, sous le thème : petit, lisible, copiable. */

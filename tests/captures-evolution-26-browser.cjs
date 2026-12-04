@@ -113,7 +113,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     await page.locator('#view-accueil .acc-suite [data-page]').click();await attendre(400);
     assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-chiffres');
     assert.deepEqual(await page.locator('#menu .menu-entree > span:not(.so-badge)').evaluateAll(l=>l.map(e=>e.textContent.trim())),
-      ['Accueil','Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles'],V+'le menu');
+      ['Accueil','Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles'],V+'le menu');
     await capturer('menu');
 
     /* ---- 4. « Commandes » : la liste ---------------------------------------------------------------------------------- */

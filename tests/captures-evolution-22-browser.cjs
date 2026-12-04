@@ -88,13 +88,14 @@ const MESURER=([racine,vue])=>{
         pages:O.PARTIES.flatMap(p=>p.pages).length,montrees:O.PARTIES.flatMap(p=>p.pages).filter(q=>O.montree(q.id)).length,auMenu:O.entrees().length,anciennes:Object.keys(O.ANCIENNES).length};});
     // (Évolution 23 a : « Plan » n'est plus au menu — onze entrées dans les deux blocs, contre douze. Évolution 26 c :
     // « Commandes » — douze ; 26 f : « Régler » dans l'ordre du travail, l'accueil en tête, hors des deux blocs.)
-    assert.deepEqual(menu.blocs,[['Lire',5],['Régler',7]],V+'deux blocs : cinq entrées pour lire, sept pour régler');
-    assert.deepEqual(menu.entrees,['Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles'],V+'les douze entrées, dans l’ordre');
+    // (Évolution 32 : « Calage » — huit entrées pour régler.)
+    assert.deepEqual(menu.blocs,[['Lire',5],['Régler',8]],V+'deux blocs : cinq entrées pour lire, huit pour régler');
+    assert.deepEqual(menu.entrees,['Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles'],V+'les treize entrées, dans l’ordre (évolution 32 : « Calage »)');
     assert.deepEqual(menu.pied,['Fichiers','Lecture seule','Thème sombre'],V+'en bas : Fichiers, Lecture seule, le thème');
     assert.ok(menu.defile<=1,V+'le menu ne défile pas ('+menu.defile+' px)');
     // Treize entrées sans programme daté (douze et « Fichiers ») ; « Période » fait la quatorzième avec un programme daté.
     // (Évolution 26 c : « Commandes », une page de plus.)
-    assert.deepEqual([menu.auMenu,menu.pages,menu.montrees],[13,19,18],V+'treize entrées au menu, dix-neuf pages (dix-huit sans « Période »)');
+    assert.deepEqual([menu.auMenu,menu.pages,menu.montrees],[14,20,19],V+'quatorze entrées au menu, vingt pages (dix-neuf sans « Période » ; évolution 32 : « Calage »)');
     await capturer('1-menu');
 
     /* ---- « Services et équipes » : la liste à gauche, la fiche à droite -------------------------------------- */
@@ -150,7 +151,7 @@ const MESURER=([racine,vue])=>{
     assert.ok(await page.locator('#journee-chiffres .sy-table tbody tr[data-service]').count()>=5,V+'la Synthèse est intacte');
     await capturer('6-synthese-lecture-seule');
     await page.locator('#btn-lecture-seule').click();
-    await page.waitForFunction(()=>document.body.dataset.lecture===undefined&&document.querySelectorAll('#menu [data-sous-onglet]').length===12);   // (évolution 26 c : « Commandes »)
+    await page.waitForFunction(()=>document.body.dataset.lecture===undefined&&document.querySelectorAll('#menu [data-sous-onglet]').length===13);   // (évolution 26 c : « Commandes » ; évolution 32 : « Calage »)
 
     if(theme==='clair'&&largeur===1366)mesures={menu,pages:M};
     assert.deepEqual(errors,[],V+'aucune erreur de page');

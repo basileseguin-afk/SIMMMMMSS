@@ -1,0 +1,18 @@
+/* « Calage » (version 1, évolution 32, seconde moitié) : les calages gardés et les mois passés, chacun dans un seul
+ * cadre, et un panneau à côté. La page tient dans l'écran d'un portable (1 366 × 768) : chaque liste défile dans son
+ * cadre, le panneau aussi ; la fenêtre ne défile pas. Les couleurs viennent des jetons du visuel (visuel.css, ds.css). */
+
+#rg-calage{margin:0;max-width:none}
+body[data-sous="rg-calage"] #view-ateliers:not([hidden]){display:flex;flex-direction:column;padding-bottom:12px;overflow:hidden}
+body[data-sous="rg-calage"] #view-ateliers>*{flex:none}
+body[data-sous="rg-calage"] #view-ateliers>#rg-calage{flex:1 1 0;min-height:320px;display:flex;flex-direction:column}
+
+/* Une carte : son titre, puis la liste dans un seul cadre, des rangées séparées par un trait (règle 11). */
+.ca-carte{min-height:0;display:flex;flex-direction:column;gap:8px}
+.ca-carte-tete{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.ca-carte-tete h3{margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.ca-liste{min-height:0;overflow:auto;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1)}
+.ca-table{width:100%;border-collapse:collapse;font-size:var(--ds-t-14)}
+.ca-table th,.ca-table td{padding:6px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ds-bordure)}
+.ca-table thead th{position:sticky;top:0;z-index:1;background:var(--ds-surface-1);font-weight:var(--ds-g-moyen)}
+.ca-table tbody tr:last-child>*{border-bottom:0}

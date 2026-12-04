@@ -43,23 +43,24 @@ test('les pictogrammes des onglets existent', () => {
 /* Le menu (évolution 22 a) : deux blocs, toutes les entrées visibles ; chaque page dans un seul espace. Évolution 23 (a) :
  * « Plan » en sort — treize entrées, contre quatorze. Évolution 26 (f) : « Régler » dans l'ordre du travail, sans
  * sous-groupes, chaque entrée au nom de sa page. */
-test('le menu a quatorze entrées, dans cet ordre : « Lire », puis « Régler » dans l’ordre du travail, puis « Fichiers »', () => {
+test('le menu a quinze entrées, dans cet ordre : « Lire », puis « Régler » dans l’ordre du travail, puis « Fichiers »', () => {
   const noms = () => O.entrees().map(O.libelle);
   // « Période » ne se montre qu'avec un programme daté : treize entrées sans lui, quatorze avec (évolution 26 c : « Commandes »).
   // Évolution 26 (f) : « Régler » — Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages,
-  // Contrôles (docs/CHARTE_INTERFACE.md, règle 2).
+  // Contrôles (docs/CHARTE_INTERFACE.md, règle 2). Évolution 32 : « Calage », entre « Réglages » et « Contrôles » — quatorze
+  // entrées sans « Période », quinze avec.
   assert.deepEqual(noms(), ['Synthèse', 'En direct', 'Planning', 'Détails', 'Comparer',
-    'Commandes', 'Services et équipes', 'Chemins', 'Programme des vols', 'Planche retour', 'Réglages', 'Contrôles', 'Fichiers']);
+    'Commandes', 'Services et équipes', 'Chemins', 'Programme des vols', 'Planche retour', 'Réglages', 'Calage', 'Contrôles', 'Fichiers']);
   O.conditions.periode = () => true;
   try {
     assert.deepEqual(noms(), ['Synthèse', 'En direct', 'Planning', 'Période', 'Détails', 'Comparer',
-      'Commandes', 'Services et équipes', 'Chemins', 'Programme des vols', 'Planche retour', 'Réglages', 'Contrôles', 'Fichiers']);
-    assert.equal(O.entrees().length, 14);
+      'Commandes', 'Services et équipes', 'Chemins', 'Programme des vols', 'Planche retour', 'Réglages', 'Calage', 'Contrôles', 'Fichiers']);
+    assert.equal(O.entrees().length, 15);
     const m = O.menu();
     assert.deepEqual(m.blocs.map(b => [b.nom, b.espaces.map(e => [e.nom, e.titre, e.entrees.map(O.libelle)])]), [
       ['Lire', [['Lire', false, ['Synthèse', 'En direct', 'Planning', 'Période', 'Détails', 'Comparer']]]],
       // (Évolution 26 c : les espaces de « Régler » n'ont plus de titre au menu ; 26 f : dans l'ordre du travail.)
-      ['Régler', [['Commandes', false, ['Commandes']], ['L’unité', false, ['Services et équipes', 'Chemins']], ['Vols', false, ['Programme des vols', 'Planche retour']], ['Simulation', false, ['Réglages', 'Contrôles']]]]
+      ['Régler', [['Commandes', false, ['Commandes']], ['L’unité', false, ['Services et équipes', 'Chemins']], ['Vols', false, ['Programme des vols', 'Planche retour']], ['Simulation', false, ['Réglages', 'Calage', 'Contrôles']]]]
     ]);
     assert.deepEqual(m.bas.map(O.libelle), ['Fichiers']);
   } finally { delete O.conditions.periode; }
@@ -99,7 +100,7 @@ test('chaque page est dans un seul espace, et garde son nom et ses anciens noms'
     'mu-flux': 'Chemins', 'mu-services': 'Services et équipes', 'at-planning': 'Planning des équipes', 'at-repas': 'Commandes', 'rg-simulation': 'Réglages de la simulation',
     'j-plan': 'En direct', 'j-chiffres': 'Synthèse', 'j-periode': 'Période', 'j-stocks': 'Stocks et retours', 'j-details': 'Heures sup et renforts',
     'j-comparer': 'Comparer deux essais', 'u-plan': 'Plan de l’unité', 'u-liens': 'Liens entre services',
-    'u-sauvegarde': 'Fichiers', 'mu-commandes': 'Commandes' });
+    'u-sauvegarde': 'Fichiers', 'mu-commandes': 'Commandes', 'rg-calage': 'Calage' });
 });
 
 /* Évolution 22 (b) : « Services et équipes » reprend cinq pages. Elles n'existent plus, mais leur nom, leur identifiant
@@ -365,7 +366,7 @@ test('la vue à plat de « En direct » ne s’ouvre que par son nom, et mène �
 test('la barre du jour : sur les pages où le jour compte, et elles seules (évolution 23 b)', () => {
   assert.deepEqual(O.pagesDuJour(), ['j-chiffres', 'j-plan', 'at-planning', 'j-periode', 'at-repas', 'v-departs', 'j-stocks', 'j-details', 'j-comparer',
     'v-programme', 'v-planche', 'mu-pas']);
-  for (const id of ['mu-services', 'mu-flux', 'u-liens', 'u-plan', 'rg-simulation', 'u-sauvegarde']) assert.equal(O.avecJour(id), false, id + ' : pas de barre du jour');
+  for (const id of ['mu-services', 'mu-flux', 'u-liens', 'u-plan', 'rg-simulation', 'rg-calage', 'u-sauvegarde']) assert.equal(O.avecJour(id), false, id + ' : pas de barre du jour');
   for (const id of O.pagesDuJour()) assert.equal(O.avecJour(id), true, id);
   // Une page d'avant vaut la page qui l'a reprise ; la vue à plat, « En direct ».
   assert.deepEqual([O.avecJour('at-recap'), O.avecJour('u-lecture'), O.avecJour('j-plan:plat'), O.avecJour('rien')], [false, true, true, false]);
@@ -385,11 +386,11 @@ test('le menu, quand des pages sont fermées : une entrée qui se lit encore pas
   const m = O.menu({}, undefined, id => regler.has(id) && id !== 'mu-pas');
   assert.deepEqual(noms(m), [
     ['Lire', [['Lire', ['Synthèse', 'En direct', 'Planning', 'Détails', 'Comparer', 'Contrôles']]]],
-    ['Régler', [['Commandes', ['Commandes']], ['L’unité', ['Services et équipes', 'Chemins']], ['Vols', ['Programme des vols', 'Planche retour']], ['Simulation', ['Réglages']]]]
+    ['Régler', [['Commandes', ['Commandes']], ['L’unité', ['Services et équipes', 'Chemins']], ['Vols', ['Programme des vols', 'Planche retour']], ['Simulation', ['Réglages', 'Calage']]]]
   ]);
   assert.deepEqual(m.bas.map(O.libelle), ['Fichiers']);
   // L'entrée est la même : son identifiant, son pictogramme, son nom.
-  assert.deepEqual(m.blocs[0].espaces[0].entrees.at(-1), avant.blocs[1].espaces[3].entrees[1]);
+  assert.deepEqual(m.blocs[0].espaces[0].entrees.at(-1), avant.blocs[1].espaces[3].entrees[2]);
   // Rien n'est modifié en place : le menu d'après est celui d'avant.
   assert.deepEqual(O.menu(), avant);
   // Un bloc fermé en entier, ou ouvert en entier, ne perd ni ne donne rien.
