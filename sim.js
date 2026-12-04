@@ -1802,6 +1802,37 @@ function majFichiers(){
   if(window.OrlyFichiers&&OrlyFichiers.verrouiller)OrlyFichiers.verrouiller(document,hote,lectureSeule,window.OrlyLectureSeule?OrlyLectureSeule.RAISON:'',window.OrlyLectureSeule?OrlyLectureSeule.MOT:'');
   const d=document.getElementById('sauvegarde-date');
   if(d&&window.OrlyFichiers){let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}d.textContent=OrlyFichiers.direSauvegarde(iso);}
+  // La place que l'outil prend dans ce navigateur (retouche 50b.1), relue à chaque ouverture de la page.
+  const place=document.getElementById('sauvegarde-place');
+  if(place&&window.OrlyFichiers&&window.OrlyMoisAppris)place.textContent=OrlyFichiers.direPlace({caracteres:OrlyMoisAppris.place(localStorage).total});
+}
+/* Ce que l'outil garde dans ce navigateur (retouche 50b.1) : les vols chargés, les mois passés, les calages (la question de la remise). */
+function ceQueGardeLeNavigateur(){
+  let vols=false;try{vols=localStorage.getItem(CLE_VOLS)!==null;}catch(e){vols=false;}
+  const mois=moisAppris(),cg=window.OrlyCalagesGardes?OrlyCalagesGardes.lire(localStorage).entree:null;
+  return {vols,mois:mois?mois.mois.length:0,calages:cg?cg.calages.length:0};
+}
+/* « Remettre l'outil à zéro » (retouche 50b.1) : une question ; puis chaque entrée de l'outil dans ce
+ * navigateur (« ory-… », « orly-… », préférences comprises ; pas le tiroir de la version 2) est effacée, et la page se
+ * recharge, vide, comme au premier jour. « Tout sauvegarder, puis remettre à zéro » rend d'abord le fichier. */
+async function remettreAZero(){
+  if(lectureSeule||!window.OrlyFichiers)return;
+  let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}
+  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}));
+  if(!choix)return;
+  if(choix==='sauver')sauvegardeComplete();
+  // Le rechargement ne pose pas de question : ce qui reste à sauvegarder a été proposé juste avant.
+  if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sansQuestion();
+  const effacer=()=>{
+    // La révision part en dernier (entreesAEffacer). Deux passes : une préférence réécrite pendant la première part à la seconde.
+    for(let passe=0;passe<2;passe++){
+      const cles=[];try{for(let i=0;i<localStorage.length;i++)cles.push(localStorage.key(i));}catch(e){/* stockage indisponible */}
+      for(const k of OrlyFichiers.entreesAEffacer(cles))try{localStorage.removeItem(k);}catch(e){/* déjà partie */}
+    }
+    location.reload();
+  };
+  // Le fichier part avant le rechargement : le navigateur a le temps de le prendre.
+  if(choix==='sauver')setTimeout(effacer,600);else effacer();
 }
 /* « Réglages » (évolution 23 e, reglages-page.js) : une liste de sections à gauche, la section choisie à droite. Les
  * panneaux restent ceux d'avant ; le module pose la liste à côté d'eux. */
@@ -3895,6 +3926,7 @@ function initControles() {
   document.getElementById('sauvegarde-export-site').addEventListener('click', () => sauvegardeComplete({ sansVols: true }));
   document.getElementById('sauvegarde-import-btn').addEventListener('click', () => document.getElementById('sauvegarde-import').click());
   document.getElementById('sauvegarde-import').addEventListener('change', restaurerSauvegarde);
+  { const z=document.getElementById('sauvegarde-zero'); if(z)z.addEventListener('click',()=>{if(!z.disabled)remettreAZero();}); }
   // zoom / fond de plan
   document.getElementById('zoom-in').addEventListener('click', () => zoomer(1.25));
   document.getElementById('zoom-out').addEventListener('click', () => zoomer(1/1.25));

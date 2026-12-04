@@ -78,3 +78,44 @@ test('évolution 32 (seconde moitié) : la rangée du classeur d’apprentissage
   // La dernière rangée du tableau.
   assert.equal(F.CLASSEURS[F.CLASSEURS.length - 1], c);
 });
+
+test('retouche 50b.1 : la place prise, un seul nombre arrondi au centième, sur 5 Mo environ', () => {
+  const MO = 1024 * 1024;
+  assert.equal(F.direPlace({ caracteres: 0.52 * MO }), 'Dans ce navigateur : 0,52 Mo sur 5 Mo environ.');
+  assert.equal(F.direPlace({ caracteres: 0.5 * MO }), 'Dans ce navigateur : 0,50 Mo sur 5 Mo environ.', 'toujours deux décimales');
+  assert.equal(F.direPlace({ caracteres: 1234 }), 'Dans ce navigateur : 0,00 Mo sur 5 Mo environ.');
+  assert.equal(F.direPlace({ caracteres: 12.345 * MO }), 'Dans ce navigateur : 12,35 Mo sur 5 Mo environ.', 'un seul nombre, sans séparateur');
+  for (const vide of [{}, { caracteres: -3 }, { caracteres: null }]) assert.equal(F.direPlace(vide), 'Dans ce navigateur : 0,00 Mo sur 5 Mo environ.');
+  // Neuf mots, comme les compte la mesure de la règle 8 (tests/charte-budget-browser.cjs).
+  assert.equal(F.direPlace({ caracteres: 0.52 * MO }).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu).length, 9);
+});
+
+test('retouche 50b.1 : la question de la remise à zéro, ses trois réponses ; ce qu’elle efface', () => {
+  // Ce que le navigateur garde, en mots : ce qui n'y est pas ne se dit pas.
+  assert.equal(F.questionRemise({}).efface, 'Tout ce que ce navigateur garde sera effacé : l’unité. L’outil repart vide, comme au premier jour.');
+  const q = F.questionRemise({ vols: true, mois: 3, calages: 1, derniere: new Date(2031, 2, 4, 9, 5).toISOString() });
+  assert.deepEqual(q, { titre: 'Remettre l’outil à zéro ?',
+    efface: 'Tout ce que ce navigateur garde sera effacé : l’unité, les vols chargés, les 3 mois passés et le calage. L’outil repart vide, comme au premier jour.',
+    perte: 'Cela ne se défait pas. Votre dernière sauvegarde date du 04/03/2031 à 09:05 ; ce que vous avez fait depuis serait perdu.' });
+  assert.equal(F.questionRemise({ mois: 1, calages: 2 }).efface, 'Tout ce que ce navigateur garde sera effacé : l’unité, le mois passé et les 2 calages. L’outil repart vide, comme au premier jour.');
+  assert.equal(F.questionRemise({ derniere: null }).perte, 'Cela ne se défait pas. Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.');
+  assert.equal(F.questionRemise({ derniere: 'pas une date' }).perte, 'Cela ne se défait pas. Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.');
+  // Trois réponses : la seule pleine d'abord, « Annuler » en dernier.
+  assert.deepEqual(F.REPONSES_REMISE.map(r => [r.valeur, r.texte, !!r.plein]),
+    [['sauver', 'Tout sauvegarder, puis remettre à zéro', true], ['effacer', 'Remettre à zéro sans sauvegarder', false], ['non', 'Annuler', false]]);
+  // Ce qu'elle efface : les entrées de l'outil (« ory-… », « orly-… »), préférences comprises ; pas le tiroir de la
+  // version 2 (« ory-v2:… »), ni une entrée d'un autre site.
+  for (const k of ['ory-ateliers-v1', 'orly-plan-v3', 'ory-ui-theme', 'ory-revision', 'ory-apprentissage-v1', 'ory-calages-v1']) assert.equal(F.estEntreeDeLOutil(k), true, k);
+  for (const k of ['ory-v2:ateliers', 'autre-site', 'oryx', 'ORY-ateliers', null, 42]) assert.equal(F.estEntreeDeLOutil(k), false, String(k));
+  // Dans l'ordre : la révision en dernier (le garde des onglets refuse d'effacer une donnée sans elle).
+  assert.deepEqual(F.entreesAEffacer(['ory-revision', 'autre-site', 'ory-ateliers-v1', 'ory-v2:ateliers', 'ory-ui-theme', 'orly-plan-v3']),
+    ['ory-ateliers-v1', 'ory-ui-theme', 'orly-plan-v3', 'ory-revision']);
+  assert.deepEqual(F.entreesAEffacer(), []);
+  // Le vrai garde (stockage.js), la révision en tête du navigateur : tout part, elle comprise, le tiroir de la version 2 et l'autre site restent.
+  const S = require('../stockage.js'), vrai = new Map([['ory-revision', '4'], ['ory-ateliers-v1', '{}'], ['ory-calage-v1', '{}'], ['ory-ui-theme', 'sombre'], ['ory-v2:ateliers', '{}'], ['autre-site', 'x']]);
+  const brut = { getItem: k => (vrai.has(k) ? vrai.get(k) : null), setItem: (k, v) => vrai.set(k, String(v)), removeItem: k => vrai.delete(k),
+    key: i => [...vrai.keys()][i] ?? null, clear: () => vrai.clear(), get length() { return vrai.size; } };
+  const g = S.creerGarde(brut).stockage;
+  for (const k of F.entreesAEffacer([...vrai.keys()])) g.removeItem(k);
+  assert.deepEqual([...vrai.keys()].sort(), ['autre-site', 'ory-v2:ateliers']);
+});

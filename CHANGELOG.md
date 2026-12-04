@@ -20,6 +20,25 @@ Le plus récent est en haut.
   Tests : `tests/calage-regles-browser.cjs` (nouveau), une unité fictive qui
   a ses règles d'import (`tests/calage-17-fictif.cjs`),
   `tests/apprendre-calage.test.cjs`.
+- **(i) La carte « Sauvegarder tout votre travail ».** Sur « Fichiers »
+  (`fichiers-page.js`, `fichiers-page.css`, `sim.js`, `index.html`) : « Dans
+  ce navigateur : 0,52 Mo sur 5 Mo environ. » (la place que l'outil prend,
+  un seul nombre, au centième) au lieu de « Tout vit dans ce navigateur —
+  exportez pour ne rien perdre. » ; « Sans les vols : ni les mois passés. »
+  au lieu de « Le site et ses vols, ou le site seul. » ; le bouton
+  « Remettre l'outil à zéro » et sa question (trois réponses : « Tout
+  sauvegarder, puis remettre à zéro », « Remettre à zéro sans
+  sauvegarder », « Annuler », le clavier sur la dernière). Elle efface
+  chaque entrée de l'outil dans ce navigateur, la révision des onglets en
+  dernier (sinon le garde de `stockage.js` refuse la suite) ; le tiroir de
+  la version 2 et les entrées d'un autre site restent. Grisé en « Lecture
+  seule ». La sauvegarde prend deux tiers de la largeur : ses quatre
+  boutons tiennent sur une ligne à 1 366 px. La page compte 150 mots ;
+  `tests/charte-dette.json`, « u-sauvegarde » : boutons 7 → 8. Décision du
+  04/12 (`docs/decisions.md`, troisième ligne). Tests :
+  `tests/fichiers-remise-browser.cjs` (nouveau),
+  `tests/fichiers-page.test.cjs`, `tests/vols-sauvegarde-browser.cjs` (la
+  ligne sous les boutons).
 
 ## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
 

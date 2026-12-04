@@ -40,6 +40,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-03 — « Exporter sans les vols » laisse aussi de côté les mois appris ; les calages gardés restent, car ils ne contiennent que des paramètres.
 - 2026-12-04 — Le verdict d'un calage juge le total de l'unité sur les trois seuils : l'écart moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son état : calé, le calcul tel quel, comme les mois passés, ou non simulé. Le seuil par service se juge au test à l'aveugle.
 - 2026-12-04 — Une case incohérente du relevé d'heures (des heures supp plus grandes que les heures réalisées, une heure négative, des heures supp sans heures réalisées) est écartée avec sa raison, sans refuser le fichier ; « Contrôles » le dit.
+- 2026-12-04 — « Remettre l'outil à zéro », sur « Fichiers », efface tout ce que le navigateur garde de l'outil, après une question qui propose de tout sauvegarder d'abord.
 
 ## 3. Moteur
 

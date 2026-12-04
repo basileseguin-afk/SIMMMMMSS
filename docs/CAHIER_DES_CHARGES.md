@@ -1772,8 +1772,9 @@ du calage utilisé. La seconde moitié branche ce que la première a posé :
   refaire ; un mois et ses cases écartées ; un rôle du relevé dans aucun
   groupe, un mois sans ses heures ou sans ses vols), chacun avec le bouton
   qui ouvre son panneau. La place que l'outil prend dans le navigateur et
-  « Remettre l'outil à zéro » attendent : leurs textes dépassent le budget
-  de la règle 8 de la charte sur « Fichiers ».
+  « Remettre l'outil à zéro » sont venus avec la retouche 50b.1 (plus bas),
+  avec des textes plus courts, qui tiennent le budget de la règle 8 de la
+  charte sur « Fichiers ».
 
 Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
 
@@ -1801,6 +1802,17 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
   gardé est « à jour » partout, même sur une unité qui a ses propres règles
   d'import ; une règle d'import changée le rend « à refaire : les règles
   d'import ont changé ».
+- **La carte « Sauvegarder tout votre travail »** (i), sur « Fichiers » :
+  « Dans ce navigateur : 0,52 Mo sur 5 Mo environ. » dit la place que
+  l'outil prend (un seul nombre, au centième) ; « Sans les vols : ni les
+  mois passés. » dit ce que laisse « Exporter sans les vols ». « Remettre
+  l'outil à zéro » pose une question : ce qui sera effacé (l'unité, les
+  vols chargés, les mois passés, les calages), ce qui serait perdu depuis
+  la dernière sauvegarde, et trois réponses — « Tout sauvegarder, puis
+  remettre à zéro » (le fichier se télécharge d'abord), « Remettre à zéro
+  sans sauvegarder », « Annuler ». L'outil repart alors comme au premier
+  jour ; le tiroir de la version 2 reste. Le bouton est grisé en « Lecture
+  seule ».
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
