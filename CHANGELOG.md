@@ -39,6 +39,19 @@ Le plus récent est en haut.
   `tests/fichiers-remise-browser.cjs` (nouveau),
   `tests/fichiers-page.test.cjs`, `tests/vols-sauvegarde-browser.cjs` (la
   ligne sous les boutons).
+- **(j) Le reste.** Dans « Mois passés » de la page « Calage »
+  (`calage-page.js`, `visuel.css`), l'état d'un mois a une couleur par
+  partie, avec son mot (charte, règle 16) : « N cases écartées » prend
+  celle de « à refaire », « complet » celle de « tient les seuils »,
+  « vols sans heures » reste en gris (`partiesDeLEtatDuMois`). Le ménage :
+  `periode.css` perd les règles de l'ancien panneau « Réel et calage » et
+  trois autres qui ne servaient plus (le choix d'export de la Synthèse, une
+  phrase et une aide du tableau de « Période ») ; `docs/DESIGN_SYSTEM.md`
+  ne nomme plus « Réel et calage » ; `outils/batterie.cjs` perd les durées
+  de `calage-formes-browser.cjs` et `captures-evolution-17-browser.cjs`,
+  retirés au PROMPT 50b. Le message de `moteur/apprendre.js` (« Rôles et
+  services ») est venu avec (h). Tests : `tests/calage-page.test.cjs`,
+  `tests/calage-page-browser.cjs` (les couleurs).
 
 ## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
 

@@ -111,6 +111,11 @@ const ALLURE=()=>{
   assert.equal(await page.locator(B+' .ca-panneau').count(),0,'le panneau se ferme');
   assert.equal(await page.locator(B+' tr[data-ca-mois="2026-10"] .ca-etat').innerText(),'2 cases écartées');
   assert.equal(await page.locator(B+' tr[data-ca-mois="2026-11"] .ca-etat').innerText(),'complet');
+  // Retouche 50b.1 : « 2 cases écartées » a la couleur de « à refaire », « complet » celle de « tient les seuils » (règle 16).
+  const couleur=sel=>page.locator(B+' '+sel).evaluate(e=>getComputedStyle(e).color);
+  const couleurEcartees=await couleur('tr[data-ca-mois="2026-10"] .ca-etat>.refaire');
+  assert.equal(couleurEcartees,await page.evaluate(()=>{const d=document.createElement('span');d.style.color='var(--ds-attente-texte)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;}),'les cases écartées : la couleur de l’état « à refaire »');
+  assert.equal(await couleur('tr[data-ca-mois="2026-11"] .ca-etat>.ok'),await page.evaluate(()=>{const d=document.createElement('span');d.style.color='var(--ds-ok-texte)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;}),'complet : la couleur de « tient les seuils »');
   await annuler();assert.deepEqual(await mois(),[],'↶ : les mois ajoutés repartent');
   await annuler(true);assert.deepEqual(await mois(),['2026-09','2026-10','2026-11'],'↷ : ils reviennent');
   await charte('la page, trois mois passés','Nouveau calage');
@@ -201,6 +206,7 @@ const ALLURE=()=>{
   await page.evaluate(()=>Sim.reglages.changer(()=>{const b=Sim.reglages.etat.bareme.cuisine,k=Object.keys(b)[0];b[k]=b[k]*1.1;},'Un temps par vol fictif changé.'));
   await nav.aller(page,'rg-simulation');await nav.aller(page,'rg-calage');
   assert.equal(await page.locator(B+' tr[data-ca-calage="'+id+'"] .ca-etat').innerText(),'à refaire');
+  assert.equal(await couleur('tr[data-ca-calage="'+id+'"] .ca-etat'),couleurEcartees,'« à refaire » et les cases écartées : une seule couleur');
   await page.locator(B+' tr[data-ca-calage="'+id+'"] th').click();
   assert.equal(await texte('.ca-refaire'),'À refaire : les temps par vol ont changé.');
   await charte('un calage à refaire','Refaire avec les mêmes mois');

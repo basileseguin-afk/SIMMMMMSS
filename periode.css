@@ -105,58 +105,18 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
   .journee-periode{padding:12px 16px}
 }
 
-/* « Exporter les résultats » : avec une période simulée, le choix entre son classeur et la journée (JSON). */
+/* La rangée des actions des résultats. */
 .res-actions{position:relative}
-.export-choix{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:2px;min-width:300px;max-width:min(420px,90vw);
-  padding:6px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-flottant)}
-.export-choix[hidden]{display:none}
-.export-choix button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--ds-r-2);cursor:pointer;
-  font-size:var(--ds-t-13);color:var(--ds-texte-1)}
-.export-choix button small{font-size:var(--ds-t-12);color:var(--ds-texte-3)}
-.export-choix button:hover:not(:disabled),.export-choix button:focus-visible{background:var(--ds-survol)}
-.export-choix button:focus-visible{outline:2px solid var(--ds-focus);outline-offset:-2px}
-.export-choix button:disabled{cursor:default;opacity:.6}
 
-/* ---- Réel et calage (banc d'essai, évolution 11) : sous le tableau de la période ---- */
-.pv-periode,.pv-reel{display:flex;flex-direction:column;gap:var(--ds-e-4)}
-.pv-reel:empty{display:none}
-.pc-titre{margin:0 0 var(--ds-e-2);font-size:var(--ds-t-16)}
-.pc-reel h3{margin:var(--ds-e-4) 0 var(--ds-e-2);font-size:var(--ds-t-14)}
-.pc-reel .mini-note{max-width:110ch}
-.pc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-3);margin:var(--ds-e-2) 0}
-.pc-etat{color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+/* ---- Ce qui reste de « Réel et calage » (évolution 11) : la colonne de la période ; les tableaux et le nuage d'un groupe
+   de rôles de la page « Calage » (calage-vue.js, calage-nuage.js). Retouche 50b.1 : les règles de l'ancien panneau,
+   qui ne servaient plus, sont parties. ---- */
+.pv-periode{display:flex;flex-direction:column;gap:var(--ds-e-4)}
 .pc-table{border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13);box-shadow:none}
 .pc-table th,.pc-table td{padding:5px 10px;border-bottom:1px solid var(--ds-bordure);vertical-align:top;text-align:left}
 .pc-table input:not([type=checkbox]){min-height:var(--ds-h-compact);font-size:var(--ds-t-13)}
-.pc-role{display:inline-flex;align-items:center;gap:4px;margin:0 4px 4px 0;padding:0 8px;border-radius:999px;
-  background:var(--ds-surface-2);border:1px solid var(--ds-bordure);font-size:var(--ds-t-12);line-height:1.8}
-.pc-libre{cursor:pointer;color:var(--ds-accent-texte)}
-.pc-retirer{all:unset;cursor:pointer;color:var(--ds-texte-3);padding:0 2px}
-.pc-retirer:focus-visible,.pc-libre:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
-.pc-services{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px;max-width:60ch}
-.pc-services label{display:flex;align-items:center;gap:4px;font-weight:var(--ds-g-normal)}
-.pc-bases{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);margin-bottom:var(--ds-e-2)}
-/* Les heures d'un ETP (« 7,5 », jusqu'à « 23,75 ») : le champ montre sa valeur entière (correction 17 d). */
-.pc-base input{width:calc(5ch + 2 * var(--ds-e-3) + 2px);box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums}
-.pc-liste{margin:0 0 var(--ds-e-2);padding-left:1.2em;font-size:var(--ds-t-13)}
-.pc-liste li{margin:2px 0}
-.pc-mesures .pc-tete-ligne th{background:var(--ds-surface-2);font-weight:var(--ds-g-fort)}
-.pc-mesures .pc-tete-ligne small{font-weight:var(--ds-g-normal);color:var(--ds-texte-3);margin-left:6px}
-.pc-rapport details{margin:4px 0}
-.pc-rapport summary{cursor:pointer}
-.pc-regle{display:block;font-size:var(--ds-t-12)}
-.pc-regle.ok{color:var(--ds-ok-texte,var(--ds-texte-2))}
-.pc-regle.non{color:var(--ds-retard-texte)}
-.pc-prevu small{color:var(--ds-texte-3);font-weight:var(--ds-g-normal)}
 .pc-jour{margin-top:var(--ds-e-4)}
-/* Évolution 17 (c) : la formule en clair, le statut d'une ligne, le nuage de points de ses jours appris. */
-.pc-statut{display:inline-block;padding:1px 8px;border:1px solid var(--ds-bordure);border-radius:999px;font-size:var(--ds-t-12);color:var(--ds-texte-2);white-space:nowrap}
-.pc-statut[data-cal-statut="limite"]{border-color:var(--ds-accent-trait);color:var(--ds-accent-texte)}
-.pc-statut[data-cal-statut="sur-effectif"]{border-color:var(--ds-attente);background:var(--ds-attente-doux);color:var(--ds-attente-texte)}
-.pc-parametres{display:block;color:var(--ds-texte-3);font-size:var(--ds-t-12)}
-.pc-regle.pc-choix{color:var(--ds-texte-2);font-style:italic}
-.pc-formules{margin:0 0 var(--ds-e-3)}
-.pc-formules li{margin-bottom:2px}
+/* Évolution 17 (c) : le nuage de points des jours appris d'un groupe. */
 .pcn{margin:var(--ds-e-3) 0;max-width:720px}
 .pcn-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--ds-e-2) var(--ds-e-4);margin-bottom:var(--ds-e-2)}
 .pcn-titre{font-weight:var(--ds-g-fort,600);font-size:var(--ds-t-13,13px)}
@@ -180,15 +140,10 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pcn-point.pcn-cote{fill:var(--ds-surface-1);stroke:var(--ds-texte-1);stroke-width:2}
 .pcn-curseur{fill:none;stroke:var(--ds-texte-1);stroke-width:1.5}
 .pcn-bulle{min-height:2.8em;margin-top:var(--ds-e-1)}
-.pc-appliquer{display:flex;flex-direction:column;gap:2px}
-.pc-refus-appliquer{color:var(--ds-texte-3);max-width:46ch}
-.pc-rejeu progress{width:min(320px,100%)}
-.pc-rejeu h4,.pc-travail h4{margin:var(--ds-e-3) 0 var(--ds-e-2)}
 
 /* ---- Évolution 15 (d) : la courbe de l'unité, le défilement qui se voit ---- */
 /* Les jours incomplets, expliqués une fois, en une phrase ; le détail du compte des jours se déplie (correction 17 d). */
 .pv-tete .pv-explique{margin:0 0 var(--ds-e-2)}
-.pv-tete .pv-comment{margin:0 0 var(--ds-e-3);max-width:110ch}
 .pv-courbe{margin:0 0 var(--ds-e-3)}
 .pv-trace{position:relative;width:100%;overflow:hidden;border-radius:var(--ds-r-2)}
 .pv-trace:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
@@ -219,11 +174,9 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-tableau .table-scroll{scrollbar-width:thin;scrollbar-color:var(--ds-bordure-forte) var(--ds-surface-2)}
 .pv-tableau[data-defile~="gauche"] .pv-table thead th:first-child,
 .pv-tableau[data-defile~="gauche"] .pv-table tbody th{box-shadow:6px 0 6px -4px color-mix(in srgb,var(--ds-texte-1) 22%,transparent)}
-.pv-defile-aide{display:none;margin:0 0 var(--ds-e-1)}
-.pv-tableau[data-defile~="droite"] .pv-defile-aide,.pv-tableau[data-defile~="gauche"] .pv-defile-aide{display:block}
 
 /* ---- Le panneau de la Période, à côté du tableau (évolution 29 d) ----------------------------------------------------
-   Le détail d'un jour, « ? » et « Réel et calage » s'ouvrent dans un même panneau, à droite ; la période et le panneau
+   Le détail d'un jour et « ? » s'ouvrent dans un même panneau, à droite ; la période et le panneau
    défilent chacun dans sa colonne, la fenêtre non. */
 .pv-actions{flex-wrap:wrap}
 .pv-espace{flex:1 1 auto}
@@ -231,8 +184,6 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau,#journee-periode.pv-avec-panneau{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,36%);
   grid-template-rows:minmax(0,1fr);gap:var(--ds-e-4);overflow:hidden;align-items:stretch}
 body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-large,#journee-periode.pv-avec-panneau.pv-panneau-large{grid-template-columns:minmax(0,1fr) minmax(420px,52%)}
-/* « Réel et calage » : ses tableaux et ses nuages sont larges, le tableau de la période garde ses deux premières colonnes. */
-body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-reel,#journee-periode.pv-avec-panneau.pv-panneau-reel{grid-template-columns:minmax(0,1fr) minmax(460px,58%)}
 .pv-avec-panneau>#pv-periode{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain}
 .pv-panneau{box-sizing:border-box;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:16px;
   border:1px solid var(--ds-bordure-forte);border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);
@@ -252,19 +203,9 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-p-bloc>h4{margin:0;font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-3)}
 .pv-p-texte{margin:0;color:var(--ds-texte-2)}
 .pv-p-actions{display:flex;flex-wrap:wrap;gap:8px}
-/* « Réel et calage », rangé dans le panneau : son titre est celui du panneau ; ses cartes, à plat. */
-.pv-p-reel .pc-titre{display:none}
-.pv-p-reel .panneau{padding:0;border:0;box-shadow:none;background:none;max-width:none}
-.pv-p-reel .pv-reel{gap:var(--ds-e-3)}
-/* Le nuage d'une ligne du calage, plus étroit que la page : sa tête et sa légende se serrent, pour qu'une ligne amenée en
-   haut du panneau montre sa formule, son statut et son nuage en entier à 1 366 × 768. */
-.pv-p-reel .pcn{margin:var(--ds-e-2) 0}
-.pv-p-reel .pcn-tete{row-gap:2px}
-.pv-p-reel .pcn-legende{gap:var(--ds-e-1) var(--ds-e-3)}
 @media (max-width:900px){
   body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau,#journee-periode.pv-avec-panneau,
-  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-large,#journee-periode.pv-avec-panneau.pv-panneau-large,
-  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-reel,#journee-periode.pv-avec-panneau.pv-panneau-reel{display:flex;flex-direction:column;overflow:auto}
+  body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panneau-large,#journee-periode.pv-avec-panneau.pv-panneau-large{display:flex;flex-direction:column;overflow:auto}
 }
 
 /* ---- La page Comparer (évolution 29 d) : « ? » ouvre son aide dans un panneau, à côté du tableau -----------------------

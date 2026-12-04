@@ -95,6 +95,11 @@ test('un mois passé : ses vols, ses heures, son état en mots', () => {
   assert.equal(P.etatDuMois({ vols: { vols: 3 }, heures: { roles: 2, jours: 30 }, ecartees: 1 }), '1 case écartée');
   assert.equal(P.etatDuMois({ vols: { vols: 3 }, heures: null, ecartees: 0 }), 'vols sans heures');
   assert.equal(P.etatDuMois({ vols: null, heures: { roles: 2, jours: 30 }, ecartees: 1 }), 'heures sans vols · 1 case écartée');
+  // Retouche 50b.1 : chaque partie a l'état de sa couleur (règle 16) ; les cases écartées, celle de « à refaire ».
+  assert.deepEqual(P.partiesDeLEtatDuMois({ vols: { vols: 3 }, heures: { roles: 2, jours: 30 }, ecartees: 0 }), [{ texte: 'complet', etat: 'ok' }]);
+  assert.deepEqual(P.partiesDeLEtatDuMois({ vols: null, heures: { roles: 2, jours: 30 }, ecartees: 2 }),
+    [{ texte: 'heures sans vols', etat: 'info' }, { texte: '2 cases écartées', etat: 'refaire' }]);
+  assert.deepEqual(P.partiesDeLEtatDuMois({ vols: { vols: 3 }, heures: null, ecartees: 0 }), [{ texte: 'vols sans heures', etat: 'info' }]);
   assert.equal(P.roleEnMots('Secteur froid / Préparateur'), 'Secteur froid · Préparateur');
 });
 

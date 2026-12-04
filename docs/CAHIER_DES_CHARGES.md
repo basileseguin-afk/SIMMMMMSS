@@ -1813,6 +1813,9 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
   sans sauvegarder », « Annuler ». L'outil repart alors comme au premier
   jour ; le tiroir de la version 2 reste. Le bouton est grisé en « Lecture
   seule ».
+- **L'état d'un mois passé** (j), dans « Mois passés » : une couleur par
+  partie, avec son mot — « N cases écartées » a celle de « à refaire »,
+  « complet » celle de « tient les seuils ».
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

@@ -150,10 +150,18 @@
   const heuresEnMots = h => (!h ? '—' : pluriel(h.roles, 'rôle', 'rôles') + ' · ' + pluriel(h.jours, 'jour', 'jours'));
   /** L'état d'un mois passé (une rangée de `MA.listerDe`) : « complet », « 2 cases écartées », « vols sans heures »… */
   function etatDuMois(m) {
+    return partiesDeLEtatDuMois(m).map(p => p.texte).join(' · ');
+  }
+  /**
+   * L'état d'un mois, partie par partie, chacune avec son état (charte, règle 16 ; retouche 50b.1) : « complet » (ok),
+   * « N cases écartées » (refaire, la couleur de « à refaire »), « vols sans heures » ou « heures sans vols » (info).
+   * @returns {{texte:string, etat:'ok'|'refaire'|'info'}[]}
+   */
+  function partiesDeLEtatDuMois(m) {
     const t = [];
-    if (!m.vols) t.push('heures sans vols'); else if (!m.heures) t.push('vols sans heures');
-    if (m.ecartees) t.push(m.ecartees + (m.ecartees > 1 ? ' cases écartées' : ' case écartée'));
-    return t.length ? t.join(' · ') : 'complet';
+    if (!m.vols) t.push({ texte: 'heures sans vols', etat: 'info' }); else if (!m.heures) t.push({ texte: 'vols sans heures', etat: 'info' });
+    if (m.ecartees) t.push({ texte: m.ecartees + (m.ecartees > 1 ? ' cases écartées' : ' case écartée'), etat: 'refaire' });
+    return t.length ? t : [{ texte: 'complet', etat: 'ok' }];
   }
   /**
    * Ce qu'un fichier lu apporte, mois par mois, à côté des mois gardés : [{ mois, vols, heures, fait }] — « nouveau »,
@@ -279,7 +287,7 @@
 
   const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, pointsDeControle, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
     tientLesSeuils, raisonCourte, etatDuCalage, ecartMoyen, etatDuGroupe, effectifPrevu, groupesDuCalage, roleEnMots, jourEnMots, volsEnMots,
-    heuresEnMots, etatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
+    heuresEnMots, etatDuMois, partiesDeLEtatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
   if (NODE) { module.exports = api; return; }
 
   /* ==========================================================================
@@ -738,7 +746,7 @@
         : `<div class="ca-liste"><table class="ca-table"><thead><tr><th scope="col">Mois</th><th scope="col" class="ca-large">Vols</th><th scope="col" class="ca-large">Heures réelles</th>
           <th scope="col">État</th><th scope="col" class="ca-large"><span class="sr-only">Retirer</span></th></tr></thead><tbody>${c.liste.length ? c.liste.map(m => `<tr data-ca-mois="${m.mois}" tabindex="0"${ouvert === m.mois ? ' aria-current="true"' : ''} aria-label="Ouvrir ${esc(nomDuMois(m.mois))}">
           <th scope="row">${esc(majuscule(nomDuMois(m.mois)))}</th><td class="ca-large ca-n">${volsEnMots(m.vols)}</td><td class="ca-large">${heuresEnMots(m.heures)}</td>
-          <td><span class="ca-etat${m.apprend && !m.ecartees ? ' ok' : ' info'}">${esc(etatDuMois(m))}</span></td>
+          <td><span class="ca-etat">${partiesDeLEtatDuMois(m).map(p => `<span class="${p.etat}">${esc(p.texte)}</span>`).join(' · ')}</span></td>
           <td class="ca-large ca-geste"><button type="button" class="btn btn-sm ca-discret" data-ca-retirer="${m.mois}"${verrou} aria-label="Retirer ${esc(nomDuMois(m.mois))}">Retirer</button></td></tr>`).join('')
           : '<tr class="ca-aucun"><td colspan="5">Aucun mois passé : ajoutez-en avec « Ajouter des mois ».</td></tr>'}</tbody></table></div>`;
       return `<section class="ca-carte ca-mois" aria-labelledby="ca-t-mois"><div class="ca-carte-tete"><h3 id="ca-t-mois">Mois passés</h3>

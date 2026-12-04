@@ -297,6 +297,11 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
 /* Une carte ne s'élève au survol que si elle se clique (une tuile de l'accueil, un service de la liste) : un bilan
    qui se lit ne bouge pas. */
 .bilan-cle:not(button):not(a):hover{box-shadow:var(--ds-ombre-carte)}
+/* Un état, une couleur (règle 16), avec son mot : l'état d'un mois passé (page « Calage », retouche 50b.1) a une couleur
+   par partie ; « N cases écartées » prend celle de « à refaire », « complet » celle de « tient les seuils ». */
+.ca-etat>.ok{color:var(--ds-ok-texte)}
+.ca-etat>.refaire{color:var(--ds-attente-texte)}
+.ca-etat>.info{color:var(--ds-texte-2)}
 
 /* ---- 4. Saisi, repris, calculé --------------------------------------------- */
 /* « On ne distingue pas les données rentrées du texte brut » : une valeur a trois allures, les mêmes partout.
