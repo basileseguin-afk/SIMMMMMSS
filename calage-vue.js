@@ -505,6 +505,7 @@
       const d = this.decisions;
       const ecartees = ctrl.ecartees.map(x => `<li data-cal-cle="${esc(x.cle)}">${dateFr(x.date)} · ${esc(x.role)} — ${esc(x.raison)}
           ${x.code === 'choix' ? `<button type="button" class="btn btn-sm" data-cal="retablir" data-cle="${esc(x.cle)}">Rétablir</button>`
+            : x.code === 'incoherente' ? '(corrigez le classeur et réimportez-le pour la garder)'
             : `<button type="button" class="btn btn-sm" data-cal="reintegrer" data-cle="${esc(x.cle)}">Réintégrer</button>`}</li>`);
       const jours = ctrl.joursEcartes.map(x => `<li>${dateFr(x)} — jour écarté par vous <button type="button" class="btn btn-sm" data-cal="retablir-jour" data-date="${x}">Rétablir</button></li>`);
       // Un rôle absent se signale seulement : son absence retire déjà ces jours des lignes qui l'ont (correction 12).

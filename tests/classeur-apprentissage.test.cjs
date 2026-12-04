@@ -72,14 +72,61 @@ test('une case vide n’est pas un zéro : sans heures supp écrites, les heures
     'rôle Préparateur : heures vides']);
 });
 
+/* Évolution 32, seconde moitié (décision du 2026-12-04) : une case incohérente — la paire des titulaires (réalisées,
+ * supp) ou celle de l'intérim — est écartée avec sa raison, sans refuser le fichier ; l'autre paire de la ligne reste.
+ * Une case écartée est inconnue (décision du 2026-10-29) : elle ne compte pas pour son rôle ce jour-là. */
+test('une case incohérente est écartée avec sa raison, sans refuser le fichier ; la paire voisine reste', () => {
+  const avec = (...l) => [ENTETES, ...l];
+  const lu = lire(avec(HEURES[1],
+    ['2031-03-03', 'Secteur froid', 'Préparateur', 5, 3, 6, 0],          // supp titulaires > réalisées : les titulaires écartés
+    ['2031-03-04', 'Secteur froid', 'Préparateur', 5, 1, 0, 2],          // supp intérim > réalisées : l'intérim écarté
+    ['2031-03-05', 'Secteur froid', 'Préparateur', 5, -2, 0, 0],         // une heure négative : l'intérim écarté
+    ['2031-03-06', 'Secteur froid', 'Préparateur', 5, 4, '-0:30', 0],    // une heure supp négative : les titulaires écartés
+    ['2031-03-07', 'Secteur froid', 'Préparateur', '', 4, 1, 0],         // des heures supp sans heures réalisées : les titulaires écartés
+    ['2031-03-08', 'Secteur froid', 'Préparateur', 9, 4, 12, 5]));       // les deux paires écartées
+  const h = lu.mois[0].heures;
+  assert.deepEqual(h.ecartees, [[3, 0, 't', 'supp'], [4, 0, 'i', 'supp'], [5, 0, 'i', 'negatif'], [6, 0, 't', 'negatif'], [7, 0, 't', 'sans-realisees'],
+    [8, 0, 't', 'supp'], [8, 0, 'i', 'supp']], 'le jour, le rang du rôle, la paire, la raison : aucun nombre');
+  assert.deepEqual(h.lignes.slice(1), [[3, 0, null, 3, null, 0], [4, 0, 5, null, 0, null], [5, 0, 5, null, 0, null], [6, 0, null, 4, null, 0],
+    [7, 0, null, 4, null, 0], [8, 0, null, null, null, null]], 'la paire écartée se vide, l’autre reste telle qu’elle est lue');
+  // Les heures standard : la paire écartée est inconnue (null), pas un zéro ; la paire voisine compte.
+  assert.deepEqual(MA.luDesMois(lu.mois).lignes.slice(1).map(standard), [['2031-03-03', 'Secteur froid / Préparateur', null, 3, null],
+    ['2031-03-04', 'Secteur froid / Préparateur', 5, null, null], ['2031-03-05', 'Secteur froid / Préparateur', 5, null, null],
+    ['2031-03-06', 'Secteur froid / Préparateur', null, 4, null], ['2031-03-07', 'Secteur froid / Préparateur', null, 4, null],
+    ['2031-03-08', 'Secteur froid / Préparateur', null, null, null]]);
+  // moteur/reel.js lit de même, et dit chaque raison en mots.
+  const direct = R.lireHeures(avec(['2031-03-03', 'Secteur froid', 'Préparateur', 5, 3, 6, 0])).lu.lignes[0];
+  assert.deepEqual(direct.ecartees, [{ categorie: 'titulaires', code: 'supp', raison: 'heures supp titulaires plus grandes que les heures réalisées' }]);
+  assert.deepEqual(MA.ecarteesDe(lu).map(e => [e.date, e.role, e.categorie, e.raison]), [
+    ['2031-03-03', 'Secteur froid / Préparateur', 'titulaires', 'heures supp titulaires plus grandes que les heures réalisées'],
+    ['2031-03-04', 'Secteur froid / Préparateur', 'interim', 'heures supp intérim plus grandes que les heures réalisées'],
+    ['2031-03-05', 'Secteur froid / Préparateur', 'interim', 'une heure négative (intérim)'],
+    ['2031-03-06', 'Secteur froid / Préparateur', 'titulaires', 'une heure négative (titulaires)'],
+    ['2031-03-07', 'Secteur froid / Préparateur', 'titulaires', 'heures supp titulaires sans heures réalisées'],
+    ['2031-03-08', 'Secteur froid / Préparateur', 'titulaires', 'heures supp titulaires plus grandes que les heures réalisées'],
+    ['2031-03-08', 'Secteur froid / Préparateur', 'interim', 'heures supp intérim plus grandes que les heures réalisées']]);
+  // Contrôlée et comparée : la case écartée se lit avec sa raison ; son jour sort de la ligne qui a ce rôle.
+  const ctrl = R.controler(MA.luDesMois(lu.mois));
+  assert.deepEqual(ctrl.ecartees.filter(e => e.date === '2031-03-03').map(e => [e.cle, e.code, e.raison]),
+    [['2031-03-03|Secteur froid / Préparateur|titulaires', 'incoherente', 'heures supp titulaires plus grandes que les heures réalisées']]);
+  const bilan = { services: [{ id: 'prepa', nom: 'Préparation' }], joursTravail: ['2031-03-02', '2031-03-03'].map(date => ({ date, complet: true,
+    services: { prepa: { charge: 7, heuresSup: 0 } }, total: {} })) };
+  const c = R.comparer(bilan, ctrl, { lignes: [{ nom: 'Prépa', roles: ['Secteur froid / Préparateur'], services: ['prepa'] }] });
+  assert.deepEqual(c.lignes[0].jours.map(j => j.date), ['2031-03-02']);
+  assert.deepEqual(c.lignes[0].joursSansReel, [{ date: '2031-03-03',
+    raison: 'cellule écartée (Secteur froid / Préparateur) : heures supp titulaires plus grandes que les heures réalisées' }]);
+  // Des heures supp à 0 à côté d'heures réalisées vides ne sont pas des heures supp : rien n'est écarté, la paire reste
+  // inconnue, comme avant.
+  const zero = lire(avec(HEURES[1], ['2031-03-09', 'Secteur froid', 'Préparateur', '', 4, 0, 0])).mois[0].heures;
+  assert.equal(zero.ecartees, undefined);
+  assert.deepEqual(zero.lignes[1], [9, 0, null, 4, 0, 0]);
+  // Une ligne sans case incohérente se lit comme avant, champ par champ.
+  assert.deepEqual(lire(avec(HEURES[1])).mois[0].heures, lire(avec(HEURES[1])).mois[0].heures);
+  assert.equal(lire(avec(HEURES[1])).mois[0].heures.ecartees, undefined, 'aucune case écartée : le champ n’existe pas');
+});
+
 test('chaque refus nomme la feuille, la ligne et ce qu’il faut corriger ; rien n’est lu', () => {
   const avec = (...l) => [ENTETES, ...l];
-  assert.throws(() => lire(avec(HEURES[1], ['2031-03-03', 'Secteur froid', 'Préparateur', 5, 0, 6, 0])),
-    { message: 'feuille « Heures » : ligne 3 : heures supp titulaires (6 h) plus grandes que les heures réalisées titulaires (5 h) : les heures réalisées comprennent les heures supp, corrigez l’une ou l’autre' });
-  assert.throws(() => lire(avec(['2031-03-03', 'Secteur froid', 'Préparateur', 5, 1, 0, 2])), /ligne 2 : heures supp intérim \(2 h\) plus grandes que les heures réalisées intérim \(1 h\)/);
-  assert.throws(() => lire(avec(['2031-03-03', 'Secteur froid', 'Préparateur', 5, -2, 0, 0])),
-    { message: 'feuille « Heures » : ligne 2 : heures réalisées intérim négatives (-2 h) : écrivez des heures positives ou nulles' });
-  assert.throws(() => lire(avec(['2031-03-03', 'Secteur froid', 'Préparateur', 5, 0, '-0:30', 0])), /ligne 2 : heures supp titulaires négatives/);
   assert.throws(() => lire(avec(HEURES[1], HEURES[2], ['2031-02-30', 'Secteur froid', 'Préparateur', 5, 0, 0, 0])), /feuille « Heures » : ligne 4 : date illisible « 2031-02-30 »/);
   assert.throws(() => lire(avec(['2031-03-03', 'Secteur froid', 'Préparateur', 'cinq', 0, 0, 0])), /ligne 2 : heures attendues \(7,5 ou 7:30\), reçu « cinq »/);
   assert.throws(() => lire([ENTETES.filter(c => c !== 'heures supp intérim'), ['2031-03-03', 'Secteur froid', 'Préparateur', 5, 0, 0]]),

@@ -151,10 +151,12 @@
    * cases sont vides vaut 0 quand l'autre est écrite, comme une des deux colonnes d'aujourd'hui ; tout vide, la ligne
    * n'a pas de réel (`vide`). Les heures supp de la ligne : celles des deux catégories, inconnues si l'une l'est.
    */
-  function heuresStandard(lus) {
-    const [rt, ri, st, si] = lus;
-    const categorie = (r, s) => (r === null && s === null ? null : { standard: r === null || s === null ? null : r - s, supp: s });
-    const t = categorie(rt, st), i = categorie(ri, si);
+  function heuresStandard(lus, ecartees) {
+    const [rt, ri, st, si] = lus, ec = new Set((ecartees || []).map(x => (typeof x === 'string' ? x : x.categorie)));
+    // Une case écartée (évolution 32, seconde moitié : une paire incohérente) est inconnue, pas vide : elle ne vaut pas 0.
+    const categorie = (r, s, k) => (ec.has(k) ? { standard: null, supp: null }
+      : r === null && s === null ? null : { standard: r === null || s === null ? null : r - s, supp: s });
+    const t = categorie(rt, st, 'titulaires'), i = categorie(ri, si, 'interim');
     if (!t && !i) return { titulaires: 0, interim: 0, supp: null, vide: true };
     const supp = [t, i].map(c => (c ? c.supp : 0));
     return { titulaires: t ? t.standard : 0, interim: i ? i.standard : 0, supp: supp.includes(null) ? null : supp[0] + supp[1] };
@@ -171,7 +173,37 @@
           + ' h) : les heures réalisées comprennent les heures supp, corrigez l’une ou l’autre');
   }
 
-  /** Une ligne du classeur standard : son jour, son rôle (« secteur / rôle »), ses heures standard, et ses quatre nombres lus (`lus`). */
+  /**
+   * Les cases incohérentes d'une ligne du classeur standard (évolution 32, seconde moitié). Une case : la paire des
+   * titulaires (réalisées, supp), ou celle de l'intérim. Elle est écartée, avec sa raison, sans refuser le fichier : des
+   * heures supp plus grandes que les heures réalisées, une heure négative, des heures supp (plus de 0) écrites à côté
+   * d'heures réalisées vides. L'autre paire reste. Rend les quatre nombres, ceux d'une paire écartée vidés (null), et les cases
+   * écartées : [{ categorie: 'titulaires' | 'interim', code: 'supp' | 'negatif' | 'sans-realisees', raison }].
+   */
+  function ecarterLus(lus) {
+    const nets = lus.slice(), ecartees = [];
+    for (const [k, r, s, categorie] of [[0, lus[0], lus[2], 'titulaires'], [1, lus[1], lus[3], 'interim']]) {
+      // Des heures supp à 0 à côté d'heures réalisées vides ne sont pas des heures supp : la paire reste inconnue, comme avant.
+      const code = (r !== null && r < 0) || (s !== null && s < 0) ? 'negatif' : r !== null && s !== null && s > r ? 'supp' : r === null && s > 0 ? 'sans-realisees' : null;
+      if (!code) continue;
+      ecartees.push({ categorie, code, raison: RAISONS_ECARTEES[code](NOMS_CATEGORIES[categorie]) });
+      nets[k] = null; nets[k + 2] = null;
+    }
+    return { lus: nets, ecartees };
+  }
+  /** Les raisons d'une case écartée, en mots (la catégorie : « titulaires », « intérim »). */
+  const RAISONS_ECARTEES = {
+    supp: q => 'heures supp ' + q + ' plus grandes que les heures réalisées',
+    negatif: q => 'une heure négative (' + q + ')',
+    'sans-realisees': q => 'heures supp ' + q + ' sans heures réalisées'
+  };
+  /** La raison d'une case écartée, en mots, d'après son code et sa paire (« titulaires », « interim »). */
+  const raisonEcartee = (code, categorie) => (RAISONS_ECARTEES[code] ? RAISONS_ECARTEES[code](NOMS_CATEGORIES[categorie] || categorie) : 'case incohérente');
+
+  /**
+   * Une ligne du classeur standard : son jour, son rôle (« secteur / rôle »), ses heures standard, ses quatre nombres lus
+   * (`lus` ; ceux d'une case écartée vidés), et ses cases écartées (`ecartees`, s'il y en a).
+   */
   function ligneStandard(x) {
     try {
       const date = U().dateDe(x.date);
@@ -181,9 +213,8 @@
       const role = (secteur ? secteur + SEP_ROLE : '') + nom;
       if (role.length > MAX_NOM) throw new Error('rôle trop long (' + MAX_NOM + ' caractères au plus)');
       if (role.includes('|')) throw new Error('rôle « ' + role + ' » : le caractère « | » n’y est pas permis');
-      const lus = LUS.map(c => heuresDe(x[c]));
-      verifierLus(lus);
-      return { ligne: x._ligne, date, role, ...heuresStandard(lus), lus };
+      const { lus, ecartees } = ecarterLus(LUS.map(c => heuresDe(x[c])));
+      return { ligne: x._ligne, date, role, ...heuresStandard(lus, ecartees), lus, ...(ecartees.length ? { ecartees } : {}) };
     } catch (e) { throw new Error('ligne ' + x._ligne + ' : ' + e.message); }
   }
 
@@ -191,8 +222,9 @@
    * Lit une feuille d'heures (ses lignes, comme tableur.js les rend) : le classeur standard d'apprentissage, ou le
    * format d'aujourd'hui, que décident les en-têtes. Rend { format, lu } : `lu` se contrôle et se compare comme le
    * réel d'aujourd'hui ; au format d'aujourd'hui, c'est ce que lireReel rend, à l'octet près. Une feuille sans
-   * aucune ligne d'heures rend `lu` vide (le modèle se relit sans erreur). Une ligne illisible refuse le fichier
-   * entier, en la nommant et en disant quoi corriger.
+   * aucune ligne d'heures rend `lu` vide (le modèle se relit sans erreur). Une ligne illisible (une date, un rôle
+   * manquant) refuse le fichier entier, en la nommant et en disant quoi corriger ; au classeur standard, une case
+   * incohérente est écartée, avec sa raison, sans refuser le fichier (`ecarterLus`).
    */
   function lireHeures(lignes) {
     const { entetes, objets } = T().enObjets(lignes);
@@ -242,7 +274,9 @@
 
   /**
    * Le réel contrôlé : une cellule par jour × rôle. Écartées, avec leur raison
-   * (rien d'autre ne bloque) : des heures négatives (leur seule catégorie), un
+   * (rien d'autre ne bloque) : une case incohérente du classeur standard,
+   * écartée à la lecture (évolution 32, seconde moitié : `incoherente`, sans
+   * retour possible), des heures négatives (leur seule catégorie), un
    * jour × rôle en double (la cellule) — sauf si l'utilisateur les réintègre
    * (en double : les lignes s'additionnent) —, et ce qu'il écarte lui-même (un
    * jour, une cellule). Signalés sans rien écarter : une catégorie à zéro tout
@@ -276,6 +310,15 @@
       // d'aujourd'hui n'en a jamais.
       const standard = k => (ls.some(l => l[k] === null) ? null : somme(ls, l => l[k]));
       const c = { date, role, titulaires: standard('titulaires'), interim: standard('interim'), supp };
+      // Une case incohérente du classeur standard (évolution 32, seconde moitié), écartée à la lecture : sa raison se lit,
+      // ses heures sont inconnues ; elle ne se réintègre pas (ses nombres ne sont plus là).
+      // Deux lignes réintégrées du même jour et du même rôle : leur case se dit une fois (la première raison).
+      const dites = new Set();
+      for (const l of ls) for (const x of l.ecartees || []) {
+        if (dites.has(x.categorie)) continue;
+        dites.add(x.categorie);
+        ecartees.push({ cle: cle(date, role, x.categorie), date, role, categorie: x.categorie, code: 'incoherente', raison: x.raison });
+      }
       for (const cat of CATEGORIES) {
         if (c[cat] === null || c[cat] >= 0 || reint.has(cle(date, role, cat))) continue;
         ecartees.push({ cle: cle(date, role, cat), date, role, categorie: cat, code: 'negatif', raison: NOMS_CATEGORIES[cat] + ' négatives (' + fr(c[cat]) + ' h)' });
@@ -651,7 +694,7 @@
   const api = { CATEGORIES, BASE_DEFAUT, SEP_ROLE, heuresDe, lireReel, controler, validerDecisions, validerCorrespondance, couvertureDe,
     etpDe, baseDe, simuleDe, correlation, mesures, comparer, modeleCsv, validerReglages, cle,
     // Le classeur standard d'apprentissage (évolution 32 b).
-    COLONNES_HEURES, formatDesHeures, lireHeures, heuresStandard, verifierLus };
+    COLONNES_HEURES, formatDesHeures, lireHeures, heuresStandard, verifierLus, ecarterLus, raisonEcartee };
   if (enNode) module.exports = api;
   else root.OrlyReel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

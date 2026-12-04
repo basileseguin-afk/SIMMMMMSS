@@ -37,7 +37,7 @@ test('ajouter un classeur : ses mois se rangent dans l’ordre ; un second dit d
   assert.ok(liste.every(m => m.place > 0 && m.manque === null));
   // Un classeur des seules heures de mars : il remplacerait les heures de mars, pas ses vols.
   const mars = classeur(AF.heures({ mois: 1, debut: '2031-03', roles: 2, graine: 5 }), [VOLS[0]], 'mars.xlsx');
-  assert.deepEqual(MA.remplacerait(st, mars), { ok: true, mois: [{ mois: '2031-03', vols: false, heures: true }] });
+  assert.deepEqual(MA.remplacerait(st, mars), { ok: true, mois: [{ mois: '2031-03', vols: false, heures: true }], ecartees: [] });
   const avant = st.m.get(MA.CLE);
   assert.equal(st.m.get(MA.CLE), avant, 'demander ce qu’il remplacerait ne change rien');
   const r2 = MA.ajouter(st, mars);
@@ -105,6 +105,59 @@ test('une entrée abîmée est refusée, sans rien perdre : aucun geste n’y to
     assert.equal(MA.remplacerait(st, classeur(HEURES)).ok, false);
     assert.equal(st.m.get(MA.CLE), texte, 'l’entrée abîmée reste telle quelle : rien n’est perdu');
   }
+});
+
+test('un mois aux cases écartées se garde, se relit, se compte et se retire ; ajouter les dit d’abord', () => {
+  const st = nouveau();
+  const E = ['date', 'secteur', 'rôle', 'heures réalisées titulaires', 'heures réalisées intérim', 'heures supp titulaires', 'heures supp intérim'];
+  const h = [E, ['2031-03-02', 'Secteur froid', 'Préparateur', 8, 2, 9, 0], ['2031-03-02', 'Secteur quai', 'Chauffeur', 7, -1, 0, 0],
+    ['2031-03-03', 'Secteur froid', 'Préparateur', 8, 2, 1, 0]];
+  const lu = classeur(h, [VOLS[0]]);
+  // Avant d'écrire : ce qu'il remplacerait, et ses cases écartées.
+  const avant = MA.remplacerait(st, lu);
+  assert.deepEqual(avant.ecartees.map(e => [e.date, e.role, e.categorie, e.code]),
+    [['2031-03-02', 'Secteur froid / Préparateur', 'titulaires', 'supp'], ['2031-03-02', 'Secteur quai / Chauffeur', 'interim', 'negatif']]);
+  assert.equal(st.m.get(MA.CLE), undefined, 'demander ne change rien');
+  const r = MA.ajouter(st, lu);
+  assert.deepEqual(r.ecartees, avant.ecartees, 'ajouter rend les mêmes');
+  // Gardées, relues : le mois garde ses cases écartées, sans nombre ni nom ; la liste les compte, par raison.
+  const e = JSON.parse(st.m.get(MA.CLE));
+  assert.deepEqual(e.mois[0].heures.ecartees, [[2, 0, 't', 'supp'], [2, 1, 'i', 'negatif']]);
+  assert.deepEqual(MA.lire(st).entree, e, 'relue telle quelle');
+  const [m] = MA.lister(st).mois;
+  assert.deepEqual([m.mois, m.ecartees, m.raisonsEcartees], ['2031-03', 2, { supp: 1, negatif: 1 }]);
+  // Une case écartée relue de travers est refusée, en disant laquelle.
+  const abime = x => { const c = JSON.parse(JSON.stringify(e)); c.mois[0].heures.ecartees = x; st.m.set(MA.CLE, JSON.stringify(c)); return MA.lister(st).raison; };
+  assert.match(abime([[2, 0, 'x', 'supp']]), /case écartée 1 : \[jour, rang du rôle, t ou i, raison\] est attendu/);
+  assert.match(abime([[3, 0, 't', 'supp']]), /case écartée 1 : ses heures sont écrites/);
+  assert.match(abime([[2, 0, 't', 'supp'], [2, 0, 't', 'negatif']]), /case écartée 2 : écartée plus de fois que ce rôle n’a de lignes ce jour-là/);
+  assert.match(abime([[9, 0, 't', 'supp']]), /case écartée 1 : aucune ligne ce jour-là pour ce rôle/);
+  st.m.set(MA.CLE, JSON.stringify(e));
+  // Retiré : le mois s'en va avec ses cases écartées ; ↶ les remet.
+  const ret = MA.retirer(st, '2031-03');
+  assert.equal(st.m.get(MA.CLE), undefined);
+  assert.equal(MA.remettre(st, ret.defaire).ok, true);
+  assert.deepEqual(JSON.parse(st.m.get(MA.CLE)), e);
+  // Un double (deux lignes du même jour et du même rôle) : chaque ligne garde sa case écartée, rien n'est refusé ; relu,
+  // le mois se lit comme le fichier, ligne par ligne.
+  const R = require('../moteur/reel.js');
+  for (const doubles of [[[8, 2, 9, 0], [8, 2, 9, 0]], [[8, 2, 9, 0], [8, 2, 1, 0]], [[8, 2, 1, 0], [8, 2, 9, 0]]]) {
+    const st2 = nouveau(), lu2 = classeur([E, ...doubles.map(n => ['2031-03-02', 'Secteur froid', 'Préparateur', ...n])], [VOLS[0]]);
+    const a = MA.ajouter(st2, lu2);
+    assert.equal(a.ok, true, JSON.stringify(doubles) + ' : ' + a.raison);
+    assert.equal(a.ecartees.length, doubles.filter(n => n[2] > n[0]).length);
+    const direct = R.lireHeures([E, ...doubles.map(n => ['2031-03-02', 'Secteur froid', 'Préparateur', ...n])]).lu.lignes;
+    const relu = MA.luDesMois(MA.lire(st2).entree.mois).lignes;
+    const net = l => [l.titulaires, l.interim, l.supp, (l.ecartees || []).map(x => x.categorie + ' ' + x.code)];
+    assert.deepEqual(relu.map(net), direct.map(net), JSON.stringify(doubles) + ' : relu comme lu');
+    // Contrôlé, le double réintégré dit sa case une fois.
+    const ctrl = R.controler(MA.luDesMois(MA.lire(st2).entree.mois), { reintegres: ['2031-03-02|Secteur froid / Préparateur'] });
+    assert.deepEqual(ctrl.ecartees.map(x => x.cle), ['2031-03-02|Secteur froid / Préparateur|titulaires']);
+  }
+  // Un mois sans case écartée : rien de plus qu'avant.
+  const sans = MA.ajouterA(MA.vide(), classeur(HEURES)).entree;
+  assert.ok(sans.mois.every(x => !('ecartees' in x.heures)));
+  assert.ok(MA.listerDe(sans).every(x => x.ecartees === 0 && !('raisonsEcartees' in x)));
 });
 
 test('une écriture refusée faute de place ne change rien, et dit quoi retirer', () => {
