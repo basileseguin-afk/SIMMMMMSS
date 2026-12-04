@@ -25,7 +25,7 @@
   // « + 0 » : un −0 (un biais négatif arrondi) s'écrit 0.
   const nombre = (x, k = 2) => (x == null || !Number.isFinite(x) ? '—' : (Math.round(x * 10 ** k) / 10 ** k + 0).toLocaleString('fr-FR', { maximumFractionDigits: k }));
   const MAX_REEL = 50 * 1024 * 1024;
-  const COUVRE = [['services', 'Des services'], ['encadrement', 'L’encadrement d’un service'], ['camion', 'Les chauffeurs camion'], ['vl', 'Les chauffeurs VL'], ['hors', 'Hors simulation']];
+  const COUVRE = [['services', 'Des services'], ['encadrement', 'L’encadrement d’un service'], ['camion', 'Les chauffeurs camion'], ['vl', 'Les chauffeurs VL'], ['hors', 'Non simulé']];
 
   /**
    * Dans la Synthèse de la journée : le prévu calé de chaque ligne, sa bande, le total de l'unité (évolution 17 c). Depuis
@@ -64,8 +64,11 @@
   const simple = (texte, attrs) => `<button type="button" class="btn btn-sm" ${attrs}>${texte}</button>`;
   const lien = (texte, attrs) => `<button type="button" class="lien-discret" ${attrs}>${texte}</button>`;
   const nombreFr = (x, k = 2) => (x == null || !Number.isFinite(x) ? '—' : String(Math.round(x * 10 ** k) / 10 ** k + 0).replace('.', ','));
-  /** Une case du relevé, pour « Remettre dans le calcul » : son jour, son rôle. */
-  const cleCase = x => x.date + ' · ' + String(x.role).replace(' / ', ' · ');
+  /** Une case du relevé, pour « Remettre dans le calcul » : son jour et son rôle, en mots (« 7 octobre 2026 · Secteur chaud · Cuisinier »). */
+  const cleCase = x => root.OrlyCalagePage.jourEnMots(x.date) + ' · ' + root.OrlyCalagePage.roleEnMots(x.role);
+  /** La référence « moteur » du calage se dit « le calcul tel quel » (charte, règle 24 ; retouche 50b.1). */
+  const MOTEUR = 'le calcul tel quel';
+  const sansMoteur = t => String(t || '').replace(/« moteur »/g, '« ' + MOTEUR + ' »').replace(/\ble moteur\b/g, MOTEUR);
 
   class DetailGroupe {
     /** `page` : la page « Calage » (calage-page.js) ; le détail lit ses calages, ses réglages, son adaptateur. */
@@ -144,7 +147,7 @@
       const rangee = (titre, m, h) => `<tr><th scope="row">${esc(titre)}</th><td class="ca-n">${m.jours}</td><td class="ca-n">${nombreFr(m.mae)}</td><td class="ca-n">${nombreFr(m.biais)}</td>
         <td class="ca-n">${nombreFr(m.correlation)}</td>${supp ? `<td class="ca-n">${hs(h)}</td>` : ''}</tr>`;
       return `<div class="ca-p-liste"><table class="ca-table ca-petite" data-cg-mois><caption>Mois par mois</caption>
-        <thead><tr><th scope="col">Mois</th><th scope="col">Jours</th><th scope="col">Écart moyen (ETP)</th><th scope="col">Biais (ETP)</th><th scope="col">Corrélation</th>${supp ? '<th scope="col">Heures supp, réelles · simulées (h)</th>' : ''}</tr></thead>
+        <thead><tr><th scope="col">Mois</th><th scope="col">Jours</th><th scope="col">Écart moyen par jour (ETP)</th><th scope="col">Biais (ETP)</th><th scope="col">Corrélation</th>${supp ? '<th scope="col">Heures supp, réelles · simulées (h)</th>' : ''}</tr></thead>
         <tbody>${x.mois.map(m => rangee(mois(m.mois), m, (x.heuresSupp || []).find(h => h.mois === m.mois))).join('')}${rangee('Tous les mois', x.periode, tout)}</tbody></table></div>`;
     }
     /** Le nuage du groupe (calage-nuage.js) : ses jours appris, la courbe retenue et celle de « × a » ; la part laissée de côté se choisit. */
@@ -197,9 +200,9 @@
         else if (x.code !== 'incoherente') remettre.push({ valeur: 'reintegrer:' + x.cle, texte: cleCase(x) + ', ' + x.raison });
       }
       for (const x of (ctrl.vides || []).filter(y => roles.has(y.role))) lignes.push({ date: x.date, role: x.role, raison: 'heures vides' });
-      for (const d of ctrl.joursEcartes) { lignes.push({ date: d, role: null, raison: 'jour écarté par vous' }); remettre.push({ valeur: 'jour:' + d, texte: d + ', jour écarté par vous' }); }
+      for (const d of ctrl.joursEcartes) { lignes.push({ date: d, role: null, raison: 'jour écarté par vous' }); remettre.push({ valeur: 'jour:' + d, texte: root.OrlyCalagePage.jourEnMots(d) + ', jour écarté par vous' }); }
       const cmp = (r.comparaison.lignes || []).find(l => l.nom === g.nom);
-      const ecarter = (cmp ? cmp.jours.map(j => ({ valeur: 'jour:' + j.date, texte: j.date })) : [])
+      const ecarter = (cmp ? cmp.jours.map(j => ({ valeur: 'jour:' + j.date, texte: root.OrlyCalagePage.jourEnMots(j.date) })) : [])
         .concat(ctrl.signalees.filter(x => x.mois).map(x => ({ valeur: 'mois:' + x.mois, texte: 'les jours de ' + root.OrlyCalagePage.nomDuMois(x.mois) + ' (' + x.raison + ')' })));
       lignes.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
       return { lignes, remettre, ecarter, signalees: ctrl.signalees.filter(x => !x.role || roles.has(x.role)) };
@@ -221,9 +224,9 @@
       const pg = this.page, l = (r.rapport.lignes || []).find(x => x.nom === g.nom);
       const corps = !l || !l.cale ? `<p>Aucune formule : ${esc(l ? l.raison : 'pas de calage pour ce groupe')}.</p>` : (() => {
         const modeles = [l.references.moteur, l.references.constante, ...l.candidats];
-        const choix = m => (m.modele === l.retenu.modele ? 'retenue' : m.choix && m.choix !== 'retenu' ? m.choix : m.regles ? Object.values(m.regles).filter(x => !x.ok).map(x => x.raison).join(' ; ') || 'acceptée' : 'référence');
+        const choix = m => sansMoteur(m.modele === l.retenu.modele ? 'retenue' : m.choix && m.choix !== 'retenu' ? m.choix : m.regles ? Object.values(m.regles).filter(x => !x.ok).map(x => x.raison).join(' ; ') || 'acceptée' : 'référence');
         return `<div class="ca-p-liste"><table class="ca-table ca-petite" data-cg-formules><thead><tr><th scope="col">Formule</th><th scope="col">Par semaine (ETP)</th><th scope="col">Par mois (ETP)</th><th scope="col">Choix</th></tr></thead>
-          <tbody>${modeles.map(m => `<tr data-cg-modele="${esc(m.modele)}"><th scope="row">${esc(m.nom)}<br><small>${esc(m.formule || '')}</small></th><td class="ca-n">${nombreFr(m.erreurs.semaines)}</td>
+          <tbody>${modeles.map(m => `<tr data-cg-modele="${esc(m.modele)}"><th scope="row">${esc(m.modele === 'moteur' ? MOTEUR : m.nom)}<br><small>${esc(m.formule || '')}</small></th><td class="ca-n">${nombreFr(m.erreurs.semaines)}</td>
             <td class="ca-n">${m.erreurs.mois === null ? '—' : nombreFr(m.erreurs.mois)}</td><td>${esc(choix(m))}</td></tr>`).join('')}</tbody></table></div>
           <p class="ca-note">${l.essayes ? l.essayes + ' formules essayées ; ' : ''}l’écart sur des jours non appris.</p>`;
       })();
@@ -512,7 +515,7 @@
     groupesLibres() {
       const r = this.page.reglages(), dans = new Set(r.correspondance.lignes.flatMap(l => l.roles)), libres = rolesDuReleve(this.page.mois().entree).filter(x => !dans.has(x));
       if (!libres.length) return;
-      this.page.changerReglages(pluriel(libres.length, 'groupe de rôles ajouté', 'groupes de rôles ajoutés') + ', hors simulation : dites ce que chacun couvre.', x => {
+      this.page.changerReglages(pluriel(libres.length, 'groupe de rôles ajouté, non simulé', 'groupes de rôles ajoutés, non simulés') + ' : dites ce que chacun couvre.', x => {
         for (const role of libres) x.correspondance.lignes.push({ nom: this.nouveauNom(roleEnMots(role), x.correspondance.lignes), roles: [role], hors: true });
       });
     }

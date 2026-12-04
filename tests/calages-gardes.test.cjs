@@ -263,7 +263,7 @@ test('une entrée abîmée est refusée sans rien perdre : elle se lit avec son 
     [JSON.stringify({ ...entree, calages: [calage, calage] }), 'calages gardés : deux calages ont l’identifiant « ' + calage.id + ' ».'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, heures: [] }] }), 'calages gardés : calage 1 : champ inconnu « heures ».'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, nom: '' }] }), 'calages gardés : calage 1 : un nom de 1 à 80 caractères est attendu.'],
-    [JSON.stringify({ ...entree, calages: [{ ...calage, mois: ['2026-10', '2026-09'] }] }), 'calages gardés : calage 1 : les mois appris sont une liste de mois (AAAA-MM), dans l’ordre.'],
+    [JSON.stringify({ ...entree, calages: [{ ...calage, mois: ['2026-10', '2026-09'] }] }), 'calages gardés : calage 1 : les mois passés sont une liste de mois (AAAA-MM), dans l’ordre.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, date: 'hier' }] }), 'calages gardés : calage 1 : la date est illisible.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, signature: { empreinte: 'x' } }] }), 'calages gardés : calage 1 : signature illisible.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, verdict: { ...calage.verdict, criteres: [] } }] }), 'calages gardés : calage 1 : les critères du verdict sont illisibles.'],
@@ -288,7 +288,7 @@ test('le navigateur sans place : rien n’est écrit, l’entrée reste celle d�
   CG.garder(st, calage);
   const avant = st.getItem(CG.CLE);
   st.plein = true;
-  const raison = 'calages gardés : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois appris, puis recommencez. Rien n’a changé.';
+  const raison = 'calages gardés : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois passés, puis recommencez. Rien n’a changé.';
   assert.deepEqual(CG.garder(st, autre(calage, 2)), { ok: false, raison });
   assert.deepEqual(CG.renommer(st, calage.id, 'Autre nom'), { ok: false, raison });
   assert.equal(st.getItem(CG.CLE), avant);

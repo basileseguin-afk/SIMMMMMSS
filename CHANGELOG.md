@@ -52,6 +52,23 @@ Le plus récent est en haut.
   retirés au PROMPT 50b. Le message de `moteur/apprendre.js` (« Rôles et
   services ») est venu avec (h). Tests : `tests/calage-page.test.cjs`,
   `tests/calage-page-browser.cjs` (les couleurs).
+- **(k) La charte, relue.** Les mêmes mots partout (règles 24 et 25) : la
+  colonne « Mois passés » des calages gardés (avant « Mois appris ») ;
+  « Écart moyen par jour (ETP) » dans le détail d'un groupe ; « Non
+  simulé » dans « Ce qu'il couvre » et dans la notification des groupes
+  ajoutés (avant « Hors simulation ») ; la référence « moteur » des
+  formules essayées se dit « le calcul tel quel » ; un jour se dit en mots
+  dans « Écarter un jour… » et « Remettre dans le calcul… » ; le point de
+  « Contrôles » dit « dans aucun groupe de rôles » ; « Fichiers » et la
+  restauration disent « mois passés » (`sim.js`, `calages-gardes.js`). Un
+  nom de calage refusé dit quoi faire, vide ou trop long (règle 21,
+  `refusDuNom`). En tête de `calage-page.js`, pourquoi il dépasse 800
+  lignes. Tests : `tests/calage-page.test.cjs`,
+  `tests/calage-page-browser.cjs`, `tests/calage-groupe-browser.cjs`,
+  `tests/calage-controles-browser.cjs`, `tests/calage-sauvegarde-browser.cjs`,
+  `tests/calages-gardes.test.cjs` ; le budget de chaque écran, dans les
+  deux thèmes, se lit dans le journal de `tests/calage-page-browser.cjs`,
+  `tests/fichiers-remise-browser.cjs` et `tests/calage-controles-browser.cjs`.
 
 ## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
 

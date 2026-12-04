@@ -101,6 +101,11 @@ test('un mois passé : ses vols, ses heures, son état en mots', () => {
     [{ texte: 'heures sans vols', etat: 'info' }, { texte: '2 cases écartées', etat: 'refaire' }]);
   assert.deepEqual(P.partiesDeLEtatDuMois({ vols: { vols: 3 }, heures: null, ecartees: 0 }), [{ texte: 'vols sans heures', etat: 'info' }]);
   assert.equal(P.roleEnMots('Secteur froid / Préparateur'), 'Secteur froid · Préparateur');
+  // Retouche 50b.1 : un nom refusé dit quoi faire (règle 21).
+  assert.equal(P.refusDuNom('   ', 80), 'Un nom de 1 à 80 caractères est attendu : écrivez-en un.');
+  assert.equal(P.refusDuNom(null, 80), 'Un nom de 1 à 80 caractères est attendu : écrivez-en un.');
+  assert.equal(P.refusDuNom('x'.repeat(81), 80), 'Un nom de 1 à 80 caractères est attendu : écrivez-en un plus court.');
+  assert.equal(P.refusDuNom(' Été fictif ', 80), null);
 });
 
 test('ce qu’un fichier apporte, mois par mois, à côté des mois gardés', () => {
@@ -156,12 +161,12 @@ test('les points de « Contrôles » : le calage utilisé à refaire, les cases 
     ['Le calage utilisé, « Essai d’hiver », est à refaire', 'Les services, les mois passés ont changé.'],
     ['Janvier 2031 : 3 cases écartées du relevé d’heures',
       'Une heure négative (intérim) (2) ; heures supp titulaires plus grandes que les heures réalisées. Corrigez le classeur et réimportez-le pour les garder.'],
-    ['2 rôles du relevé ne sont dans aucun groupe', 'Bureau · Agent, Plonge · Chef : leurs heures n’entrent dans aucun calage.'],
+    ['2 rôles du relevé ne sont dans aucun groupe de rôles', 'Bureau · Agent, Plonge · Chef : leurs heures n’entrent dans aucun calage.'],
     ['Février 2031 a ses vols, pas ses heures réelles', 'Il n’apprend pas : ajoutez ses heures avec « Ajouter des mois ».'],
     ['Mars 2031 a ses heures réelles, pas ses vols', 'Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».']]);
   // Un seul rôle, une seule case : au singulier.
   const un = P.pointsDeControle({ mois: [{ mois: '2031-04', vols: {}, heures: {}, ecartees: 1 }],
     ecartees: [{ mois: '2031-04', raison: 'une heure négative (titulaires)' }], libres: ['Plonge / Chef'] });
-  assert.deepEqual(un.map(p => p.titre), ['Avril 2031 : 1 case écartée du relevé d’heures', 'Un rôle du relevé n’est dans aucun groupe']);
+  assert.deepEqual(un.map(p => p.titre), ['Avril 2031 : 1 case écartée du relevé d’heures', 'Un rôle du relevé n’est dans aucun groupe de rôles']);
   assert.equal(un[1].detail, 'Plonge · Chef : ses heures n’entrent dans aucun calage.');
 });

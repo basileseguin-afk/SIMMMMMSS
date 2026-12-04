@@ -1816,6 +1816,10 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
 - **L'état d'un mois passé** (j), dans « Mois passés » : une couleur par
   partie, avec son mot — « N cases écartées » a celle de « à refaire »,
   « complet » celle de « tient les seuils ».
+- **Les mots** (k) : partout les mêmes — mois passés, écart moyen par
+  jour, non simulé, le calcul tel quel, groupe de rôles ; un jour s'écrit
+  en mots. Un nom de calage refusé dit quoi faire : « écrivez-en un », ou
+  « écrivez-en un plus court ».
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

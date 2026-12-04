@@ -4090,7 +4090,8 @@ function sauvegardeComplete({ sansVols = false } = {}) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   const r = document.getElementById('sauvegarde-etat');
   r.classList.remove('error');
-  const avec = [vols && 'les vols', mois && 'les mois appris'].filter(Boolean), sans = [charges && !vols && 'les vols', moisCharges && !mois && 'les mois appris'].filter(Boolean);
+  // « Mois passés » : le mot de la page « Calage » (charte, règle 24 ; retouche 50b.1, avant « mois appris »).
+  const avec = [vols && 'les vols', mois && 'les mois passés'].filter(Boolean), sans = [charges && !vols && 'les vols', moisCharges && !mois && 'les mois passés'].filter(Boolean);
   r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + (avec.length ? ', avec ' + avec.join(' et ') : '')
     + (sans.length ? ', sans ' + sans.join(' ni ') : '') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
   // Le site seul, alors que des vols ou des mois appris sont chargés : ils ne sont pas dans ce fichier, et l'état de
@@ -4109,8 +4110,8 @@ const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargé
 const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
 /** Ce qu'une sauvegarde sans vols ni mois appris laisse au navigateur (évolution 32 f) : une phrase, pour les uns, les autres, ou les deux. */
 function phraseGardes(vols, mois) {
-  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois appris : les vols chargés et les mois appris sont gardés.';
-  if (mois) return 'Cette sauvegarde ne contient pas de mois appris : les mois appris sont gardés.';
+  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois passés : les vols chargés et les mois passés sont gardés.';
+  if (mois) return 'Cette sauvegarde ne contient pas de mois passés : les mois passés sont gardés.';
   return vols ? VOLS_GARDES : '';
 }
 /** Au démarrage, après une telle restauration : la notification, une fois (« 1 » : les vols, comme avant ; « mois » ; « vols-mois »). */
@@ -4171,7 +4172,7 @@ async function restaurerSauvegarde(e) {
       + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
       + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.') : '')
-      + (moisPortes ? (moisIci ? ' Les mois appris seront remplacés par ceux de la sauvegarde.' : ' Les mois appris de la sauvegarde seront chargés.') : '')
+      + (moisPortes ? (moisIci ? ' Les mois passés seront remplacés par ceux de la sauvegarde.' : ' Les mois passés de la sauvegarde seront chargés.') : '')
       + (volsGardes || moisGardes ? ' ' + phraseGardes(volsGardes, moisGardes) : '')
       + ' La page se rechargera. Les autres onglets ouverts du site devront être rechargés.',
       { titre: 'Restaurer cette sauvegarde ?', oui: 'Restaurer la sauvegarde', danger: true })) { e.target.value = ''; return; }

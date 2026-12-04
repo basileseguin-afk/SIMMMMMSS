@@ -21,8 +21,17 @@
  *  Les modules du calcul font tout (moteur/apprendre.js, mois-appris.js,
  *  calages-gardes.js, moteur/reel.js) ; ici, la page. Les fonctions pures
  *  (les mots de la page) sont testées en Node. Le détail d'un groupe et
- *  « Rôles et services » sont dans calage-vue.js ; la page et ses autres
- *  panneaux vont ensemble, un peu au-delà de 800 lignes.
+ *  « Rôles et services » sont dans calage-vue.js.
+ *
+ *  Pourquoi ce fichier dépasse 800 lignes (retouche 50b.1) : la page est un
+ *  seul objet (`PageCalage`), qui garde le panneau ouvert, ses gestes à
+ *  défaire (« Annuler », Ctrl Z), le clavier et l'apprentissage par
+ *  tranches ; ses panneaux (ajouter des mois, un nouveau calage, un calage
+ *  gardé, un mois, l'aide) lisent et changent cet état. Les couper en
+ *  plusieurs fichiers ferait passer cet état de l'un à l'autre sans rien
+ *  rendre plus lisible. Ce qui vit sans lui est déjà à part : les fonctions
+ *  pures en tête de ce fichier (testées seules), le détail d'un groupe et
+ *  « Rôles et services » (calage-vue.js).
  *
  *  ⚠ Les vols, les heures et les calages d'une unité ne vont jamais dans le
  *  dépôt.
@@ -62,7 +71,7 @@
   const nomPropose = mois => majuscule(periodeEnMots(mois)) || 'Calage';
   /** Les jours du calendrier de ces mois : janvier à juin 2027, 181 jours. */
   const joursDesMois = mois => (mois || []).reduce((n, m) => n + new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), 0);
-  /** La colonne « Mois appris » : « janvier à mai 2027 · 151 jours ». */
+  /** La colonne « Mois passés » d'un calage gardé : « janvier à mai 2027 · 151 jours ». */
   const moisApprisEnMots = mois => periodeEnMots(mois) + ' · ' + joursDesMois(mois) + ' jours';
   /** Des mois qui ne se suivent pas : leurs blocs, en mots (« janvier à mars 2027, puis mai à juin 2027 »), ou rien. */
   function blocsEnMots(mois) {
@@ -149,6 +158,15 @@
   /** Les heures d'un mois gardé : « 9 rôles · 31 jours ». */
   const heuresEnMots = h => (!h ? '—' : pluriel(h.roles, 'rôle', 'rôles') + ' · ' + pluriel(h.jours, 'jour', 'jours'));
   /** L'état d'un mois passé (une rangée de `MA.listerDe`) : « complet », « 2 cases écartées », « vols sans heures »… */
+  /**
+   * Le refus d'un nom de calage (charte, règle 21 : il dit quoi faire ; retouche 50b.1), ou null s'il convient : vide,
+   * « écrivez-en un » ; trop long, « écrivez-en un plus court ».
+   */
+  function refusDuNom(nom, max) {
+    const n = String(nom == null ? '' : nom).trim();
+    if (!n) return 'Un nom de 1 à ' + max + ' caractères est attendu : écrivez-en un.';
+    return n.length > max ? 'Un nom de 1 à ' + max + ' caractères est attendu : écrivez-en un plus court.' : null;
+  }
   function etatDuMois(m) {
     return partiesDeLEtatDuMois(m).map(p => p.texte).join(' · ');
   }
@@ -260,7 +278,7 @@
     const libres = o.libres || [];
     if (libres.length)
       out.push({ niveau: 'information', cle: 'roles-libres', page: ici, lieu: 'roles',
-        titre: libres.length > 1 ? libres.length + ' rôles du relevé ne sont dans aucun groupe' : 'Un rôle du relevé n’est dans aucun groupe',
+        titre: libres.length > 1 ? libres.length + ' rôles du relevé ne sont dans aucun groupe de rôles' : 'Un rôle du relevé n’est dans aucun groupe de rôles',
         detail: libres.slice(0, 3).map(roleEnMots).join(', ') + (libres.length > 3 ? '…' : '') + (libres.length > 1 ? ' : leurs' : ' : ses') + ' heures n’entrent dans aucun calage.' });
     for (const m of o.mois || []) {
       if (m.vols && m.heures) continue;
@@ -287,7 +305,7 @@
 
   const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, pointsDeControle, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
     tientLesSeuils, raisonCourte, etatDuCalage, ecartMoyen, etatDuGroupe, effectifPrevu, groupesDuCalage, roleEnMots, jourEnMots, volsEnMots,
-    heuresEnMots, etatDuMois, partiesDeLEtatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
+    heuresEnMots, etatDuMois, partiesDeLEtatDuMois, refusDuNom, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
   if (NODE) { module.exports = api; return; }
 
   /* ==========================================================================
@@ -504,7 +522,8 @@
     renommer(id, champ) {
       const nom = String(champ.value || '').trim(), c = (this.calages().entree || { calages: [] }).calages.find(x => x.id === id);
       if (!c) return;
-      if (!nom || nom.length > CG().MAX_NOM) { this.panneau.refus = 'Un nom de 1 à ' + CG().MAX_NOM + ' caractères est attendu : écrivez-en un plus court.'; return this.rendre(); }
+      const refus = refusDuNom(nom, CG().MAX_NOM);
+      if (refus) { this.panneau.refus = refus; return this.rendre(); }
       this.panneau.refus = null;
       if (nom === c.nom) return this.rendre();
       this.changerCalages('Calage renommé « ' + nom + ' ».', x => CG().renommerDans(x, id, nom).entree);
@@ -616,7 +635,8 @@
     garder() {
       const v = this.verdict, p = this.panneau; if (!v || !p) return;
       const champ = this.hote().querySelector('[data-ca-champ="nom-verdict"]'), nom = String(champ ? champ.value : v.nom).trim();
-      if (!nom || nom.length > CG().MAX_NOM) { p.refus = 'Un nom de 1 à ' + CG().MAX_NOM + ' caractères est attendu : écrivez-en un plus court.'; v.nom = nom; return this.rendre(); }
+      const refus = refusDuNom(nom, CG().MAX_NOM);
+      if (refus) { p.refus = refus; v.nom = nom; return this.rendre(); }
       const c = A().calageDe(v.r, { nom }), remplace = p.remplace;
       const fait = this.changerCalages('Calage « ' + nom + ' » gardé' + (v.utiliser ? ' : il est utilisé pour l’effectif prévu de « Période ».' : '.'), e => {
         let x = e, rang = x.calages.length;
@@ -735,7 +755,7 @@
       const aucun = `<tr class="ca-aucun${entree.utilise ? '' : ' utilise'}"><td class="ca-radio"><input type="radio" name="ca-utilise" value=""${entree.utilise ? '' : ' checked'}${verrou} aria-label="N’en utiliser aucun : le calcul tel quel"></td>
           <th scope="row" colspan="5">Aucun : le calcul tel quel</th></tr>`;
       return `<section class="ca-carte ca-calages" aria-labelledby="ca-t-calages"><div class="ca-carte-tete"><h3 id="ca-t-calages">Calages gardés</h3></div>
-        <div class="ca-liste"><table class="ca-table"><thead><tr><th scope="col">Utilisé</th><th scope="col">Calage</th><th scope="col" class="ca-large">Mois appris</th>
+        <div class="ca-liste"><table class="ca-table"><thead><tr><th scope="col">Utilisé</th><th scope="col">Calage</th><th scope="col" class="ca-large">Mois passés</th>
           <th scope="col" class="ca-large">Écart moyen par jour</th><th scope="col">État</th><th scope="col" class="ca-large"><span class="sr-only">Supprimer</span></th></tr></thead>
         <tbody>${entree.calages.map(rangee).join('')}${aucun}</tbody></table></div></section>`;
     }

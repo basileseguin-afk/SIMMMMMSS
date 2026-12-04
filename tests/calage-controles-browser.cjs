@@ -13,6 +13,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const nav=require('./nav.cjs');
 const T=require('../tableur.js'),PE=require('../moteur/periode.js'),CO=require('../compagnies.js'),MA=require('../mois-appris.js');
 const F=require('./calage-17-fictif.cjs'),AF=require('./apprentissage-fictif.cjs');
+const {mesurer,BUDGET}=require('./charte-budget-browser.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
@@ -115,7 +116,7 @@ function classeur(dossier){
   const infos=[
     {titre:'Octobre 2026 : 2 cases écartées du relevé d’heures',
       detail:'Heures supp titulaires plus grandes que les heures réalisées ; une heure négative (titulaires). Corrigez le classeur et réimportez-le pour les garder.'},
-    {titre:'Un rôle du relevé n’est dans aucun groupe',detail:'Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
+    {titre:'Un rôle du relevé n’est dans aucun groupe de rôles',detail:'Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
     {titre:'Décembre 2026 a ses heures réelles, pas ses vols',detail:'Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».'}];
   assert.deepEqual(pts.map(p=>({titre:p.titre,detail:p.detail})),infos,'trois informations, rien à corriger');
   assert.ok(pts.every(p=>p.boutons.length===1&&p.boutons[0]==='Voir dans Calage →'),JSON.stringify(pts.map(p=>p.boutons)));
@@ -137,12 +138,22 @@ function classeur(dossier){
   assert.equal(refaire.detail,noms.join(', ').replace(/^./,x=>x.toUpperCase())+' ont changé.');
   assert.deepEqual(refaire.boutons,['Régler dans Calage →']);
   assert.equal(pts.length,4,'les trois informations restent');
+  // Retouche 50b.1 : le budget de « Contrôles » avec ces points (la règle 8), dans les deux thèmes, informations repliées.
+  const budgets=[];
+  await page.evaluate(()=>{const d=document.querySelector('#mu-pas details.ct-plus');if(d)d.open=false;});
+  for(const theme of ['clair','sombre']){
+    await page.evaluate(t=>{if(t==='sombre')document.documentElement.dataset.theme='sombre';else delete document.documentElement.dataset.theme;},theme);
+    await page.waitForTimeout(60);
+    const m=await page.evaluate(mesurer,'#workspace');
+    budgets.push('« Contrôles », un point à corriger et trois informations ('+theme+') : '+Object.keys(BUDGET).map(k=>k+' '+m.mesures[k]).join(', '));
+  }
+  await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
   assert.equal(await ouvrir('Le calage utilisé'),calage.nom,'le calage');
   await page.waitForSelector(B+' [data-ca-groupes]');
   assert.equal(await page.locator(B+' tr[data-ca-calage="'+calage.id+'"]').getAttribute('aria-current'),'true');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('calage-controles-browser : ok — « Fichiers » : la rangée du classeur d’apprentissage, son lien « Dans Calage → » vers « Ajouter des mois », son classeur vide (le modèle) ; « Contrôles » : les cases écartées d’un mois, un rôle sans groupe, un mois sans ses vols, le calage utilisé à refaire, chacun avec le bouton qui ouvre son panneau');
+  console.log('calage-controles-browser : ok — « Fichiers » : la rangée du classeur d’apprentissage, son lien « Dans Calage → » vers « Ajouter des mois », son classeur vide (le modèle) ; « Contrôles » : les cases écartées d’un mois, un rôle sans groupe, un mois sans ses vols, le calage utilisé à refaire, chacun avec le bouton qui ouvre son panneau'+' ; les budgets :\n  '+budgets.join('\n  '));
  }catch(e){console.error(e);process.exitCode=1;}
  finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();

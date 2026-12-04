@@ -51,7 +51,7 @@ const ALLURE=()=>{
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const erreurs=[],dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-calage-page-'));
- const ecrans=[];
+ const ecrans=[],budgets=[];
  try{
   const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
   page.on('pageerror',e=>erreurs.push(e.message));
@@ -84,7 +84,9 @@ const ALLURE=()=>{
       if(plein!==undefined)assert.deepEqual(a.pleins,plein?[plein]:[],N+' : le bouton plein');
       assert.ok(a.fenetre<=0&&a.vue<=1,N+' : la fenêtre ne défile pas ('+a.fenetre+', '+a.vue+')');
       assert.deepEqual(a.petits,[],N+' : du texte de 13 px au moins');
-      if(theme==='clair')ecrans.push(nom+' : '+m.mesures.mots+' mots, '+m.mesures.boutons+' boutons');
+      // Le budget de chaque écran, dans les deux thèmes (retouche 50b.1 : le rapport le donne).
+      budgets.push(N+' : '+Object.keys(BUDGET).map(k=>k+' '+m.mesures[k]).join(', '));
+      if(theme==='clair')ecrans.push(nom);
     }
     await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
   };
@@ -149,6 +151,7 @@ const ALLURE=()=>{
   assert.equal(e1.utilise,id,'gardé, utilisé');
   assert.equal(await page.locator(B+' tr[data-ca-calage="'+id+'"]').getAttribute('class'),'utilise');
   assert.equal(await page.locator(B+' tr[data-ca-calage="'+id+'"] .ca-etat').innerText(),'tient les seuils');
+  assert.deepEqual(await page.$$eval(B+' .ca-calages thead th',x=>x.map(t=>t.textContent.trim())).then(t=>t.slice(0,5)),['Utilisé','Calage','Mois passés','Écart moyen par jour','État'],'les mots de la charte (règle 24)');
   assert.equal(await texte('#ca-p-titre'),'Septembre à novembre 2026','le panneau du calage gardé s’ouvre');
   await charte('un calage gardé','Nouveau calage');
   await annuler();assert.deepEqual((await calages()).calages,[],'↶ : le calage n’est plus gardé');
@@ -164,9 +167,10 @@ const ALLURE=()=>{
   /* ---- renommer : refusé vide ou trop long ; renommé ; ↶ ---- */
   await page.locator(B+' tr[data-ca-calage="'+id+'"] th').click();
   await page.waitForSelector(B+' #ca-nom');
-  for(const nom of ['  ','x'.repeat(81)]){
+  // Retouche 50b.1 : le refus dit quoi faire, selon le nom (règle 21).
+  for(const [nom,faire] of [['  ','écrivez-en un.'],['x'.repeat(81),'écrivez-en un plus court.']]){
     await page.locator(B+' #ca-nom').fill(nom);await page.locator(B+' [data-ca-action="renommer"]').click();
-    assert.match(await texte('.ca-panneau .ca-refus'),/^Un nom de 1 à 80 caractères est attendu/);
+    assert.equal(await texte('.ca-panneau .ca-refus'),'Un nom de 1 à 80 caractères est attendu : '+faire);
     assert.equal((await calages()).calages[0].nom,'Septembre à novembre 2026','refusé : le nom ne change pas');
   }
   await page.locator(B+' #ca-nom').fill('Essai fictif');await page.locator(B+' #ca-nom').press('Enter');
@@ -243,6 +247,8 @@ const ALLURE=()=>{
   await charte('« Rôles et services »','Nouveau groupe de rôles');
   await page.locator(B+' tr[data-ca-groupe-roles="1"]').click();
   assert.equal(await page.locator(B+' [data-ca-champ="nom-groupe"]').inputValue(),'Plonge');
+  // Retouche 50b.1 : « non simulé », le mot du tableau, aussi dans « Ce qu’il couvre » (règle 24).
+  assert.deepEqual(await page.locator(B+' [data-ca-champ="couvre"] option').allTextContents(),['Des services','L’encadrement d’un service','Les chauffeurs camion','Les chauffeurs VL','Non simulé']);
   await charte('un groupe de rôles à modifier','Nouveau calage');
   await page.locator(B+' [data-ca-retour="roles"]').click();
   assert.equal(await texte('#ca-p-titre'),'Rôles et services');
@@ -262,6 +268,6 @@ const ALLURE=()=>{
   assert.equal(await texte('#ca-p-titre'),'Septembre 2026','Entrée ouvre un mois');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('calage-page-browser : ok — ajouter des mois (deux cases écartées), apprendre, arrêter, garder, utiliser, renommer, un groupe et son retour, à refaire puis refait, supprimer, retirer un mois, et ↶ pour chacun ; la charte tenue dans les deux thèmes sur '+ecrans.length+' écrans :\n  '+ecrans.join('\n  '));
+  console.log('calage-page-browser : ok — ajouter des mois (deux cases écartées), apprendre, arrêter, garder, utiliser, renommer, un groupe et son retour, à refaire puis refait, supprimer, retirer un mois, et ↶ pour chacun ; la charte tenue dans les deux thèmes sur '+ecrans.length+' écrans :\n  '+budgets.join('\n  '));
  }finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});

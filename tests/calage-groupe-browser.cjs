@@ -138,12 +138,17 @@ function memeCalage(page,module,nom){
   assert.deepEqual((await rangees('[data-cg-mois] tbody tr')).map(r=>r.slice(0,3)),
     cmp('Cuisine').mois.map((m,i)=>[MOIS[i],String(m.jours),fr(m.mae)]).concat([['Tous les mois',String(cmp('Cuisine').periode.jours),fr(cmp('Cuisine').periode.mae)]]));
   assert.equal(await page.locator(B+' [data-cg-nuage] .pcn-point').count(),cmp('Cuisine').jours.length,'un point du nuage par jour appris');
+  // Retouche 50b.1 : les mots de la charte (règle 24), « écart moyen par jour ».
+  assert.deepEqual((await page.$$eval(B+' [data-cg-mois] thead th',x=>x.map(t=>t.textContent.trim()))).slice(0,3),['Mois','Jours','Écart moyen par jour (ETP)']);
   assert.equal(await page.locator(B+' [data-cg="appliquer"]').count(),0,'une puissance ne s’applique pas aux temps par vol');
   // Ses formules essayées : celles du rapport, la retenue dite.
   await page.locator(B+' [data-cg="formules"]').click();
   const l=rap('Cuisine'),modeles=[l.references.moteur,l.references.constante,...l.candidats];
   assert.deepEqual(await page.$$eval(B+' [data-cg-modele]',x=>x.map(r=>r.dataset.cgModele)),modeles.map(m=>m.modele));
   assert.equal(net(await page.locator(B+' [data-cg-modele="'+l.retenu.modele+'"] td:last-child').innerText()),'retenue');
+  // Retouche 50b.1 : la référence « moteur » se dit « le calcul tel quel », dans son nom et dans les raisons (règle 24).
+  assert.equal(await page.locator(B+' [data-cg-modele="moteur"] th').evaluate(t=>t.firstChild.textContent.trim()),'le calcul tel quel');
+  assert.doesNotMatch(await texte('[data-cg-formules]'),/moteur/,'aucune formule ne se dit « moteur »');
   await page.locator(B+' [data-ca-retour="groupe"]').click();
   await page.locator(B+' [data-ca-retour="calage"]').click();
   // La plonge : « en sur-effectif », l'effectif mis ; sa formule, celle du module.
@@ -198,6 +203,8 @@ function memeCalage(page,module,nom){
   // Écarter un jour : une décision ; le calage est à refaire ; le jour se remet, le calage est de nouveau à jour.
   await page.locator(B+' [data-cg="jours"]').click();
   const jour=rB.comparaison.lignes.find(x=>x.nom==='Cuisine').jours[5].date;
+  // Retouche 50b.1 : un jour se dit en mots, comme dans le tableau (règle 25).
+  assert.equal(await page.locator(B+' [data-cg-champ="ecarter"] option[value="jour:'+jour+'"]').textContent(),P.jourEnMots(jour));
   await page.locator(B+' [data-cg-champ="ecarter"]').selectOption('jour:'+jour);
   await page.locator(B+' [data-cg="ecarter"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ory-calage-v1')).decisions.ecartes.jours.length===1);
@@ -205,6 +212,7 @@ function memeCalage(page,module,nom){
   assert.equal(await etatDuCalage(calage.id),'à refaire','une décision changée : le calage est à refaire');
   await page.waitForSelector(B+' [data-cg-champ="remettre"] option[value="jour:'+jour+'"]',{state:'attached',timeout:180000});
   assert.match(await texte('[data-cg-ecartes]'),new RegExp(P.jourEnMots(jour)+' tous jour écarté par vous'));
+  assert.equal(await page.locator(B+' [data-cg-champ="remettre"] option[value="jour:'+jour+'"]').textContent(),P.jourEnMots(jour)+', jour écarté par vous');
   await page.locator(B+' [data-cg-champ="remettre"]').selectOption('jour:'+jour);
   await page.locator(B+' [data-cg="remettre"]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ory-calage-v1')).decisions.ecartes.jours.length===0);

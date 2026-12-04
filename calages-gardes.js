@@ -104,7 +104,7 @@
     if (!chaine(x.nom, MAX_NOM) || !x.nom.trim() || x.nom !== x.nom.trim()) throw refus(ou + 'un nom de 1 à ' + MAX_NOM + ' caractères est attendu.');
     if (!estInstant(x.date)) throw refus(ou + 'la date est illisible.');
     if (!Array.isArray(x.mois) || !x.mois.length || x.mois.length > MAX_MOIS || !x.mois.every((m, k) => estMois(m) && (!k || m > x.mois[k - 1])))
-      throw refus(ou + 'les mois appris sont une liste de mois (AAAA-MM), dans l’ordre.');
+      throw refus(ou + 'les mois passés sont une liste de mois (AAAA-MM), dans l’ordre.');
     let politique, correspondance;
     try { politique = C().validerPolitique(x.politique); } catch (e) { throw refus(ou + e.message); }
     if (!politique) throw refus(ou + 'la politique manque.');
@@ -251,7 +251,7 @@
       if (!entree.calages.length) stockage.removeItem(CLE); else stockage.setItem(CLE, texte);
       return { ok: true, taille: entree.calages.length ? texte.length : 0 };
     } catch (err) {
-      return { ok: false, raison: NOM + ' : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois appris, puis recommencez. Rien n’a changé.' };
+      return { ok: false, raison: NOM + ' : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois passés, puis recommencez. Rien n’a changé.' };
     }
   }
 

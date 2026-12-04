@@ -14,6 +14,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('nod
 const nav=require('./nav.cjs');
 const T=require('../tableur.js'),PE=require('../moteur/periode.js'),CO=require('../compagnies.js');
 const F=require('./calage-17-fictif.cjs'),AF=require('./apprentissage-fictif.cjs');
+const {mesurer,BUDGET}=require('./charte-budget-browser.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
@@ -40,6 +41,19 @@ function classeur(dossier){
   const cles=()=>page.evaluate(()=>{const l=[];for(let i=0;i<localStorage.length;i++)l.push(localStorage.key(i));return l.sort();});
   const place=()=>page.locator('#sauvegarde-place').innerText().then(net);
   const zero=page.locator('#sauvegarde-zero');
+  /** Le budget d'un écran (la règle 8 de la charte), dans les deux thèmes : il se dit dans le journal du test. */
+  const budgets=[];
+  const budget=async(nom,zone,tenu)=>{
+    for(const theme of ['clair','sombre']){
+      await page.evaluate(t=>{if(t==='sombre')document.documentElement.dataset.theme='sombre';else delete document.documentElement.dataset.theme;},theme);
+      await page.waitForTimeout(60);
+      const m=await page.evaluate(mesurer,zone);
+      budgets.push(nom+' ('+theme+') : '+Object.keys(BUDGET).map(k=>k+' '+m.mesures[k]).join(', '));
+      // La question tient le budget ; « Fichiers » a sa dette (tests/charte-dette.json), que tests/charte-budget-browser.cjs tient.
+      if(tenu)assert.ok(m.mesures.mots<=BUDGET.mots&&m.mesures.boutons<=BUDGET.boutons,nom+' ('+theme+') : '+JSON.stringify(m.mesures));
+    }
+    await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
+  };
 
   // Le premier jour : ce que l'outil écrit de lui-même, à vide.
   await page.goto(URL_V1);await nav.pret(page);
@@ -81,6 +95,7 @@ function classeur(dossier){
   assert.equal(apres,await page.evaluate(()=>OrlyFichiers.direPlace({caracteres:OrlyMoisAppris.place(localStorage).total})));
   assert.equal(net(await zero.innerText()),'Remettre l’outil à zéro');
   assert.equal(await zero.isEnabled(),true);
+  await budget('« Fichiers », l’unité et trois mois passés','#workspace');
 
   /* ==== 2. la question, ses trois boutons ; « Annuler » et Échap n'effacent rien ==== */
   await page.evaluate(()=>{localStorage.setItem('ory-v2:essai','{"tiroir":true}');localStorage.setItem('autre-site','gardee');});
@@ -94,6 +109,7 @@ function classeur(dossier){
   assert.deepEqual(await page.locator(Q+' button').allInnerTexts().then(t=>t.map(net)),['Tout sauvegarder, puis remettre à zéro','Remettre à zéro sans sauvegarder','Annuler']);
   assert.deepEqual(await page.locator(Q+' button').evaluateAll(l=>l.map(b=>b.classList.contains('btn-play'))),[true,false,false],'une seule réponse pleine');
   assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.value),'non','le clavier commence sur « Annuler »');
+  await budget('la question « Remettre l’outil à zéro ? »',Q,true);
   await page.keyboard.press('Escape');await page.waitForTimeout(150);
   assert.equal(await page.locator(Q).count(),0,'Échap : la question se ferme');
   await zero.click();await page.locator(Q+'[open]').waitFor();
@@ -145,7 +161,7 @@ function classeur(dossier){
   assert.equal(await zero.isEnabled(),true,'la lecture seule quittée : il revient');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('fichiers-remise-browser : ok — la place prise (un seul nombre, qui suit un mois ajouté), « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question et ses trois boutons, « Annuler » et Échap n’effacent rien, l’outil vide après (le tiroir de la version 2 reste), la sauvegarde téléchargée d’abord pour le premier, le bouton grisé en lecture seule');
+  console.log('fichiers-remise-browser : ok — la place prise (un seul nombre, qui suit un mois ajouté), « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question et ses trois boutons, « Annuler » et Échap n’effacent rien, l’outil vide après (le tiroir de la version 2 reste), la sauvegarde téléchargée d’abord pour le premier, le bouton grisé en lecture seule ; les budgets :\n  '+budgets.join('\n  '));
  }catch(e){console.error(e);process.exitCode=1;}
  finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();
