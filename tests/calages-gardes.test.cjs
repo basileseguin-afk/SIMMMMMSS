@@ -56,7 +56,7 @@ test('garder un calage appris : il se relit tel quel, sans aucune heure réelle 
   assert.deepEqual(CG.garder(st, calage), { ok: false, raison: 'calages gardés : ce calage est déjà gardé (« Calage de septembre 2026 à novembre 2026 »).' });
   assert.equal(st.getItem(CG.CLE), avant, 'refusé : rien ne bouge');
   assert.deepEqual(CG.lister(st, r.signature).calages, [{ id: calage.id, nom: 'Calage de septembre 2026 à novembre 2026', date: LE, mois: ['2026-09', '2026-10', '2026-11'],
-    utilise: false, tient: true, verdict: 'tient', refaire: { aRefaire: false, parties: [], texte: 'à jour' } }]);
+    utilise: false, tient: true, verdict: 'tient', refaire: { aRefaire: false, parties: [], noms: [], texte: 'à jour' } }]);
 });
 
 test('renommer, utiliser, supprimer et remettre : chaque geste rend de quoi le défaire ; supprimer celui qui est utilisé, plus aucun ne l’est', () => {
@@ -103,6 +103,26 @@ test('renommer, utiliser, supprimer et remettre : chaque geste rend de quoi le d
   assert.deepEqual(CG.remettre(st, null), { ok: false, raison: 'calages gardés : rien à remettre.' });
 });
 
+/* Évolution 32, seconde moitié : le verdict n'a plus que les trois seuils du total, chaque ligne son état ; un calage gardé
+ * avant (quatre critères, des lignes sans état, une signature sans détail) se relit tel quel. */
+test('un calage gardé d’avant, au verdict de quatre critères, se relit tel quel ; un calage d’aujourd’hui a trois critères et l’état de chaque ligne', () => {
+  const { calage } = apprentissage();
+  assert.deepEqual(calage.verdict.criteres.map(c => c.code), ['ecart', 'biais', 'bande']);
+  assert.ok(calage.verdict.lignes.every(l => ['cale', 'calcul', 'constante', 'non-simule'].includes(l.etat)));
+  const { temps, equipes, autres, ...parties } = calage.signature.parties;
+  const avant = { ...copie(calage), id: 'c00000077', signature: { empreinte: calage.signature.empreinte, parties },
+    verdict: { ...copie(calage.verdict), criteres: [...copie(calage.verdict.criteres), { code: 'lignes', tient: true, texte: 'toutes' }],
+      lignes: calage.verdict.lignes.map(({ etat, erreur, ...l }) => l) } };
+  const e = { schema: 'ory-calages', version: 1, utilise: null, calages: [avant] };
+  assert.deepEqual(CG.valider(e), e, 'relu tel quel, champ par champ');
+  // Ce qui ne se relit pas : un état inconnu, un écart qui n'est pas un nombre, des critères d'aucune des deux sortes.
+  const faux = changer => { const x = copie(e); changer(x.calages[0]); return () => CG.valider(x); };
+  assert.throws(faux(c => { c.verdict.lignes[0].etat = 'inconnu'; }), /une ligne du verdict est illisible/);
+  assert.throws(faux(c => { c.verdict.lignes[0].erreur = 'beaucoup'; }), /une ligne du verdict est illisible/);
+  assert.throws(faux(c => { c.verdict.criteres = c.verdict.criteres.slice(0, 2); }), /les critères du verdict sont illisibles/);
+  assert.throws(faux(c => { c.signature.parties.temps = '0badc0de'; }), /signature illisible/, 'un détail à moitié');
+});
+
 test('vingt calages au plus : le vingt et unième est refusé, avec son message, et rien ne bouge', () => {
   const { calage } = apprentissage(), st = nouveau();
   for (let k = 1; k <= CG.MAX_CALAGES; k++) assert.equal(CG.garder(st, autre(calage, k)).ok, true, 'calage ' + k);
@@ -125,26 +145,36 @@ test('la signature change avec un réglage de calcul, la correspondance, une rè
   const base = () => ({ sauvegarde: F.sauvegarde(), correspondance: copie(AF.CORRESPONDANCE), decisions: {}, regles: W.reglesDeLaSauvegarde(F.sauvegarde()), mois, options: {} });
   const s0 = A.signatureDe(base());
   assert.match(s0.empreinte, /^[0-9a-f]{8}$/);
-  assert.deepEqual(Object.keys(s0.parties), ['unite', 'correspondance', 'regles', 'mois']);
+  // (Évolution 32, seconde moitié : le détail des réglages de l'unité — les temps par vol, les équipes, le reste.)
+  assert.deepEqual(Object.keys(s0.parties), ['unite', 'temps', 'equipes', 'autres', 'correspondance', 'regles', 'mois']);
   assert.deepEqual(A.signatureDe(base()), s0, 'les mêmes données : la même signature');
   const changee = changer => { const o = base(); changer(o); return A.aRefaire(s0, A.signatureDe(o)); };
   const ateliers = o => o.sauvegarde.contenu['ory-ateliers-v1'].ateliers;
   // Ce qui change le calcul.
-  assert.deepEqual(changee(o => { ateliers(o)[0].debut = '19:00'; }), { aRefaire: true, parties: ['unite'], texte: 'à refaire : les réglages de l’unité a changé' });
-  assert.deepEqual(changee(o => { ateliers(o)[0].personnesSaisies = 3; }).parties, ['unite'], 'un effectif saisi');
-  assert.deepEqual(changee(o => { const b = o.sauvegarde.contenu['ory-modele-v1'].bareme; const k = Object.keys(b)[0]; b[k] = copie(b[k]); b[k].__essai = 1; }).parties, ['unite'], 'le barème');
-  assert.deepEqual(changee(o => { o.options = { decalage: 30 }; }).parties, ['unite'], 'le décalage des vols');
-  assert.deepEqual(changee(o => { o.options = { heuresSup: true }; }).parties, ['unite'], 'une option qui change l’unité');
-  assert.deepEqual(changee(o => { o.enchainer = false; }).parties, ['unite'], 'la règle d’enchaînement coupée');
+  // Ce qui a changé se dit en mots (évolution 32, seconde moitié) : les temps par vol, les équipes, les autres réglages de
+  // l'unité, les rôles et services, les règles d'import, ses mois.
+  assert.deepEqual(changee(o => { ateliers(o)[0].debut = '19:00'; }), { aRefaire: true, parties: ['equipes'], noms: ['les équipes'], texte: 'à refaire : les équipes ont changé' });
+  assert.deepEqual(changee(o => { ateliers(o)[0].personnesSaisies = 3; }).parties, ['equipes'], 'un effectif saisi');
+  assert.deepEqual(changee(o => { const b = o.sauvegarde.contenu['ory-modele-v1'].bareme; const k = Object.keys(b)[0]; b[k] = copie(b[k]); b[k].__essai = 1; }),
+    { aRefaire: true, parties: ['temps'], noms: ['les temps par vol'], texte: 'à refaire : les temps par vol ont changé' }, 'le barème');
+  assert.deepEqual(changee(o => { o.options = { decalage: 30 }; }).parties, ['autres'], 'le décalage des vols');
+  assert.deepEqual(changee(o => { o.options = { heuresSup: true }; }).parties, ['autres'], 'une option qui change l’unité');
+  assert.deepEqual(changee(o => { o.enchainer = false; }).parties, ['autres'], 'la règle d’enchaînement coupée');
   assert.deepEqual(changee(o => { o.sauvegarde.contenu['ory-ateliers-v1'].encadrement = { cuisine: { personnes: 1, presence: [{ de: '06:00', a: '14:00' }] } }; }).parties,
-    ['unite'], 'un encadrement saisi');
-  assert.deepEqual(changee(o => { o.sauvegarde.contenu['orly-plan-v3'].zones[0].nom = 'QUAIS'; }).parties, ['unite'], 'un service du plan renommé');
-  assert.deepEqual(changee(o => { o.correspondance.bases.defaut.titulaires = 7.5; }), { aRefaire: true, parties: ['correspondance'], texte: 'à refaire : la correspondance a changé' });
+    ['equipes'], 'un encadrement saisi');
+  assert.deepEqual(changee(o => { o.sauvegarde.contenu['orly-plan-v3'].zones[0].nom = 'QUAIS'; }), { aRefaire: true, parties: ['autres'],
+    noms: ['les autres réglages de l’unité'], texte: 'à refaire : les autres réglages de l’unité ont changé' }, 'un service du plan renommé');
+  assert.deepEqual(changee(o => { o.correspondance.bases.defaut.titulaires = 7.5; }), { aRefaire: true, parties: ['correspondance'], noms: ['les rôles et services'], texte: 'à refaire : les rôles et services ont changé' });
   assert.deepEqual(changee(o => { o.decisions = { joursEcartes: ['2026-10-05'] }; }).parties, ['correspondance'], 'les décisions accompagnent la correspondance');
-  assert.deepEqual(changee(o => { o.regles = { ...o.regles, icaoExclus: ['ZZZ'] }; }), { aRefaire: true, parties: ['regles'], texte: 'à refaire : les règles d’import a changé' });
-  assert.deepEqual(changee(o => { o.mois = o.mois.slice(1); }), { aRefaire: true, parties: ['mois'], texte: 'à refaire : les mois appris a changé' });
+  assert.deepEqual(changee(o => { o.regles = { ...o.regles, icaoExclus: ['ZZZ'] }; }), { aRefaire: true, parties: ['regles'], noms: ['les règles d’import'], texte: 'à refaire : les règles d’import ont changé' });
+  assert.deepEqual(changee(o => { o.mois = o.mois.slice(1); }), { aRefaire: true, parties: ['mois'], noms: ['ses mois'], texte: 'à refaire : ses mois ont changé' });
   assert.deepEqual(changee(o => { o.mois = copie(o.mois); o.mois[0].heures.lignes[0][3] += 1; }).parties, ['mois'], 'une heure d’un mois appris');
-  assert.deepEqual(changee(o => { o.correspondance.bases.defaut.titulaires = 7.5; o.mois = o.mois.slice(1); }).texte, 'à refaire : la correspondance, les mois appris ont changé');
+  assert.deepEqual(changee(o => { o.correspondance.bases.defaut.titulaires = 7.5; o.mois = o.mois.slice(1); }).texte, 'à refaire : les rôles et services, ses mois ont changé');
+  // Un calage gardé avant le détail (sa signature n'a que les quatre parties) : les réglages de l'unité, d'un mot.
+  const { temps, equipes, autres, ...avantDetail } = s0.parties;
+  const o2 = base(); ateliers(o2)[0].debut = '19:00';
+  assert.deepEqual(A.aRefaire({ empreinte: s0.empreinte, parties: avantDetail }, A.signatureDe(o2)),
+    { aRefaire: true, parties: ['unite'], noms: ['les réglages de l’unité'], texte: 'à refaire : les réglages de l’unité ont changé' });
   // Ce qui ne change pas le calcul : une préférence d'affichage, l'effectif qu'un calcul écrit, le dessin du plan.
   const pareille = changer => { const o = base(); changer(o); assert.deepEqual(A.signatureDe(o), s0); };
   pareille(o => { o.sauvegarde.contenu['ory-couleurs-compagnies-v1'] = { schema: 'ory-couleurs-compagnies', version: 1, couleurs: { ZX: '#123456' } }; });
@@ -164,7 +194,7 @@ test('la liste dit, avec la signature du moment, quel calage est à refaire ; ri
   CG.garder(st, calage); CG.utiliser(st, calage.id);
   const maintenant = { ...r.signature, parties: { ...r.signature.parties, regles: '00000000' } };
   const [c] = CG.lister(st, maintenant).calages;
-  assert.deepEqual(c.refaire, { aRefaire: true, parties: ['regles'], texte: 'à refaire : les règles d’import a changé' });
+  assert.deepEqual(c.refaire, { aRefaire: true, parties: ['regles'], noms: ['les règles d’import'], texte: 'à refaire : les règles d’import ont changé' });
   assert.equal(c.utilise, true, 'à refaire, il reste utilisé');
   assert.equal(CG.utilise(st).id, calage.id);
   assert.equal(CG.lister(st).calages[0].refaire, undefined, 'sans signature du moment : rien n’en est dit');
@@ -233,7 +263,7 @@ test('une entrée abîmée est refusée sans rien perdre : elle se lit avec son 
     [JSON.stringify({ ...entree, calages: [calage, calage] }), 'calages gardés : deux calages ont l’identifiant « ' + calage.id + ' ».'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, heures: [] }] }), 'calages gardés : calage 1 : champ inconnu « heures ».'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, nom: '' }] }), 'calages gardés : calage 1 : un nom de 1 à 80 caractères est attendu.'],
-    [JSON.stringify({ ...entree, calages: [{ ...calage, mois: ['2026-10', '2026-09'] }] }), 'calages gardés : calage 1 : les mois appris sont une liste de mois (AAAA-MM), dans l’ordre.'],
+    [JSON.stringify({ ...entree, calages: [{ ...calage, mois: ['2026-10', '2026-09'] }] }), 'calages gardés : calage 1 : les mois passés sont une liste de mois (AAAA-MM), dans l’ordre.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, date: 'hier' }] }), 'calages gardés : calage 1 : la date est illisible.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, signature: { empreinte: 'x' } }] }), 'calages gardés : calage 1 : signature illisible.'],
     [JSON.stringify({ ...entree, calages: [{ ...calage, verdict: { ...calage.verdict, criteres: [] } }] }), 'calages gardés : calage 1 : les critères du verdict sont illisibles.'],
@@ -258,7 +288,7 @@ test('le navigateur sans place : rien n’est écrit, l’entrée reste celle d�
   CG.garder(st, calage);
   const avant = st.getItem(CG.CLE);
   st.plein = true;
-  const raison = 'calages gardés : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois appris, puis recommencez. Rien n’a changé.';
+  const raison = 'calages gardés : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois passés, puis recommencez. Rien n’a changé.';
   assert.deepEqual(CG.garder(st, autre(calage, 2)), { ok: false, raison });
   assert.deepEqual(CG.renommer(st, calage.id, 'Autre nom'), { ok: false, raison });
   assert.equal(st.getItem(CG.CLE), avant);

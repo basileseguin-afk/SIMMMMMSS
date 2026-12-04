@@ -5,6 +5,130 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-04 — Retouche 50b.1 : un calage gardé est « à jour » ; la carte de « Fichiers »
+
+- **(h) Une seule signature.** `moteur/apprendre.js` : `signatureDuCalage`
+  dit ce que suppose un calage, aux règles d'import de l'unité ;
+  l'apprentissage, la page « Calage » (`calage-page.js`), « Période »,
+  « Contrôles » et `outils/apprendre-calage.cjs` s'en servent. Avant, la page
+  signait aux règles par défaut : sur une unité qui a ses propres règles
+  d'import, un calage se disait « à refaire : les règles d'import ont
+  changé » dès qu'il était gardé. Ce que l'apprentissage garde ne change
+  pas (l'outil rend le même calage, octet pour octet) ; un calage gardé
+  avant redevient « à jour » s'il n'a rien d'autre à refaire. Le message
+  d'un apprentissage sans correspondance nomme « Rôles et services ».
+  Tests : `tests/calage-regles-browser.cjs` (nouveau), une unité fictive qui
+  a ses règles d'import (`tests/calage-17-fictif.cjs`),
+  `tests/apprendre-calage.test.cjs`.
+- **(i) La carte « Sauvegarder tout votre travail ».** Sur « Fichiers »
+  (`fichiers-page.js`, `fichiers-page.css`, `sim.js`, `index.html`) : « Dans
+  ce navigateur : 0,52 Mo sur 5 Mo environ. » (la place que l'outil prend,
+  un seul nombre, au centième) au lieu de « Tout vit dans ce navigateur —
+  exportez pour ne rien perdre. » ; « Sans les vols : ni les mois passés. »
+  au lieu de « Le site et ses vols, ou le site seul. » ; le bouton
+  « Remettre l'outil à zéro » et sa question (trois réponses : « Tout
+  sauvegarder, puis remettre à zéro », « Remettre à zéro sans
+  sauvegarder », « Annuler », le clavier sur la dernière). Elle efface
+  chaque entrée de l'outil dans ce navigateur, la révision des onglets en
+  dernier (sinon le garde de `stockage.js` refuse la suite) ; le tiroir de
+  la version 2 et les entrées d'un autre site restent. Grisé en « Lecture
+  seule ». La sauvegarde prend deux tiers de la largeur : ses quatre
+  boutons tiennent sur une ligne à 1 366 px. La page compte 150 mots ;
+  `tests/charte-dette.json`, « u-sauvegarde » : boutons 7 → 8. Décision du
+  04/12 (`docs/decisions.md`, troisième ligne). Tests :
+  `tests/fichiers-remise-browser.cjs` (nouveau),
+  `tests/fichiers-page.test.cjs`, `tests/vols-sauvegarde-browser.cjs` (la
+  ligne sous les boutons).
+- **(j) Le reste.** Dans « Mois passés » de la page « Calage »
+  (`calage-page.js`, `visuel.css`), l'état d'un mois a une couleur par
+  partie, avec son mot (charte, règle 16) : « N cases écartées » prend
+  celle de « à refaire », « complet » celle de « tient les seuils »,
+  « vols sans heures » reste en gris (`partiesDeLEtatDuMois`). Le ménage :
+  `periode.css` perd les règles de l'ancien panneau « Réel et calage » et
+  trois autres qui ne servaient plus (le choix d'export de la Synthèse, une
+  phrase et une aide du tableau de « Période ») ; `docs/DESIGN_SYSTEM.md`
+  ne nomme plus « Réel et calage » ; `outils/batterie.cjs` perd les durées
+  de `calage-formes-browser.cjs` et `captures-evolution-17-browser.cjs`,
+  retirés au PROMPT 50b. Le message de `moteur/apprendre.js` (« Rôles et
+  services ») est venu avec (h). Tests : `tests/calage-page.test.cjs`,
+  `tests/calage-page-browser.cjs` (les couleurs).
+- **(k) La charte, relue.** Les mêmes mots partout (règles 24 et 25) : la
+  colonne « Mois passés » des calages gardés (avant « Mois appris ») ;
+  « Écart moyen par jour (ETP) » dans le détail d'un groupe ; « Non
+  simulé » dans « Ce qu'il couvre » et dans la notification des groupes
+  ajoutés (avant « Hors simulation ») ; la référence « moteur » des
+  formules essayées se dit « le calcul tel quel » ; un jour se dit en mots
+  dans « Écarter un jour… » et « Remettre dans le calcul… » ; le point de
+  « Contrôles » dit « dans aucun groupe de rôles » ; « Fichiers » et la
+  restauration disent « mois passés » (`sim.js`, `calages-gardes.js`). Un
+  nom de calage refusé dit quoi faire, vide ou trop long (règle 21,
+  `refusDuNom`). En tête de `calage-page.js`, pourquoi il dépasse 800
+  lignes. Tests : `tests/calage-page.test.cjs`,
+  `tests/calage-page-browser.cjs`, `tests/calage-groupe-browser.cjs`,
+  `tests/calage-controles-browser.cjs`, `tests/calage-sauvegarde-browser.cjs`,
+  `tests/calages-gardes.test.cjs` ; le budget de chaque écran, dans les
+  deux thèmes, se lit dans le journal de `tests/calage-page-browser.cjs`,
+  `tests/fichiers-remise-browser.cjs` et `tests/calage-controles-browser.cjs`.
+
+## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
+
+Décisions du 04/12 (`docs/decisions.md`). Le calage a sa page, « Calage »,
+dans « Régler », entre « Réglages » et « Contrôles » ; « Période » ne fait
+que lire l'effectif prévu du calage utilisé. `v2/`, `moteur/noyau.js` et les
+fichiers identiques à leur jumeau de `v2/` ne changent pas. Sans calage
+gardé, « Période », son classeur et la Synthèse se lisent comme avant.
+
+- **(b) La page au menu.** `onglets.js` : « Calage », entre « Réglages » et
+  « Contrôles » ; la règle 2 de la charte et la section 6 des décisions le
+  disent. `visuel.css` : quinze entrées tiennent à 1 366 × 768. Les tests du
+  menu suivent.
+- **(c) Le verdict et les cases écartées.** `moteur/apprendre.js` : le
+  verdict juge le total de l'unité sur trois seuils (l'écart moyen par
+  jour, le biais, la fourchette) ; le critère « chaque ligne fait mieux que
+  la constante et que le calcul seul » sort ; chaque groupe de rôles dit son
+  état (calé, le calcul tel quel, comme les mois passés, non simulé).
+  `moteur/reel.js` : une case incohérente du classeur standard (des heures
+  supp plus grandes que les heures réalisées, une heure négative, des heures
+  supp sans heures réalisées) est écartée avec sa raison au lieu de refuser
+  le fichier ; `mois-appris.js` garde les cases écartées de chaque mois.
+  **À savoir** (relecture du code) : un fichier qui a des heures supp (plus
+  de 0) à côté d'heures réalisées vides, réimporté, garde maintenant une
+  case écartée avec sa raison, et la paire entière est vidée ; avant, les
+  heures standard de la paire restaient inconnues, sans raison gardée. Ce
+  que le mois garde change donc à la réimportation ; un mois gardé avant ne
+  change pas tant qu'il n'est pas réimporté.
+- **(d) La page.** `calage-page.js`, `calage-page.css` (nouveaux) : les
+  calages gardés, les mois passés, « Nouveau calage », et un panneau à côté
+  (« Ajouter des mois », un calage et ses groupes, un mois, « Rôles et
+  services », l'aide) ; `calage-vue.js` : le détail d'un groupe de rôles et
+  « Rôles et services ». Chaque geste se défait.
+- **(e) « Période » lit le calage utilisé.** Le panneau « Réel et calage »
+  quitte « Période » ; une ligne mène à la page « Calage » ; l'effectif
+  prévu, la courbe et la Synthèse viennent du calage utilisé. La politique
+  d'avant devient, une fois, un calage gardé, utilisé et « à refaire », puis
+  quitte « ory-calage-v1 ». Le classeur dit « heures inconnues » (avant,
+  « heures écartées »). Un fichier d'heures d'avant s'ajoute par « Ajouter
+  des mois ».
+- **(f) « Fichiers » et « Contrôles ».** La rangée « Classeur
+  d'apprentissage » (son lien « Dans Calage → » ouvre « Ajouter des mois ») ;
+  trois sortes de points de « Contrôles », chacun avec le bouton qui ouvre
+  son panneau. La place prise et « Remettre l'outil à zéro » sont arrêtés :
+  leurs textes dépassent le budget de la règle 8 de la charte sur
+  « Fichiers » (rapport du prompt, section 9).
+- **(g) Le registre et la doc.** `docs/decisions.md` (deux lignes du
+  04/12), `docs/CAHIER_DES_CHARGES.md` (la seconde moitié, et ce que devient
+  chaque chose du panneau « Réel et calage »), `docs/FORMATS_EXCEL.md` (les
+  cases écartées, le « Lisez-moi » du modèle), `docs/BANC_ESSAI.md` (le
+  verdict), `README.md`, ce journal.
+
+Tests nouveaux : `tests/calage-page.test.cjs`,
+`tests/calage-page-browser.cjs`, `tests/calage-groupe-browser.cjs`,
+`tests/periode-calage-browser.cjs`, `tests/calage-controles-browser.cjs`.
+Retirés : `tests/calage-formes-browser.cjs` et
+`tests/captures-evolution-17-browser.cjs` (le panneau qu'ils parcouraient
+n'est plus ; `tests/calage-groupe-browser.cjs` reprend leurs vérifications
+dans la page « Calage »).
+
 ## 2026-12-03 — Prompt 50a : évolution 32, première moitié, les données du calage se gardent
 
 Décisions du 01/12 et du 03/12 (`docs/decisions.md`). Le calage a ses propres

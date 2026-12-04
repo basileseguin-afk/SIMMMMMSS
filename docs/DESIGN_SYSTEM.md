@@ -349,8 +349,8 @@ manque.
    défile, ou se replie. Sur un écran étroit (860 px) ou très bas (560 px), la
    page défile comme avant.
    **Une exception** (correction 23 i) : un long tableau dans une page qui
-   défile déjà — le tableau jour par jour de « Période », entre sa courbe et
-   « Réel et calage » — défile dans son propre cadre. Un en-tête ne se fige
+   défile déjà — le tableau jour par jour de « Période », sous sa courbe —
+   défile dans son propre cadre. Un en-tête ne se fige
    que dans le cadre qui défile : laissé à la zone de la page, il partait avec
    elle. Ce cadre n'est jamais plus haut que la zone (70 % de la fenêtre au
    plus) : il s'y voit en entier.

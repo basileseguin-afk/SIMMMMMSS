@@ -1,9 +1,9 @@
-/* Le menu : l'accueil, puis deux blocs, quatorze entrées, toutes visibles (évolution 22 a ; « une chose se règle à un
- * seul endroit » ; évolution 26 f : « Régler » dans l'ordre du travail).
+/* Le menu : l'accueil, puis deux blocs, quinze entrées, toutes visibles (évolution 22 a ; « une chose se règle à un
+ * seul endroit » ; évolution 26 f : « Régler » dans l'ordre du travail ; évolution 32 : « Calage »).
  *
  *   Accueil   le guide, dans l'ordre du travail
  *   Lire      Synthèse, En direct, Planning, Période, Détails, Comparer
- *   Régler    Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Contrôles
+ *   Régler    Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Calage, Contrôles
  *   en bas    Fichiers
  *
  * « Régler » n'a pas de sous-groupes : ses quatre espaces (`PARTIES`) n'ont ni titre ni écart au menu ; ils restent des
@@ -52,7 +52,10 @@
       { id: 'at-planning', nom: 'Planning des équipes', ico: 'journee' },
       { id: 'at-repas', nom: 'Commandes', ancien: 'Heure de chaque commande', ico: 'plateau' },
       // Évolution 26 (c) : les compagnies et leurs commandes, la première page de « Régler ».
-      { id: 'mu-commandes', nom: 'Commandes', ico: 'plateau' }
+      { id: 'mu-commandes', nom: 'Commandes', ico: 'plateau' },
+      // Évolution 32 (seconde moitié) : le calage a sa page, dans « Régler », entre « Réglages » et « Contrôles ». Dans la vue
+      // des équipes, comme en version 2 : une page commune garde son identifiant et sa vue dans les deux.
+      { id: 'rg-calage', nom: 'Calage', ico: 'echanger' }
     ],
     reglages: [
       { id: 'rg-simulation', nom: 'Réglages de la simulation', ico: 'sablier' }
@@ -147,6 +150,8 @@
       pages: [
         // « Réglages » : une liste de sections à gauche, la section choisie à droite (évolution 23 e, reglages-page.js).
         { id: 'rg-simulation', court: 'Réglages', ico: 'curseurs', intro: 'Les réglages de la simulation, une section à la fois : choisissez-la à gauche.' },
+        // « Calage » (évolution 32) : les mois passés et les calages gardés ; « Période » lit l'effectif prévu du calage utilisé.
+        { id: 'rg-calage', intro: 'Vos mois passés servent à ajuster l’effectif prévu.' },
         // « Contrôles » : deux pages et un panneau en un (évolution 22 d) — l'état du calcul, puis les avis par niveau.
         // `lisible` (évolution 23 d) : la page se lit ; la lecture seule, qui ferme les autres pages de « Régler », la
         // laisse ouverte, et son entrée passe sous « Lire ».

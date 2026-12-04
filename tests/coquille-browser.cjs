@@ -59,7 +59,8 @@ const VolsExemple=require('./vols-exemple.cjs');
       titre:o.groupe?o.nom:OrlyOnglets.page(o.id).nom,espace:OrlyOnglets.partieDe(o.id).nom,pages:o.groupe?o.pages:[o.id]})));
     // (Évolution 23 a : « Plan » n'est plus au menu — onze entrées dans les deux blocs, contre douze. Évolution 26 c :
     // « Commandes » — douze.)
-    assert.equal(entrees.length,12,V+'douze entrées dans les deux blocs (sans « Période », sans programme daté)');
+    // (Évolution 32 : « Calage » — treize.)
+    assert.equal(entrees.length,13,V+'treize entrées dans les deux blocs (sans « Période », sans programme daté)');
     let avant=null;
     for(const e of entrees){
      const bouton=page.locator(`#menu [data-entree="${e.cle}"]`);

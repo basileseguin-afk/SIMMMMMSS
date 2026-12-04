@@ -1,5 +1,5 @@
-/* Une unité fictive pour l'évolution 17 (tests navigateur, outils, captures de
- * contrôle) : celle de la référence de non-régression, la cuisine huit fois
+/* Une unité fictive pour l'évolution 17 (tests Node et navigateur, outils) :
+ * celle de la référence de non-régression, la cuisine huit fois
  * plus lourde au barème (son travail au barème va d'environ 3 à 20 ETP), un
  * programme daté de neuf semaines dont le nombre de vols change chaque jour,
  * et un réel fabriqué d'après la période simulée :
@@ -9,6 +9,9 @@
  *   — « Plongeur » : six personnes tous les jours, sans une heure supp, quel
  *     que soit le travail de la plonge — une ligne « en sur-effectif » ;
  *   — « Agent de bureau » : deux personnes, hors simulation.
+ * Le réel fabriqué est au format d'avant l'évolution 32 (date;role;…) : il
+ * s'ajoute dans la page « Calage » par « Ajouter des mois »
+ * (tests/calage-groupe-browser.cjs).
  * Tout est inventé : aucun vol, aucun rôle, aucune heure réels. */
 const PE = require('../moteur/periode.js');
 const REF = require('./non-regression.attendu.json');
@@ -57,34 +60,16 @@ const CORRESPONDANCE = { bases: { defaut: { titulaires: HEURES_PAR_ETP, interim:
   { nom: 'Cuisine', roles: ['Cuisinier'], services: ['cuisine'] }, { nom: 'Plonge', roles: ['Plongeur'], services: ['plonge'] },
   { nom: 'Bureau', roles: ['Agent de bureau'], hors: true }] };
 
-const CLE_CALAGE = 'ory-calage-v1';
 /**
- * Dans la page (Playwright) : l'unité fictive, sa correspondance, son programme daté, la période simulée, puis le
- * réel fabriqué d'après elle, importé. Rend { bilan, csv }. `dossier` : où écrire les fichiers à importer ; chaque
- * étape attend son effet, pas un délai.
+ * Les règles d'import propres à l'unité (retouche 50b.1) : un statut exclu de plus, un code exclu, une production fictive
+ * gardée. Tout est inventé. `sauvegardeAvecRegles` : l'unité fictive qui les porte (« ory-import-winrest-v1 »).
  */
-async function charger(page, nav, url, dossier) {
-  const fs = require('node:fs'), path = require('node:path');
-  const fichier = (nom, texte) => { const f = path.join(dossier, nom); fs.writeFileSync(f, texte); return f; };
-  await page.goto(url); await nav.pret(page);
-  await page.evaluate(() => localStorage.clear()); await nav.recharger(page);
-  await nav.aller(page, 'u-sauvegarde');
-  await page.locator('#sauvegarde-import').setInputFiles(fichier('unite-fictive.json', JSON.stringify(sauvegarde())));
-  const recharge = page.waitForEvent('load'); await nav.repondre(page); await recharge; await nav.pret(page);
-  // La correspondance, gardée comme la page la garde ; puis le programme daté (il ne survit pas à un rechargement).
-  await page.evaluate(([k, c]) => localStorage.setItem(k, JSON.stringify({ correspondance: c, decisions: {} })), [CLE_CALAGE, CORRESPONDANCE]);
-  await nav.recharger(page);
-  await nav.aller(page, 'v-programme'); await page.locator('#imp-vols').setInputFiles(fichier('vols-dates.csv', volsCsv()));
-  await page.waitForFunction(() => document.getElementById('source-label').textContent === 'vols-dates.csv');
-  await nav.aller(page, 'j-periode');
-  await page.locator('#journee-periode [data-pv=lancer]').click();
-  await page.waitForFunction(() => Sim.periode.etat() === 'a-jour', null, { timeout: 180000 });
-  const bilan = await page.evaluate(() => JSON.parse(JSON.stringify(Sim.periode.resultat.bilan))), csv = reelCsv(bilan);
-  await page.locator('#calage-reel').setInputFiles(fichier('reel-fictif.csv', csv));
-  await page.waitForFunction(() => /reel-fictif\.csv/.test(document.querySelector('#pv-reel .pc-etat').textContent));
-  // « Réel et calage » s'ouvre à côté du tableau de la période (évolution 29 d) ; il le reste d'une page à l'autre.
-  await nav.reelEtCalage(page);
-  return { bilan, csv };
+const REGLES_PROPRES = { statutsExclus: ['Cancelled', 'Reporté'], icaoExclus: ['ZZT'],
+  fictifs: [{ flightNo: 'PROD JOUR', compagnie: 'PROD', volId: 'PROD1', heure: '10:00', types: ['ECONOMY', 'CREW'] }] };
+function sauvegardeAvecRegles(regles = REGLES_PROPRES) {
+  const s = sauvegarde();
+  s.contenu['ory-import-winrest-v1'] = require('../moteur/import-flights.js').enveloppe(regles);
+  return s;
 }
 
-module.exports = { S, JOURS, EXPOSANT, K, PLONGEURS, CLE_CALAGE, sauvegarde, vols, volsCsv, reelCsv, charger, CORRESPONDANCE, options: S.options };
+module.exports = { S, JOURS, EXPOSANT, K, PLONGEURS, sauvegarde, vols, volsCsv, reelCsv, CORRESPONDANCE, options: S.options, REGLES_PROPRES, sauvegardeAvecRegles };

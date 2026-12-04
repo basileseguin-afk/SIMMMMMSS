@@ -33,7 +33,15 @@
   const SCHEMA = 'ory-calages', VERSION = 1, CLE = 'ory-calages-v1';
   const NOM = 'calages gardés';
   const MAX_CALAGES = 20, MAX_NOM = 80, MAX_TEXTE = 2000, MAX_MOIS = 60;
-  const PARTIES = ['unite', 'correspondance', 'regles', 'mois'], CRITERES = ['ecart', 'biais', 'bande', 'lignes'];
+  /** Les parties d'une signature ; depuis l'évolution 32 (seconde moitié), le détail des réglages de l'unité en plus. */
+  const PARTIES = ['unite', 'correspondance', 'regles', 'mois'], DETAIL = ['temps', 'equipes', 'autres'];
+  /**
+   * Les critères du verdict : les trois seuils du total de l'unité (évolution 32, seconde moitié) ; un calage gardé avant
+   * eux a aussi « lignes » (chaque ligne fait mieux que la constante et que le calcul seul), qui se relit tel quel.
+   */
+  const CRITERES = ['ecart', 'biais', 'bande'], CRITERES_AVANT = [...CRITERES, 'lignes'];
+  /** L'état d'un groupe de rôles (moteur/apprendre.js, ETATS). */
+  const ETATS = ['cale', 'calcul', 'constante', 'non-simule'];
   const refus = quoi => new Error(NOM + ' : ' + quoi);
   const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const chaine = (v, max) => typeof v === 'string' && v.length <= max;
@@ -54,9 +62,10 @@
       if (s.empreinte !== null && !hex8(s.empreinte)) throw refus(ou + 'signature illisible.');
       return { empreinte: s.empreinte, parties: null };
     }
-    if (!hex8(s.empreinte) || !objet(s.parties) || Object.keys(s.parties).length !== PARTIES.length || !PARTIES.every(k => hex8(s.parties[k])))
+    const detail = objet(s.parties) && DETAIL.some(k => s.parties[k] !== undefined), cles = detail ? [...PARTIES, ...DETAIL] : PARTIES;
+    if (!hex8(s.empreinte) || !objet(s.parties) || Object.keys(s.parties).length !== cles.length || !cles.every(k => hex8(s.parties[k])))
       throw refus(ou + 'signature illisible.');
-    return { empreinte: s.empreinte, parties: Object.fromEntries(PARTIES.map(k => [k, s.parties[k]])) };
+    return { empreinte: s.empreinte, parties: Object.fromEntries(cles.map(k => [k, s.parties[k]])) };
   }
 
   /** Le verdict gardé : ses critères et ses lignes, des parts et des textes ; un calage repris d'avant n'en a pas (null). */
@@ -66,19 +75,22 @@
     connus(v, ['tient', 'decoupage', 'jours', 'texte', 'criteres', 'lignes'], ou + 'verdict, ');
     if (typeof v.tient !== 'boolean' || !['mois', 'semaines'].includes(v.decoupage) || !Number.isSafeInteger(v.jours) || v.jours < 0 || !chaine(v.texte, MAX_TEXTE))
       throw refus(ou + 'le verdict est illisible.');
-    if (!Array.isArray(v.criteres) || v.criteres.length !== CRITERES.length) throw refus(ou + 'les critères du verdict sont illisibles.');
+    const codes = Array.isArray(v.criteres) && v.criteres.length === CRITERES_AVANT.length ? CRITERES_AVANT : CRITERES;
+    if (!Array.isArray(v.criteres) || v.criteres.length !== codes.length) throw refus(ou + 'les critères du verdict sont illisibles.');
     const criteres = v.criteres.map((c, i) => {
-      if (!objet(c) || c.code !== CRITERES[i] || typeof c.tient !== 'boolean' || !chaine(c.texte, MAX_TEXTE)) throw refus(ou + 'un critère du verdict est illisible.');
+      if (!objet(c) || c.code !== codes[i] || typeof c.tient !== 'boolean' || !chaine(c.texte, MAX_TEXTE)) throw refus(ou + 'un critère du verdict est illisible.');
       connus(c, ['code', 'tient', 'valeur', 'texte'], ou + 'critère, ');
       if (c.valeur !== undefined && c.valeur !== null && !fini(c.valeur)) throw refus(ou + 'un critère du verdict est illisible.');
       return { code: c.code, tient: c.tient, ...(c.valeur !== undefined ? { valeur: c.valeur } : {}), texte: c.texte };
     });
     if (!Array.isArray(v.lignes) || v.lignes.length > 200) throw refus(ou + 'les lignes du verdict sont illisibles.');
     const lignes = v.lignes.map(l => {
-      if (!objet(l) || !chaine(l.nom, 160) || !l.nom || typeof l.tient !== 'boolean' || !chaine(l.texte, MAX_TEXTE) || (l.sansObjet !== undefined && l.sansObjet !== true))
+      if (!objet(l) || !chaine(l.nom, 160) || !l.nom || typeof l.tient !== 'boolean' || !chaine(l.texte, MAX_TEXTE) || (l.sansObjet !== undefined && l.sansObjet !== true)
+        || (l.etat !== undefined && !ETATS.includes(l.etat)) || (l.erreur !== undefined && !fini(l.erreur)))
         throw refus(ou + 'une ligne du verdict est illisible.');
-      connus(l, ['nom', 'tient', 'sansObjet', 'texte'], ou + 'ligne du verdict, ');
-      return { nom: l.nom, tient: l.tient, ...(l.sansObjet ? { sansObjet: true } : {}), texte: l.texte };
+      connus(l, ['nom', 'tient', 'sansObjet', 'etat', 'erreur', 'texte'], ou + 'ligne du verdict, ');
+      return { nom: l.nom, tient: l.tient, ...(l.sansObjet ? { sansObjet: true } : {}), ...(l.etat ? { etat: l.etat } : {}),
+        ...(l.erreur !== undefined ? { erreur: l.erreur } : {}), texte: l.texte };
     });
     return { tient: v.tient, decoupage: v.decoupage, jours: v.jours, texte: v.texte, criteres, lignes };
   }
@@ -92,7 +104,7 @@
     if (!chaine(x.nom, MAX_NOM) || !x.nom.trim() || x.nom !== x.nom.trim()) throw refus(ou + 'un nom de 1 à ' + MAX_NOM + ' caractères est attendu.');
     if (!estInstant(x.date)) throw refus(ou + 'la date est illisible.');
     if (!Array.isArray(x.mois) || !x.mois.length || x.mois.length > MAX_MOIS || !x.mois.every((m, k) => estMois(m) && (!k || m > x.mois[k - 1])))
-      throw refus(ou + 'les mois appris sont une liste de mois (AAAA-MM), dans l’ordre.');
+      throw refus(ou + 'les mois passés sont une liste de mois (AAAA-MM), dans l’ordre.');
     let politique, correspondance;
     try { politique = C().validerPolitique(x.politique); } catch (e) { throw refus(ou + e.message); }
     if (!politique) throw refus(ou + 'la politique manque.');
@@ -162,7 +174,7 @@
 
   /**
    * Les calages gardés, pour une liste : leur nom, leur date, leurs mois appris, leur verdict, s'ils sont utilisés, et,
-   * avec la signature de ce que l'unité suppose maintenant (moteur/apprendre.js, `signatureDe`), s'ils sont à refaire.
+   * avec la signature de ce que l'unité suppose maintenant (moteur/apprendre.js, `signatureDuCalage`), s'ils sont à refaire.
    */
   function listerDans(e, signature) {
     const A = signature ? dep('OrlyApprendre', './moteur/apprendre.js') : null;
@@ -239,7 +251,7 @@
       if (!entree.calages.length) stockage.removeItem(CLE); else stockage.setItem(CLE, texte);
       return { ok: true, taille: entree.calages.length ? texte.length : 0 };
     } catch (err) {
-      return { ok: false, raison: NOM + ' : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois appris, puis recommencez. Rien n’a changé.' };
+      return { ok: false, raison: NOM + ' : le navigateur n’a plus de place. Supprimez un calage gardé, ou des mois passés, puis recommencez. Rien n’a changé.' };
     }
   }
 

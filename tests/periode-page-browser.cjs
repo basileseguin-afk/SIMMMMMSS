@@ -2,8 +2,9 @@
  * de non-régression et deux programmes datés fictifs :
  *   — la colonne « Unité » : le total des services, chaque jour, celui du module ;
  *   — la courbe au-dessus du tableau : un point par jour, la valeur de la
- *     colonne Unité ; la bulle (souris, flèches) ; le réel quand il est importé,
- *     pour une mesure en personnes ;
+ *     colonne Unité ; la bulle (souris, flèches) ; le réel des jours qui ont
+ *     des heures dans les mois passés (évolution 32 ; avant, le réel importé
+ *     dans « Réel et calage »), pour une mesure en personnes ;
  *   — la première colonne reste quand le tableau défile sur le côté, et le
  *     défilement se voit (l'ombre, le fondu ; la phrase, derrière « ? » depuis
  *     l'évolution 29 d) ;
@@ -11,12 +12,12 @@
  *     moyenne ; un seul bloc quand la période tient dans un mois ;
  *   — les jours complets comptés d'abord, l'incomplet expliqué ;
  *   — aucune durée en minutes au-delà de 60, pas d'heures décimales ;
- *   — la correspondance propose 7,5 h / 7 h quand rien n'est réglé ; un réglage
- *     enregistré ne change pas.
+ *   — les rôles et services (la correspondance) proposent 7,5 h / 7 h quand
+ *     rien n'est réglé ; un réglage enregistré ne change pas.
  * Données fictives ; aucune capture d'écran ici (voir l'évolution 15 e). */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
-const PE=require('../moteur/periode.js');
+const PE=require('../moteur/periode.js'),T=require('../tableur.js'),MA=require('../mois-appris.js'),AF=require('./apprentissage-fictif.cjs');
 const REF=require('./non-regression.attendu.json');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
@@ -46,7 +47,8 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);
   // La correspondance, rien de réglé : 7,5 h par ETP titulaire, 7 h par ETP intérimaire ; rien n'est enregistré.
-  assert.deepEqual(await page.evaluate(()=>Sim.calage.correspondance.bases.defaut),{titulaires:7.5,interim:7});
+  const bases=()=>page.evaluate(()=>Sim.calagePage.reglages().correspondance.bases.defaut);
+  assert.deepEqual(await bases(),{titulaires:7.5,interim:7});
   assert.equal(await page.evaluate(()=>localStorage.getItem('ory-calage-v1')),null,'une proposition ne s’enregistre pas');
   await nav.aller(page,'u-sauvegarde');
   await page.locator('#sauvegarde-import').setInputFiles(fichier('unite-fictive.json',JSON.stringify(S.sauvegarde)));
@@ -146,19 +148,20 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   await page.setViewportSize({width:1920,height:1000});await attendre(400);
   assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'','à 1 920 px, il tient à quelques pixels près : rien ne le dit');
 
-  // 7. Le réel, importé dans « Réel et calage » : sur la courbe, pour une mesure en personnes.
-  const services=await page.evaluate(()=>Sim.calage.a.services().map(s=>s.id));
-  await page.evaluate(s=>Sim.calage.changerCorrespondance(c=>{c.lignes.push({nom:'Toute l’unité',roles:['Agent fictif'],services:s});}),services);await attendre(200);
+  // 7. Le réel des mois passés (évolution 32 ; avant, importé dans « Réel et calage ») : sur la courbe, pour une mesure en
+  //    personnes. Un groupe de rôles (« Rôles et services » de la page Calage) couvre tous les services ; six jours complets
+  //    ont leurs heures dans les mois passés (le classeur standard, sa feuille « Heures » seule).
+  const services=await page.evaluate(()=>Sim.calagePage.services().map(s=>s.id));
+  await page.evaluate(s=>Sim.calagePage.changerReglages('',x=>{x.correspondance.lignes.push({nom:'Toute l’unité',roles:['Secteur fictif / Agent fictif'],services:s});}),services);
   const jours=b.joursTravail.filter(w=>w.complet).slice(0,6).map(w=>w.date);
-  const reelCsv='date;role;heures_titulaires;heures_interim;heures_supp\n'+jours.map((d,i)=>d+';Agent fictif;'+(60+i*7.5)+';14;0').join('\n')+'\n';
-  await page.locator('#calage-reel').setInputFiles(fichier('reel-fictif.csv',reelCsv));await attendre(500);
+  const lu=MA.lireClasseur([{nom:'Heures',lignes:[AF.ENTETES,...jours.map((d,i)=>[d,'Secteur fictif','Agent fictif',60+i*7.5,14,0,0])]}],{fichier:'heures-fictives.xlsx',importeLe:'2026-12-01T08:00:00.000Z'});
+  await page.evaluate(e=>{localStorage.setItem('ory-apprentissage-v1',JSON.stringify(e));Sim.calagePage.a.changement();},MA.ajouterA(MA.vide(),lu).entree);await attendre(300);
   assert.equal(await page.locator('#journee-periode .pvc-reel').count(),1,'le trait du réel');
   assert.equal(await page.locator('#journee-periode .pvc-reel-point').count(),jours.length);
   assert.match(await page.locator('#journee-periode .pvc-legende').innerText(),/réel/);
-  const base=await page.evaluate(()=>Sim.calage.correspondance.bases.defaut);
-  assert.deepEqual(base,{titulaires:7.5,interim:7},'la proposition, enregistrée avec la correspondance');
+  assert.deepEqual(await bases(),{titulaires:7.5,interim:7},'la proposition, enregistrée avec les rôles et services');
   assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('ory-calage-v1'))).correspondance.bases.defaut,{titulaires:7.5,interim:7});
-  const r0=await page.evaluate(()=>Sim.calage.reelDeLUnite()[0]);
+  const r0=await page.evaluate(()=>Sim.calagePage.reelDeLUnite(Sim.periode.resultat.bilan)[0]);
   assert.equal(r0.date,jours[0]);assert.ok(Math.abs(r0.reel-(60/7.5+14/7))<1e-9,'le réel du jour : 60 h ÷ 7,5 + 14 h ÷ 7');
   await mesure('charge');
   assert.equal(await page.locator('#journee-periode .pvc-reel').count(),1,'le réel sur la charge (ETP)');
@@ -171,14 +174,14 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   // Le premier jour est incomplet, sans réel ; le deuxième, le premier jour complet, en a un.
   await page.locator('#pv-trace').focus();await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await attendre(100);
   assert.match(await page.locator('#journee-periode .pv-bulle').innerText(),new RegExp('^\\S+ '+jours[0].slice(8,10)+'/'+jours[0].slice(5,7)+' : Unité \\d+ · réel '));
-  await page.evaluate(()=>Sim.calage.changerCorrespondance(c=>{c.bases.defaut.titulaires=8;}));await attendre(300);
+  await page.evaluate(()=>Sim.calagePage.changerReglages('',x=>{x.correspondance.bases.defaut.titulaires=8;}));await attendre(300);
   assert.equal(await page.locator('#journee-periode .pv-bulle').innerText(),'','la bulle d’avant s’efface');
-  await page.evaluate(()=>Sim.calage.changerCorrespondance(c=>{c.bases.defaut.titulaires=7.5;}));await attendre(300);
+  await page.evaluate(()=>Sim.calagePage.changerReglages('',x=>{x.correspondance.bases.defaut.titulaires=7.5;}));await attendre(300);
 
   // 8. Un réglage enregistré ne change pas : 7 h et 7 h, gardés, restent après rechargement.
   await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('ory-calage-v1'));r.correspondance.bases.defaut={titulaires:7,interim:7};localStorage.setItem('ory-calage-v1',JSON.stringify(r));});
   await page.reload();await attendre(600);
-  assert.deepEqual(await page.evaluate(()=>Sim.calage.correspondance.bases.defaut),{titulaires:7,interim:7});
+  assert.deepEqual(await bases(),{titulaires:7,interim:7});
 
   // 9. Une période dans un seul mois : un seul bloc de totaux.
   await importer('vols-un-mois.csv',programme('2026-11-02','2026-11-08'));
@@ -188,6 +191,6 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   assert.deepEqual(sans(await cumuls()),['Total de la période','Moyenne par jour sur la période']);
 
   assert.deepEqual(errors,[],errors.join(' | '));
-  console.log('periode-page-browser : ok — colonne Unité, courbe et réel, première colonne collante, moyennes des personnes, un seul bloc dans un mois, jours complets d’abord, durées en heures, bases de la correspondance.');
+  console.log('periode-page-browser : ok — colonne Unité, courbe et réel, première colonne collante, moyennes des personnes, un seul bloc dans un mois, jours complets d’abord, durées en heures, bases des rôles et services.');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();

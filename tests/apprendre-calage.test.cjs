@@ -50,10 +50,13 @@ test('des heures qui suivent le travail simulé à un facteur connu près : le c
   assert.equal(v.decoupage, 'mois');
   assert.equal(v.tient, true, v.texte);
   assert.equal(v.texte, 'tient');
-  assert.deepEqual(v.criteres.map(c => [c.code, c.tient]), [['ecart', true], ['biais', true], ['bande', true], ['lignes', true]]);
+  // (Évolution 32, seconde moitié : le verdict juge le total de l'unité sur trois seuils ; « lignes » n'est plus un critère.)
+  assert.deepEqual(v.criteres.map(c => [c.code, c.tient]), [['ecart', true], ['biais', true], ['bande', true]]);
   const [ecart, biais, bande] = v.criteres.map(c => c.valeur);
   assert.ok(ecart > 0 && ecart <= 0.05 && Math.abs(biais) <= 0.02 && bande >= 0.7 && bande <= 0.9, JSON.stringify(v.criteres));
-  assert.deepEqual(v.lignes.map(l => [l.nom, l.tient, !!l.sansObjet]), [['Cuisine', true, false], ['Plonge', true, false], ['Bureau', true, true]]);
+  // Chaque groupe de rôles dit son état ; ses mesures hors échantillon restent.
+  assert.deepEqual(v.lignes.map(l => [l.nom, l.etat, l.tient, !!l.sansObjet]), [['Cuisine', 'cale', true, false], ['Plonge', 'cale', true, false], ['Bureau', 'non-simule', true, true]]);
+  assert.match(v.lignes[0].texte, /^calé, « × a » : mieux que la constante \(\d+,?\d* contre \d+,?\d* ETP\), mieux que le calcul seul/);
   assert.ok(v.lignes[0].constante.bat && v.lignes[0].calcul.bat && v.lignes[0].erreur < v.lignes[0].constante.erreur);
   // Les jours jugés : ceux où chaque ligne a son prévu d'un modèle qui ne les a pas appris.
   assert.equal(v.jours, r.previsions.unite.length);
@@ -64,18 +67,54 @@ test('des heures qui suivent le travail simulé à un facteur connu près : le c
   assert.deepEqual(C.validerPolitique(r.politique).lignes, r.politique.lignes);
 });
 
-test('des heures sans lien avec le travail : le verdict ne tient pas, et dit pourquoi', () => {
+test('des heures sans lien avec le travail : le verdict ne tient pas, par l’écart moyen du total, et dit pourquoi', () => {
   const r = apprendre(moisAppris(AF.heuresDuBilan(bilanDeLaPeriode(), { mode: 'sans lien' })));
   const v = r.verdict;
   assert.equal(v.tient, false);
-  assert.match(v.texte, /^ne tient pas : /);
+  assert.match(v.texte, /^ne tient pas : écart moyen du total de l’unité, par jour : \d+,?\d* % du réel en moyenne \(5 % du réel au plus\)/);
+  const ecart = v.criteres.find(c => c.code === 'ecart');
+  assert.equal(ecart.tient, false);
+  assert.ok(ecart.valeur > 0.05, 'écart moyen : ' + ecart.valeur);
+  assert.deepEqual(v.criteres.map(c => c.code), ['ecart', 'biais', 'bande'], 'trois seuils, rien sur les lignes');
+  // Les lignes ne jugent plus le calage : elles disent leur état, et leurs mesures.
   for (const nom of ['Cuisine', 'Plonge']) {
     const l = v.lignes.find(x => x.nom === nom);
-    assert.equal(l.tient, false, nom);
-    assert.match(l.texte, /^aucune formule retenue, « constante » : pas mieux que la constante/);
-    assert.ok(v.raisons.some(x => x.startsWith(nom + ' : ')), nom + ' est dans les raisons');
+    assert.deepEqual([l.etat, l.tient], ['constante', false], nom);
+    assert.match(l.texte, /^comme les mois passés, aucune formule retenue, « constante » : pas mieux que la constante/);
+    assert.ok(!v.raisons.some(x => x.startsWith(nom + ' : ')), nom + ' n’est pas une raison du verdict');
   }
-  assert.equal(v.criteres.find(c => c.code === 'lignes').tient, false);
+});
+
+/* Évolution 32, seconde moitié : chaque groupe de rôles dit son état — calé, le calcul tel quel, comme les mois passés, non
+ * simulé —, d'après le modèle que son effectif prévu suit ; ses mesures hors échantillon restent, sans juger le calage. */
+test('chaque groupe de rôles dit son état : calé, le calcul tel quel, comme les mois passés, non simulé', () => {
+  const erreurs = x => ({ erreurs: { semaines: x, mois: null } });
+  const ligne = (nom, modele, e, references) => ({ nom, cale: true, validation: 'semaines', retenu: { modele, nom: modele === 'x-a' ? '× a' : modele, parametres: {} },
+    candidats: modele === 'x-a' ? [{ modele, ...erreurs(e) }] : [], references });
+  const rapport = { lignes: [
+    ligne('Cuisine', 'x-a', 0.5, { constante: erreurs(1.4), moteur: erreurs(0.9) }),
+    ligne('Magasin', 'moteur', 0.6, { constante: erreurs(1.1), moteur: erreurs(0.6) }),
+    ligne('Accueil', 'constante', 0.7, { constante: erreurs(0.7), moteur: erreurs(2.5) }),
+    { nom: 'Quai', cale: false, raison: 'trop peu de jours comparés' },
+    ligne('Bureau', 'constante', 0.1, { constante: erreurs(0.1), moteur: erreurs(3) })] };
+  // Le total : trois semaines, un prévu à 1 % près du réel.
+  const unite = Array.from({ length: 21 }, (_, i) => ({ date: '2031-03-' + String(i + 3).padStart(2, '0'), reel: 20, prevu: 20 + (i % 2 ? 0.2 : -0.2) }));
+  const v = A.verdictDe(rapport, { unite, lignes: [] }, { mois: 1, hors: ['Bureau'] });
+  assert.deepEqual(v.lignes.map(l => [l.nom, l.etat]), [['Cuisine', 'cale'], ['Magasin', 'calcul'], ['Accueil', 'constante'], ['Quai', 'calcul'], ['Bureau', 'non-simule']]);
+  assert.deepEqual(v.lignes.map(l => A.ETATS[l.etat]), ['calé', 'le calcul tel quel', 'comme les mois passés', 'le calcul tel quel', 'non simulé']);
+  // Les mesures restent : la correction bat la constante et le calcul seul ; le calcul seul ne bat pas lui-même.
+  assert.deepEqual([v.lignes[0].tient, v.lignes[0].erreur, v.lignes[0].constante.erreur, v.lignes[0].calcul.erreur], [true, 0.5, 1.4, 0.9]);
+  assert.equal(v.lignes[1].tient, false);
+  assert.equal(v.lignes[3].texte, 'le calcul tel quel : pas de calage, trop peu de jours comparés');
+  assert.equal(v.lignes[4].texte, 'non simulé : hors simulation, la constante, sans objet');
+  // Le verdict ne juge que le total : il tient, même si des lignes ne font pas mieux que la constante et que le calcul seul.
+  assert.deepEqual(v.criteres.map(c => [c.code, c.tient]), [['ecart', true], ['biais', true], ['bande', false]]);
+  assert.equal(v.tient, false, 'la bande : un prévu si juste que le réel y tombe trop souvent');
+  assert.deepEqual(v.raisons, ['jours où le réel tombe dans la bande P10–P90 : 100 % des 21 jours (de 70 à 90 % des jours)']);
+  // Ce que le calage garde : l'état et l'écart de chaque ligne ; calages-gardes.js le relit.
+  const r = A.resumeDuVerdict(v);
+  assert.deepEqual(r.lignes.map(l => [l.nom, l.etat, l.erreur]), [['Cuisine', 'cale', 0.5], ['Magasin', 'calcul', 0.6], ['Accueil', 'constante', 0.7],
+    ['Quai', 'calcul', undefined], ['Bureau', 'non-simule', undefined]]);
 });
 
 test('deux mois qui ne se suivent pas se jouent chacun de son côté ; un mois sans heures coupe la période', () => {
@@ -126,10 +165,38 @@ test('la même entrée deux fois : le même calage, champ par champ', () => {
   const plusTard = A.calageDe({ ...un, date: '2027-01-04T10:00:00.000Z', politique: { ...un.politique, date: '2027-01-04T10:00:00.000Z' } }, { nom: 'Autre nom' });
   assert.equal(plusTard.id, garde.id);
   assert.deepEqual([plusTard.date, plusTard.nom], ['2027-01-04T10:00:00.000Z', 'Autre nom']);
-  // La règle d'enchaînement coupée change ce que suppose le calage (les réglages de l'unité), donc son identifiant.
+  // La règle d'enchaînement coupée change ce que suppose le calage (les réglages de l'unité, hors temps et équipes), donc son identifiant.
   const coupe = apprendre(mois, { enchainer: false });
-  assert.deepEqual(A.aRefaire(un.signature, coupe.signature).parties, ['unite']);
+  assert.deepEqual(A.aRefaire(un.signature, coupe.signature).parties, ['autres']);
   assert.notEqual(A.calageDe(coupe).id, garde.id);
+});
+
+test('retouche 50b.1 : une seule signature d’un calage, aux règles d’import de l’unité ; l’apprentissage la rend telle quelle', () => {
+  const W = require('../moteur/import-flights.js');
+  const mois = moisAppris(AF.heuresDuBilan(bilanDeLaPeriode())), s = F.sauvegardeAvecRegles();
+  const o = { correspondance: AF.CORRESPONDANCE };
+  // Les règles de l'unité, celles de sa sauvegarde : pas les règles par défaut.
+  const sig = A.signatureDuCalage(s, mois, o);
+  assert.equal(sig.parties.regles, C.empreinte(JSON.stringify(W.reglesCompletes(F.REGLES_PROPRES))));
+  assert.notEqual(sig.parties.regles, A.signatureDuCalage(F.sauvegarde(), mois, o).parties.regles, 'une unité sans règles : les défauts');
+  assert.deepEqual(A.signatureDuCalage(s, mois, { ...o, regles: W.reglesCompletes() }).parties.regles,
+    A.signatureDuCalage(F.sauvegarde(), mois, o).parties.regles, 'des règles données l’emportent');
+  // L'apprentissage signe par elle : le calage appris est « à jour » dès qu'il est appris, sur la même unité.
+  const r = A.apprendre(s, mois, { ...o, date: LE });
+  assert.deepEqual(r.signature, sig);
+  assert.deepEqual(A.aRefaire(r.signature, A.signatureDuCalage(s, mois, o)), { aRefaire: false, parties: [], noms: [], texte: 'à jour' });
+  // La correspondance et les décisions de la sauvegarde, sans elles ; les mois qui apprennent, dans l'ordre ; la part des mois déjà signée.
+  const avecCalage = { ...s, contenu: { ...s.contenu, 'ory-calage-v1': { correspondance: AF.CORRESPONDANCE, decisions: {} } } };
+  assert.deepEqual(A.signatureDuCalage(avecCalage, mois), sig);
+  assert.deepEqual(A.signatureDuCalage(s, [...mois].reverse().concat([{ mois: '2026-12', heures: mois[0].heures }]), o), sig);
+  assert.deepEqual(A.signatureDuCalage(s, [], { ...o, partDesMois: sig.parties.mois }), r.signature, 'la part des mois gardée (la page) : la signature de l’apprentissage');
+  // Une règle d'import changée : « à refaire : les règles d'import ont changé » ; remise : à jour.
+  const autre = F.sauvegardeAvecRegles({ ...F.REGLES_PROPRES, icaoExclus: ['ZZT', 'ZZU'] });
+  assert.equal(A.aRefaire(sig, A.signatureDuCalage(autre, mois, o)).texte, 'à refaire : les règles d’import ont changé');
+  assert.equal(A.aRefaire(sig, A.signatureDuCalage(F.sauvegardeAvecRegles(), mois, o)).texte, 'à jour');
+  // Des règles illisibles : une erreur, rien n'est « à jour ».
+  const abimee = { ...s, contenu: { ...s.contenu, 'ory-import-winrest-v1': { schema: 'ory-import-winrest', version: 9, regles: {} } } };
+  assert.throws(() => A.signatureDuCalage(abimee, mois, o), /version 9 inconnue/);
 });
 
 test('ce que le calage garde tient dans calages-gardes.js : un nom rogné de 80 caractères, des textes de 2000 ; le découpage suit les lignes', () => {

@@ -22,7 +22,15 @@
  *     (l'import des vols reste aussi sur « Programme ») ;
  *   - `geste` : un bouton neuf, qui appelle un geste que la page fournit
  *     (`gestes`), avec son état : un geste qui ne peut pas se faire est grisé,
- *     et dit pourquoi.
+ *     et dit pourquoi ;
+ *   - `lien` : un lien vers une autre page, à un endroit (`lieu`) : il garde
+ *     son mot et son allure de lien (évolution 32 : « Dans Calage → »).
+ *
+ * Évolution 32 (seconde moitié) : la rangée du classeur d'apprentissage.
+ * Retouche 50b.1 : la place que l'outil prend dans le navigateur
+ * (`direPlace`) ; la question de « Remettre l'outil à zéro »
+ * (`questionRemise`, `demanderRemise`) et ce qu'elle efface
+ * (`estEntreeDeLOutil`, `entreesAEffacer`).
  */
 (function (root) {
   'use strict';
@@ -60,7 +68,11 @@
     { id: 'periode', nom: 'Résultats de la période', note: 'La période simulée : chaque jour de travail, chaque équipe, chaque vol.',
       exporter: [{ geste: 'periode', id: 'fi-periode' }] },
     { id: 'liens', nom: 'Liens entre services', note: 'Qui livre qui dans l’unité (un fichier JSON).',
-      importer: ['fc-import-button', 'fc-import'], exporter: ['fc-export'] }
+      importer: ['fc-import-button', 'fc-import'], exporter: ['fc-export'] },
+    // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans la page « Calage », panneau « Ajouter des mois ».
+    { id: 'apprentissage', nom: 'Classeur d’apprentissage', note: 'Les vols et les heures réelles de mois passés, pour le calage.',
+      importer: [{ lien: 'rg-calage', lieu: 'ajouter', id: 'fi-apprentissage-import', nom: 'Dans Calage →' }],
+      vide: [{ geste: 'apprentissage-vide', id: 'fi-apprentissage-vide' }] }
   ];
 
   const SANS_OBJET = '<span class="fi-sans">sans objet</span>';
@@ -108,6 +120,17 @@
       let pose = 0;
       for (const x of (c[s.id] || []).map(normal)) {
         const mot = x.nom || s.mot || s.nom;
+        if (x.lien) {
+          // Un lien vers une autre page (évolution 32) : la page le suit par son `data-page` et son `data-lieu`.
+          const b = doc.createElement('button');
+          b.type = 'button'; b.className = 'lien-discret'; if (x.id) b.id = x.id;
+          b.dataset.page = x.lien; if (x.lieu) b.dataset.lieu = x.lieu;
+          // Son nom, comme celui des autres boutons du tableau : « Importer dans Calage : Classeur d'apprentissage ».
+          const ou = mot.replace(/\s*→$/, '');
+          b.textContent = mot; b.setAttribute('aria-label', s.nom + ' ' + ou.charAt(0).toLowerCase() + ou.slice(1) + ' : ' + c.nom);
+          cellule.appendChild(b); pose++;
+          continue;
+        }
         if (x.declenche || x.geste) {
           // Un bouton neuf : il clique un élément resté à sa place, ou appelle un geste de la page.
           if (x.declenche && !doc.querySelector(x.declenche)) continue;
@@ -181,7 +204,9 @@
       }
     }
     const restaurer = doc.getElementById('sauvegarde-import-btn'), champ = doc.getElementById('sauvegarde-import');
-    if (restaurer) { const r = dire(restaurer.parentElement, 'fi-verrou-restaurer', raison); griser(restaurer, r); }
+    // « Remettre l'outil à zéro » (retouche 50b.1) : grisé comme « Restaurer », et la même phrase dit pourquoi.
+    const zero = doc.getElementById('sauvegarde-zero');
+    if (restaurer) { const r = dire(restaurer.parentElement, 'fi-verrou-restaurer', raison); griser(restaurer, r); if (zero) griser(zero, r); }
     if (champ) griser(champ, null);
   }
 
@@ -193,7 +218,91 @@
       + ' à ' + deux(t.getHours()) + ':' + deux(t.getMinutes()) + '.';
   }
 
-  const api = { SENS, CLASSEURS, tableau, poser, maj, verrouiller, direSauvegarde };
+  /* ---- la place prise, la remise à zéro (évolution 32, seconde moitié) ---------------------------------------- */
+
+  const MO = 1024 * 1024;
+  /** Des caractères gardés (le navigateur en compte un pour chacun), en Mo, à deux décimales : « 0,52 Mo ». */
+  const enMo = n => (Math.max(0, n || 0) / MO).toFixed(2).replace('.', ',') + ' Mo';
+  /**
+   * Ce que le navigateur garde, en mots : l'unité, les vols chargés, les mois passés, les calages — ce qui n'y est pas
+   * ne se dit pas. `articles` : « les 6 mois passés et les 3 calages » (la question) ; sinon « 6 mois passés et 3 calages ».
+   * @param {{vols?:boolean, mois?:number, calages?:number}} o
+   */
+  function ceQuiVit(o, articles) {
+    const compte = (n, un, plusieurs, seul) => (articles ? (n > 1 ? 'les ' + n + ' ' + plusieurs : seul) : n + ' ' + (n > 1 ? plusieurs : un));
+    const l = ['l’unité'];
+    if (o.vols) l.push('les vols chargés');
+    if (o.mois > 0) l.push(compte(o.mois, 'mois passé', 'mois passés', 'le mois passé'));
+    if (o.calages > 0) l.push(compte(o.calages, 'calage', 'calages', 'le calage'));
+    return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0];
+  }
+  /**
+   * La place que l'outil prend dans ce navigateur (la carte « Sauvegarder tout votre travail », retouche 50b.1) :
+   * « Dans ce navigateur : 0,52 Mo sur 5 Mo environ. » — un seul nombre, arrondi au centième.
+   * @param {{caracteres?:number}} o  `caracteres` : `OrlyMoisAppris.place(…).total`
+   */
+  function direPlace(o = {}) {
+    return 'Dans ce navigateur : ' + enMo(o.caracteres) + ' sur 5 Mo environ.';
+  }
+  const deux = n => String(n).padStart(2, '0');
+  /**
+   * Les textes de la question « Remettre l'outil à zéro ? » : ce qui sera effacé, et ce qui serait perdu depuis la
+   * dernière sauvegarde (`derniere`, ISO ; aucune : tout).
+   * @param {{vols?:boolean, mois?:number, calages?:number, derniere?:string|null}} o
+   * @returns {{titre:string, efface:string, perte:string}}
+   */
+  function questionRemise(o = {}) {
+    const t = o.derniere ? new Date(o.derniere) : null, date = t && Number.isFinite(t.getTime())
+      ? 'du ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + '/' + t.getFullYear() + ' à ' + deux(t.getHours()) + ':' + deux(t.getMinutes()) : null;
+    return { titre: 'Remettre l’outil à zéro ?',
+      efface: 'Tout ce que ce navigateur garde sera effacé : ' + ceQuiVit(o, true) + '. L’outil repart vide, comme au premier jour.',
+      perte: 'Cela ne se défait pas. ' + (date ? 'Votre dernière sauvegarde date ' + date + ' ; ce que vous avez fait depuis serait perdu.'
+        : 'Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.') };
+  }
+  /** Les réponses de la question, dans l'ordre des boutons : la seule pleine d'abord, « Annuler » en dernier. */
+  const REPONSES_REMISE = [
+    { valeur: 'sauver', texte: 'Tout sauvegarder, puis remettre à zéro', plein: true },
+    { valeur: 'effacer', texte: 'Remettre à zéro sans sauvegarder' },
+    { valeur: 'non', texte: 'Annuler' }
+  ];
+  /**
+   * La question, la seule fenêtre par-dessus la page (le `dialog.question` des autres questions) : trois boutons. Le
+   * clavier commence sur « Annuler » (le geste ne se défait pas) ; Échap annule.
+   * @returns {Promise<'sauver'|'effacer'|null>}
+   */
+  function demanderRemise(doc, textes) {
+    return new Promise(resolve => {
+      const retour = doc.activeElement, d = doc.createElement('dialog');
+      d.className = 'question'; d.id = 'question-remise';
+      d.setAttribute('aria-labelledby', 'remise-titre'); d.setAttribute('aria-describedby', 'remise-efface remise-perte');
+      d.innerHTML = `<form method="dialog"><h2 id="remise-titre">${esc(textes.titre)}</h2>
+        <p id="remise-efface">${esc(textes.efface)}</p><p id="remise-perte">${esc(textes.perte)}</p>
+        <div class="question-boutons">${REPONSES_REMISE.map(r => `<button type="submit" class="btn${r.plein ? ' btn-play' : ''}" value="${r.valeur}">${esc(r.texte)}</button>`).join('')}</div></form>`;
+      doc.body.appendChild(d);
+      d.addEventListener('close', () => {
+        const v = d.returnValue; d.remove();
+        if (retour && retour.isConnected && typeof retour.focus === 'function') retour.focus({ preventScroll: true });
+        resolve(v === 'sauver' || v === 'effacer' ? v : null);
+      }, { once: true });
+      d.showModal();
+      d.querySelector('[value=non]').focus();
+    });
+  }
+  /** Les entrées que l'outil écrit dans le navigateur (« ory-… », « orly-… »), préférences comprises ; le tiroir de la version 2 (« ory-v2:… ») n'en est pas. */
+  const ENTREE_DE_L_OUTIL = /^(ory|orly)-/;
+  const estEntreeDeLOutil = k => typeof k === 'string' && ENTREE_DE_L_OUTIL.test(k) && k.indexOf('ory-v2:') !== 0;
+  /**
+   * Les entrées à effacer, dans l'ordre : celles de l'outil, la révision (« ory-revision ») en dernier. Le garde des
+   * onglets (stockage.js) refuse d'effacer une donnée quand la révision n'est plus là : il croit qu'un autre onglet a écrit.
+   * @param {string[]} cles  les clés du navigateur
+   */
+  function entreesAEffacer(cles) {
+    const l = (cles || []).filter(estEntreeDeLOutil);
+    return l.filter(k => k !== 'ory-revision').concat(l.filter(k => k === 'ory-revision'));
+  }
+
+  const api = { SENS, CLASSEURS, tableau, poser, maj, verrouiller, direSauvegarde, enMo, ceQuiVit, direPlace, questionRemise, REPONSES_REMISE,
+    demanderRemise, estEntreeDeLOutil, entreesAEffacer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFichiers = api;
 })(typeof window !== 'undefined' ? window : globalThis);

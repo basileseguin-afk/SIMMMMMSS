@@ -2,8 +2,9 @@
  *  LA COURBE DE LA PÉRIODE (version 1, évolution 15 d)
  *  ------------------------------------------------------------------------
  *  Au-dessus du tableau de la page Période : la colonne « Unité » jour par
- *  jour (la mesure choisie, le total des services), et le réel s'il est
- *  importé (« Réel et calage »), pour une mesure qui se compare à des ETP par
+ *  jour (la mesure choisie, le total des services), et le réel des jours
+ *  qui ont des heures dans les mois passés (la page « Calage », évolution 32 ;
+ *  avant, le réel importé dans « Réel et calage »), pour une mesure qui se compare à des ETP par
  *  jour (personnes, besoin, charge, personnes du service). Un rond plein
  *  par jour complet, un rond creux par jour incomplet (hors des totaux) ; le
  *  trait ne relie que les jours complets qui se suivent. Le réel : un trait
@@ -16,7 +17,7 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-  // LARGEUR_MIN : 320 px depuis l'évolution 29 (480 avant) ; un panneau ouvert à côté du tableau (« Réel et calage ») laisse
+  // LARGEUR_MIN : 320 px depuis l'évolution 29 (480 avant) ; un panneau ouvert à côté du tableau (un jour, « ? ») laisse
   // à la courbe une colonne plus étroite, où elle se dessine en entier.
   const HAUT = 150, MARGE_G = 56, MARGE_D = 16, AXE = 22, LARGEUR_MIN = 320, ETIQUETTE_MIN = 44;
   const jourCourt = d => d.slice(8, 10) + '/' + d.slice(5, 7);
@@ -59,7 +60,7 @@
   function legende(pts, o) {
     return '<div class="pvc-legende" aria-hidden="true"><span class="pvc-l-unite">' + esc(o.nom) + ' de l’unité</span>'
       + (pts.some(p => p.v != null && !p.complet) ? '<span class="pvc-l-incomplet">jour incomplet</span>' : '')
-      + (pts.some(p => p.reel != null) ? '<span class="pvc-l-reel">réel (ETP, d’après la correspondance)</span>' : '') + '</div>';
+      + (pts.some(p => p.reel != null) ? '<span class="pvc-l-reel">réel des mois passés (ETP)</span>' : '') + '</div>';
   }
 
   /** La courbe en SVG, `o.largeur` pixels. `o` : { largeur, ecrire, nom }. */

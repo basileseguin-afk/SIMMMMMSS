@@ -68,6 +68,8 @@
     if (p.equipe) return { page: 'mu-services', equipe: p.equipe, ...(p.service ? { service: p.service } : {}),
       ...(p.code === 'hors-parcours' && (p.classes || []).length ? { commande: p.classes[0] } : {}), ...(CHAMPS[p.code] ? { champ: CHAMPS[p.code] } : {}) };
     if (p.service) return { page: 'mu-services', service: p.service };
+    // Un point de la page « Calage » (évolution 32, seconde moitié) : le panneau qui le règle (un calage, un mois, les rôles).
+    if (p.page === 'rg-calage') return { page: 'rg-calage', ...(p.lieu ? { lieu: p.lieu } : {}) };
     // « Vos services et leurs équipes », et le point bloquant quand il sait ses services : le premier service à compléter.
     if (p.etape && (p.services || []).length && p.services[0] != null) return { page: 'mu-services', service: p.services[0] };
     if (!p.page || p.page === 'mu-pas') return null;

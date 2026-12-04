@@ -1,6 +1,6 @@
-/* Le menu (évolution 22 a ; évolution 26 f) : l'accueil en tête, puis deux blocs, quatorze entrées, toutes visibles —
+/* Le menu (évolution 22 a ; évolution 26 f ; évolution 32) : l'accueil en tête, puis deux blocs, quinze entrées, toutes visibles —
  * « Lire » (Synthèse, En direct, Planning, Période, Détails, Comparer), puis « Régler » dans l'ordre du travail, sans
- * sous-groupes (Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Contrôles), et
+ * sous-groupes (Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Calage, Contrôles), et
  * « Fichiers » en bas. Plus de partie à ouvrir ni de mention « Plus ». L'accueil guide dans l'ordre du travail.
  * L'application s'ouvre sur la Synthèse quand une journée se calcule, sinon sur l'accueil. La pastille des problèmes
  * est sur « Contrôles ».
@@ -16,8 +16,8 @@ const URL_SITE=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const LIRE=['Synthèse','En direct','Planning','Période','Détails','Comparer'];
 // (Évolution 23 a : « Plan » n'est plus au menu — treize entrées, contre quatorze. Évolution 26 c : « Commandes », en tête
 // de « Régler », sans titre d'espace — quatorze entrées. Évolution 26 f : « Régler » dans l'ordre du travail, chaque
-// entrée au nom de sa page.)
-const REGLER=[['Commandes',['Commandes']],['L’unité',['Services et équipes','Chemins']],['Vols',['Programme des vols','Planche retour']],['Simulation',['Réglages','Contrôles']]];
+// entrée au nom de sa page. Évolution 32 : « Calage », entre « Réglages » et « Contrôles » — quinze entrées.)
+const REGLER=[['Commandes',['Commandes']],['L’unité',['Services et équipes','Chemins']],['Vols',['Programme des vols','Planche retour']],['Simulation',['Réglages','Calage','Contrôles']]];
 const REGLER_MENU=REGLER.map(([,e])=>['',e]);   // (sans titre d'espace au menu)
 /** Le guide de l'accueil (évolution 26 f) : ses six étapes, dans l'ordre du travail. */
 const GUIDE=['mu-commandes','mu-services','mu-flux','mu-pas','v-programme','j-chiffres'];
@@ -73,7 +73,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   assert.equal(await page.locator('#menu .so-plus, #menu .so-secondaire, #menu [data-vers-partie]:not([data-vers-partie=accueil]), #menu .menu-partie').count(),0,'ni « Plus », ni partie à ouvrir');
   assert.equal(await page.locator('#menu > .menu-liste .menu-accueil:first-child [data-vers-partie=accueil]').count(),1,'l’accueil, en tête du menu');
   assert.equal(await page.locator('#menu [data-sous-onglet]:not(:visible)').count(),0,'toutes les entrées se voient');
-  assert.equal(await page.locator('#menu [data-sous-onglet] svg.ico').count(),12,'un pictogramme par entrée');
+  assert.equal(await page.locator('#menu [data-sous-onglet] svg.ico').count(),13,'un pictogramme par entrée');
   // Chaque entrée ouvre sa page, ou la première de son groupe ; le fil d'Ariane dit l'espace, le titre la page ou le groupe.
   const attendues=[['j-chiffres','Lire','Synthèse'],['j-plan','Lire','En direct'],['at-planning','Lire','Planning des équipes'],['groupe:details','Lire','Détails',['at-repas','v-departs','j-stocks','j-details']],
     ['j-comparer','Lire','Comparer deux essais'],['mu-commandes','Commandes','Commandes'],['v-programme','Vols','Programme des vols'],['v-planche','Vols','Planche retour'],
@@ -82,7 +82,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
     // « Chemins » : une seule page depuis l'évolution 22 (c), sans onglets internes ; « Liens entre services » n'est
     // jamais au menu. « Contrôles » : une seule page depuis l'évolution 22 (d) — deux pages et un panneau en un.
     ['mu-flux','L’unité','Chemins'],
-    ['rg-simulation','Simulation','Réglages de la simulation'],['mu-pas','Simulation','Contrôles']];
+    ['rg-simulation','Simulation','Réglages de la simulation'],['rg-calage','Simulation','Calage'],['mu-pas','Simulation','Contrôles']];
   for(const [cle,espace,titre,pages] of attendues){
     await page.locator(`#menu [data-entree="${cle}"]`).click();await attendre();
     assert.equal(await courant(),cle);
@@ -297,7 +297,7 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
    const site=await F.charger(p,nav,URL_SITE,{csv:date,pageId:'j-chiffres'});
    try{
     const lus=()=>p.evaluate(()=>[...document.querySelectorAll('#menu [data-sous-onglet] > span:not(.so-badge), #btn-sauvegarde > span:last-child')].map(x=>x.textContent.trim()));
-    assert.deepEqual(await lus(),TREIZE,T+'les treize entrées, dans l’ordre');
+    assert.deepEqual(await lus(),TREIZE,T+'les quinze entrées, dans l’ordre');
     // Sans défilement : la zone du menu ne déborde pas, et chaque entrée tient dans l'écran.
     const m=await p.evaluate(()=>{const z=document.querySelector('.barre-defile');
       return {deborde:z.scrollHeight-z.clientHeight,bas:Math.max(...[...document.querySelectorAll('#menu [data-sous-onglet], .barre-pied .barre-lien')].map(b=>b.getBoundingClientRect().bottom)),
@@ -326,8 +326,8 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
      // « Étapes de chaque commande ») et garde l'ancien nom de la sienne (« Chemins de production ») : dix-neuf pages.
      // Évolution 22 (d) : « Contrôles » a repris « Contrôles détaillés », et garde l'ancien nom de sa page (« Prêt à
      // simuler ? ») et celui du panneau « Problèmes » : dix-huit pages, douze noms repris. Évolution 26 (c) : « Commandes »,
-     // dix-neuf pages.
-     assert.equal(new Set(noms.filter(x=>!x[4]).map(x=>x[0])).size,19,'les dix-neuf pages');
+     // dix-neuf pages. Évolution 32 : « Calage », vingt pages.
+     assert.equal(new Set(noms.filter(x=>!x[4]).map(x=>x[0])).size,20,'les vingt pages');
      assert.deepEqual([...new Set(noms.filter(x=>x[4]).map(x=>x[4]))].sort(),['at-chemins','at-equipes','at-grille','at-recap','mu-carte','mu-flux:avant','mu-pas:avant','mu-pas:problemes','rg-minutes','rg-recap','u-lecture','u-services'],'et les douze noms repris');
      // (Correction 23 g : « Temps par vol » ouvrait l'entrée « Tous les temps par vol », son tableau à droite. Évolution 28 e :
      // « Temps par vol » et « Temps par vol par service » mènent au récap des temps de « Commandes ».)
@@ -373,13 +373,13 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
     assert.equal(await p.locator('#view-accueil').isVisible(),false);
     assert.equal(await p.locator('#bilan-journee').isVisible(),true);
     assert.equal(await p.locator('#menu [aria-selected=true]').getAttribute('data-entree'),'j-chiffres');
-    assert.deepEqual(await lus(),TREIZE,T+'le programme daté est resté : treize entrées, « Période » comprise');
+    assert.deepEqual(await lus(),TREIZE,T+'le programme daté est resté : quinze entrées, « Période » comprise');
     // Cette ouverture n'est pas un choix : la dernière page choisie de « Lire » reste « Comparer ».
     assert.deepEqual(await p.evaluate(()=>[Sim.onglets.ouverture,Sim.onglets.choix.resultats,JSON.parse(localStorage.getItem('ory-menu-pages')).resultats]),[true,'j-comparer','j-comparer'],T+'la page choisie reste retenue');
    }finally{site.effacer();await p.close();}
   }
 
   assert.deepEqual(errors,[],'aucune erreur de page');
-  console.log('menu-browser : ok — l’accueil en tête, quatorze entrées en deux blocs, dans l’ordre, à 1 366 × 768 et 1 920 × 1 080, sans défilement ; l’accueil suit ; ouverture sur la Synthèse ; une pastille, sur « Contrôles » ; chaque ancien nom par « Aller à… »');
+  console.log('menu-browser : ok — l’accueil en tête, quinze entrées en deux blocs, dans l’ordre, à 1 366 × 768 et 1 920 × 1 080, sans défilement ; l’accueil suit ; ouverture sur la Synthèse ; une pastille, sur « Contrôles » ; chaque ancien nom par « Aller à… »');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

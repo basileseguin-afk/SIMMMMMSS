@@ -1,6 +1,6 @@
 /* Évolution 26 (f) — les compagnies d'abord : le menu, l'accueil et « il ne manque que les vols ».
  *   1. Le menu : l'accueil en tête, au-dessus de « Lire » ; « Régler » dans l'ordre du travail, sans sous-groupes
- *      (Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Contrôles). L'entrée de
+ *      (Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Calage, Contrôles). L'entrée de
  *      l'accueil dit qu'on y est, et y mène.
  *   2. « Aller à… » trouve « Commandes » et l'accueil.
  *   3. L'accueil guide dans l'ordre du travail : les compagnies et leurs commandes, les services et leurs équipes, les
@@ -17,7 +17,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const VolsExemple=require('./vols-exemple.cjs');
 const URL_SITE=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const LIRE=['Synthèse','En direct','Planning','Détails','Comparer'];
-const REGLER=['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles'];
+const REGLER=['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles'];
 const PRET='Le site est prêt : il ne manque que les vols';
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});

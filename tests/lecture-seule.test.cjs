@@ -31,8 +31,8 @@ test('le choix se garde comme le thème : une préférence d’affichage, hors d
 test('la lecture seule ferme les pages du bloc « Régler », sauf « Contrôles », qui se lit', () => {
   const pages = O.PARTIES.flatMap(p => p.pages.map(x => x.id));
   assert.deepEqual(pages.filter(id => L.fermee(O, id)),
-    // (Évolution 26 f : dans l'ordre du travail — les commandes, l'unité, puis les vols.)
-    ['mu-commandes', 'mu-services', 'mu-flux', 'u-liens', 'u-plan', 'v-programme', 'v-planche', 'rg-simulation']);
+    // (Évolution 26 f : dans l'ordre du travail — les commandes, l'unité, puis les vols. Évolution 32 : « Calage ».)
+    ['mu-commandes', 'mu-services', 'mu-flux', 'u-liens', 'u-plan', 'v-programme', 'v-planche', 'rg-simulation', 'rg-calage']);
   // Les pages de résultats, « Fichiers », et « Contrôles » (évolution 23 d : celui qui lit les résultats doit savoir
   // s'il reste des points à corriger) restent ouvertes.
   assert.deepEqual(pages.filter(id => !L.fermee(O, id)),
@@ -120,7 +120,7 @@ test('le menu : en lecture seule, les pages de « Régler » ne s’ouvrent pas,
   // Arrêtée : le menu d'avant, et les pages s'ouvrent.
   lecture = false; so.rendre();
   assert.equal(/data-ferme/.test(hote.innerHTML), false);
-  assert.equal((hote.innerHTML.match(/data-sous-onglet=/g) || []).length, 12);   // (évolution 23 a : « Plan » n'est plus au menu ; 26 c : « Commandes » y est)
+  assert.equal((hote.innerHTML.match(/data-sous-onglet=/g) || []).length, 13);   // (évolution 23 a : « Plan » n'est plus au menu ; 26 c : « Commandes » y est ; 32 : « Calage »)
   so.choisir('mu-services');
   assert.equal(so.page, 'mu-services');
 });

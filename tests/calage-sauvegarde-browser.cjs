@@ -23,8 +23,8 @@ const URL_SECOURS=pathToFileURL(path.resolve(__dirname,'../secours.html')).href;
 const OPTIONS={headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})};
 const LE='2031-02-20T08:00:00.000Z',CALAGES='ory-calages-v1',MOIS='ory-apprentissage-v1',VOLS='ory-vols-v1';
 // Ce que disent les restaurations « sans » (l'espace avant « : » est insécable à l'écran).
-const MOIS_GARDES=/Cette sauvegarde ne contient pas de mois appris\s: les mois appris sont gardés\./;
-const LES_DEUX_GARDES=/Cette sauvegarde ne contient ni vols ni mois appris\s: les vols chargés et les mois appris sont gardés\./;
+const MOIS_GARDES=/Cette sauvegarde ne contient pas de mois passés\s: les mois passés sont gardés\./;
+const LES_DEUX_GARDES=/Cette sauvegarde ne contient ni vols ni mois passés\s: les vols chargés et les mois passés sont gardés\./;
 const CALAGES_RETIRES=/Elle n’a pas de calages gardés\s: ceux de ce navigateur, appris sur une autre unité, seront retirés\./;
 
 /** Deux mois appris fictifs : la feuille « Vols » (un programme daté de janvier et de février) et la feuille « Heures ». */
@@ -96,7 +96,7 @@ const entrees=page=>page.evaluate(cles=>Object.fromEntries(cles.map(k=>[k,JSON.p
   const lignesMois=complet.texte.slice(complet.texte.indexOf('"'+MOIS+'"')).split('\n');
   assert.equal(lignesMois.filter(l=>/^ {8}\{"mois":"2031-0[12]","vols":\{/.test(l)).length,2,'un mois par ligne');
   assert.ok(complet.texte.endsWith('\n      ]\n    }\n  }\n}'),'les mois appris, la dernière entrée');
-  assert.match(await page.locator('#sauvegarde-etat').innerText(),/parties enregistrées, avec les vols et les mois appris\./);
+  assert.match(await page.locator('#sauvegarde-etat').innerText(),/parties enregistrées, avec les vols et les mois passés\./);
   // « Exporter sans les vols » : ni vols ni mois appris ; les calages gardés restent (des paramètres).
   const sansVols=await telecharger(page,'#sauvegarde-export-site');
   const site=JSON.parse(sansVols.texte);
@@ -104,8 +104,8 @@ const entrees=page=>page.evaluate(cles=>Object.fromEntries(cles.map(k=>[k,JSON.p
   assert.deepEqual(site.contenu[CALAGES],GARDES);
   assert.equal(horsDate(sansVols.texte),horsDate(JSON.stringify({schema:'ory-sauvegarde',version:1,date:site.date,contenu:site.contenu},null,2)),'du JSON indenté de deux espaces, comme avant');
   assert.match(sansVols.nom,/^ory-sauvegarde-sans-vols-\d{4}-\d\d-\d\d\.json$/);
-  assert.match(await page.locator('#sauvegarde-etat').innerText(),/parties enregistrées, sans les vols ni les mois appris\./);
-  assert.match(await notifs(page),/Sauvegarde sans les vols ni les mois appris téléchargée/);
+  assert.match(await page.locator('#sauvegarde-etat').innerText(),/parties enregistrées, sans les vols ni les mois passés\./);
+  assert.match(await notifs(page),/Sauvegarde sans les vols ni les mois passés téléchargée/);
   // La page de secours rend les mêmes entrées (les mois appris en JSON indenté : elle ne fait que recopier).
   const secours=await ctx.newPage();suivre(secours,erreurs);
   await secours.goto(URL_SECOURS);await secours.waitForTimeout(300);
@@ -117,7 +117,7 @@ const entrees=page=>page.evaluate(cles=>Object.fromEntries(cles.map(k=>[k,JSON.p
   await vider();
   assert.deepEqual(await entrees(page),{[CALAGES]:null,[MOIS]:null,[VOLS]:null});
   const q3=await restaurer('ory-sauvegarde-complete.json',complet.texte);
-  assert.match(q3,/Les vols de la sauvegarde seront chargés\. Les mois appris de la sauvegarde seront chargés\./);
+  assert.match(q3,/Les vols de la sauvegarde seront chargés\. Les mois passés de la sauvegarde seront chargés\./);
   assert.deepEqual(await entrees(page),avant,'restaurée ailleurs : les mêmes calages gardés, les mêmes mois appris, les mêmes vols');
   assert.equal(await notifs(page),'');
   await nav.aller(page,'u-sauvegarde');
@@ -136,7 +136,7 @@ const entrees=page=>page.evaluate(cles=>Object.fromEntries(cles.map(k=>[k,JSON.p
   // Avec des vols, sans mois appris : les vols sont remplacés, les mois appris restent.
   const {[MOIS]:_m,...sansMois}=lu.contenu;
   const q4b=await restaurer('ory-sauvegarde-sans-mois.json',JSON.stringify({...lu,contenu:sansMois},null,2));
-  assert.match(q4b,/Les vols chargés seront remplacés par ceux de la sauvegarde\. Cette sauvegarde ne contient pas de mois appris\s: les mois appris sont gardés\./);
+  assert.match(q4b,/Les vols chargés seront remplacés par ceux de la sauvegarde\. Cette sauvegarde ne contient pas de mois passés\s: les mois passés sont gardés\./);
   assert.deepEqual(await entrees(page),avant);
   assert.match(await notifs(page),MOIS_GARDES);
   // Sans calages gardés (une sauvegarde d'avant) : ceux du navigateur s'en vont ; les vols et les mois appris restent.

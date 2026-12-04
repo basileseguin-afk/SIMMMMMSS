@@ -77,8 +77,11 @@
     '   Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.',
     'Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.',
     '',
-    'Refusé, avec la ligne et ce qu’il faut corriger : des heures supp plus grandes que les heures réalisées, une heure négative, une date illisible,',
-    '   une colonne manquante, ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).',
+    'Écartée, sans refuser le fichier : une case incohérente, c’est-à-dire les heures réalisées et les heures supp des titulaires, ou celles de l’intérim,',
+    '   quand les heures supp sont plus grandes que les heures réalisées, qu’une heure est négative, ou que des heures supp sont écrites sans heures réalisées.',
+    '   Ses heures sont inconnues : ce jour ne compte pas pour ce rôle. L’autre paire de la ligne reste. Corrigez le classeur et réimportez-le pour la garder.',
+    'Refusé, avec la ligne et ce qu’il faut corriger : une date illisible, une colonne manquante,',
+    '   ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).',
     '',
     'Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :',
     '   date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim',
@@ -107,14 +110,20 @@
     const parMois = new Map();
     for (const l of lu.lignes) {
       const m = moisDe(l.date);
-      if (!parMois.has(m)) parMois.set(m, { format, ...(format === 'ancien' ? { avecSupp: !!lu.avecSupp } : {}), roles: [], rang: new Map(), lignes: [] });
+      if (!parMois.has(m)) parMois.set(m, { format, ...(format === 'ancien' ? { avecSupp: !!lu.avecSupp } : {}), roles: [], rang: new Map(), lignes: [], ecartees: [] });
       const x = parMois.get(m);
       if (!x.rang.has(l.role)) { x.rang.set(l.role, x.roles.length); x.roles.push(l.role); }
       const nombres = format === 'standard' ? l.lus : l.vide ? [null, null, l.supp] : [l.titulaires, l.interim, l.supp];
       x.lignes.push([+l.date.slice(8, 10), x.rang.get(l.role), ...nombres]);
+      // Les cases écartées (évolution 32, seconde moitié) : le jour, le rang du rôle, la paire, la raison (un code) ; aucun nombre.
+      for (const e of l.ecartees || []) x.ecartees.push([+l.date.slice(8, 10), x.rang.get(l.role), CATEGORIE_COURTE[e.categorie], e.code]);
     }
-    return new Map([...parMois].map(([m, { rang, ...x }]) => [m, x]));
+    return new Map([...parMois].map(([m, { rang, ecartees, ...x }]) => [m, { ...x, ...(ecartees.length ? { ecartees } : {}) }]));
   }
+  /** Une paire d'une case écartée, en une lettre : t (titulaires), i (intérim). */
+  const CATEGORIE_COURTE = { titulaires: 't', interim: 'i' }, CATEGORIE_LONGUE = { t: 'titulaires', i: 'interim' };
+  /** Les raisons d'une case écartée (moteur/reel.js, ecarterLus). */
+  const CODES_ECARTEES = ['supp', 'negatif', 'sans-realisees'];
 
   /**
    * Le réel d'heures gardées (un ou plusieurs mois), tel que moteur/reel.js le contrôle et le compare : une ligne par
@@ -127,16 +136,43 @@
     for (const { mois, heures: h } of liste) {
       if (!h) continue;
       avecSupp = avecSupp || h.format === 'standard' || !!h.avecSupp;
+      const ec = ecarteesParLigne(h);
       h.lignes.forEach((l, i) => {
-        const date = mois + '-' + String(l[0]).padStart(2, '0'), role = h.roles[l[1]];
-        lignes.push({ ligne: i + 2, date, role, ...ligneDesNombres(h, l.slice(2)) });
+        const date = mois + '-' + String(l[0]).padStart(2, '0'), role = h.roles[l[1]], e = ec[i];
+        lignes.push({ ligne: i + 2, date, role, ...ligneDesNombres(h, l.slice(2), e), ...(e ? { ecartees: e } : {}) });
       });
     }
     return { lignes, avecSupp, avecService: true };
   }
-  /** Les heures d'une ligne gardée : au classeur standard, réalisées moins supp (moteur/reel.js) ; au format d'aujourd'hui, comme il se lit. */
-  function ligneDesNombres(h, n) {
-    if (h.format === 'standard') return R().heuresStandard(n);
+  /**
+   * Les cases écartées d'un mois, rendues à leurs lignes : par numéro de ligne, [{ categorie, code, raison }], comme
+   * moteur/reel.js les lit. Une case va à une ligne de son jour et de son rôle dont la paire est vide, dans l'ordre des
+   * lignes : deux lignes du même jour et du même rôle (un double) gardent chacune la leur.
+   */
+  function ecarteesParLigne(h) {
+    const file = new Map(), parLigne = [];
+    for (const [jour, rang, c, code] of h.ecartees || []) {
+      const k = jour + '|' + rang + '|' + c;
+      if (!file.has(k)) file.set(k, []);
+      file.get(k).push({ categorie: CATEGORIE_LONGUE[c], code, raison: R().raisonEcartee(code, CATEGORIE_LONGUE[c]) });
+    }
+    if (!file.size) return parLigne;
+    h.lignes.forEach((l, i) => {
+      for (const c of pairesVides(l)) {
+        const x = (file.get(l[0] + '|' + l[1] + '|' + c) || []).shift();
+        if (x) (parLigne[i] = parLigne[i] || []).push(x);
+      }
+    });
+    return parLigne;
+  }
+  /** Les paires vides d'une ligne du classeur standard (réalisées et supp vides) : « t », « i ». */
+  const pairesVides = l => ['t', 'i'].filter((c, k) => l[2 + k] === null && l[4 + k] === null);
+  /**
+   * Les heures d'une ligne gardée : au classeur standard, réalisées moins supp (moteur/reel.js), une case écartée
+   * inconnue ; au format d'aujourd'hui, comme il se lit.
+   */
+  function ligneDesNombres(h, n, ecartees) {
+    if (h.format === 'standard') return R().heuresStandard(n, ecartees);
     const [t, i, s] = n;
     return { titulaires: t ?? 0, interim: i ?? 0, supp: h.avecSupp ? s : null, ...(t === null && i === null ? { vide: true } : {}) };
   }
@@ -267,7 +303,7 @@
   function validerHeures(h, mois) {
     const ou = mois + ', heures : ';
     if (!objet(h)) throw refus(ou + 'un objet est attendu.');
-    const connues = ['fichier', 'importeLe', 'format', 'roles', 'lignes', ...(h.format === 'ancien' ? ['avecSupp'] : [])];
+    const connues = ['fichier', 'importeLe', 'format', 'roles', 'lignes', ...(h.format === 'ancien' ? ['avecSupp'] : ['ecartees'])];
     for (const k of Object.keys(h)) if (!connues.includes(k)) throw refus(ou + 'champ inconnu « ' + k + ' ».');
     if (!chaine(h.fichier) || !h.fichier.trim()) throw refus(ou + 'le nom du fichier manque.');
     if (!estInstant(h.importeLe)) throw refus(ou + 'la date de l’import est illisible.');
@@ -289,8 +325,46 @@
       if (h.format === 'standard') { try { R().verifierLus(nombres); } catch (err) { throw refus(ici + err.message); } }
       else if (!h.avecSupp && nombres[2] !== null) throw refus(ici + 'des heures supp sans leur colonne.');
     });
+    const ecartees = h.ecartees === undefined ? null : validerEcartees(h, mois, ou);
     return { fichier: h.fichier, importeLe: h.importeLe, format: h.format, ...(h.format === 'ancien' ? { avecSupp: h.avecSupp } : {}),
-      roles: roles.slice(), lignes: h.lignes.map(l => l.slice()) };
+      roles: roles.slice(), lignes: h.lignes.map(l => l.slice()), ...(ecartees ? { ecartees } : {}) };
+  }
+
+  /**
+   * Les cases écartées d'un mois (évolution 32, seconde moitié) : chacune [jour, rang du rôle, « t » ou « i », raison] —
+   * une ligne du mois, dont la paire (réalisées, supp) est vide ; pour un jour et un rôle, autant de cases au plus que de
+   * lignes à cette paire vide (un double en a deux). Aucun nombre, aucun nom.
+   */
+  function validerEcartees(h, mois, ou) {
+    if (!Array.isArray(h.ecartees) || !h.ecartees.length || h.ecartees.length > 2 * h.lignes.length) throw refus(ou + 'la liste des cases écartées est invalide.');
+    const lignes = new Set(), vides = new Map();
+    for (const l of h.lignes) {
+      lignes.add(l[0] + '|' + l[1]);
+      for (const c of pairesVides(l)) vides.set(l[0] + '|' + l[1] + '|' + c, (vides.get(l[0] + '|' + l[1] + '|' + c) || 0) + 1);
+    }
+    return h.ecartees.map((e, i) => {
+      const ici = ou + 'case écartée ' + (i + 1) + ' : ';
+      if (!Array.isArray(e) || e.length !== 4 || !Number.isSafeInteger(e[0]) || !Number.isSafeInteger(e[1]) || !CATEGORIE_LONGUE[e[2]] || !CODES_ECARTEES.includes(e[3]))
+        throw refus(ici + '[jour, rang du rôle, t ou i, raison] est attendu.');
+      const k = e[0] + '|' + e[1] + '|' + e[2], reste = vides.get(k);
+      if (!lignes.has(e[0] + '|' + e[1])) throw refus(ici + 'aucune ligne ce jour-là pour ce rôle.');
+      if (reste === undefined) throw refus(ici + 'ses heures sont écrites : une case écartée est vide.');
+      if (!reste) throw refus(ici + 'écartée plus de fois que ce rôle n’a de lignes ce jour-là.');
+      vides.set(k, reste - 1);
+      return e.slice();
+    });
+  }
+
+  /**
+   * Les cases écartées d'un fichier lu (`lireClasseur`), avant de l'ajouter : chacune son jour, son rôle (« secteur /
+   * rôle »), sa paire (titulaires, interim) et sa raison, en mots. Aucun nombre.
+   * @returns {Array<{mois:string, date:string, role:string, categorie:string, code:string, raison:string}>}
+   */
+  function ecarteesDe(lu) {
+    if (!objet(lu) || !Array.isArray(lu.mois)) return [];
+    return lu.mois.flatMap(m => (m.heures && m.heures.ecartees ? m.heures.ecartees.map(([jour, rang, c, code]) => ({ mois: m.mois,
+      date: m.mois + '-' + String(jour).padStart(2, '0'), role: m.heures.roles[rang], categorie: CATEGORIE_LONGUE[c], code,
+      raison: R().raisonEcartee(code, CATEGORIE_LONGUE[c]) })) : []));
   }
 
   /** Un mois gardé : { mois, vols?, heures? }, l'un des deux au moins. */
@@ -350,7 +424,7 @@
       par.set(m.mois, { ...(avant || {}), ...m });
     }
     const mois = [...par.values()].sort((a, b) => (a.mois < b.mois ? -1 : 1));
-    return { entree: valider({ schema: SCHEMA, version: VERSION, mois }), remplaces, defaire: { mois: defaire } };
+    return { entree: valider({ schema: SCHEMA, version: VERSION, mois }), remplaces, ecartees: ecarteesDe(lu), defaire: { mois: defaire } };
   }
 
   /** Retire un mois : l'entrée sans lui, et de quoi le remettre. */
@@ -392,6 +466,9 @@
           ...(m.vols.source === 'programme' ? { vols: m.vols.vols.length } : { livraisons: m.vols.livraisons.length }), jours: jv.size } : null,
         heures: m.heures ? { format: m.heures.format, fichier: m.heures.fichier, importeLe: m.heures.importeLe, roles: m.heures.roles.length,
           lignes: m.heures.lignes.length, jours: jh.size } : null,
+        // Les cases écartées (évolution 32, seconde moitié) : combien, et combien par raison.
+        ecartees: m.heures && m.heures.ecartees ? m.heures.ecartees.length : 0,
+        ...(m.heures && m.heures.ecartees ? { raisonsEcartees: m.heures.ecartees.reduce((o, e) => ({ ...o, [e[3]]: (o[e[3]] || 0) + 1 }), {}) } : {}),
         jours: [...jh].filter(j => jv.has(j)).length, place: JSON.stringify(m).length, apprend: !!(m.vols && m.heures),
         manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’apprend pas' : 'ce mois a ses heures, pas ses vols : il n’apprend pas' };
     });
@@ -460,13 +537,13 @@
     return { ok: true, ...reste };
   }
 
-  /** Ce qu'ajouter ce fichier lu remplacerait, avant de l'ajouter : { ok, mois }. */
+  /** Ce qu'ajouter ce fichier lu remplacerait, avant de l'ajouter, et ses cases écartées : { ok, mois, ecartees }. */
   function remplacerait(stockage, lu) {
     const { entree, erreur } = lire(stockage);
     if (erreur) return { ok: false, raison: erreur };
-    try { return { ok: true, mois: remplaceraitDans(entree, lu) }; } catch (err) { return { ok: false, raison: err.message }; }
+    try { return { ok: true, mois: remplaceraitDans(entree, lu), ecartees: ecarteesDe(lu) }; } catch (err) { return { ok: false, raison: err.message }; }
   }
-  /** Ajoute un classeur lu, ou un export de l'ERP lu : { ok, remplaces, defaire }. */
+  /** Ajoute un classeur lu, ou un export de l'ERP lu : { ok, remplaces, ecartees, defaire }. */
   const ajouter = (stockage, lu) => geste(stockage, e => ajouterA(e, lu));
   /** Retire un mois : { ok, defaire } — `defaire` le remet. */
   const retirer = (stockage, mois) => geste(stockage, e => retirerDe(e, mois));
@@ -513,7 +590,7 @@
     return valider(contenu[CLE]);
   }
 
-  const api = { COLONNES_VOLS, LISEZ_MOI, modele, lireClasseur, lireExport, luDesMois, volsDuMois,
+  const api = { COLONNES_VOLS, LISEZ_MOI, modele, lireClasseur, lireExport, luDesMois, volsDuMois, ecarteesDe,
     // (c) l'entrée des mois appris
     CLE, SCHEMA, VERSION, valider, vide, remplaceraitDans, ajouterA, retirerDe, remettreDans, listerDe,
     lire, ecrire, place, remplacerait, ajouter, retirer, remettre, lister,
