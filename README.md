@@ -2931,6 +2931,43 @@ la limite et le tableau des mesures :
 `docs/CAHIER_DES_CHARGES.md`, « Une équipe enchaîne les commandes d’une même
 compagnie (version 1, évolution 31) ».
 
+## Le calage garde ses données (évolution 32, première moitié)
+
+Décisions du 01/12 et du 03/12 : le calage a ses propres entrées, des mois
+passés gardés dans l’outil, chacun avec ses vols et ses heures réelles ;
+« Programme des vols » ne sert qu’à la période à simuler ; les heures
+réelles arrivent dans un classeur standard d’apprentissage ; les calages se
+gardent. Cette première moitié pose les données, le calcul et l’outil ;
+aucune page ne change encore.
+
+**Le classeur standard.** Une feuille « Vols » (le programme daté) et une
+feuille « Heures » : une ligne par jour et par rôle, `date`, `secteur`,
+`rôle`, les heures réalisées (heures supp comprises) et les heures supp,
+titulaires et intérim. Les heures standard valent les heures réalisées
+moins les heures supp. Une cellule vide n’est pas un zéro. Aucun nom de
+personne. Le modèle vide :
+`node outils/apprendre-calage.cjs --modele modele.xlsx`
+(`docs/FORMATS_EXCEL.md`, § 5).
+
+**Les mois appris** (« ory-apprentissage-v1 ») et **les calages gardés**
+(« ory-calages-v1 », vingt au plus, un utilisé ou aucun) sont deux entrées
+du navigateur, avec leurs gestes (ajouter, retirer, remettre ; garder,
+renommer, supprimer, utiliser). Un calage garde des paramètres, jamais
+d’heures ; il se dit « à refaire » quand ce qu’il suppose a changé.
+
+**Apprendre.** `node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance c.json] [--sans-enchainer] > calage.json`
+joue les mois appris, les compare au réel, les cale et rend le verdict
+contre les seuils de `docs/decisions.md`, jugé hors échantillon (un mois
+laissé de côté, sinon une semaine) : écart moyen ≤ 5 %, biais ≤ 2 %, 70 à
+90 % des jours dans la bande P10–P90, chaque ligne meilleure que la
+constante et que le calcul seul. Le même module que la page
+(`moteur/apprendre.js`).
+
+**La sauvegarde.** « Tout sauvegarder » porte les deux entrées ; « Exporter
+sans les vols » laisse de côté les mois appris et garde les calages. Sans
+elles, le fichier est celui d’avant, octet pour octet. Le détail :
+`docs/BANC_ESSAI.md`, § 10, « Apprendre sur des mois passés ».
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -2971,17 +3008,19 @@ compagnie (version 1, évolution 31) ».
 | `moteur/ordre-services.js` | L'ordre des services, de l'amont vers l'aval (v1, correction 17 b), tiré de tous les chemins à la fois : un service après tous ceux qui l'alimentent, à égalité l'ordre du premier chemin, les services hors chemin à la fin, une boucle sans effet ; pour la Synthèse, le planning des équipes et la page Période |
 | `echanges-reponses.js` | La feuille « Réponses » du classeur de la journée (v1, évolution 15 e) : les cinq réponses du module, dans l’ordre du contrat ; la page et l’outil `simuler-journee --xlsx` l’écrivent ; les autres feuilles ne changent pas |
 | `periode-courbe.js` | La courbe de la page Période (v1, évolution 15 d) : la colonne Unité jour par jour, les jours incomplets en creux, le réel importé pour une mesure qui se compare à des ETP par jour ; la bulle à la souris et aux flèches |
-| `moteur/reel.js` | Le réel par jour et par rôle, sa correspondance avec la simulation et la comparaison, sans navigateur (v1, banc d’essai, évolution 11 b) : la page et l’outil `caler-periode` |
+| `moteur/reel.js` | Le réel par jour et par rôle, sa correspondance avec la simulation et la comparaison, sans navigateur (v1, banc d’essai, évolution 11 b) : la page et l’outil `caler-periode` ; évolution 32 (b) : la feuille « Heures » du classeur standard d’apprentissage (`lireHeures`, les heures standard = réalisées − supp) |
 | `moteur/planning.js` | Le planning daté, sans navigateur (v1, banc d’essai, évolution 11 f) : le fichier « Planning » lu et validé, un jour rejoué avec ses équipes, leurs horaires et leurs personnes, le facteur de travail de chaque service |
 | `moteur/calage-travail.js` | Le calage du travail en rejeu (v1, banc d’essai, évolution 11 f) : un facteur des homme-minutes par ligne, une grille puis un affinage, validé hors échantillon (règles 1 à 4), pas à pas |
-| `moteur/calage-periode.js` | Le calage sur le réel, sans navigateur (v1, banc d’essai, évolution 11 c) : un modèle par ligne, validé hors échantillon, ses règles, σ et la bande P10–P90 ; depuis l’évolution 17 (a), il essaie le catalogue de formes, corrige le seuil du test du nombre de candidats et écrit la formule retenue en clair |
+| `moteur/calage-periode.js` | Le calage sur le réel, sans navigateur (v1, banc d’essai, évolution 11 c) : un modèle par ligne, validé hors échantillon, ses règles, σ et la bande P10–P90 ; depuis l’évolution 17 (a), il essaie le catalogue de formes, corrige le seuil du test du nombre de candidats et écrit la formule retenue en clair ; évolution 32 (d) : `calerEtPrevoir`, le rapport de `caler` inchangé et les prévisions hors échantillon de chaque jour |
+| `moteur/apprendre.js` | Apprendre un calage sur les mois appris (v1, évolution 32 d), sans navigateur : les mois joués par blocs avec `moteur/periode.js`, pas à pas (`creerApprentissage`, `suivant`, `resultat`), comparés, calés, la politique ; le verdict hors échantillon contre les seuils de `docs/decisions.md` ; la signature (`signatureDe`, `aRefaire`) ; `calageDe` (ce qui se garde) |
 | `moteur/calage-statut.js` | Le statut d’une ligne calée (v1, banc d’essai, évolution 17 b) : « à la limite », « en sur-effectif », « indéterminé » — la corrélation de rang des heures réelles et du travail au barème, la part des heures supp les jours chargés et les jours calmes ; le rythme des jours chargés et le besoin « au plus » |
 | `moteur/calage-formes.js` | Le catalogue de formes du calage (v1, banc d’essai, évolution 17 a) : « puissance », « logarithme », « plancher », « plafond » — une fiche par forme (ses variables, son ajustement par moindres carrés sur une grille, ses bornes, les paramètres gardés, sa formule en clair) |
-| `moteur/import-flights.js` | L’export « Flights » de Winrest lu tel quel : ses lignes et les règles d’import donnent le programme de vols daté et le rapport d’import ; pour la page et pour `outils/importer-flights.cjs` ([le banc d’essai](docs/BANC_ESSAI.md), § 14 ; [les formats](docs/FORMATS_EXCEL.md), § 7) |
+| `moteur/import-flights.js` | L’export « Flights » de Winrest lu tel quel : ses lignes et les règles d’import donnent le programme de vols daté et le rapport d’import ; pour la page et pour `outils/importer-flights.cjs` ([le banc d’essai](docs/BANC_ESSAI.md), § 14 ; [les formats](docs/FORMATS_EXCEL.md), § 7) ; évolution 32 (g) : le regroupement des livraisons (`livraisonsDe`, `lireQte`, `typeDe`) exporté, `vols-enregistres.js` s’en sert |
 | `echanges-import-flights.js` | Le classeur du rapport d’import Winrest, le même depuis la page et depuis l’outil |
 | `import-flights-vue.js`, `import-flights.css` | L’export Winrest dans la page (Vols › Programme des vols) : le rapport d’import et la section « Règles d’import Winrest » |
 | `outils/importer-flights.cjs` | Lire l’export Winrest hors du navigateur : `node outils/importer-flights.cjs EXPORT.xlsx [sauvegarde.json] [--rapport rapport.json] [--xlsx rapport.xlsx] > programme.csv` ; le programme au format du CSV daté, que `simuler-periode` lit tel quel ; les règles de la sauvegarde, sinon les défauts |
 | `outils/caler-periode.cjs` | Comparer une période simulée au réel et la caler, ligne par ligne, hors du navigateur : `node outils/caler-periode.cjs periode.json reel.csv correspondance.json [--xlsx calage.xlsx]` ; d’un rejeu, la comparaison du rejeu ; `--travail sauvegarde.json vols-dates.csv planning.csv`, le calage du travail |
+| `outils/apprendre-calage.cjs` | Apprendre un calage hors du navigateur (évolution 32 d) : `node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance c.json] [--sans-enchainer] > calage.json` rend `{ calage, rapport, verdict }` ; `--modele modele.xlsx` écrit le classeur standard vide |
 | `outils/batterie.cjs` | La batterie complète dans un clone propre (correction 15) : `node outils/batterie.cjs --commit HEAD --a-la-fois auto` copie le dépôt sans les fichiers ignorés (`--commit HEAD` : un worktree Git ; sans lui, la copie de travail), hors du dépôt, y joue les tests Node puis chaque test navigateur, une ligne par test, « FIN n OK, m ÉCHEC », les journaux dans un dossier temporaire ; `--a-la-fois N\|auto` joue plusieurs tests navigateur à la fois (PROMPT 48), un test qui échoue à plusieurs est rejoué seul ; `--tranche K/N`, `--lister` |
 | `outils/banc-stockage.cjs` | Le banc du stockage (correction 22 a) : `node outils/banc-stockage.cjs` mesure, sur des pages minuscules écrites dans un dossier temporaire, combien de documents se retrouvent avec un stockage détaché (ils ne lisent rien de ce qui est enregistré et n’enregistrent rien) selon la façon dont ils touchent `localStorage` : au tout début du document, dans un script en ligne, dans un script externe, après la lecture de `document.cookie` ; `--passes N` ; `--site` mesure aussi les pages du dépôt, sur des équipes fictives. Une mesure, pas un test : elle sort toujours en 0 |
 | `charge-vue.js` / `charge.css` | La charge dans la page Planning (v1, évolutions 12 c et 14 c) : par service la courbe présents / au travail et son pic, en petit sur la ligne de son service dans le planning (sans la file, correction 18 b) ; sous le planning, le tableau des équipes (occupation, consommé sur disponible, débit, file la plus longue, attente) et le classeur |
@@ -2996,7 +3035,9 @@ compagnie (version 1, évolution 31) ».
 | `replay.js` / `simulation.js` | Relecture de la journée calculée : états à l’instant t, vue Simulation |
 | `comparaison.js` | Scénarios A/B : capture, tableau, verdict et écart signé par ligne |
 | `vols-demo.js` | Programme de vols **fictif** de démonstration, sans QR ni DL ; il reçoit des vols d’essai pour chaque compagnie que l’unité prépare ou a ajoutée sans départ au programme (jamais un programme importé). Version 1, évolution 30 : il ne se charge que sur demande (« Charger des vols d’exemple ») |
-| `vols-enregistres.js` | Les vols restent (v1, évolution 30) : l’entrée des vols enregistrés (`ory-vols-v1`) — un programme au modèle (une ligne par vol), un export de l’ERP (une fiche par livraison, sans prix ni montant ni remarque), ou la marque des vols d’exemple ; `duProgramme`, `deLExport`, `dExemple` la construisent, `valider` la refuse en disant quoi corriger, `programme` en tire les vols aux règles d’import du moment, `lire`, `ecrire`, `retirer` prennent le nom de l’entrée en paramètre ; `texteDeLaSauvegarde` écrit le fichier de sauvegarde (sans vols : celui d’avant, à l’octet près), `deLaSauvegarde` relit ses vols pour la restauration et les outils |
+| `vols-enregistres.js` | Les vols restent (v1, évolution 30) : l’entrée des vols enregistrés (`ory-vols-v1`) — un programme au modèle (une ligne par vol), un export de l’ERP (une fiche par livraison, sans prix ni montant ni remarque), ou la marque des vols d’exemple ; `duProgramme`, `deLExport`, `dExemple` la construisent, `valider` la refuse en disant quoi corriger, `programme` en tire les vols aux règles d’import du moment, `lire`, `ecrire`, `retirer` prennent le nom de l’entrée en paramètre ; `texteDeLaSauvegarde` écrit le fichier de sauvegarde (sans vols : celui d’avant, à l’octet près), `deLaSauvegarde` relit ses vols pour la restauration et les outils ; évolution 32 (g) : il regroupe les livraisons d’un export par `moteur/import-flights.js`, sans copie |
+| `mois-appris.js` | Les mois appris (v1, évolution 32, première moitié) : le classeur standard d’apprentissage (`modele`, `LISEZ_MOI`, `lireClasseur`) et un export de l’ERP (`lireExport`) lus mois par mois ; l’entrée `ory-apprentissage-v1` (par mois, ses vols et ses heures, aucun nom ni prix) : `valider`, `ajouter` (ce qui serait remplacé d’abord : `remplacerait`), `retirer`, `remettre`, `lister`, `place` (la place de chaque entrée de l’outil) ; `texteDeLaSauvegarde` et `deLaSauvegarde` (le fichier de « Tout sauvegarder ») |
+| `calages-gardes.js` | Les calages gardés (v1, évolution 32 e) : l’entrée `ory-calages-v1`, vingt calages au plus et celui qui est utilisé ; `garder`, `renommer`, `supprimer`, `remettre`, `utiliser`, `lister` (« à refaire » d’après la signature du moment), `utilise` ; `reprendre` (la politique de `ory-calage-v1` devenue un calage gardé, non branchée) |
 | `parcours.js` | Chemins des repas : validation, chemins types, tableau « Qui prépare quoi », suivi d’un repas dans le temps, éditeur |
 | `tableur.js` | Lecture et écriture de classeurs Excel (.xlsx) et de CSV, sans bibliothèque |
 | `mots/*.js` | Les mots de la version 1 (évolution 19 a) : les copies des modules communs que la page charge à leur place (`unite.js`, `parcours.js`, `reglages.js`, `echanges.js`, `flow-center.js`, `plan-editor.js`, `temps.js`, `comparaison.js`, `simulation.js`), où seul le texte affiché change. **Écrites par `outils/vocabulaire.cjs`, jamais à la main** |
@@ -3298,6 +3339,13 @@ compagnie (version 1, évolution 31) ».
 | `tests/zero-vol-browser.cjs` | Dans la page (v1, évolution 30 b) : ouverture sans programme, 0 vol sur chaque page du menu, le message des pages « Lire » et son bouton, aucune erreur de page ; une commande fixe à 0 vol, ses lots et eux seuls, que la Synthèse montre (retouche 44.1) ; « Charger des vols d’exemple » (visible à 0 vol seulement), dits « vols d’exemple », gardés après une actualisation, hors de la liste des compagnies |
 | `tests/vols-sauvegarde.test.cjs` | La sauvegarde porte les vols (v1, évolution 30 c), en Node : le texte du fichier (sans vols : celui d’avant, à l’octet près ; avec : l’entrée, la dernière, une ligne par vol) ; les vols d’une sauvegarde, relus à ses règles d’import ; une entrée fausse refusée ; les outils avec la seule sauvegarde rendent ce qu’ils rendent avec la sauvegarde et le fichier des mêmes vols ; sans l’un ni l’autre, ils le disent et s’arrêtent |
 | `tests/vols-sauvegarde-browser.cjs` | Dans la page (v1, évolution 30 c), sur l’unité fictive : une sauvegarde d’avant restaurée dans un navigateur vide puis exportée, rendue à l’octet près hors la date ; « Tout sauvegarder » (le site et ses vols) et « Exporter sans les vols » (le site seul) ; vidé puis restauré : mêmes vols, même jour, même résultat, même fichier ; un fichier sans vols garde les vols chargés, la notification le dit ; un fichier avec vols les remplace ; une entrée fausse refuse le fichier ; la page de secours ; `simuler-periode` avec le seul fichier exporté |
+| `tests/classeur-apprentissage.test.cjs` | Le classeur standard d’apprentissage (v1, évolution 32 b) : le modèle relu vide ; heures standard = réalisées − supp ; la cellule vide ; chaque refus ; les formats mêlés ; le format d’avant, octet pour octet ; l’export de l’ERP par mois |
+| `tests/mois-appris.test.cjs` | Les mois appris (v1, évolution 32 c et f) : chaque geste et ce qu’il rend ; l’entrée abîmée ; le refus faute de place ; les vols relus aux règles du moment ; la place (douze mois et un programme sous 4,5 Mo) ; l’entrée dans le fichier de sauvegarde |
+| `tests/apprentissage-fictif.cjs` | Des mois passés fictifs : la feuille « Heures » (quarante rôles inventés), l’export fictif d’un mois, et les heures d’un réel fabriqué d’après le travail simulé de l’unité de l’évolution 17, à un facteur connu près ou sans lien avec lui |
+| `tests/apprendre-calage.test.cjs` | Apprendre un calage (v1, évolution 32 d) : un facteur connu retrouvé, le verdict qui tient ; des heures sans lien, qui ne tient pas ; des mois non consécutifs ; le déterminisme ; l’outil rend ce que rend la chaîne `simuler-periode` puis `caler-periode` |
+| `tests/calages-gardes.test.cjs` | Les calages gardés (v1, évolution 32 e) : chaque geste ; le vingt et unième refusé ; la signature (ce qui la change, ce qui ne la change pas) ; la reprise ; une entrée abîmée ; le navigateur sans place |
+| `tests/calage-sauvegarde-browser.cjs` | Dans la page (v1, évolution 32 f) : les deux exports avec et sans les nouvelles entrées ; la restauration ailleurs ; une sauvegarde d’avant ; les restaurations sans mois appris et sans calages gardés ; une entrée fausse refusée |
+| `tests/regroupement-livraisons.test.cjs` | Un seul regroupement des livraisons (v1, évolution 32 g) : les mêmes entrées enregistrées et les mêmes vols relus qu’avant, sur l’export fictif réaliste et les exports des tests, et la même période jouée |
 | `tests/vols-origine-browser.cjs` | Dans la page (v1, évolution 30 d), sur l’unité fictive : la barre du haut dit « aucun vol », « vols d’exemple » ou « vols importés le JJ/MM », à côté de l’état de sauvegarde ; un clic mène à « Programme des vols », depuis l’accueil comme depuis une page de « Lire » ; le mot reste après une actualisation ; un import ou un retrait rendent « Non sauvegardé », l’export complet « Sauvegardé », pas l’export du site seul ; changer de jour ne compte pas ; 13 px, 24 px de haut, 4,5:1 dans les deux thèmes ; à 1 100 et 1 024 px seule la date se retire |
 | `tests/commandes-fixes-seules-browser.cjs` | À 0 vol, une commande fixe se lit (v1, retouche 44.1), sur l’unité fictive et une compagnie « Fixe, sans vol » : chaque page de « Lire » montre son contenu, sans le message, sans erreur ni défilement, avec les chiffres de la journée calculée ; la barre du haut dit « commandes fixes seules », avec son infobulle, de la couleur de « aucun vol » ; 0 vol, « Charger des vols d’exemple », l’accueil et « Contrôles » comme avant ; l’unité garde sa sauvegarde, réexportée identique à la date près ; retirée ou sans jour, le message revient, ↶ la remet ; un import, puis « Retirer les vols » ; le mot à 1 100 et 1 024 px |
 | `tests/charte-fixes-seules-browser.cjs` | La charte sur les pages de « Lire » à 0 vol avec une commande fixe (v1, retouche 44.1), dans les deux thèmes : les mesures des tests de la charte (pages-menu, caramel-action, finition, focus, defilement, charte-budget), lues dans leurs fichiers ; chaque budget dans sa dette. Deux écarts d’avant la retouche, nommés, se vérifient aussi avec des vols tous à l’heure |

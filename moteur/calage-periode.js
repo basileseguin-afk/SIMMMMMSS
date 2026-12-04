@@ -409,9 +409,40 @@
    * échantillon.
    */
   function caler(comparaison) {
-    const lignes = (comparaison.lignes || []).map(l => ({ nom: l.nom, couvre: l.couvre, ...calerLigne(l.jours, { hors: !!l.hors }) }));
+    return rapportDe(comparaison, calerLignes(comparaison));
+  }
+  /** Chaque ligne de la comparaison calée, avec ce qui ne va pas dans le rapport (`_retenu`, `_cle`). */
+  const calerLignes = comparaison => (comparaison.lignes || []).map(l => ({ nom: l.nom, couvre: l.couvre, ...calerLigne(l.jours, { hors: !!l.hors }) }));
+  /** Le rapport : les lignes calées, sans ce qui reste en interne, et toute l'unité. */
+  function rapportDe(comparaison, lignes) {
     const unite = uniteAvantApres(comparaison, lignes);
     return { schema: 'ory-calage-rapport', version: 1, lignes: lignes.map(({ _retenu, _cle, ...x }) => x), unite };
+  }
+
+  /**
+   * Le calage d'une comparaison, et ses prévisions hors échantillon jour par jour (évolution 32 d) : `rapport` est ce
+   * que `caler` rend, à l'identique. `previsions` : pour chaque ligne calée, le prévu de son modèle retenu chaque jour
+   * qu'il n'a pas appris — le jour était dans la part laissée de côté, le mois quand la ligne se valide par mois, sinon
+   * la semaine (`decoupage`) ; pour toute l'unité, la somme des lignes, les jours où chacune a son prévu.
+   */
+  function calerEtPrevoir(comparaison) {
+    const lignes = calerLignes(comparaison);
+    return { rapport: rapportDe(comparaison, lignes), previsions: previsionsDe(comparaison, lignes) };
+  }
+  function previsionsDe(comparaison, lignes) {
+    const parLigne = (comparaison.lignes || []).map((l, i) => {
+      const c = lignes[i], erreurs = c._retenu ? c._retenu[c._cle].erreurs : null;
+      if (!erreurs) return { nom: l.nom, decoupage: null, jours: [] };
+      return { nom: l.nom, decoupage: c._cle, jours: l.jours.filter(j => erreurs.has(j.date))
+        .map(j => ({ date: j.date, reel: j.reel, simule: j.simule, prevu: j.reel - erreurs.get(j.date) })) };
+    });
+    const par = parLigne.map(l => new Map(l.jours.map(j => [j.date, j]))), unite = [];
+    for (const { date } of (comparaison.unite && comparaison.unite.jours) || []) {
+      const x = par.map(m => m.get(date));
+      if (!x.length || x.some(j => !j)) continue;
+      unite.push({ date, reel: somme(x.map(j => j.reel)), simule: somme(x.map(j => j.simule)), prevu: somme(x.map(j => j.prevu)) });
+    }
+    return { lignes: parLigne, unite };
   }
 
   /**
@@ -730,7 +761,7 @@
   }
 
   const api = { JOURS_MIN, CANDIDATS, NOMS, SEUIL_P, ECART_SIMPLE, semaineIso, jourSemaine, apprendre, predire, facteursDuJour, decoupages, wilcoxon, phi,
-    calerLigne, caler, choisir, formule, ligneAppliquee, prevuCale, Z_P10_P90, politiqueDe, validerPolitique, prevuDesJours, texteSigmaUnite, jourDeLaJournee, jourDecale, appliquerFacteur, annulerFacteur,
+    calerLigne, caler, calerEtPrevoir, choisir, formule, ligneAppliquee, prevuCale, Z_P10_P90, politiqueDe, validerPolitique, prevuDesJours, texteSigmaUnite, jourDeLaJournee, jourDecale, appliquerFacteur, annulerFacteur,
     annulable, lignesDegradees, empreinte };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyCalagePeriode = api;

@@ -28,13 +28,15 @@
  *
  *  Tout est pur (testé en Node) ; la page et les outils appellent ce module.
  *  La lecture d'un export reste celle de moteur/import-flights.js : ce
- *  module lui rend les lignes d'une fiche, et rien d'autre.
+ *  module lui rend les lignes d'une fiche, et rien d'autre. Le regroupement
+ *  des livraisons aussi (évolution 32 g) : il n'est écrit qu'une fois, là.
  * ==========================================================================*/
 (function (root) {
   'use strict';
 
   const enNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const dep = (nom, chemin) => (enNode ? require(chemin) : root[nom]);
+  const Winrest = () => dep('OrlyWinrest', './moteur/import-flights.js');
 
   const SCHEMA = 'ory-vols', VERSION = 1;
   /** L'entrée du programme de vols de la journée. */
@@ -50,11 +52,6 @@
 
   const aSoi = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const texte = v => (v === null || v === undefined ? '' : String(v)).trim();
-  const vide = v => texte(v) === '';
-  /** Un en-tête comparable, comme l'import le compare : sans accents, sans casse, les espaces réduits. */
-  const cle = v => texte(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
-  /** Un type de convive comparable : en capitales, les espaces réduits. */
-  const typeDe = v => texte(v).toUpperCase().replace(/\s+/g, ' ');
   const deux = n => String(n).padStart(2, '0');
   const hhmm = t => deux(Math.floor(t / 60)) + ':' + deux(t % 60);
   const entier = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max;
@@ -69,12 +66,6 @@
   }
   /** Un instant écrit (ISO), relu à l'identique. */
   const estInstant = v => typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(Date.parse(v)).toISOString() === v;
-  /** Une quantité de l'export : un entier positif ou nul ; null si la case ne dit rien ; undefined si illisible. */
-  function lireQte(v) {
-    if (vide(v)) return null;
-    if (typeof v === 'number') return quantite(v) ? v : undefined;
-    return /^\d{1,15}$/.test(texte(v)) ? Number(texte(v)) : undefined;
-  }
   const refus = quoi => new Error(NOM + ' : ' + quoi);
 
   /* ---- un programme au modèle : une ligne par vol --------------------------- */
@@ -117,32 +108,13 @@
   /* ---- un export de l'ERP : une fiche par livraison --------------------------- */
 
   /**
-   * Les livraisons d'un export, dans l'ordre de leur première ligne, comme moteur/import-flights.js les lit (ses règles
-   * 1 à 3) : les colonnes par leur en-tête ; la date, le vol, le code et le statut de la première ligne ; la plus tôt
-   * des heures ; par type de convive, la première quantité écrite. Aucune autre colonne n'est lue.
+   * Les livraisons d'un export, dans l'ordre de leur première ligne : moteur/import-flights.js les regroupe (`livraisonsDe`,
+   * ses règles 1 à 3) — les colonnes par leur en-tête ; la date, le vol, le code et le statut de la première ligne ; la
+   * plus tôt des heures ; par type de convive, la première quantité écrite. Aucune autre colonne n'est lue.
    */
   function fichesDe(lignes) {
-    const W = dep('OrlyWinrest', './moteur/import-flights.js');
-    const tete = ((lignes || [])[0] || []).map(cle), col = {};
-    for (const [k, nom] of Object.entries(W.ENTETES)) {
-      col[k] = tete.indexOf(cle(nom));
-      if (col[k] < 0) throw new Error('colonne « ' + nom + ' » absente de l’onglet Flights. Rien n’a été importé.');
-    }
-    const parNo = new Map(); let lues = 0;
-    for (let n = 1; n < lignes.length; n++) {
-      const l = lignes[n] || [];
-      if (l.every(vide)) continue;
-      lues++;
-      const no = texte(l[col.livraison]), date = W.lireDate(l[col.date]), etd = W.lireHeure(l[col.etd]), qte = lireQte(l[col.qte]);
-      if (!no || date === undefined || etd === undefined || qte === undefined) throw new Error('ligne ' + (n + 1) + ' illisible. Rien n’a été importé.');
-      let x = parNo.get(no);
-      if (!x) { x = { no, date, vol: texte(l[col.vol]), icao: texte(l[col.icao]), statut: texte(l[col.statut]), etd: null, qtes: new Map() }; parNo.set(no, x); }
-      else if (!x.date && date) x.date = date;
-      if (etd !== null && (x.etd === null || etd < x.etd)) x.etd = etd;
-      const type = typeDe(l[col.type]);
-      if (!x.qtes.has(type) || x.qtes.get(type) === null) x.qtes.set(type, qte);
-    }
-    return { fiches: [...parNo.values()], lignes: lues };
+    const rapport = { lignes: 0 };
+    return { fiches: Winrest().livraisonsDe(lignes || [], rapport), lignes: rapport.lignes };
   }
 
   /** Une liste de valeurs, chacune une fois, et le rang de chacune. */
@@ -240,7 +212,7 @@
       return x[k].slice();
     };
     const jours = liste('jours', 'jours', estDate), icaos = liste('icaos', 'codes de compagnie', v => chaine(v));
-    const statuts = liste('statuts', 'statuts', v => chaine(v)), types = liste('types', 'types de convive', v => chaine(v) && typeDe(v) === v);
+    const statuts = liste('statuts', 'statuts', v => chaine(v)), types = liste('types', 'types de convive', v => chaine(v) && Winrest().typeDe(v) === v);
     if (!quantite(x.lignes)) throw refus('le nombre de lignes du fichier manque.');
     if (!Array.isArray(x.livraisons) || x.livraisons.length > LIMITE.livraisons) throw refus('la liste des livraisons manque.');
     const vues = new Set();

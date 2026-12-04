@@ -137,7 +137,9 @@ test('la page de secours rend toutes les entrées de « Tout sauvegarder », dan
   const sim = lire('sim.js'), secours = lire('secours.html');
   const bloc = sim.slice(sim.indexOf('const PARTIES = ['), sim.indexOf('function sauvegardeComplete'));
   const duSite = [...bloc.matchAll(/\{\s*cle:\s*'([^']+)'/g)].map(x => x[1]);
-  assert.equal(duSite.length, 9, 'les parties de la sauvegarde : ' + duSite.join(' '));
+  // Neuf parties, puis les calages gardés et les mois appris (évolution 32 f).
+  assert.equal(duSite.length, 11, 'les parties de la sauvegarde : ' + duSite.join(' '));
+  assert.deepEqual(duSite.slice(9), ['ory-calages-v1', 'ory-apprentissage-v1']);
   const liste = secours.match(/var PARTIES = \[([^\]]+)\]/);
   assert.ok(liste, 'la page de secours a sa liste');
   assert.deepEqual([...liste[1].matchAll(/'([^']+)'/g)].map(x => x[1]), duSite);

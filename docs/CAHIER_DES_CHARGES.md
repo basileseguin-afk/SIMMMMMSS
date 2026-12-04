@@ -1691,6 +1691,55 @@ journée de l'unité non saturée est celle du moteur ; l'interrupteur posé par
 un test lui fait jouer la journée d'avant), et les unités fictives de
 `tests/enchainement-fictif.cjs`.
 
+### Le calage garde ses données (version 1, évolution 32, première moitié)
+
+Décisions du 01/12 et du 03/12. Avant, le calage apprenait sur la période
+simulée et sur un fichier d'heures que la page oubliait : on ne pouvait ni
+garder ce qu'il avait appris, ni le refaire sur les mêmes mois. Quatre
+règles :
+
+1. le calage a ses propres entrées : des mois passés, chacun avec ses vols et
+   ses heures réelles, gardés dans l'outil et retirables mois par mois ;
+   « Programme des vols » ne sert qu'à la période à simuler ;
+2. les heures réelles s'importent dans un classeur standard d'apprentissage :
+   une ligne par jour et par rôle, les heures réalisées (heures supp
+   comprises) et les heures supp à part, titulaires et intérim ; aucun nom de
+   personne ;
+3. les calages se gardent : chacun a un nom, sa date, ses mois appris et son
+   verdict contre les seuils ; un seul est utilisé à la fois ; un calage se
+   supprime ;
+4. « Exporter sans les vols » laisse aussi de côté les mois appris ; les
+   calages gardés restent, car ils ne contiennent que des paramètres.
+
+Cette première moitié pose les données, le calcul et l'outil, sans écran :
+
+- **le classeur standard** (b) : la feuille « Vols » (le programme daté) et
+  la feuille « Heures » (`FORMATS_EXCEL.md`, § 5) ; les heures standard
+  valent les heures réalisées moins les heures supp ; une cellule vide n'est
+  pas un zéro ; le format d'avant se lit comme avant ;
+- **les mois appris** (c), l'entrée « ory-apprentissage-v1 » : ajouter
+  (en disant d'abord ce qui serait remplacé), retirer un mois, le remettre,
+  lister, la place de chaque entrée ; douze mois et un programme d'un mois
+  tiennent en moins d'un mégaoctet ;
+- **apprendre** (d), `moteur/apprendre.js` : les mois se jouent avec le
+  moteur de la période (des mois qui se suivent d'un seul tenant), se
+  comparent au réel, se calent ; le verdict se juge hors échantillon (un mois
+  laissé de côté, sinon une semaine) contre les seuils de `decisions.md` ;
+  l'outil `node outils/apprendre-calage.cjs` appelle le même module ;
+- **les calages gardés** (e), l'entrée « ory-calages-v1 » : vingt au plus,
+  un utilisé ou aucun, chacun avec sa signature (ce qu'il suppose : quand
+  cela change, il se dit « à refaire », sans rien empêcher) ; la reprise de
+  la politique d'avant en un calage gardé ;
+- **la sauvegarde** (f) porte les deux entrées ; sans elles, le fichier
+  d'avant, octet pour octet ;
+- **un seul regroupement des livraisons** (g), dans
+  `moteur/import-flights.js`.
+
+Pour les mêmes réglages et les mêmes vols, aucun résultat ne change : ni la
+journée, ni la période, ni le calage d'aujourd'hui. Le détail, le verdict et
+ce que la seconde moitié branchera : `BANC_ESSAI.md`, § 10, « Apprendre sur
+des mois passés ».
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

@@ -713,6 +713,86 @@ comparaison (Excel) » dans la page : le même classeur
 | **Comparaison** | ligne × jour, puis ses mois et la période ; toute l'unité ; les heures supp par mois ; les jours sans réel de chaque ligne et ceux retirés du total de l'unité (correction 12 ; avec eux, une colonne `Raison`) ; avec un rejeu (f), les heures supp de chaque jour et de la période, les lots en retard, les nuits de plonge ouvertes | `Ligne`, `Couvre`, `Niveau` (jour, mois, période, heures supp du mois, jour sans réel, jour retiré du total ; « rejeu : heures supp du jour », « rejeu : heures supp, période », « rejeu : lots en retard », « rejeu : nuits de plonge ouvertes »), `Jour`, `Mois`, `Unité` (ETP ou h), `Réel`, `Simulé`, `Écart`, `Jours`, `Erreur`, `Biais`, `Corrélation` |
 | **Calage** (quand il est fait) | ligne : le modèle retenu, puis chaque référence et chaque candidat (« b + a × » aussi quand il se confond avec « × a ») ; puis l'erreur de chaque découpage, une rangée par modèle et par semaine ou mois laissé de côté ; le calage du travail (f), une rangée « calage du travail » par ligne de services (`a` : le facteur, `a min` et `a max` : sa plage d'une semaine laissée de côté à l'autre ; `Erreur par semaine` : l'erreur des heures supp, en heures par jour ; les règles 1 à 4) ; toute l'unité avant et après (avec une validation par mois, aussi « après (modèles retenus), validation par semaines ») | `Ligne`, `Couvre`, `Rang` (retenu, référence, candidat, pas de calage ; « référence, une semaine laissée de côté », « candidat, un mois laissé de côté »…), `Modèle`, `Accepté`, `a`, `a min`, `a max`, `b`, `b min`, `b max`, `Constante`, `Constante min`, `Constante max` (sur tous les jours ; min et max sur les découpages, semaines et mois), `Facteurs du jour (lun. → dim.)` (et leur plage), `Erreur par semaine (ETP)`, `Erreur par mois (ETP)`, une colonne par règle (`Plus juste que les références`, `Stable`, `Bornes`, `Wilcoxon`, `Placebo` : le verdict et sa raison), `σ (ETP)`, `Bande P10–P90 (± ETP)`, `Jours`, `Validation`, `Laissé de côté` (la semaine ISO ou le mois d'une rangée de découpage). **Colonnes ajoutées à droite (évolution 17 c)** : `p`, `p min`, `p max` (l'exposant de « puissance ») ; `Formule` (le modèle en clair, avec ses paramètres : « heures réelles ≈ 3,2 × (travail au barème) puissance 0,6 ») ; `Choix` (« retenu », ou pourquoi un candidat accepté ne l'est pas) ; sur la rangée « retenu » d'une ligne : `Statut` (à la limite, en sur-effectif, indéterminé), `Ce que dit la formule` (besoin, ou effectif mis), `Rythme des jours chargés` (hors « à la limite » : il borne le besoin), `Raison du statut` (les deux critères ; sans borne, pourquoi). `Constante` porte aussi le c d'un plancher ou d'un plafond. Les colonnes d'avant gardent leur place |
 
+### Le classeur standard d'apprentissage (évolution 32)
+
+Le calage apprend sur des mois passés, gardés dans l'outil mois par mois
+(décisions du 01/12) : leurs vols et leurs heures réellement faites. Ce
+classeur les apporte. Il contient des **données réelles** : il ne va jamais
+dans le dépôt. `node outils/apprendre-calage.cjs --modele modele.xlsx` en écrit
+le modèle vide (`mois-appris.js`, `modele`) : « Lisez-moi », puis « Vols » et
+« Heures » avec leurs seuls en-têtes. Les en-têtes ne tiennent compte ni de la
+casse ni des accents.
+
+| Feuille | Une ligne par | Colonnes |
+|---|---|---|
+| **Vols** | vol (un départ ou un retour) | le programme daté, comme « Programme des vols » le lit : `date`, `vol_id`, `compagnie`, `type_avion`, `sens`, `heure_std`, `heure_sta`, `nb_BC`, `nb_PC`, `nb_YC`, `nb_CREW`, `nb_SPML`. Les vols peuvent aussi venir de l'export de l'ERP, en fichier à part, lu aux règles d'import de l'unité ; la feuille reste alors vide |
+| **Heures** | jour × rôle | `date`, `secteur`, `rôle`, `heures réalisées titulaires`, `heures réalisées intérim`, `heures supp titulaires`, `heures supp intérim` |
+
+- `secteur` : le secteur où le rôle est pointé, tel que le logiciel de
+  pointage le nomme ; ce n'est pas un service de la simulation, la
+  correspondance les relie (le rôle s'y écrit « secteur / rôle »). Il peut
+  rester vide.
+- Les heures réalisées comprennent les heures supp. **Les heures standard se
+  calculent** : heures réalisées moins heures supp, pour les titulaires et
+  pour l'intérim ; le calage apprend sur elles, les heures supp se gardent à
+  part.
+- **Une cellule vide n'est pas un zéro** : sans heures supp écrites (ou sans
+  heures réalisées), les heures standard du rôle ce jour-là sont inconnues,
+  et ce jour ne compte pas pour lui ; la raison le dit. Le modèle le rappelle :
+  « écrivez 0 quand il n'y a pas d'heures supp ».
+- Les heures : un nombre (`7,5`) ou des heures et minutes (`7:30`). Comme
+  dans « Réel par jour », une feuille dont toutes les heures arrivent au
+  format heure d'Excel (7:30 lu 0,3125) est refusée.
+- **Refusé**, en nommant la ligne et ce qu'il faut corriger : des heures supp
+  plus grandes que les heures réalisées, une heure négative, une date
+  illisible, une colonne manquante, des colonnes mêlées à celles du format
+  d'avant (`heures_titulaires`, `heures_interim`, `heures_supp`). Une feuille
+  « Heures » au format d'avant (« Réel par jour ») se lit comme avant, au
+  résultat près, octet pour octet.
+- Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un
+  mois apprend quand il a ses vols et ses heures ; sinon il le dit.
+- Ce qui est gardé : par mois, les vols (la forme de l'évolution 30 : une
+  ligne par vol, ou une fiche par livraison d'un export, sans prix ni
+  montant ni remarque) et les heures (une ligne par jour et par rôle, les
+  nombres lus). Aucun nom de personne.
+
+Le « Lisez-moi » du modèle, tel qu'il s'écrit (l'exemple est inventé) :
+
+```text
+Classeur standard d’apprentissage : des mois passés, pour le calage
+Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.
+
+Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.
+   date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.
+   vol_id, compagnie, type_avion, sens (DEP ou RET), heure_std (départ), heure_sta (arrivée), nb_BC, nb_PC, nb_YC, nb_CREW, nb_SPML : comme dans « Programme des vols ».
+   Les vols peuvent aussi venir de l’export de l’ERP, en fichier à part, lu avec vos règles d’import : laissez alors cette feuille vide.
+
+Feuille « Heures » : une ligne par jour et par rôle.
+   date : le jour de travail.
+   secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.
+   rôle : le rôle dans ce secteur.
+   heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.
+   heures réalisées intérim : de même pour l’intérim.
+   heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.
+   heures supp intérim : de même pour l’intérim.
+   Les heures s’écrivent en nombre (7,5) ou en heures et minutes (7:30).
+
+Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.
+   Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.
+Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.
+
+Refusé, avec la ligne et ce qu’il faut corriger : des heures supp plus grandes que les heures réalisées, une heure négative, une date illisible,
+   une colonne manquante, ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).
+
+Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :
+   date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim
+   2031-03-04 | Secteur froid | Préparateur | 56 | 14 | 2,5 | 0
+   2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0
+   Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.
+
+Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois apprend quand il a ses vols et ses heures.
+```
+
 ---
 
 ## 6. Les indicateurs de charge (version 1)

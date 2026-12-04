@@ -3019,6 +3019,127 @@ les classeurs exportés).
   `tests/reel-vide.test.cjs`, `tests/sigma-unite.test.cjs`), sans les champs
   ajoutés (`tests/calage-avant-17.cjs`).
 
+### Apprendre sur des mois passés : les données du calage se gardent (évolution 32, première moitié)
+
+Décisions du 01/12 et du 03/12 (`docs/decisions.md`, section 2) : le calage a
+ses propres entrées, des mois passés gardés dans l'outil ; « Programme des
+vols » ne sert qu'à la période à simuler ; les heures réelles arrivent dans
+un classeur standard ; les calages se gardent. Cette première moitié pose
+les données, les modules et l'outil ; aucune page ne change (la seconde
+moitié les branchera).
+
+**Les mois appris** (`mois-appris.js`, l'entrée « ory-apprentissage-v1 »).
+Le classeur standard d'apprentissage (`FORMATS_EXCEL.md`, § 5) et, au
+besoin, un export de l'ERP se lisent mois par mois : par mois, ses vols (la
+forme de l'évolution 30, programme ou export, aucun prix) et ses heures (une
+ligne par jour et par rôle, les nombres lus, aucun nom de personne). Les
+gestes, sans écran : ajouter (il rend d'abord les mois et les parties qu'il
+remplacerait), retirer un mois (il rend de quoi le remettre), remettre,
+lister (par mois : ses vols, ses heures, ses jours, sa place, s'il apprend
+ou ce qui lui manque) ; la place de chaque entrée de l'outil et le total. Un
+refus faute de place n'écrit rien et nomme ce qui prend le plus de place.
+Mesuré sur l'export fictif réaliste (20 000 lignes par mois) et quarante
+rôles : un mois 0,07 Mo, quatre mois 0,27 Mo, douze mois 0,82 Mo, et douze
+mois avec un programme d'un mois 0,86 Mo.
+
+**Apprendre** (`moteur/apprendre.js`). Les mois qui ont leurs vols et leurs
+heures se jouent avec `moteur/periode.js` : des mois qui se suivent d'un seul
+tenant, un mois manquant coupe en blocs (chaque bloc repart sans veille ;
+ses jours de travail aux bords sont incomplets et sortent de la
+comparaison). Les vols de chaque mois se relisent aux règles d'import du
+moment. Pas à pas : `creerApprentissage(...).suivant()` joue un jour et dit
+où l'on en est ; `resultat()` compare au réel (`moteur/reel.js`), cale
+(`moteur/calage-periode.js`), écrit la politique (`politiqueDe`) et juge.
+`calerEtPrevoir` (`moteur/calage-periode.js`, nouveau) rend le rapport de
+`caler`, à l'identique, et les prévisions hors échantillon de chaque jour :
+pour une ligne, le prévu de son modèle retenu appris sans la part du jour
+(le mois quand la ligne se valide par mois, sinon la semaine).
+
+**Le verdict, hors échantillon**, contre les seuils de `decisions.md`
+(section 2). Le total de l'unité, chaque jour où chaque ligne a son prévu :
+la somme des prévus. Le découpage est celui des lignes : un mois laissé de
+côté quand chaque ligne se valide par mois (deux mois appris, de quatorze
+jours au moins), sinon une semaine. Quatre critères, chacun à part :
+l'écart moyen journalier du total (la moyenne des écarts absolus, divisée par
+le réel moyen) ≤ 5 % ; le biais (la moyenne des écarts, divisée par le réel
+moyen) entre −2 et +2 % ; la bande P10–P90 (le prévu ± 1,2816 σ, σ mesuré
+sur les autres parts que celle du jour) contient le réel 70 à 90 % des
+jours ; chaque ligne fait mieux, hors échantillon, que la constante et que
+le calcul seul (une ligne hors simulation est sans objet). Le calage
+« tient » quand tout tient ; sinon le verdict dit chaque raison. Sur l'unité
+fictive de l'évolution 17, des heures fabriquées à un facteur connu près
+(1,3 et 0,8, avec 4 % de bruit) : le calage retrouve 1,31 et 0,80, l'écart
+est de 2,3 %, le biais de −0,1 %, la bande contient 80 % des 59 jours, il
+tient ; des heures sans lien avec le travail : 8,2 % d'écart, les lignes
+gardent la constante, il ne tient pas.
+
+**L'outil.**
+
+```text
+node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance c.json] [--sans-enchainer] > calage.json
+node outils/apprendre-calage.cjs --modele modele.xlsx
+```
+
+Il appelle le même module que la page appellera ; ses vols et ses heures
+donnent le même rapport et la même politique que la chaîne
+`simuler-periode` puis `caler-periode` sur les mêmes jours
+(`tests/apprendre-calage.test.cjs`). Sans `--correspondance`, celle de la
+sauvegarde. Le JSON : `{ calage, rapport, verdict }` ; la sortie d'erreur
+résume les mois, les blocs, chaque ligne et chaque seuil.
+
+**Les calages gardés** (`calages-gardes.js`, l'entrée « ory-calages-v1 »).
+Vingt au plus, et celui qui est utilisé (ou aucun). Un calage : son
+identifiant (une empreinte de son contenu, sans sa date ni son nom : le même
+apprentissage refait ne se garde pas deux fois), son nom (80 caractères au
+plus ; par défaut, ses mois), sa date, ses mois appris, sa politique, la
+correspondance utilisée, sa signature et son verdict ; aucune heure réelle.
+Les gestes : garder (le vingt et unième est refusé), renommer, supprimer (il
+rend de quoi le remettre ; supprimer l'utilisé, plus aucun ne l'est),
+remettre, utiliser l'un ou aucun, lister. La signature dit ce que suppose
+un calage, partie par partie : les réglages de l'unité qui changent le
+calcul (le barème, les flux, les services du plan sans leur dessin, les
+équipes à leur effectif saisi, l'encadrement sans sa présence au contrat,
+les options de la période, la règle d'enchaînement), la correspondance et
+ses décisions, les règles d'import, les mois appris. Quand l'une change, la
+liste dit « à refaire » et laquelle ; rien n'est empêché. Une préférence
+d'affichage n'y entre pas. La reprise (`reprendre`, que la seconde moitié
+branchera, une fois) : la politique gardée dans « ory-calage-v1 » devient un
+calage gardé et utilisé, nommé d'après sa période (« Calage du 28 septembre
+2026 au 29 novembre 2026 »), à refaire (ce qu'il suppose n'est pas connu),
+sans verdict ; « ory-calage-v1 » ne change pas.
+
+**La sauvegarde.** « Tout sauvegarder » porte les deux entrées : les
+calages gardés parmi les parties, les mois appris à la fin, après les vols,
+un mois par ligne. « Exporter sans les vols » laisse de côté les vols et les
+mois appris, et garde les calages (des paramètres). Restaurer une
+sauvegarde sans mois appris garde ceux du navigateur, comme les vols, et la
+même notification le dit, en une phrase ; une sauvegarde sans calages
+gardés retire ceux du navigateur, et la question le dit. Sans les deux
+entrées, le fichier est celui d'avant, octet pour octet. La page de secours
+les télécharge aussi.
+
+**Un seul regroupement des livraisons.** `vols-enregistres.js` gardait une
+copie du regroupement de `moteur/import-flights.js` ; il se sert maintenant
+de `livraisonsDe` (avec `lireQte` et `typeDe`, exportées). Sur l'export
+fictif réaliste et les exports fictifs des tests, les entrées enregistrées
+et les vols relus sont les mêmes, octet pour octet, et la période jouée
+aussi (`tests/regroupement-livraisons.test.cjs`, empreintes relevées avant).
+
+**Ce que la seconde moitié branchera.** `OrlyMoisAppris` : `lireClasseur`,
+`lireExport`, `remplacerait`, `ajouter`, `retirer`, `remettre`, `lister`,
+`place`, `modele`. `OrlyApprendre` : `creerApprentissage` (`suivant`,
+`resultat`), `calageDe`, `signatureDe`, `aRefaire`. `OrlyCalagesGardes` :
+`garder`, `renommer`, `supprimer`, `remettre`, `utiliser`, `lister`,
+`utilise`, `reprendreDuStockage`. Les trois modules sont chargés par la page
+dès maintenant ; rien ne les appelle encore.
+
+**Contrôle.** `tests/classeur-apprentissage.test.cjs`,
+`tests/mois-appris.test.cjs`, `tests/apprendre-calage.test.cjs`,
+`tests/calages-gardes.test.cjs`, `tests/regroupement-livraisons.test.cjs`,
+en Node ; `tests/calage-sauvegarde-browser.cjs` dans la page. Des données
+inventées : `tests/apprentissage-fictif.cjs`, `tests/export-fictif.cjs`,
+`tests/calage-17-fictif.cjs`.
+
 ## 11. Plusieurs onglets ne s'écrasent plus (correction 14)
 
 Le banc lit le fichier « Tout sauvegarder », qui exporte ce qui est enregistré

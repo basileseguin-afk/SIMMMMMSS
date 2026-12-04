@@ -34,6 +34,10 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-03 — Les mois atypiques restent dans l'apprentissage : ils reviennent chaque année.
 - 2026-10-29 — Une case vide ou absente du réel n'est pas un zéro.
 - 2026-11-11 — Le prochain test hors échantillon porte sur novembre : les vols d'abord, les heures réelles ensuite. Sa prévision de base est figée sur le commit `8dd0941` ; toute autre sauvegarde ou règle donne une prévision « candidate », à part.
+- 2026-12-01 — Le calage a ses propres entrées : des mois passés, chacun avec ses vols et ses heures réelles, gardés dans l'outil et retirables mois par mois. « Programme des vols » ne sert qu'à la période à simuler.
+- 2026-12-01 — Les heures réelles s'importent dans un classeur standard d'apprentissage : une ligne par jour et par rôle, les heures réalisées (heures supp comprises) et les heures supp à part, titulaires et intérim ; aucun nom de personne.
+- 2026-12-03 — Les calages se gardent : chacun a un nom, sa date, ses mois appris et son verdict contre les seuils ; un seul est utilisé à la fois ; un calage se supprime.
+- 2026-12-03 — « Exporter sans les vols » laisse aussi de côté les mois appris ; les calages gardés restent, car ils ne contiennent que des paramètres.
 
 ## 3. Moteur
 

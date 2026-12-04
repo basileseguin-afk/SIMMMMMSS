@@ -3949,15 +3949,32 @@ const PARTIES = [
   { cle:'ory-seuils-v1',    nom:'seuils d’alerte',         valider:r => window.OrlyReponses.lireEnveloppe(r), siAbsente:'retirer' },
   // Les couleurs choisies pour les compagnies (évolution 25 d) : un rang de couleur par compagnie, que le calcul ne lit pas.
   // Absentes d'une sauvegarde (aucun choix, ou une sauvegarde d'avant), elles sont retirées : les couleurs automatiques reviennent.
-  { cle:'ory-couleurs-compagnies-v1', nom:'couleurs des compagnies', valider:r => window.OrlyPastilles.lireEnveloppe(r), siAbsente:'retirer' }
+  { cle:'ory-couleurs-compagnies-v1', nom:'couleurs des compagnies', valider:r => window.OrlyPastilles.lireEnveloppe(r), siAbsente:'retirer' },
+  // Les calages gardés (évolution 32 e) : des paramètres, aucune donnée d'activité ; « Exporter sans les vols » les garde.
+  // Absents d'une sauvegarde, ils sont retirés : ils ont été appris sur une autre unité.
+  { cle:'ory-calages-v1',   nom:'calages gardés',          valider:r => window.OrlyCalagesGardes.valider(r), siAbsente:'retirer' },
+  // Les mois appris (évolution 32 c) : les vols et les heures de mois passés, des données d'activité, comme les vols. Écrits
+  // à la fin du fichier, un mois par ligne ; « Exporter sans les vols » les laisse de côté ; absents d'une sauvegarde, ceux
+  // du navigateur sont gardés, comme les vols.
+  { cle:'ory-apprentissage-v1', nom:'mois appris',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
 ];
+const CLE_CALAGES = 'ory-calages-v1', CLE_MOIS = 'ory-apprentissage-v1';
+/** Les mois appris gardés dans ce navigateur (mois-appris.js) : l'entrée, ou null s'il n'y en a pas (ou si elle ne se lit pas). */
+function moisAppris() {
+  if (!window.OrlyMoisAppris) return null;
+  const { entree } = OrlyMoisAppris.lire(localStorage);
+  return entree && entree.mois.length ? entree : null;
+}
 
 /* Évolution 30 (c) — le fichier porte aussi les vols enregistrés (vols-enregistres.js) : leur entrée, la dernière, avec le
  * jour affiché. Sans vols, elle n'y est pas : le fichier est celui d'avant, à l'octet près. `sansVols` (« Exporter sans les
- * vols ») : le site seul, c'est-à-dire ce fichier d'avant, même avec des vols chargés. */
+ * vols ») : le site seul, c'est-à-dire ce fichier d'avant, même avec des vols chargés.
+ * Évolution 32 (f) — les mois appris s'écrivent après les vols, comme eux à part des autres parties ; « Exporter sans les
+ * vols » les laisse aussi de côté, et garde les calages gardés (des paramètres). Sans eux, le fichier d'avant. */
 function sauvegardeComplete({ sansVols = false } = {}) {
   const contenu = {}; let parties = 0;
   PARTIES.forEach(p => {
+    if (p.activite) return;   // les mois appris : à part, plus bas
     let brut = null;
     try { brut = localStorage.getItem(p.cle); } catch (e) { /* stockage indisponible */ }
     if (!brut) return;
@@ -3966,20 +3983,23 @@ function sauvegardeComplete({ sansVols = false } = {}) {
     if (p.cle === CLE_PLAN && contenu[p.cle] && window.OrlyPlanMenage) contenu[p.cle] = OrlyPlanMenage.sansStockagesVides(contenu[p.cle]).plan;
   });
   const charges = window.OrlyVolsEnregistres ? entreeVols : null, vols = sansVols ? null : charges;
-  if (!parties && !vols) { toast('Rien à sauvegarder pour l’instant.'); return; }
+  const moisCharges = moisAppris(), mois = sansVols ? null : moisCharges;
+  if (!parties && !vols && !mois) { toast('Rien à sauvegarder pour l’instant.'); return; }
   const jour = new Date().toISOString().slice(0, 10);
   const sauvegarde = { schema:'ory-sauvegarde', version:1, date:new Date().toISOString(), contenu };
-  const blob = new Blob([vols ? OrlyVolsEnregistres.texteDeLaSauvegarde(sauvegarde, vols, Sim.jourVols) : JSON.stringify(sauvegarde, null, 2)],
-    { type:'application/json' });
+  const texte = vols ? OrlyVolsEnregistres.texteDeLaSauvegarde(sauvegarde, vols, Sim.jourVols) : JSON.stringify(sauvegarde, null, 2);
+  const blob = new Blob([mois ? OrlyMoisAppris.texteDeLaSauvegarde(texte, mois) : texte], { type:'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'ory-sauvegarde-' + (sansVols ? 'sans-vols-' : '') + jour + '.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   const r = document.getElementById('sauvegarde-etat');
   r.classList.remove('error');
-  r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + (vols ? ', avec les vols' : charges ? ', sans les vols' : '')
-    + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
-  // Le site seul, alors que des vols sont chargés : ils ne sont pas dans ce fichier, et l'état de sauvegarde ne bouge pas.
-  if (charges && !vols) { toast('Sauvegarde sans les vols téléchargée'); return; }
+  const avec = [vols && 'les vols', mois && 'les mois appris'].filter(Boolean), sans = [charges && !vols && 'les vols', moisCharges && !mois && 'les mois appris'].filter(Boolean);
+  r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + (avec.length ? ', avec ' + avec.join(' et ') : '')
+    + (sans.length ? ', sans ' + sans.join(' ni ') : '') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
+  // Le site seul, alors que des vols ou des mois appris sont chargés : ils ne sont pas dans ce fichier, et l'état de
+  // sauvegarde ne bouge pas.
+  if (sans.length) { toast('Sauvegarde sans ' + sans.join(' ni ') + ' téléchargée'); return; }
   // La date de la dernière sauvegarde (évolution 22 e) : une préférence de ce navigateur, hors de la sauvegarde.
   try{localStorage.setItem(CLE_DERNIERE_SAUVEGARDE,new Date().toISOString());}catch(e){/* stockage indisponible */}
   // L'état de sauvegarde, dans la barre du haut (correction 24 b) : il ne reste plus de changement à sauvegarder.
@@ -3991,11 +4011,19 @@ function sauvegardeComplete({ sansVols = false } = {}) {
 /** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */
 const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargés sont gardés.';
 const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
-/** Au démarrage, après une telle restauration : la notification, une fois. */
+/** Ce qu'une sauvegarde sans vols ni mois appris laisse au navigateur (évolution 32 f) : une phrase, pour les uns, les autres, ou les deux. */
+function phraseGardes(vols, mois) {
+  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois appris : les vols chargés et les mois appris sont gardés.';
+  if (mois) return 'Cette sauvegarde ne contient pas de mois appris : les mois appris sont gardés.';
+  return vols ? VOLS_GARDES : '';
+}
+/** Au démarrage, après une telle restauration : la notification, une fois (« 1 » : les vols, comme avant ; « mois » ; « vols-mois »). */
 function direVolsGardes() {
   let dit = null;
   try { dit = localStorage.getItem(CLE_VOLS_GARDES); if (dit) localStorage.removeItem(CLE_VOLS_GARDES); } catch (e) { /* stockage indisponible */ }
-  if (dit && entreeVols) toast(VOLS_GARDES, { annulable: false });
+  if (!dit) return;
+  const phrase = phraseGardes(dit !== 'mois' && !!entreeVols, dit !== '1' && !!moisAppris());
+  if (phrase) toast(phrase, { annulable: false });
 }
 async function restaurerSauvegarde(e) {
   const file = e.target.files[0]; if (!file) return;
@@ -4018,6 +4046,7 @@ async function restaurerSauvegarde(e) {
     for (const p of PARTIES) {
       const part = brut.contenu[p.cle];
       if (part === undefined) { if (p.siAbsente === 'retirer') aRetirer.push(p.cle); continue; }
+      if (p.activite) continue;   // les mois appris : à part, plus bas
       try { p.valider(JSON.parse(JSON.stringify(part))); }
       // Un message qui nomme déjà sa partie (« règles d’import Winrest, … ») ne la répète pas.
       catch (err) { throw new Error(err.message.startsWith(p.nom) ? err.message : p.nom + ' — ' + err.message); }
@@ -4029,8 +4058,11 @@ async function restaurerSauvegarde(e) {
     // Les vols (évolution 30 c) : validés comme les autres parties, et relus aux règles d'import du fichier. Le fichier en
     // porte : ils remplacent ceux du navigateur. Il n'en porte pas : les vols du navigateur restent.
     const portes = OrlyVolsEnregistres.deLaSauvegarde(brut);
-    if (!aEcrire.length && !portes) throw new Error('la sauvegarde ne contient aucune partie connue.');
-    const volsGardes = !portes && !!entreeVols;
+    // Les mois appris (évolution 32 f) : comme les vols. Le fichier en porte : ils remplacent ceux du navigateur ; il n'en
+    // porte pas : ceux du navigateur restent.
+    const moisPortes = OrlyMoisAppris.deLaSauvegarde(brut), moisIci = moisAppris();
+    if (!aEcrire.length && !portes && !moisPortes) throw new Error('la sauvegarde ne contient aucune partie connue.');
+    const volsGardes = !portes && !!entreeVols, moisGardes = !moisPortes && !!moisIci;
     // Une vraie question : la restauration remplace tout, et ne se défait pas.
     if (!await OrlyNotif.demander('Le plan, les équipes, les chemins et les réglages enregistrés dans ce navigateur seront remplacés par ceux de la sauvegarde ('
       + aEcrire.length + (aEcrire.length > 1 ? ' parties' : ' partie') + ').'
@@ -4039,22 +4071,35 @@ async function restaurerSauvegarde(e) {
       + (aRetirer.includes(CLE_SEUILS) ? ' Elle n’a pas de seuils d’alerte : les seuils par défaut reviennent.' : '')
       // Des couleurs de compagnies choisies ici, et aucune dans la sauvegarde : elles s'effacent, et la question le dit.
       + (aRetirer.includes(CLE_COULEURS) && localStorage.getItem(CLE_COULEURS) ? ' Elle n’a pas de couleurs de compagnies : les couleurs automatiques reviennent.' : '')
+      // Des calages gardés ici, et aucun dans la sauvegarde : ils ont été appris sur une autre unité, ils s'en vont.
+      + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
-      + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.')
-        : volsGardes ? ' ' + VOLS_GARDES : '')
+      + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.') : '')
+      + (moisPortes ? (moisIci ? ' Les mois appris seront remplacés par ceux de la sauvegarde.' : ' Les mois appris de la sauvegarde seront chargés.') : '')
+      + (volsGardes || moisGardes ? ' ' + phraseGardes(volsGardes, moisGardes) : '')
       + ' La page se rechargera. Les autres onglets ouverts du site devront être rechargés.',
       { titre: 'Restaurer cette sauvegarde ?', oui: 'Restaurer la sauvegarde', danger: true })) { e.target.value = ''; return; }
     if (enRetard()) throw new Error(RETARD);
     // Les vols d'abord, eux qui pèsent le plus : si le navigateur les refuse, faute de place, rien n'a encore été remplacé.
+    const volsAvant = moisPortes && portes ? [localStorage.getItem(CLE_VOLS), localStorage.getItem(CLE_JOUR_VOLS)] : null;
     if (portes) {
       const ecrit = OrlyVolsEnregistres.ecrire(localStorage, CLE_VOLS, portes.entree);
       if (!ecrit.ok) throw new Error(OrlyVolsEnregistres.NOM + ' : le navigateur refuse de les enregistrer, faute de place (' + ecrit.raison + ').');
       try { if (portes.jour) localStorage.setItem(CLE_JOUR_VOLS, portes.jour); else localStorage.removeItem(CLE_JOUR_VOLS); } catch (err) { /* une préférence */ }
     }
+    // Les mois appris ensuite, avant les autres parties : refusés faute de place, les vols d'avant reviennent, et rien n'a été remplacé.
+    if (moisPortes) {
+      const ecrit = OrlyMoisAppris.ecrire(localStorage, moisPortes);
+      if (!ecrit.ok) {
+        if (volsAvant) volsAvant.forEach((v, i) => { const k = i ? CLE_JOUR_VOLS : CLE_VOLS; try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (err) { /* déjà là */ } });
+        throw new Error(ecrit.raison.replace(/ Rien n’a changé\.$/, ''));
+      }
+    }
     aEcrire.forEach(([cle, valeur]) => localStorage.setItem(cle, valeur));
     aRetirer.forEach(cle => localStorage.removeItem(cle));
-    // Les vols gardés se disent après le rechargement (une préférence d'affichage, le temps de recharger).
-    try { if (volsGardes) localStorage.setItem(CLE_VOLS_GARDES, '1'); else localStorage.removeItem(CLE_VOLS_GARDES); } catch (err) { /* une préférence */ }
+    // Les vols et les mois appris gardés se disent après le rechargement (une préférence d'affichage, le temps de recharger).
+    const gardes = volsGardes && moisGardes ? 'vols-mois' : volsGardes ? '1' : moisGardes ? 'mois' : null;
+    try { if (gardes) localStorage.setItem(CLE_VOLS_GARDES, gardes); else localStorage.removeItem(CLE_VOLS_GARDES); } catch (err) { /* une préférence */ }
     // Ce qui est dans le navigateur est ce que le fichier porte : rien à sauvegarder, et le rechargement ne pose pas de
     // question (correction 24 b).
     if (window.OrlyEtatSauvegarde) OrlyEtatSauvegarde.restauration();
