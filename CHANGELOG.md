@@ -5,6 +5,65 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-04 — Prompt 50b : évolution 32, seconde moitié, la page « Calage »
+
+Décisions du 04/12 (`docs/decisions.md`). Le calage a sa page, « Calage »,
+dans « Régler », entre « Réglages » et « Contrôles » ; « Période » ne fait
+que lire l'effectif prévu du calage utilisé. `v2/`, `moteur/noyau.js` et les
+fichiers identiques à leur jumeau de `v2/` ne changent pas. Sans calage
+gardé, « Période », son classeur et la Synthèse se lisent comme avant.
+
+- **(b) La page au menu.** `onglets.js` : « Calage », entre « Réglages » et
+  « Contrôles » ; la règle 2 de la charte et la section 6 des décisions le
+  disent. `visuel.css` : quinze entrées tiennent à 1 366 × 768. Les tests du
+  menu suivent.
+- **(c) Le verdict et les cases écartées.** `moteur/apprendre.js` : le
+  verdict juge le total de l'unité sur trois seuils (l'écart moyen par
+  jour, le biais, la fourchette) ; le critère « chaque ligne fait mieux que
+  la constante et que le calcul seul » sort ; chaque groupe de rôles dit son
+  état (calé, le calcul tel quel, comme les mois passés, non simulé).
+  `moteur/reel.js` : une case incohérente du classeur standard (des heures
+  supp plus grandes que les heures réalisées, une heure négative, des heures
+  supp sans heures réalisées) est écartée avec sa raison au lieu de refuser
+  le fichier ; `mois-appris.js` garde les cases écartées de chaque mois.
+  **À savoir** (relecture du code) : un fichier qui a des heures supp (plus
+  de 0) à côté d'heures réalisées vides, réimporté, garde maintenant une
+  case écartée avec sa raison, et la paire entière est vidée ; avant, les
+  heures standard de la paire restaient inconnues, sans raison gardée. Ce
+  que le mois garde change donc à la réimportation ; un mois gardé avant ne
+  change pas tant qu'il n'est pas réimporté.
+- **(d) La page.** `calage-page.js`, `calage-page.css` (nouveaux) : les
+  calages gardés, les mois passés, « Nouveau calage », et un panneau à côté
+  (« Ajouter des mois », un calage et ses groupes, un mois, « Rôles et
+  services », l'aide) ; `calage-vue.js` : le détail d'un groupe de rôles et
+  « Rôles et services ». Chaque geste se défait.
+- **(e) « Période » lit le calage utilisé.** Le panneau « Réel et calage »
+  quitte « Période » ; une ligne mène à la page « Calage » ; l'effectif
+  prévu, la courbe et la Synthèse viennent du calage utilisé. La politique
+  d'avant devient, une fois, un calage gardé, utilisé et « à refaire », puis
+  quitte « ory-calage-v1 ». Le classeur dit « heures inconnues » (avant,
+  « heures écartées »). Un fichier d'heures d'avant s'ajoute par « Ajouter
+  des mois ».
+- **(f) « Fichiers » et « Contrôles ».** La rangée « Classeur
+  d'apprentissage » (son lien « Dans Calage → » ouvre « Ajouter des mois ») ;
+  trois sortes de points de « Contrôles », chacun avec le bouton qui ouvre
+  son panneau. La place prise et « Remettre l'outil à zéro » sont arrêtés :
+  leurs textes dépassent le budget de la règle 8 de la charte sur
+  « Fichiers » (rapport du prompt, section 9).
+- **(g) Le registre et la doc.** `docs/decisions.md` (deux lignes du
+  04/12), `docs/CAHIER_DES_CHARGES.md` (la seconde moitié, et ce que devient
+  chaque chose du panneau « Réel et calage »), `docs/FORMATS_EXCEL.md` (les
+  cases écartées, le « Lisez-moi » du modèle), `docs/BANC_ESSAI.md` (le
+  verdict), `README.md`, ce journal.
+
+Tests nouveaux : `tests/calage-page.test.cjs`,
+`tests/calage-page-browser.cjs`, `tests/calage-groupe-browser.cjs`,
+`tests/periode-calage-browser.cjs`, `tests/calage-controles-browser.cjs`.
+Retirés : `tests/calage-formes-browser.cjs` et
+`tests/captures-evolution-17-browser.cjs` (le panneau qu'ils parcouraient
+n'est plus ; `tests/calage-groupe-browser.cjs` reprend leurs vérifications
+dans la page « Calage »).
+
 ## 2026-12-03 — Prompt 50a : évolution 32, première moitié, les données du calage se gardent
 
 Décisions du 01/12 et du 03/12 (`docs/decisions.md`). Le calage a ses propres

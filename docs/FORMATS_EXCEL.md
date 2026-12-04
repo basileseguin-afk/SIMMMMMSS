@@ -595,6 +595,14 @@ Banc d'essai, évolution 11 (`BANC_ESSAI.md`, § 10). Ces fichiers contiennent
 des **données réelles** : ils ne vont jamais dans le dépôt. Dans la page, le
 réel reste en mémoire, le temps de la page.
 
+Évolution 32, seconde moitié : le panneau « Réel et calage » quitte
+« Période » ; tout s'ajoute dans la page « Calage », par « Ajouter des
+mois », et s'y garde mois par mois (le classeur standard d'apprentissage,
+plus bas). Le fichier d'avant (« Réel par jour ») s'y ajoute aussi : ses
+heures se rangent par mois, à côté des vols de chaque mois. Le planning et
+le classeur du calage s'ouvrent dans le détail d'un groupe de rôles d'un
+calage gardé.
+
 ### Le fichier « Réel par jour »
 
 Un CSV (séparateur `;`, `,` ou tabulation), ou la feuille **« Réel »** d'un
@@ -642,8 +650,10 @@ en-têtes ne tiennent compte ni de la casse ni des accents.
   ligne aux heures vides n'a pas de réel (correction 13). Un
   rôle d'une ligne de la correspondance absent de tout le fichier se signale
   (la ligne n'a alors aucun jour).
-- « Modèle CSV » (page Période, « Réel et calage ») en donne un exemple
-  fictif : trois jours, deux rôles.
+- « Modèle CSV », qui en donnait un exemple fictif dans le panneau « Réel et
+  calage », est retiré (évolution 32) : le « Classeur vide » du classeur
+  standard d'apprentissage le remplace (page « Calage », panneau « Ajouter
+  des mois », ou « Fichiers »).
 
 ### La correspondance (JSON)
 
@@ -743,8 +753,19 @@ casse ni des accents.
 - Les heures : un nombre (`7,5`) ou des heures et minutes (`7:30`). Comme
   dans « Réel par jour », une feuille dont toutes les heures arrivent au
   format heure d'Excel (7:30 lu 0,3125) est refusée.
-- **Refusé**, en nommant la ligne et ce qu'il faut corriger : des heures supp
-  plus grandes que les heures réalisées, une heure négative, une date
+- **Une case incohérente est écartée, sans refuser le fichier** (évolution
+  32, seconde moitié ; décision du 04/12). « Une case » est la paire
+  titulaires (heures réalisées, heures supp) d'une ligne, ou sa paire
+  intérim. Elle est écartée, avec sa raison, quand ses heures supp sont plus
+  grandes que ses heures réalisées, quand une de ses heures est négative, ou
+  quand des heures supp (plus de 0) sont écrites à côté d'heures réalisées
+  vides. Ses heures sont inconnues : ce jour ne compte pas pour ce rôle
+  (décision du 29/10) ; l'autre paire de la ligne reste. « Ajouter des
+  mois » liste les cases écartées avant d'écrire, le panneau du mois les
+  garde, et « Contrôles » le dit (combien, pourquoi). Des heures supp à 0 à
+  côté d'heures réalisées vides ne sont pas écartées : la paire reste
+  inconnue, comme avant. Avant, ces trois cas refusaient le fichier.
+- **Refusé**, en nommant la ligne et ce qu'il faut corriger : une date
   illisible, une colonne manquante, des colonnes mêlées à celles du format
   d'avant (`heures_titulaires`, `heures_interim`, `heures_supp`). Une feuille
   « Heures » au format d'avant (« Réel par jour ») se lit comme avant, au
@@ -754,7 +775,8 @@ casse ni des accents.
 - Ce qui est gardé : par mois, les vols (la forme de l'évolution 30 : une
   ligne par vol, ou une fiche par livraison d'un export, sans prix ni
   montant ni remarque) et les heures (une ligne par jour et par rôle, les
-  nombres lus). Aucun nom de personne.
+  nombres lus), avec leurs cases écartées (le jour, le rang du rôle, la
+  paire, la raison ; aucun nombre). Aucun nom de personne.
 
 Le « Lisez-moi » du modèle, tel qu'il s'écrit (l'exemple est inventé) :
 
@@ -781,8 +803,11 @@ Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heur
    Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.
 Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.
 
-Refusé, avec la ligne et ce qu’il faut corriger : des heures supp plus grandes que les heures réalisées, une heure négative, une date illisible,
-   une colonne manquante, ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).
+Écartée, sans refuser le fichier : une case incohérente, c’est-à-dire les heures réalisées et les heures supp des titulaires, ou celles de l’intérim,
+   quand les heures supp sont plus grandes que les heures réalisées, qu’une heure est négative, ou que des heures supp sont écrites sans heures réalisées.
+   Ses heures sont inconnues : ce jour ne compte pas pour ce rôle. L’autre paire de la ligne reste. Corrigez le classeur et réimportez-le pour la garder.
+Refusé, avec la ligne et ce qu’il faut corriger : une date illisible, une colonne manquante,
+   ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).
 
 Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :
    date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim

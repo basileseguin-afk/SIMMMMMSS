@@ -1740,6 +1740,58 @@ journée, ni la période, ni le calage d'aujourd'hui. Le détail, le verdict et
 ce que la seconde moitié branchera : `BANC_ESSAI.md`, § 10, « Apprendre sur
 des mois passés ».
 
+### La page « Calage » (version 1, évolution 32, seconde moitié)
+
+Décisions du 04/12. Le calage a sa page, « Calage », dans « Régler », entre
+« Réglages » et « Contrôles » ; « Période » ne fait que lire l'effectif prévu
+du calage utilisé. La seconde moitié branche ce que la première a posé :
+
+- **le menu** (b) : la page « Calage », avec son titre et sa phrase ; la
+  règle 2 de la charte la nomme ;
+- **le verdict** (c) juge le total de l'unité sur trois seuils : l'écart
+  moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son
+  état : calé, le calcul tel quel, comme les mois passés, ou non simulé ; le
+  seuil par service se juge au test à l'aveugle. Une case incohérente du
+  relevé d'heures (des heures supp plus grandes que les heures réalisées,
+  une heure négative, des heures supp sans heures réalisées) est écartée
+  avec sa raison, sans refuser le fichier ; chaque mois garde ses cases
+  écartées ;
+- **la page** (d) : ses calages gardés (l'utilisé, ou « Aucun : le calcul
+  tel quel »), ses mois passés et une action, « Nouveau calage » ; le reste
+  s'ouvre dans un panneau à côté : « Ajouter des mois », un calage et ses
+  groupes de rôles, un mois et ses cases écartées, « Rôles et services »
+  (le seul endroit où la correspondance se règle), l'aide. Chaque geste se
+  défait (↶) ;
+- **« Période » lit le calage utilisé** (e) : sa ligne et sa courbe ; la
+  politique d'effectif d'avant devient, une fois, un calage gardé et
+  utilisé, « à refaire », puis quitte « ory-calage-v1 » ; un jour sans
+  heures connues dit « heures inconnues » (avant, « heures écartées ») ;
+- **« Fichiers » et « Contrôles »** (f) : la rangée « Classeur
+  d'apprentissage » du tableau des classeurs (son import mène à « Ajouter
+  des mois ») ; trois sortes de points de « Contrôles » (le calage utilisé à
+  refaire ; un mois et ses cases écartées ; un rôle du relevé dans aucun
+  groupe, un mois sans ses heures ou sans ses vols), chacun avec le bouton
+  qui ouvre son panneau. La place que l'outil prend dans le navigateur et
+  « Remettre l'outil à zéro » attendent : leurs textes dépassent le budget
+  de la règle 8 de la charte sur « Fichiers ».
+
+Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
+
+| Avant, dans « Période » | Dans la page « Calage » |
+|---|---|
+| Importer le réel (« Réel par jour ») et son « Modèle CSV » | « Ajouter des mois » : le fichier d'avant y complète ses mois ; le « Classeur vide » du classeur standard remplace le modèle |
+| La correspondance (lignes, rôles, ce qu'elles couvrent, bases d'un ETP, export et import JSON) | « Rôles et services » : les groupes de rôles |
+| Les rôles du relevé sans ligne | « Rôles et services », et un point de « Contrôles » |
+| La comparaison par ligne et par mois | Le détail d'un groupe de rôles d'un calage gardé : « mois par mois » |
+| Le nuage de points | Le détail d'un groupe |
+| Les jours et les cases écartés, les écarter, les rétablir | Le détail d'un groupe : « Jours et cases écartés » (« Écarter », « Remettre ») ; les cases incohérentes, dans le panneau du mois |
+| Caler (le rapport, ses candidats, son statut) | « Nouveau calage », sur les mois passés ; le détail d'un groupe dit sa formule, son statut et « Formules essayées » |
+| « Garder la politique », « Oublier » | « Garder ce calage », « Supprimer ce calage », « Utilisé » |
+| La politique en service, le prévu calé de la période | « Période » et la Synthèse lisent le calage utilisé |
+| « Appliquer au barème » (× a) et son retour | Le détail d'un groupe du calage utilisé, à jour : « Appliquer aux temps par vol », « Annuler » ; sa ligne ne compte plus deux fois la même correction |
+| Le planning rejoué, le facteur de travail, « Caler le travail » | Le détail d'un groupe : « Rejouer avec un planning », sur les mois du calage |
+| Le classeur de comparaison | Le détail d'un groupe : « Exporter la comparaison » |
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
