@@ -128,7 +128,7 @@ const MESURER=([racine,vue])=>{
     /* ---- « Fichiers » : la sauvegarde et les limites en haut, le tableau dessous ---------------------------- */
     await nav.aller(page,'u-sauvegarde');
     await page.locator('#fi-classeurs tbody tr').first().waitFor();
-    assert.equal(await page.locator('#fi-classeurs tbody tr').count(),10,V+'dix classeurs');
+    assert.equal(await page.locator('#fi-classeurs tbody tr').count(),11,V+'onze classeurs');
     M.fichiers=await nouvellePage('Fichiers','#panel-donnees','#view-flux',['#fi-classeurs']);
     const tableau=await page.evaluate(()=>{const z=document.getElementById('fi-classeurs').getBoundingClientRect(),t=document.getElementById('sauvegarde-export').getBoundingClientRect();
       return {entieres:[...document.querySelectorAll('#fi-classeurs tbody tr')].filter(tr=>{const r=tr.getBoundingClientRect();return r.top>=z.top&&r.bottom<=z.bottom+1;}).length,dessous:t.bottom<=z.top,
