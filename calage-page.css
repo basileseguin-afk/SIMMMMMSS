@@ -7,12 +7,118 @@ body[data-sous="rg-calage"] #view-ateliers:not([hidden]){display:flex;flex-direc
 body[data-sous="rg-calage"] #view-ateliers>*{flex:none}
 body[data-sous="rg-calage"] #view-ateliers>#rg-calage{flex:1 1 0;min-height:320px;display:flex;flex-direction:column}
 
+/* Les listes à gauche ; le panneau ouvert à droite (règle 7) : les listes se resserrent sur l'essentiel. */
+.ca-cadre{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.ca-cadre.avec-panneau{grid-template-columns:minmax(0,1fr) minmax(380px,46%)}
+.ca-cadre.avec-panneau .ca-large{display:none}
+.ca-principal{min-height:0;display:flex;flex-direction:column;gap:14px}
+.ca-entete{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.ca-aide{min-width:32px;justify-content:center;font-weight:var(--ds-g-fort)}
+.ca-aide[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+
 /* Une carte : son titre, puis la liste dans un seul cadre, des rangées séparées par un trait (règle 11). */
-.ca-carte{min-height:0;display:flex;flex-direction:column;gap:8px}
+.ca-carte{flex:0 1 auto;min-height:96px;display:flex;flex-direction:column;gap:8px}
 .ca-carte-tete{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .ca-carte-tete h3{margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.ca-pousse{flex:1 1 0}
 .ca-liste{min-height:0;overflow:auto;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1)}
 .ca-table{width:100%;border-collapse:collapse;font-size:var(--ds-t-14)}
 .ca-table th,.ca-table td{padding:6px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--ds-bordure)}
 .ca-table thead th{position:sticky;top:0;z-index:1;background:var(--ds-surface-1);font-weight:var(--ds-g-moyen)}
+.ca-table tbody th{font-weight:var(--ds-g-moyen)}
 .ca-table tbody tr:last-child>*{border-bottom:0}
+.ca-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ca-table .ca-n{text-align:right}
+.ca-radio{width:1%;text-align:center}
+#rg-calage .ca-radio input{flex:none;width:auto;margin:0}
+.ca-geste{width:1%;white-space:nowrap;text-align:right}
+.ca-aucun>*{color:var(--ds-texte-2)}
+.ca-aucun th{font-weight:var(--ds-g-normal)}
+
+/* Une rangée s'ouvre d'un clic (son panneau) ; au clavier, Entrée. */
+.ca-table tr[tabindex]{cursor:pointer}
+.ca-table tr[tabindex]:hover>*{background:var(--ds-survol)}
+.ca-table tr[tabindex]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.ca-table tr[aria-current="true"]>*{background:var(--ds-survol)}
+.ca-table tr[aria-current="true"]>th{color:var(--ds-accent-texte)}
+/* Le calage utilisé (ou « Aucun ») : le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.ca-table tr.utilise>*,.ca-table tr.utilise:hover>*{background:var(--ds-accent-pale)}
+.ca-table tr.utilise>:first-child{box-shadow:inset 3px 0 0 var(--ds-accent)}
+/* « Supprimer », « Retirer » : sur la rangée survolée ou qui a le clavier. */
+.ca-discret{opacity:0}
+tr:is(:hover,:focus-within) .ca-discret,.ca-discret:focus-visible{opacity:1}
+
+/* Un état, en mots et en couleur (jamais la couleur seule). */
+.ca-etat{font-weight:var(--ds-g-moyen);white-space:nowrap}
+.ca-etat.ok{color:var(--ds-ok-texte)}
+.ca-etat.non{color:var(--ds-retard-texte)}
+.ca-etat.refaire{color:var(--ds-attente-texte)}
+.ca-etat.info{color:var(--ds-texte-2)}
+
+/* Le panneau, à côté des listes : un à la fois ; une vue plus fine remplace son contenu, avec un retour. */
+.ca-panneau{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--ds-bordure-forte);
+  border-radius:var(--ds-r-3);background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);font-size:var(--ds-t-14)}
+.ca-p-tete{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.ca-retour{flex-basis:100%;justify-self:start;text-align:left}
+.ca-p-titre{flex:1 1 0;min-width:0;margin:0;font-size:var(--ds-t-16);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);overflow-wrap:anywhere}
+.ca-p-titre:focus{outline:none}
+.ca-p-titre:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
+.ca-fermer{flex:none;min-width:32px;justify-content:center}
+.ca-p-corps{flex:1 0 auto;display:flex;flex-direction:column;gap:10px}
+.ca-p-corps p{margin:0}
+.ca-p-liste{border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1);overflow:auto}
+.ca-table.ca-petite th,.ca-table.ca-petite td{padding:5px 8px}
+.ca-table caption{caption-side:top;padding:6px 8px;text-align:left;font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-2);
+  border-bottom:1px solid var(--ds-bordure)}
+.ca-table small{font-size:var(--ds-t-13);color:var(--ds-texte-2);font-weight:var(--ds-g-normal)}
+.ca-table .ca-gris>*{color:var(--ds-texte-2)}
+.ca-lien{color:var(--ds-lien);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--ds-bordure-forte);white-space:nowrap}
+.ca-info{color:var(--ds-texte-1)}
+.ca-note{color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+.ca-refus{color:var(--ds-retard-texte);font-size:var(--ds-t-13)}
+.ca-manque{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:8px 10px;border-left:3px solid var(--ds-attente-texte);background:var(--ds-surface-2)}
+.ca-refaire{color:var(--ds-texte-1)}
+.ca-fichier{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.ca-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.ca-actions.ca-gauche{justify-content:flex-start}
+.ca-actions.ca-bas{margin-top:auto;padding-top:10px;border-top:1px solid var(--ds-bordure)}
+.ca-progression{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.ca-progression progress{flex:1 1 160px;min-width:120px;accent-color:var(--ds-accent)}
+.ca-progression span{font-variant-numeric:tabular-nums;color:var(--ds-texte-2)}
+
+/* Les champs : le fond du saisi, en gras (règle 14). */
+.ca-champ{display:grid;gap:4px;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+#rg-calage .ca-champ :is(input[type=text],select),#rg-calage .ca-saisie select,#rg-calage .ca-roles select{min-height:32px;padding:4px 10px;border:1px solid var(--ds-saisi-bord);
+  border-radius:8px;background:var(--ds-saisi-fond);color:var(--ds-texte-1);font:inherit;font-size:var(--ds-t-14);font-weight:var(--ds-g-fort)}
+.ca-saisie{display:flex;align-items:center;gap:8px}
+.ca-saisie>:is(input,select){flex:1 1 auto;min-width:0}
+.ca-coche{display:inline-flex;align-items:center;gap:8px;color:var(--ds-texte-1)}
+#rg-calage .ca-coche input{flex:none;width:auto;margin:0}
+.ca-roles{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ca-role{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 8px;border:1px solid var(--ds-bordure-forte);border-radius:999px;color:var(--ds-texte-1);font-size:var(--ds-t-13)}
+.ca-retirer-role{min-width:22px;min-height:22px;padding:0;border:0;border-radius:999px;background:none;color:var(--ds-texte-2);font:inherit;cursor:pointer}
+.ca-retirer-role:is(:hover,:focus-visible){background:var(--ds-survol);color:var(--ds-texte-1)}
+.ca-retirer-role:focus-visible{outline:none;box-shadow:var(--ds-focus)}
+.ca-services{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;border:0;color:var(--ds-texte-1)}
+.ca-services>legend{margin-bottom:4px;padding:0;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.ca-services label{display:inline-flex;align-items:center;gap:6px}
+#rg-calage .ca-services input{flex:none;width:auto;margin:0}
+.ca-base{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--ds-texte-1)}
+#rg-calage .ca-base input{width:64px;min-height:32px;padding:4px 8px;border:1px solid var(--ds-saisi-bord);border-radius:8px;background:var(--ds-saisi-fond);
+  color:var(--ds-texte-1);font:inherit;font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums}
+
+/* Le nuage d'un groupe (calage-nuage.js) : ses textes lus à 13 px au moins dans le panneau (règle 8). */
+#rg-calage .ca-nuage{margin:0}
+#rg-calage .ca-nuage .pcn-legende{font-size:var(--ds-t-13)}
+#rg-calage .ca-nuage .pcn-svg text{font-size:20px}
+#rg-calage .ca-nuage .pcn-bulle{min-height:1.4em;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+
+/* Le bouton plein de la page (règle 6) : « Nouveau calage », ou l'action du panneau ouvert. Le visuel donne l'allure
+ * d'un bouton de carte à tout bouton plein de la zone de travail qu'il ne connaît pas : la page rend le sien. */
+#workspace #rg-calage .btn.btn-play[data-ca-plein]{background:var(--ds-accent);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent);box-shadow:var(--ds-ombre-bouton)}
+#workspace #rg-calage .btn.btn-play[data-ca-plein]:hover:not(:disabled){background:var(--ds-accent-fort);border-color:var(--ds-accent-fort);color:var(--ds-sur-accent)}
+#workspace #rg-calage .btn.btn-play[data-ca-plein]:focus-visible{outline:none;box-shadow:var(--ds-focus)}
+
+@media (max-width:900px){
+  .ca-cadre.avec-panneau{grid-template-columns:minmax(0,1fr)}
+}

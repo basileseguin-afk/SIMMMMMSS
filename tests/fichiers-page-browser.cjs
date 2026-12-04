@@ -199,7 +199,8 @@ const TABLE='#fi-classeurs';
     // l'inspecteur du plan : plan-editor.js, commun avec la version 2, n'est pas modifié.
     // Évolution 29 (a) : la Synthèse a « Exporter » en tête (le classeur de la journée, celui de « Fichiers ») ; son lien
     // vers « Fichiers » est dans « Tout le détail ».
-    const GARDES={'v-programme':['Importer des vols'],'u-plan':['Exporter le plan','Importer un plan'],'j-chiffres':['Exporter']};
+    // Évolution 32 (seconde moitié) : « Calage » a « Classeur vide » en tête de ses mois passés, à côté de « Ajouter des mois ».
+    const GARDES={'v-programme':['Importer des vols'],'u-plan':['Exporter le plan','Importer un plan'],'j-chiffres':['Exporter'],'rg-calage':['Classeur vide']};
     assert.deepEqual(restent,GARDES[id]||[],id+' : aucun bouton d’import ou d’export en tête de la page');
     assert.ok(vus.liens.length<=1,id+' : un seul lien vers « Fichiers » ('+vus.liens.join(' | ')+')');
     if(vus.liens.length)avecLien.push(id);

@@ -97,7 +97,8 @@ function ecartDe(id,m){
 }
 const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
 
-(async()=>{
+// Lancé seul : le relevé de chaque page. Requis (tests/calage-page-browser.cjs) : la mesure, pour d'autres écrans.
+if(require.main===module)(async()=>{
  const reecrire=process.argv.includes('--reecrire');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const erreurs=[],releve={},details={};
@@ -170,3 +171,5 @@ const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
     +dans+' tiennent le budget de la règle 8, les autres ne dépassent pas leur dette.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
+
+module.exports={mesurer,BUDGET,EXCEPTIONS};
