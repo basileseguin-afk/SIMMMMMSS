@@ -277,3 +277,14 @@ test('retouche 40.1 (b) : un point peut nommer son bouton (« Programme des vols
   // Sans nom propre, le bouton d'avant : nommé par sa destination.
   assert.equal(C.bouton({ ...p, bouton: undefined }, nomPage).texte, 'Voir dans Programme des vols');
 });
+
+test('évolution 32 (seconde moitié) : un point de la page « Calage » mène à son panneau ; son bouton dit « Calage »', () => {
+  const nom = id => (id === 'rg-calage' ? 'Calage' : id);
+  const refaire = { niveau: 'corriger', cle: 'calage-a-refaire', titre: 'x', page: 'rg-calage', lieu: 'calage:c1' };
+  const mois = { niveau: 'information', cle: 'mois-ecartees:2031-01', titre: 'x', page: 'rg-calage', lieu: 'mois:2031-01' };
+  assert.deepEqual(C.destination(refaire), { page: 'rg-calage', lieu: 'calage:c1' });
+  assert.deepEqual(C.destination(mois), { page: 'rg-calage', lieu: 'mois:2031-01' });
+  assert.deepEqual(C.destination({ niveau: 'information', titre: 'x', page: 'rg-calage' }), { page: 'rg-calage' });
+  assert.equal(C.bouton(refaire, nom).texte, 'Régler dans Calage');
+  assert.equal(C.bouton(mois, nom).texte, 'Voir dans Calage');
+});

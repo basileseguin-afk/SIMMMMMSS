@@ -22,7 +22,11 @@
  *     (l'import des vols reste aussi sur « Programme ») ;
  *   - `geste` : un bouton neuf, qui appelle un geste que la page fournit
  *     (`gestes`), avec son état : un geste qui ne peut pas se faire est grisé,
- *     et dit pourquoi.
+ *     et dit pourquoi ;
+ *   - `lien` : un lien vers une autre page, à un endroit (`lieu`) : il garde
+ *     son mot et son allure de lien (évolution 32 : « Dans Calage → »).
+ *
+ * Évolution 32 (seconde moitié) : la rangée du classeur d'apprentissage.
  */
 (function (root) {
   'use strict';
@@ -60,7 +64,11 @@
     { id: 'periode', nom: 'Résultats de la période', note: 'La période simulée : chaque jour de travail, chaque équipe, chaque vol.',
       exporter: [{ geste: 'periode', id: 'fi-periode' }] },
     { id: 'liens', nom: 'Liens entre services', note: 'Qui livre qui dans l’unité (un fichier JSON).',
-      importer: ['fc-import-button', 'fc-import'], exporter: ['fc-export'] }
+      importer: ['fc-import-button', 'fc-import'], exporter: ['fc-export'] },
+    // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans la page « Calage », panneau « Ajouter des mois ».
+    { id: 'apprentissage', nom: 'Classeur d’apprentissage', note: 'Les vols et les heures réelles de mois passés, pour le calage.',
+      importer: [{ lien: 'rg-calage', lieu: 'ajouter', id: 'fi-apprentissage-import', nom: 'Dans Calage →' }],
+      vide: [{ geste: 'apprentissage-vide', id: 'fi-apprentissage-vide' }] }
   ];
 
   const SANS_OBJET = '<span class="fi-sans">sans objet</span>';
@@ -108,6 +116,17 @@
       let pose = 0;
       for (const x of (c[s.id] || []).map(normal)) {
         const mot = x.nom || s.mot || s.nom;
+        if (x.lien) {
+          // Un lien vers une autre page (évolution 32) : la page le suit par son `data-page` et son `data-lieu`.
+          const b = doc.createElement('button');
+          b.type = 'button'; b.className = 'lien-discret'; if (x.id) b.id = x.id;
+          b.dataset.page = x.lien; if (x.lieu) b.dataset.lieu = x.lieu;
+          // Son nom, comme celui des autres boutons du tableau : « Importer dans Calage : Classeur d'apprentissage ».
+          const ou = mot.replace(/\s*→$/, '');
+          b.textContent = mot; b.setAttribute('aria-label', s.nom + ' ' + ou.charAt(0).toLowerCase() + ou.slice(1) + ' : ' + c.nom);
+          cellule.appendChild(b); pose++;
+          continue;
+        }
         if (x.declenche || x.geste) {
           // Un bouton neuf : il clique un élément resté à sa place, ou appelle un geste de la page.
           if (x.declenche && !doc.querySelector(x.declenche)) continue;

@@ -8,7 +8,7 @@ const F = require('../fichiers-page.js');
 const lignes = html => [...html.matchAll(/<tr data-classeur="([^"]+)"><th scope="row">([^<]*)(?:<small>[^<]*<\/small>)?<\/th>(.*?)<\/tr>/gs)]
   .map(m => [m[1], m[2], [...m[3].matchAll(/<td data-fi-sens="([^"]+)">(.*?)<\/td>/gs)].map(c => [c[1], c[2].replace(/<[^>]+>/g, '')])]);
 /** Ce qui remplit une cellule, en bref : un identifiant (l'élément rangé là), « clic:… » (un bouton qui clique un élément resté à sa place), « geste:… ». */
-const bref = l => (l || []).map(x => (typeof x === 'string' ? x : x.declenche ? 'clic:' + x.declenche : x.geste ? 'geste:' + x.geste : x.id));
+const bref = l => (l || []).map(x => (typeof x === 'string' ? x : x.lien ? 'lien:' + x.lien : x.declenche ? 'clic:' + x.declenche : x.geste ? 'geste:' + x.geste : x.id));
 
 test('trois sens, dans l’ordre des colonnes : importer, exporter, classeur vide à remplir', () => {
   assert.deepEqual(F.SENS.map(s => [s.id, s.nom]), [['importer', 'Importer'], ['exporter', 'Exporter'], ['vide', 'Classeur vide à remplir']]);
@@ -29,7 +29,9 @@ test('tous les classeurs, une ligne chacun (évolution 22 e) : ce qui s’import
     // Les résultats ne s'importent pas.
     ['journee', 'Résultats de la journée', [], ['geste:journee-classeur', 'geste:journee-json'], []],
     ['periode', 'Résultats de la période', [], ['geste:periode'], []],
-    ['liens', 'Liens entre services', ['fc-import-button', 'fc-import'], ['fc-export'], []]]);
+    ['liens', 'Liens entre services', ['fc-import-button', 'fc-import'], ['fc-export'], []],
+    // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans la page « Calage » ; un lien y mène.
+    ['apprentissage', 'Classeur d’apprentissage', ['lien:rg-calage'], [], ['geste:apprentissage-vide']]]);
   for (const c of F.CLASSEURS) assert.ok(c.note && c.note.length > 20, c.id + ' : une phrase dit ce qu’il contient');
   // Un bouton neuf a son identifiant, unique.
   const neufs = F.CLASSEURS.flatMap(c => ['importer', 'exporter', 'vide'].flatMap(s => (c[s] || []).filter(x => typeof x === 'object' && (x.declenche || x.geste)).map(x => x.id)));
@@ -64,4 +66,15 @@ test('la date de la dernière sauvegarde, dite en clair ; sans sauvegarde, la pa
 test('poser, maj : sans page, rien ne casse', () => {
   assert.doesNotThrow(() => F.poser(null, null));
   assert.doesNotThrow(() => F.maj(null));
+});
+
+test('évolution 32 (seconde moitié) : la rangée du classeur d’apprentissage ; il s’importe dans « Calage », ne s’exporte pas', () => {
+  const c = F.CLASSEURS.find(x => x.id === 'apprentissage');
+  assert.equal(c.nom, 'Classeur d’apprentissage');
+  assert.equal(c.note, 'Les vols et les heures réelles de mois passés, pour le calage.');
+  assert.deepEqual(c.importer, [{ lien: 'rg-calage', lieu: 'ajouter', id: 'fi-apprentissage-import', nom: 'Dans Calage →' }]);
+  assert.deepEqual(c.vide, [{ geste: 'apprentissage-vide', id: 'fi-apprentissage-vide' }]);
+  assert.deepEqual(lignes(F.tableau()).find(x => x[0] === 'apprentissage')[2], [['importer', ''], ['exporter', 'sans objet'], ['vide', '']]);
+  // La dernière rangée du tableau.
+  assert.equal(F.CLASSEURS[F.CLASSEURS.length - 1], c);
 });

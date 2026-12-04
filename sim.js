@@ -1108,7 +1108,9 @@ function listeDesReglages(){
 }
 function pointsDesCompagnies(){
   const at=Sim.ateliers;if(!at||!window.OrlyCompagnies)return [];
-  const out=[];
+  // Évolution 32 (seconde moitié) : les points de la page « Calage » (calage-page.js, `pointsDeControle`), chacun avec le
+  // panneau qui le règle.
+  const out=Sim.calagePage?Sim.calagePage.points():[];
   if(!at.compagnies){
     // Retouche 42.1 (g) : le point ne parle plus des vols ; il compte les compagnies de la liste que le geste fera.
     const n=listeDesReglages().length;
@@ -1786,7 +1788,9 @@ function gestesFichiers(){
     'journee-json':{faire:exporter},
     'periode':{faire:exporterPeriode,etat:()=>{const pe=Sim.periode;
       if(!pe||!pe.resultat||!pe.description())return {ok:false,raison:'Aucune période simulée.'};
-      return pe.aJour()?{ok:true}:{ok:false,raison:'À relancer d’abord : un réglage ou les vols ont changé depuis le calcul.'};}}
+      return pe.aJour()?{ok:true}:{ok:false,raison:'À relancer d’abord : un réglage ou les vols ont changé depuis le calcul.'};}},
+    // Évolution 32 (seconde moitié) : le classeur standard d'apprentissage, vide (le même que la page « Calage »).
+    'apprentissage-vide':{faire:()=>{if(Sim.calagePage)Sim.calagePage.telechargerModele();}}
   };
 }
 const CLE_DERNIERE_SAUVEGARDE='ory-ui-derniere-sauvegarde';   // une préférence d'affichage (`ory-ui-…`), hors des données

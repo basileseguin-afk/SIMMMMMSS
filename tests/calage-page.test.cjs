@@ -127,3 +127,36 @@ test('les rôles du relevé, chacun une fois ; ce qu’un groupe couvre, en mots
   assert.equal(P.couvreEnMots({ chauffeurs: 'camion' }, nom), 'les chauffeurs camion');
   assert.equal(P.couvreEnMots({ hors: true }, nom), 'non simulé');
 });
+
+test('les points de « Contrôles » : le calage utilisé à refaire, les cases écartées d’un mois, les rôles sans groupe, un mois incomplet ; chacun mène à son panneau', () => {
+  // Rien à dire : aucun point.
+  assert.deepEqual(P.pointsDeControle(), []);
+  assert.deepEqual(P.pointsDeControle({ utilise: { id: 'c1', nom: 'Essai' }, refaire: { aRefaire: false, parties: [], noms: [] },
+    mois: [{ mois: '2031-01', vols: {}, heures: {}, ecartees: 0 }], libres: [] }), []);
+  const l = P.pointsDeControle({
+    utilise: { id: 'c1', nom: 'Essai d’hiver' }, refaire: { aRefaire: true, parties: ['services', 'mois'], noms: ['les services', 'les mois passés'] },
+    mois: [{ mois: '2031-01', vols: {}, heures: {}, ecartees: 3 }, { mois: '2031-02', vols: {}, heures: null, ecartees: 0 },
+      { mois: '2031-03', vols: null, heures: {}, ecartees: 0 }],
+    ecartees: [{ mois: '2031-01', raison: 'une heure négative (intérim)' },
+      { mois: '2031-01', raison: 'heures supp titulaires plus grandes que les heures réalisées' },
+      { mois: '2031-01', raison: 'une heure négative (intérim)' }, { mois: '2031-03', raison: 'ne compte pas' }],
+    libres: ['Bureau / Agent', 'Plonge / Chef'] });
+  assert.deepEqual(l.map(p => [p.niveau, p.cle, p.page, p.lieu]), [
+    ['corriger', 'calage-a-refaire', 'rg-calage', 'calage:c1'],
+    ['information', 'mois-ecartees:2031-01', 'rg-calage', 'mois:2031-01'],
+    ['information', 'roles-libres', 'rg-calage', 'roles'],
+    ['information', 'mois-incomplet:2031-02', 'rg-calage', 'ajouter'],
+    ['information', 'mois-incomplet:2031-03', 'rg-calage', 'ajouter']]);
+  assert.deepEqual(l.map(p => [p.titre, p.detail]), [
+    ['Le calage utilisé, « Essai d’hiver », est à refaire', 'Les services, les mois passés ont changé.'],
+    ['Janvier 2031 : 3 cases écartées du relevé d’heures',
+      'Une heure négative (intérim) (2) ; heures supp titulaires plus grandes que les heures réalisées. Corrigez le classeur et réimportez-le pour les garder.'],
+    ['2 rôles du relevé ne sont dans aucun groupe', 'Bureau · Agent, Plonge · Chef : leurs heures n’entrent dans aucun calage.'],
+    ['Février 2031 a ses vols, pas ses heures réelles', 'Il n’apprend pas : ajoutez ses heures avec « Ajouter des mois ».'],
+    ['Mars 2031 a ses heures réelles, pas ses vols', 'Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».']]);
+  // Un seul rôle, une seule case : au singulier.
+  const un = P.pointsDeControle({ mois: [{ mois: '2031-04', vols: {}, heures: {}, ecartees: 1 }],
+    ecartees: [{ mois: '2031-04', raison: 'une heure négative (titulaires)' }], libres: ['Plonge / Chef'] });
+  assert.deepEqual(un.map(p => p.titre), ['Avril 2031 : 1 case écartée du relevé d’heures', 'Un rôle du relevé n’est dans aucun groupe']);
+  assert.equal(un[1].detail, 'Plonge · Chef : ses heures n’entrent dans aucun calage.');
+});

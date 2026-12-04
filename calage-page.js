@@ -220,6 +220,49 @@
     } catch (e) { return null; }
   }
 
+  /**
+   * Les points de « Contrôles » (évolution 32, seconde moitié), chacun avec le panneau de la page « Calage » qui le règle
+   * (`lieu`, que `allerA` ouvre) :
+   *   — à corriger : le calage utilisé est à refaire, avec ce qui a changé ;
+   *   — information : un mois passé a des cases écartées (combien, pourquoi) ;
+   *   — information : des rôles du relevé ne sont dans aucun groupe ; un mois a ses vols sans ses heures, ou l'inverse.
+   * Un mois incomplet ouvre « Ajouter des mois », où il se complète.
+   * @param {{utilise?:object|null, refaire?:object|null, mois?:Array, ecartees?:Array, libres?:string[]}} o  le calage
+   *   utilisé et ce que `refaire` en dit ; les mois passés (`MA.listerDe`) et leurs cases écartées (`MA.ecarteesDe`) ; les
+   *   rôles du relevé dans aucun groupe.
+   * @returns {Array<{niveau:string, cle:string, titre:string, detail:string, page:string, lieu:string}>}
+   */
+  function pointsDeControle(o = {}) {
+    const out = [], ici = 'rg-calage';
+    const r = o.refaire;
+    if (o.utilise && r && r.aRefaire)
+      out.push({ niveau: 'corriger', cle: 'calage-a-refaire', page: ici, lieu: 'calage:' + o.utilise.id,
+        titre: 'Le calage utilisé, « ' + o.utilise.nom + ' », est à refaire',
+        detail: majuscule(r.noms.join(', ')) + (r.parties.length ? ' ont changé' : '') + '.' });
+    for (const m of o.mois || []) {
+      if (!m.ecartees) continue;
+      // Pourquoi, raison par raison, dans l'ordre où elles viennent : « heures supp titulaires plus grandes… (2) ».
+      const parRaison = new Map();
+      for (const e of o.ecartees || []) if (e.mois === m.mois) parRaison.set(e.raison, (parRaison.get(e.raison) || 0) + 1);
+      const raisons = [...parRaison].map(([x, n]) => x + (n > 1 ? ' (' + n + ')' : ''));
+      out.push({ niveau: 'information', cle: 'mois-ecartees:' + m.mois, page: ici, lieu: 'mois:' + m.mois,
+        titre: majuscule(nomDuMois(m.mois)) + ' : ' + pluriel(m.ecartees, 'case écartée', 'cases écartées') + ' du relevé d’heures',
+        detail: (raisons.length ? majuscule(raisons.join(' ; ')) + '. ' : '') + 'Corrigez le classeur et réimportez-le pour les garder.' });
+    }
+    const libres = o.libres || [];
+    if (libres.length)
+      out.push({ niveau: 'information', cle: 'roles-libres', page: ici, lieu: 'roles',
+        titre: libres.length > 1 ? libres.length + ' rôles du relevé ne sont dans aucun groupe' : 'Un rôle du relevé n’est dans aucun groupe',
+        detail: libres.slice(0, 3).map(roleEnMots).join(', ') + (libres.length > 3 ? '…' : '') + (libres.length > 1 ? ' : leurs' : ' : ses') + ' heures n’entrent dans aucun calage.' });
+    for (const m of o.mois || []) {
+      if (m.vols && m.heures) continue;
+      out.push({ niveau: 'information', cle: 'mois-incomplet:' + m.mois, page: ici, lieu: 'ajouter',
+        titre: majuscule(nomDuMois(m.mois)) + (m.vols ? ' a ses vols, pas ses heures réelles' : ' a ses heures réelles, pas ses vols'),
+        detail: 'Il n’apprend pas : ajoutez ' + (m.vols ? 'ses heures' : 'ses vols') + ' avec « Ajouter des mois ».' });
+    }
+    return out;
+  }
+
   /** Les heures d'un ETP que la page propose quand rien n'est réglé (évolution 15 d) : 7,5 h titulaire, 7 h intérim. */
   const BASE_PROPOSEE = Object.freeze({ titulaires: 7.5, interim: 7 });
   /**
@@ -234,7 +277,7 @@
     } catch (e) { return R().validerReglages(null); }
   }
 
-  const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
+  const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, pointsDeControle, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
     tientLesSeuils, raisonCourte, etatDuCalage, ecartMoyen, etatDuGroupe, effectifPrevu, groupesDuCalage, roleEnMots, jourEnMots, volsEnMots,
     heuresEnMots, etatDuMois, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
   if (NODE) { module.exports = api; return; }
@@ -344,6 +387,15 @@
     utilise() {
       const { entree } = this.calages();
       return entree && entree.utilise ? entree.calages.find(c => c.id === entree.utilise) || null : null;
+    }
+    /** Les points de « Contrôles » (`pointsDeControle`) : le calage utilisé à refaire ; les mois et les rôles à regarder. */
+    points() {
+      try {
+        const c = this.utilise(), m = this.mois(), r = this.reglages();
+        const dans = new Set(r.correspondance.lignes.flatMap(l => l.roles));
+        return pointsDeControle({ utilise: c, refaire: c ? this.refaire(c) : null, mois: m.liste || [],
+          ecartees: m.entree ? MA().ecarteesDe(m.entree) : [], libres: rolesDuReleve(m.entree).filter(x => !dans.has(x)) });
+      } catch (e) { return []; }
     }
     /** La ligne de « Période » : { nom, aRefaire } du calage utilisé ; null : aucun calage, le calcul tel quel. */
     ligneDuCalage() {

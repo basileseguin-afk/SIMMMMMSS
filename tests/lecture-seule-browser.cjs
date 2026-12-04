@@ -174,11 +174,15 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
     assert.ok(c.boutons.length>=1&&c.boutons.every(Boolean)&&c.champs.every(Boolean),c.classeur+' : « Importer » est grisé');
     assert.equal(c.raison,MOT,c.classeur+' : la raison est dite');
   }
-  assert.deepEqual(cellules.filter(c=>!c.sans).map(c=>c.classeur),['vols','retours','equipes-chemins','horaires','equipes','temps','etude','liens']);
+  assert.deepEqual(cellules.filter(c=>!c.sans).map(c=>c.classeur),['vols','retours','equipes-chemins','horaires','equipes','temps','etude','liens','apprentissage'],
+    'évolution 32 (seconde moitié) : « Dans Calage → », le lien du classeur d’apprentissage, est grisé comme les autres « Importer »');
   // Les champs de fichier, où qu'ils soient : fermés aussi.
   for(const sel of ['#imp-vols','#sauvegarde-import','#at-import','#rc-import','#rg-recap-import','#rg-import','#fc-import'])assert.equal(await page.locator(sel).isDisabled(),true,sel);
   assert.ok(parseFloat(await page.locator('#fi-verrou-vols').evaluate(e=>getComputedStyle(e).fontSize))>=13);
   // Les exports et les classeurs vides marchent : aucun n'est grisé par la lecture seule, et chacun donne son fichier.
+  // La notification de la partie 4 se ferme d'abord : survolée par le clic, elle resterait sur « Exporter » (évolution 32 :
+  // la rangée du classeur d'apprentissage élargit la colonne « Importer », et « Exporter » passe sous elle).
+  await fermerAvis();await page.waitForFunction(()=>!document.querySelector('#notifs .notif'));
   const exports=page.locator('#fi-classeurs td[data-fi-sens=exporter] button, #fi-classeurs td[data-fi-sens=vide] button');
   assert.deepEqual(await exports.evaluateAll(bs=>bs.filter(b=>b.disabled).map(b=>b.id)),['fi-planche-export','fi-periode'],'seuls restent grisés ceux qui n’ont rien à exporter (la planche vide, la période non simulée)');
   for(const [id,nom] of [['at-export',/^ory-ateliers-.*\.xlsx$/],['rg-export',/^ory-bareme-.*\.xlsx$/],['exp-vols',/\.(xlsx|csv)$/],['fi-journee-json',/\.json$/],['fi-planche-vide',/^ory-planche-retour-vide\.xlsx$/]])

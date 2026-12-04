@@ -80,11 +80,15 @@ const TABLE='#fi-classeurs';
     ['etude','Temps par vol, service par service','Importer','Exporter','sans objet'],
     ['journee','Résultats de la journée','sans objet','Exporter (Excel) + Exporter (JSON)','sans objet'],
     ['periode','Résultats de la période','sans objet','Exporter','sans objet'],
-    ['liens','Liens entre services','Importer','Exporter','sans objet']],'une ligne par classeur, un sens par colonne');
+    ['liens','Liens entre services','Importer','Exporter','sans objet'],
+    // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans « Calage » (tests/calage-controles-browser.cjs).
+    ['apprentissage','Classeur d’apprentissage','Dans Calage →','sans objet','Classeur vide']],'une ligne par classeur, un sens par colonne');
   // Chaque bouton nomme son classeur ; chaque ligne dit ce que le classeur contient.
-  for(const b of await page.locator(`${TABLE} tbody button`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-label')||'',b.closest('tr').querySelector('th').firstChild.textContent.trim()])))
+  for(const b of await page.locator(`${TABLE} tbody button:not(.lien-discret)`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-label')||'',b.closest('tr').querySelector('th').firstChild.textContent.trim()])))
     assert.equal(b[1],b[0]+' : '+b[2],'le bouton nomme son classeur');
-  assert.equal(await page.locator(`${TABLE} tbody th small`).count(),10);
+  // Le lien vers « Calage » (évolution 32) se nomme par son geste, sans sa flèche.
+  assert.deepEqual(await page.locator(`${TABLE} tbody button.lien-discret`).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Importer dans Calage : Classeur d’apprentissage']);
+  assert.equal(await page.locator(`${TABLE} tbody th small`).count(),11);
   assert.ok(await page.locator(`${TABLE} *`).evaluateAll(es=>Math.min(...es.filter(e=>e.children.length===0&&e.textContent.trim()&&e.getBoundingClientRect().width>0).map(e=>parseFloat(getComputedStyle(e).fontSize))))>=13,'texte de 13 px au moins');
 
   /* ---- 3. chaque export se fait d'ici, et donne le même fichier ---------------------------------------------------- */
@@ -226,6 +230,6 @@ const TABLE='#fi-classeurs';
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await v1.site.effacer();
-  console.log('fichiers-page-browser : ok — « Tout sauvegarder », « Restaurer un fichier », la date de la dernière sauvegarde (hors du fichier), les limites ; dix classeurs, trois colonnes, « sans objet » ; chaque export et chaque import depuis « Fichiers » (les vols, les liens et la planche : le même fichier que le bouton d’avant) ; un geste grisé dit pourquoi ; plus de bouton d’import ou d’export en tête des pages, un lien discret vers « Fichiers »');
+  console.log('fichiers-page-browser : ok — « Tout sauvegarder », « Restaurer un fichier », la date de la dernière sauvegarde (hors du fichier), les limites ; onze classeurs, trois colonnes, « sans objet » ; chaque export et chaque import depuis « Fichiers » (les vols, les liens et la planche : le même fichier que le bouton d’avant) ; un geste grisé dit pourquoi ; plus de bouton d’import ou d’export en tête des pages, un lien discret vers « Fichiers »');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();
