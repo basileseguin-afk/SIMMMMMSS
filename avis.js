@@ -167,13 +167,12 @@
    *   fantomes  : services supprimés encore cités ({id, nom, cases, chemins}) ;
    *   liens     : alertes des liens de l'unité, quand ils servent ({texte, grave}) ;
    *   etapes    : étapes à faire ({id, titre, texte, page, services?}) ; `information` : elle se lit, rien n'est demandé ;
-   *   clientsEnPartie : le nombre de clients d'un fournisseur réglés en partie (évolution 24 a) ;
    *   enClair   : le texte d'une anomalie, avec les mots de la page (facultatif).
    *   Correction 23 (c), facultatifs — sans eux, le registre d'avant :
    *   cheminDe(classe) : le chemin que suit une commande ({id, nom, defaut}) — les étapes sans équipe se regroupent ;
    *   libelle(classe), nomService(id) : de quoi nommer une commande et un service ;
    *   une étape `commandes` peut porter `absentes` ({commandes:[noms], parService:[{nom, compagnies}]}) : son point les nomme.
-   *   Une anomalie marquée `fournisseur` parle d'un lien de fournisseur : elle se règle dans « Chemins › Fournisseurs ».
+   *   Une anomalie marquée `fournisseur` parle d'un lien de fournisseur : elle se règle dans la fiche d'une commande.
    *   Évolution 26, facultatif — sans lui, le registre d'avant :
    *   points : des points déjà formés ({niveau, titre, detail?, page, cle, gestes:[{action, texte, valeur?, choix?}]}), la
    *   liste des compagnies et ce que l'import n'a pas rattaché ; ils viennent en tête de leur niveau. Un geste se fait
@@ -184,7 +183,8 @@
    *   avis « aucun handling ne charge cette compagnie », qui propose de dire que c'est voulu (évolution 21 e).
    *   Évolution 22 (d) : de quoi mener à l'endroit précis — le code du point, son équipe, ses commandes ; l'étape et ses
    *   services à compléter ; le service supprimé ; un avis des liens entre services.
-   *   Évolution 24 (a) : `fournisseur` — l'avis parle d'un lien de fournisseur, il mène au tableau « Qui se fournit où ».
+   *   Évolution 24 (a) : `fournisseur` — l'avis parle d'un lien de fournisseur ; il mène à la fiche d'une de ses commandes
+   *   (évolution 33 ; avant, au tableau « Qui se fournit où »). Un client réglé « en partie » n'est plus un point.
    *   Correction 23 (c) : `groupe` — des commandes sans équipe à plusieurs `etapes` de leur `chemin` ; `nomsServices` — les
    *   noms des `services` d'une étape (un bouton par service) ; `vu` — le service où se lit ce que la journée montre.
    */
@@ -203,7 +203,7 @@
     }
     // Ce que le calcul dit : son code donne le niveau. Ce que la journée montre se lit dans les résultats.
     // Les étapes sans équipe se regroupent quand on sait nommer le chemin d'une commande (correction 23 c) ; un
-    // fournisseur sans équipe garde son point : ses liens se règlent pour toute l'unité.
+    // fournisseur sans équipe garde son point : il se règle dans la fiche d'une de ses commandes.
     const trous = typeof s.cheminDe === 'function' ? (s.anomalies || []).filter(a => a.code === 'parcours-trou' && !a.fournisseur && a.service && Array.isArray(a.classes)) : [];
     const regroupes = trous.length ? regrouperTrous(trous, s.cheminDe) : null;
     for (const a of s.anomalies || []) {
@@ -219,7 +219,7 @@
         ...(resultat ? {} : { code: a.code, ...(a.atelier ? { equipe: a.atelier } : {}), ...(Array.isArray(a.classes) && a.classes.length ? { classes: a.classes.slice() } : {}) }),
         // Une compagnie qu'aucun handling ne charge (évolution 21 e) : l'avis propose de dire que c'est voulu.
         ...(a.code === 'handling-sans' && a.compagnie ? { voulu: String(a.compagnie) } : {}),
-        // Un fournisseur sans équipe sur le chemin de ses clients (évolution 24 a) : ses liens se règlent pour toute l'unité.
+        // Un fournisseur sans équipe sur le chemin de ses clients (évolution 24 a) : il se règle dans la fiche d'une commande.
         ...(!resultat && a.fournisseur ? { fournisseur: true } : {}),
         // Ce que la journée montre dans un service : la Synthèse s'ouvre sur sa ligne (correction 23 c).
         ...(resultat && a.service ? { vu: a.service } : {}) });
@@ -245,13 +245,8 @@
     const cites = new Set(out.filter(p => p.etape !== 'services' && estProbleme(p)).flatMap(p => [p.service].concat(p.services || [], p.etapes || [])).filter(x => x != null));
     const repete = p => p.etape === 'services' && (p.services || []).length > 0 && p.services.every(x => x != null && cites.has(x));
     for (let i = out.length - 1; i >= 0; i--) if (repete(out[i])) out.splice(i, 1);
-    // Les clients d'un fournisseur réglés en partie (évolution 24 a) : une sauvegarde d'avant les porte tels qu'ils
-    // étaient dessinés, chemin par chemin. Rien n'est demandé, et rien ne bouge tant qu'on ne choisit pas.
-    const partiels = Number.isInteger(s.clientsEnPartie) && s.clientsEnPartie > 0 ? s.clientsEnPartie : 0;
-    if (partiels) out.push({ niveau: 'information', titre: pl(partiels, 'client réglé', 'clients réglés') + ' en partie',
-      detail: (partiels > 1 ? 'Ils se fournissent' : 'Il se fournit') + ' chez un fournisseur dans une partie seulement des chemins où '
-        + (partiels > 1 ? 'ils passent' : 'il passe') + '. Choisissez « Partout » ou « Nulle part » ; d’ici là, aucun lien ne bouge.',
-      page: 'mu-flux', aussi: [], fournisseur: true });
+    // Un client d'un fournisseur réglé « en partie » (évolution 24 a) n'est plus un point (évolution 33) : deux commandes,
+    // deux chemins, peuvent se fournir différemment.
     // Du bloquant à l'information ; dans un niveau, l'ordre des sources.
     return out.map((p, i) => [p, i]).sort((a, b) => RANG[a[0].niveau] - RANG[b[0].niveau] || a[1] - b[1]).map(x => x[0]);
   }

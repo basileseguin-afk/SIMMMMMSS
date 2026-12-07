@@ -1070,12 +1070,11 @@ function sourcesProblemes(){
   // Une compagnie qu'aucun handling ne charge se règle dans l'équipe du handling : son avis y mène (évolution 22 d).
   const handling=(Sim.ateliers.state.ateliers.find(x=>x.type==='handling')||{}).id;
   const situer=a=>(a.code==='handling-sans'&&!a.atelier&&handling?{...a,atelier:handling}:a);
-  // Les fournisseurs (évolution 24 a) : un fournisseur sans équipe, sur le chemin de ses clients, se règle dans « Chemins ›
-  // Fournisseurs » ; et les clients réglés en partie (une sauvegarde d'avant) se lisent, en information.
+  // Les fournisseurs (évolution 24 a) : un fournisseur sans équipe, sur le chemin de ses clients, se règle dans la fiche
+  // d'une de ses commandes (évolution 33 ; avant, « Chemins › Fournisseurs »). Un client « en partie » n'est plus un point.
   const U=Sim.unite&&window.OrlyFournisseurs&&Sim.unite.estFournisseur?Sim.unite:null;
   const fourni=a=>(U&&a.code==='parcours-trou'&&a.service&&U.estFournisseur(a.service)?{...a,fournisseur:true}:a);
   return avecSitePret({points:pointsDesCompagnies(),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
-    clientsEnPartie:U&&U.tableauFournisseurs?U.tableauFournisseurs().enPartie:0,
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
     // Correction 23 (c) : de quoi regrouper les étapes sans équipe d'une même commande, et nommer ce qui est en cause.
@@ -1589,6 +1588,8 @@ function initUnite(){
     aller:(page,lieu)=>allerPage(page,lieu),
     // « Commandes », le panneau d'une compagnie ouvert (évolution 26 d).
     compagnie:nom=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirCompagnie(nom,true);},
+    // « Commandes », la fiche d'une commande ouverte : là où ses fournisseurs se règlent (évolution 33).
+    commande:(id,vise)=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirFiche(id,vise);},
     // En lecture seule (évolution 23 d), « Contrôles » se lit : ses boutons vers un réglage sont grisés, avec leur raison.
     verrou:()=>lectureSeule, ferme:id=>pageFermee(id), motFerme:window.OrlyLectureSeule?OrlyLectureSeule.MOT:undefined,
     notify:toast

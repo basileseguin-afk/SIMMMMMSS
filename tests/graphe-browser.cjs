@@ -107,7 +107,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await page.locator(`${Z} [data-noeud=prepa] .gr-sous`).textContent(),/^2\/2 préparées/);
 
   // 4. Un lien entre deux étapes ne vaut que pour son chemin : légumerie → montage, au clic, sur celui de TX seulement.
-  //    (Évolution 24 a : le lien d'un fournisseur, lui, vaut pour toute l'unité — voir plus bas. Avant, ce geste partait
+  //    (Évolution 24 a : le lien d'un fournisseur ne se règle pas ici — voir plus bas. Avant, ce geste partait
   //    de la réception.)
   const liensComplet=await liens('complet');
   await page.locator(`${Z} .gr-port[data-port=decontam]`).click();await attendre();
@@ -121,9 +121,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   // Suppr retire le lien qui a le focus ; un lien en double est refusé et dit pourquoi.
   await page.locator(`${Z} .gr-lien[data-lien="decontam>prepa"]`).focus();await page.keyboard.press('Delete');await attendre();
   assert.ok(!(await liens(bc)).includes('decontam>prepa'));
-  // Évolution 24 (a) : les clients d'un fournisseur (la réception) se règlent une fois pour toute l'unité. Tirer un lien
-  // depuis lui ne crée rien : le geste dit pourquoi, et mène au tableau « Qui se fournit où ». Suppr sur un de ses liens
-  // ne le retire pas non plus.
+  // Évolution 24 (a) : les clients d'un fournisseur (la réception) ne se règlent pas dans le schéma. Tirer un lien
+  // depuis lui ne crée rien : le geste dit pourquoi, et mène à la fiche de la commande de ce chemin, où ses fournisseurs
+  // se règlent (évolution 33 ; avant, au tableau « Qui se fournit où »). Suppr sur un de ses liens ne le retire pas non plus.
   // (Évolution 24 b : le schéma ne dessine plus les fournisseurs ; « Montrer les fournisseurs sur le schéma » les
   //  redonne, pour la suite de ce test — leurs liens s'y lisent, sans s'y modifier.)
   assert.equal(await page.locator(`${Z} [data-noeud=appros], ${Z} [data-noeud=magasin]`).count(),0,'sans l’interrupteur, pas de fournisseur dans le schéma');
@@ -133,12 +133,15 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator(`${Z} .gr-port[data-port=appros]`).click();await attendre();
   await page.locator(`${Z} [data-noeud=prepa]`).click();await attendre(300);
   assert.deepEqual(await liens(bc),avantFournisseur,'aucun lien de fournisseur ne se crée dans le schéma');
-  assert.match(await page.locator('#at-status').textContent(),/est un fournisseur : ses clients se règlent ici, une fois pour tous les chemins/);
-  assert.equal(await page.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue'),'fournisseurs','le geste mène au tableau');
+  assert.match(await page.locator('#at-status').textContent(),/est un fournisseur : il se règle dans la fiche de chaque commande\./);
+  const laFiche=()=>page.evaluate(()=>[document.body.dataset.sous,(Sim.commandes.fiche||{}).id,!!document.querySelector('#mu-commandes .co-fiche [data-cf-fournisseur]')]);
+  assert.deepEqual(await laFiche(),['mu-commandes','TX/BC',true],'le geste mène à la fiche de la commande de ce chemin');
+  await nav.aller(page,'mu-flux');await attendre();
   await choisir(bc);
   await page.locator(`${Z} .gr-lien[data-lien="appros>decontam"]`).focus();await page.keyboard.press('Delete');await attendre(300);
   assert.deepEqual(await liens(bc),avantFournisseur,'ni ne se retire');
-  assert.equal(await page.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue'),'fournisseurs');
+  assert.deepEqual(await laFiche(),['mu-commandes','TX/BC',true]);
+  await nav.aller(page,'mu-flux');await attendre();
   await choisir(bc);
   await tirer(Z,'dotation','prepa');
   assert.match(await page.locator('#at-status').textContent(),/livre déjà/);
@@ -146,11 +149,11 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator(`${M} [data-mu-flux-ajout]`).selectOption('armement');await attendre();
   assert.ok((await liens(bc)).includes('armement>prepa'),'l’armement entre à sa place');
   // (Depuis une étape : la dotation. Le magasin est un fournisseur — son tableau n'a pas « Relier à… », mais « Régler
-  //  ses clients », évolution 24 a.)
+  //  dans la fiche d’une commande », évolution 24 a et 33.)
   await page.locator(`${Z} [data-noeud=magasin]`).focus();await page.keyboard.press('Enter');await attendre();
   assert.equal(await page.locator(`${M} .ch-etape`).getAttribute('data-ch-etape'),'magasin','Entrée ouvre le tableau de l’étape');
   assert.deepEqual([await page.locator(`${M} .ch-etape [data-ch-relier]`).count(),await page.locator(`${M} .ch-etape [data-mu-flux-action=retirer-service]`).count(),
-    await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).innerText()],[0,0,'Régler ses clients →']);
+    await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).innerText()],[0,0,'Régler dans la fiche d’une commande →']);
   await page.locator(`${Z} [data-noeud=dotation]`).focus();await page.keyboard.press('Enter');await attendre();
   assert.equal(await page.locator(`${M} .ch-etape`).getAttribute('data-ch-etape'),'dotation');
   await page.locator(`${M} [data-ch-relier=dotation]`).click();await attendre();

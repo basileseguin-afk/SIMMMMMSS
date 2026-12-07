@@ -25,20 +25,20 @@
    "colonnes": 3
   },
   "mu-services": {
-   "mots": 20,
+   "mots": 16,
    "phrases": 2,
    "deplier": 3,
    "boutons": 8
   },
   "mu-flux": {
    "deplier": 2,
-   "boutons": 10
+   "boutons": 8
   },
   "rg-simulation": {
    "phrases": 1
   },
   "mu-pas": {
-   "mots": 159,
+   "mots": 158,
    "phrases": 9,
    "deplier": 1,
    "boutons": 2

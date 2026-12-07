@@ -235,7 +235,7 @@
       if (heure && el.select) el.select();
     }
 
-    /* ---- les fournisseurs (évolution 24 a) : leurs clients se règlent dans « Chemins › Fournisseurs » ----------- */
+    /* ---- les fournisseurs (évolution 24 a ; évolution 33 : ils se règlent dans la fiche de chaque commande) ------- */
 
     /** De quoi nommer les services et dire leur nature, pour fournisseurs.js. La nature choisie d'un service encore
      *  sans équipe compte, comme dans sa fiche. */
@@ -247,6 +247,21 @@
 
     /** Ce service est-il un fournisseur ? Sans fournisseurs.js (la page d'avant), aucun ne l'est. */
     estFournisseur(s) { const F = root.OrlyFournisseurs; return !!F && F.estFournisseur(this.etat, s, this.optionsFournisseurs()); }
+
+    /** La première commande de la journée dont le chemin passe par ce service (un fournisseur, ses clients) ; ou rien. */
+    commandeQuiPassePar(s) {
+      const P = root.MoteurProduction, c = (this.at.classes || []).find(x => { const p = PC.fluxDe(this.etat, x); return !!p && P.servicesDuParcours(p).includes(s); });
+      return c ? c.id : null;
+    }
+
+    /**
+     * La fiche de cette commande, dans « Commandes », où ses fournisseurs se règlent (évolution 33) ; sans commande, la
+     * page. `vise` ({fournisseur, service}) : la case de ce fournisseur (à cette étape) prend le clavier.
+     */
+    ouvrirFicheCommande(cmd, vise) {
+      if (cmd && this.a.commande) return void this.a.commande(cmd, vise);
+      if (this.a.page) this.a.page('mu-commandes');
+    }
 
     /* ---- l'encart « Lié au handling » d'un service par compagnie (correction 23 e) --------------------------------- */
 
@@ -515,8 +530,8 @@
       const section = (cle, titre, corps, note, ouvert) => `<details class="mu-etape se-section" data-mu-section="${cle}"${this.sections.get(cle) ?? ouvert ? ' open' : ''}>
         <summary><h3>${esc(titre)}${note ? `<small>${note}</small>` : ''}</h3></summary>${corps}</details>`;
       // Évolution 24 (a) : la fiche d'un fournisseur ne règle plus « Quels chemins en ont besoin ? ». Elle montre ses
-      // clients, qui se lisent, et mène au tableau où ils se règlent pour toute l'unité. Une mise à disposition qui
-      // reçoit d'un autre service reste une étape comme les autres : sa fiche ne change pas.
+      // clients, qui se lisent, et mène à la fiche d'une commande qui passe par lui, où ses fournisseurs se règlent
+      // (évolution 33). Une mise à disposition qui reçoit d'un autre service reste une étape comme les autres.
       const F = root.OrlyFournisseurs, besoin = un('.mu-besoin');
       if (F && besoin && this.estFournisseur(s.id)) {
         const t = root.document.createElement('template');
@@ -667,8 +682,8 @@
         if (!t) return;
         // Une ligne de l'encart « à compléter » (correction 23 c) : l'endroit exact, en évidence, le clavier dessus.
         if (t.dataset.seViser) return void this.viser({ genre: t.dataset.seViser, service: this.choisi, equipe: t.dataset.seEquipe, commande: t.dataset.seCommande, compagnie: t.dataset.seCompagnie });
-        // La fiche d'un fournisseur : « Régler dans Chemins › Fournisseurs » (évolution 24 a).
-        if (t.dataset.foOuvrir !== undefined) return void (this.ouvrirFournisseurs ? this.ouvrirFournisseurs() : this.a.page('mu-flux'));
+        // La fiche d'un fournisseur : « Régler dans la fiche d'une commande » (évolution 33 ; avant, « Chemins › Fournisseurs »).
+        if (t.dataset.foOuvrir !== undefined) return void this.ouvrirFicheCommande(this.commandeQuiPassePar(this.choisi), { fournisseur: this.choisi });
         // Dans une ligne du tableau, un clic n'importe où ouvre la fiche ; le bouton du nom, au clavier.
         if (t.dataset.seEquipe) return void this.ouvrirEquipe(t.dataset.seEquipe, this.choisi);
         if (t.dataset.seRetour !== undefined) { this.panneau = null; return void this.ouvrirEquipe(null); }

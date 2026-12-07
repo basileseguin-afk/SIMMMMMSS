@@ -1,26 +1,28 @@
 /* ==========================================================================
- *  LES FOURNISSEURS (version 1, évolution 24 a) — leurs clients, une fois pour
- *  toute l'unité
+ *  LES FOURNISSEURS (version 1, évolution 24 a ; évolution 33) — commande par
+ *  commande, étape par étape
  *
  *  Un FOURNISSEUR est un service de mise à disposition où rien n'arrive : aucun
  *  lien n'y entre, dans aucun chemin (le magasin, la réception). Une mise à
  *  disposition qui reçoit d'un autre service reste une étape comme les autres.
  *
- *  Être client d'un fournisseur ne dépend pas du chemin : un service qui se sert
- *  chez lui s'y sert pour toutes ses commandes. Ses clients se cochent donc une
- *  seule fois, dans « Chemins › Fournisseurs » (le tableau « Qui se fournit
- *  où »). Cocher écrit le lien « fournisseur → client » dans chaque chemin où
- *  le client est une étape ; décocher le retire de tous.
- *
- *  LE CALCUL NE CHANGE PAS : le moteur lit toujours les liens des chemins. Ce
- *  module n'écrit que ces liens-là, et rien n'est calculé de plus.
+ *  Évolution 33 (décision du 07/12) : les fournisseurs se règlent dans la
+ *  fiche d'une commande, étape par étape. Au départ, une commande se fournit
+ *  chez ceux que les liens de son chemin disent ; cocher ou décocher vaut pour
+ *  elle seule (`reglerCommande`, une exception gardée dans
+ *  `etat.fournisseursCommandes`, que le calcul lit en assemblant ses arguments,
+ *  moteur/journee.js). « Faire pareil pour les autres commandes du service »
+ *  (`reglerPourToutes`) écrit le lien « fournisseur → étape » dans chaque
+ *  chemin où l'étape est (`regler`), ou le retire de tous, et efface les
+ *  exceptions de ce fournisseur à cette étape. Le tableau « Qui se fournit
+ *  où » de « Chemins » (évolution 24 a), qui réglait les clients d'un
+ *  fournisseur une fois pour toute l'unité, n'existe plus.
  *
  *  L'état d'un client se lit dans les liens (`etatClient`) :
  *    oui     le lien est dans tous les chemins où il est une étape ;
  *    non     dans aucun ;
- *    partie  dans une partie seulement (une sauvegarde d'avant) : « en partie :
- *            n chemins sur m », jusqu'à ce qu'on choisisse « Partout » ou
- *            « Nulle part ». Tant qu'on ne choisit pas, aucun lien ne bouge.
+ *    partie  dans une partie seulement : c'est permis (une commande, un
+ *            chemin, peut se fournir autrement qu'un autre), et rien ne bouge.
  *
  *  LA LISTE, pour la suite : `etat.fournisseurs = { fournisseur: [clients] }`,
  *  gardée avec les équipes et les chemins (donc dans la sauvegarde). Elle
@@ -29,7 +31,7 @@
  *  pas, et n'en reçoit pas tant qu'on ne coche rien. Le code d'avant (et la
  *  version 2) ne la lit pas : il lit les liens, et rend le même résultat.
  *
- *  SEUL LE TABLEAU CHANGE UN LIEN DE FOURNISSEUR. Après chaque geste sur
+ *  SEULS LES GESTES DES FOURNISSEURS CHANGENT UN LIEN DE FOURNISSEUR. Après chaque geste sur
  *  l'unité, `suivre` y veille, chemin par chemin : une étape déjà dans un
  *  chemin y garde ce qu'elle avait ; une étape qui y entre reçoit le lien de
  *  ses fournisseurs si elle est cochée, aucun si elle est décochée, même
@@ -54,7 +56,6 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const pl = (n, un, des) => n + ' ' + (n > 1 ? (des || un + 's') : un);
   const nomDe = o => (o && typeof o.nom === 'function' ? o.nom : id => id);
   /** La nature d'un service : celle que la page donne (`o.nature`), sinon celle de ses équipes, ou devinée à son nom. */
   const dispo = (etat, s, o) => (o && typeof o.nature === 'function' ? o.nature(s) : PC.natureService(etat, s, nomDe(o)(s))) === 'dispo';
@@ -162,12 +163,12 @@
     }
   }
 
-  /* Ce que le tableau a réglé pendant le geste en cours : `suivre` ne le défait pas. */
+  /* Ce que `regler` a réglé pendant le geste en cours : `suivre` ne le défait pas. */
   const REGLES = new WeakMap();
 
   /**
-   * Le geste du tableau : cocher (`oui`) ou décocher un client, pour toute l'unité. « Partout » coche, « Nulle part »
-   * décoche. Modifie `etat` : les liens de ses chemins, et la liste.
+   * Le lien « f → s » dans chaque chemin où `s` est une étape (`oui`), ou dans aucun, pour toute l'unité : le geste de
+   * « Faire pareil pour les autres commandes du service » (`reglerPourToutes`, évolution 33 ; avant, le tableau). Modifie `etat` : les liens de ses chemins, et la liste.
    * @returns {boolean} l'unité a changé
    */
   function regler(etat, f, s, oui) {
@@ -181,7 +182,7 @@
   }
 
   /**
-   * Après un geste sur l'unité : seul le tableau change un lien de fournisseur. Chemin par chemin, pour chaque
+   * Après un geste sur l'unité : seuls les gestes des fournisseurs (`regler`) changent un lien de fournisseur. Chemin par chemin, pour chaque
    * fournisseur et chaque étape :
    *   - l'étape était déjà dans ce chemin : elle y garde ce qu'elle avait — son lien, ou pas de lien (une étape
    *     insérée entre elle et son fournisseur, ou retirée à côté d'elle, n'y change rien) ;
@@ -189,7 +190,7 @@
    *     pas ; un client en partie reste comme le geste l'a laissé.
    * Un chemin né de ce geste est pris tel quel : créé vide, il n'a pas encore d'étape (elles y entreront une à une) ;
    * dupliqué, il porte les liens de son modèle — ceux d'un client coché y sont donc.
-   * Ce que le tableau vient de régler ne bouge pas. Un fournisseur qui perd dans ce geste son dernier client d'un
+   * Ce que `regler` vient de régler ne bouge pas. Un fournisseur qui perd dans ce geste son dernier client d'un
    * chemin en sort ; un client coché qui sort de tous les chemins reste coché : la liste le retient.
    * @param {object} avant  l'unité d'avant le geste
    * @param {object} apres  l'unité d'après : modifiée ici
@@ -362,31 +363,6 @@
   /* ---- ce que la page en montre ---------------------------------------------------------------------------------- */
 
   /**
-   * Le tableau « Qui se fournit où » : une ligne par service de l'unité, une colonne par fournisseur.
-   * @param {{id: string, nom: string}[]} services  les services de l'unité, dans l'ordre de la page
-   * @returns {{fournisseurs: {id, nom, clients, equipes}[], lignes: {id, nom, chemins, cellules}[], enPartie: number}}
-   *   une cellule : `null` entre un fournisseur et lui-même, sinon { fournisseur, etat, n, m, avec, sans } — `avec` et
-   *   `sans` : les noms des chemins ; `enPartie` : le nombre de clients réglés en partie.
-   */
-  function tableau(etat, services, o) {
-    const liste = (services || []).filter(s => s && s.id), ids = liste.map(s => s.id);
-    const noms = new Map(liste.map(s => [s.id, s.nom || s.id])), r = releve(etat);
-    const dedans = new Set(ids), fs = fournisseurs(etat, { ...(o || {}), services: ids, nom: id => noms.get(id) || nomDe(o)(id) }).filter(f => dedans.has(f));
-    const chemin = new Map((etat.parcours || []).map(p => [p.id, p.nom || p.id]));
-    const nommer = l => l.map(id => chemin.get(id) || id);
-    let enPartie = 0;
-    const lignes = liste.map(s => ({ id: s.id, nom: noms.get(s.id), chemins: (r.presents.get(s.id) || []).length,
-      cellules: fs.map(f => {
-        if (f === s.id) return null;
-        const e = etatClient(etat, f, s.id, r);
-        if (e.etat === 'partie') enPartie++;
-        return { fournisseur: f, etat: e.etat, n: e.n, m: e.m, avec: nommer(e.avec), sans: nommer(e.sans) };
-      }) }));
-    return { fournisseurs: fs.map((f, i) => ({ id: f, nom: noms.get(f), clients: lignes.filter(l => l.cellules[i] && l.cellules[i].etat !== 'non').length,
-      equipes: (etat.ateliers || []).filter(a => a && a.service === f).length })), lignes, enPartie };
-  }
-
-  /**
    * Un chemin, ses étapes d'un côté, ses fournisseurs de l'autre (évolution 24 b) : le schéma ne dessine que les
    * premières, chacune avec la pastille de ses fournisseurs.
    * @returns {{etapes: string[], fournisseurs: string[], clients: Object<string, string[]>}}
@@ -402,9 +378,6 @@
     return { etapes: services.filter(s => !tous.has(s)), fournisseurs: fs, clients };
   }
 
-  /** Le nombre de clients réglés en partie (l'avis de « Contrôles »). */
-  function enPartie(etat, services, o) { return tableau(etat, services, o).enPartie; }
-
   /** Les clients d'un fournisseur (cochés, ou en partie), dans l'ordre des services : [{id, nom, etat, n, m}]. */
   function clientsDe(etat, f, services, o) {
     const r = releve(etat);
@@ -412,42 +385,18 @@
       .filter(c => c.etat !== 'non').map(c => ({ id: c.id, nom: c.nom, etat: c.etat, n: c.n, m: c.m }));
   }
 
-  /** « en partie : 1 chemin sur 2 ». */
-  const direPartie = c => 'en partie : ' + pl(c.n, 'chemin') + ' sur ' + c.m;
-  const REGLE = 'Cochez les clients de chaque fournisseur. Un client l’est dans tous les chemins où il passe.';
-
-  /** Le tableau, en HTML. Les noms (services, chemins) sont échappés ici. */
-  function tableauHTML(t) {
-    const titre = '<h2 class="se-titre fo-titre">Qui se fournit où</h2>';
-    if (!t || !t.fournisseurs.length) return titre + `<p class="mini-note fo-vide">Aucun fournisseur dans l’unité. Un fournisseur est un service de mise à disposition
-      qui ne reçoit d’aucun autre (un magasin, une réception) : donnez ce type à un service dans « Services et équipes ».</p>`;
-    const cellule = (l, c) => {
-      if (!c) return '<td class="fo-soi" aria-hidden="true">—</td>';
-      const f = t.fournisseurs.find(x => x.id === c.fournisseur), qui = `data-fo-fournisseur="${esc(c.fournisseur)}"`;
-      if (c.etat !== 'partie') return `<td class="fo-${c.etat}"><label class="chk fo-chk"><input type="checkbox" data-fo-client="${esc(l.id)}" ${qui}
-        aria-label="${esc(l.nom + ' se fournit chez ' + f.nom)}"${c.etat === 'oui' ? ' checked' : ''}></label></td>`;
-      const ou = 'Client dans : ' + (c.avec.length ? c.avec.join(', ') : 'aucun chemin') + '. Pas dans : ' + c.sans.join(', ') + '.';
-      return `<td class="fo-partie"><span class="fo-dit" tabindex="0" title="${esc(ou)}">${esc(direPartie(c))}</span>
-        <span class="fo-choix"><button type="button" class="btn btn-sm" data-fo-partout="${esc(l.id)}" ${qui} title="${esc(l.nom + ' se fournit chez ' + f.nom + ' dans tous les chemins où il passe')}">Partout</button>
-        <button type="button" class="btn btn-sm" data-fo-nulle-part="${esc(l.id)}" ${qui} title="${esc(l.nom + ' ne se fournit plus chez ' + f.nom)}">Nulle part</button></span></td>`;
-    };
-    return titre + `<p class="fo-regle">${REGLE}</p>
-      <div class="fo-cadre page-zone"><table class="svc-table fo-table"><caption class="sr-only">Qui se fournit où</caption>
-        <thead><tr><th scope="col">Service</th>${t.fournisseurs.map(f => `<th scope="col" data-fo-colonne="${esc(f.id)}"><b>${esc(f.nom)}</b><small>${esc(f.clients ? pl(f.clients, 'client') : 'aucun client')}</small>${
-          f.equipes ? '' : `<button type="button" class="lien-discret fo-sans" data-mu-ouvrir-svc="${esc(f.id)}" title="Sans équipe, ce fournisseur ne sert personne : sa fiche le met en place">sans équipe →</button>`}</th>`).join('')}</tr></thead>
-        <tbody>${t.lignes.map(l => `<tr data-fo-service="${esc(l.id)}"><th scope="row">${esc(l.nom)}${l.chemins ? '' : '<small title="Coché, il recevra ses liens en entrant dans un chemin">dans aucun chemin</small>'}</th>${
-          l.cellules.map(c => cellule(l, c)).join('')}</tr>`).join('')}</tbody></table></div>`;
-  }
-
-  /** La fiche d'un fournisseur, dans « Services et équipes » : ses clients, qui se lisent, et le lien vers le tableau. */
+  /**
+   * La fiche d'un fournisseur, dans « Services et équipes » : ses clients (les étapes qu'il fournit dans au moins un
+   * chemin), qui se lisent, et le lien vers la fiche d'une commande, où ils se règlent (évolution 33).
+   */
   function clientsHTML(clients) {
-    const liste = (clients || []).map(c => esc(c.nom) + (c.etat === 'partie' ? ` <small class="fo-partie">(${esc(direPartie(c))})</small>` : '')).join(', ');
+    const liste = (clients || []).map(c => esc(c.nom)).join(', ');
     return `<div class="mu-besoin fo-clients"><h4>Ses clients</h4>
       <p class="fo-clients-liste">${liste || '<span class="mini-note">Aucun client pour l’instant.</span>'}</p>
-      <p class="fo-vers"><button type="button" class="lien-fort" data-fo-ouvrir>Régler dans Chemins › Fournisseurs →</button></p></div>`;
+      <p class="fo-vers"><button type="button" class="lien-fort" data-fo-ouvrir title="Les fournisseurs se règlent commande par commande, dans sa fiche">Régler dans la fiche d’une commande →</button></p></div>`;
   }
 
-  const api = { REGLE, estFournisseur, fournisseurs, releve, etatClient, lire, regler, suivre, tableau, duChemin, enPartie, clientsDe, direPartie, tableauHTML, clientsHTML,
+  const api = { estFournisseur, fournisseurs, releve, etatClient, lire, regler, suivre, duChemin, clientsDe, clientsHTML,
     ID_COMMANDE, lireCommandes, seFournit, pasCommeSonChemin, reglerCommande, commandesDe, reglerPourToutes };
   if (NODE) module.exports = api;
   else root.OrlyFournisseurs = api;

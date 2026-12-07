@@ -510,8 +510,8 @@
     const decoches = CO() ? CO().camionsDecoches(brut.compagnies) : [];
     const sansChargement = sansChargementDe((Array.isArray(brut.sansChargement) ? brut.sansChargement : []).concat(decoches), ateliers, fixesDe(compagnies));
     // Les clients de chaque fournisseur, cochés une fois pour toute l'unité (évolution 24 a) : { fournisseur: [clients] }.
-    // Le calcul ne la lit pas : il lit les liens des chemins, que « Chemins › Fournisseurs » écrit. Sans elle (une
-    // sauvegarde d'avant), rien ne change ; elle sert au service coché qui n'est encore dans aucun chemin.
+    // Le calcul ne la lit pas : il lit les liens des chemins. Depuis l'évolution 33, plus aucun geste ne l'écrit (le
+    // tableau « Qui se fournit où » est retiré) ; une sauvegarde qui l'a la garde telle quelle. Sans elle, rien ne change.
     const FOURNISSEURS = fournisseursModule();
     const fournisseurs = FOURNISSEURS ? FOURNISSEURS.lire(brut.fournisseurs) : {};
     // Les fournisseurs propres à une commande (évolution 33) : { commande: { étape: { fournisseur: vrai | faux } } }, ce qui
@@ -1263,8 +1263,9 @@
       const avant = clone(this.state), unite = this.state;
       try {
         fn();
-        // Seul « Chemins › Fournisseurs » change un lien de fournisseur (évolution 24 a) : après le geste, chaque client
-        // garde l'état qu'il avait — un client coché reçoit son lien dans le chemin où il vient d'entrer. Un état remplacé
+        // Un geste sur les chemins ne change pas les clients d'un fournisseur (évolution 24 a) : après le geste, chaque
+        // client garde l'état qu'il avait — un client reçoit son lien dans le chemin où il vient d'entrer. Depuis
+        // l'évolution 33, les fournisseurs se règlent commande par commande, dans sa fiche (fournisseurs.js). Un état remplacé
         // en entier (un import, une organisation rétablie) n'est pas un geste sur les chemins : il est pris tel quel.
         const F = fournisseursModule();
         if (F && !this.telQuel && this.state === unite) {

@@ -1,19 +1,22 @@
 /* Évolution 24 (b) — « Chemins » : le schéma sans les fournisseurs (version 1), sur l'unité fictive, aux deux tailles.
- *   1. L'entrée « Fournisseurs » est dans la liste de « Chemins » et ouvre le tableau « Qui se fournit où ».
+ *   1. Évolution 33 : plus d'entrée « Fournisseurs » dans la liste de « Chemins », plus de tableau « Qui se fournit
+ *      où » ; un nom d'avant qui y menait (`allerChemins('fournisseurs')`) ouvre la liste.
  *   2. Le schéma ne dessine plus les fournisseurs ni leurs liens : il compte moins de cases et moins de liens que le
  *      dessin complet. Le compte d'un chemin distingue les deux : « n étapes · n fournisseurs ».
  *   3. Chaque étape cliente porte une pastille au nom de son fournisseur — le nom entier, jamais coupé (correction
  *      23 j ; voir tests/chemins-retouches-browser.cjs) ; une étape qui n'est cliente de personne n'en porte pas. Texte
  *      de 12 px au moins à l'écran, dans le dessin.
  *   4. Au-dessus du schéma (correction 23 j ; elle était dessous), une ligne qui se lit : « Fournisseurs de ce
- *      chemin : … », et « Régler les clients », qui ouvre l'entrée « Fournisseurs ». Rien ne se règle sur cette ligne.
+ *      chemin : … », et « Régler dans la fiche d’une commande », qui ouvre la fiche d'une commande de ce chemin
+ *      (évolution 33 ; avant, l'entrée « Fournisseurs »). Rien ne se règle sur cette ligne.
  *      Texte de 13 px au moins.
  *   5. L'interrupteur « Montrer les fournisseurs sur le schéma », éteint par défaut, redonne le dessin complet : leurs
  *      liens s'y lisent (en pointillé), sans pastille. C'est une préférence d'affichage (`ory-ui-…`), hors de la
  *      sauvegarde, gardée d'une visite à l'autre.
  *   6. Aucun geste dans le schéma ne crée ni ne retire un lien de fournisseur : tirer un lien depuis un fournisseur,
  *      Suppr sur un de ses liens, la croix d'un lien choisi, ajouter une étape entre un client et son fournisseur,
- *      retirer une étape cliente — le geste sur un lien de fournisseur mène au tableau.
+ *      retirer une étape cliente — le geste sur un lien de fournisseur mène à la fiche d'une commande de ce chemin, le
+ *      clavier sur la case de ce fournisseur à cette étape (évolution 33 ; avant, au tableau).
  *   7. La page ne fait défiler ni la fenêtre ni la vue, à 1 366 × 768 comme à 1 920 × 1 080.
  *   8. Sans fournisseurs.js (la page d'avant) : le schéma d'avant, entier, sans ligne ni pastille.
  * Unité, vols, compagnies et équipes fictifs. */
@@ -67,12 +70,18 @@ const MESURER=()=>{
    const deFournisseurs=async id=>(await liens(id)).filter(l=>/^(appros|magasin)>/.test(l));
    const interrupteur=page.locator(`${M} [data-ch-fournisseurs]`);
    const vueFiche=()=>page.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue');
+   /** Où l'on est : la page, la fiche de commande ouverte, la case qui a le clavier (fournisseur, étape). */
+   const laFiche=()=>page.evaluate(()=>{const a=document.activeElement;return [document.body.dataset.sous,(Sim.commandes.fiche||{}).id||null,a.dataset.cfFournisseur||null,a.dataset.service||null];});
+   /** La commande dont la fiche règle les fournisseurs du chemin choisi : la première qui le suit. */
+   const commandeDuChemin=()=>page.evaluate(()=>Sim.unite.commandeDuChemin(Sim.unite.cheminChoisi()));
+   const revenir=async id=>{await nav.aller(page,'mu-flux');await attendre();await choisir(id);};
 
-   /* ---- 1 : l'entrée « Fournisseurs » ouvre le tableau ----------------------------------------------------------- */
-   const entree=page.locator(`${M} .ch-liste [data-ch-panneau="fournisseurs"]`);
-   assert.equal(await entree.locator('b').textContent(),'Fournisseurs',V+'l’entrée est dans la liste de « Chemins »');
-   await entree.click();await attendre();
-   assert.deepEqual([await vueFiche(),await page.locator(`${M} .ch-fiche h2`).textContent(),await page.locator(`${M} .fo-table`).count()],['fournisseurs','Qui se fournit où',1],V+'elle ouvre le tableau');
+   /* ---- 1 : ni entrée « Fournisseurs », ni tableau (évolution 33) -------------------------------------------------- */
+   assert.deepEqual(await page.evaluate(()=>{const m=document.querySelector('#mu-flux');
+     return [m.querySelectorAll('[data-ch-panneau="fournisseurs"], .fo-table, .fo-cadre').length,/Qui se fournit où|Pour toute l’unité/.test(m.textContent),
+       [...m.querySelectorAll('.ch-liste .mu-svc b')].map(b=>b.textContent).includes('Fournisseurs')];}),[0,false,false],V+'la liste n’a plus d’entrée « Fournisseurs », ni la page de tableau');
+   await page.evaluate(()=>Sim.unite.allerChemins('fournisseurs'));await attendre();
+   assert.notEqual(await vueFiche(),'fournisseurs',V+'un nom d’avant ouvre la liste des chemins');
    await choisir('complet');
 
    /* ---- 2 et 3 : le schéma sans les fournisseurs ; les pastilles --------------------------------------------------- */
@@ -94,11 +103,15 @@ const MESURER=()=>{
 
    /* ---- 4 : la ligne, au-dessus du schéma (correction 23 j) --------------------------------------------------------- */
    assert.equal(sans.ligne.dit,'Fournisseurs de ce chemin : Réception / Appros, Magasin',V+'la ligne les nomme');
-   assert.deepEqual([sans.ligne.champs,sans.ligne.boutons],[0,['Régler les clients →','Montrer les fournisseurs sur le schéma']],V+'rien ne s’y règle : un lien, et l’interrupteur du dessin');
+   assert.deepEqual([sans.ligne.champs,sans.ligne.boutons],[0,['Régler dans la fiche d’une commande →','Montrer les fournisseurs sur le schéma']],V+'rien ne s’y règle : un lien, et l’interrupteur du dessin');
    assert.ok(sans.ligne.px>=13,V+'texte de 13 px au moins : '+sans.ligne.px);
    assert.equal(await page.evaluate(()=>{const g=document.querySelector('#mu-flux [data-mu-graphe]'),l=document.querySelector('#mu-flux .ch-fournis');return !!(g.compareDocumentPosition(l)&Node.DOCUMENT_POSITION_FOLLOWING);}),false,V+'au-dessus du schéma, plus dessous');
+   let cmd=await commandeDuChemin();
+   assert.ok(cmd,V+'une commande suit « Complet »');
    await page.locator(`${M} .ch-fournis [data-fo-ouvrir]`).click();await attendre();
-   assert.equal(await vueFiche(),'fournisseurs',V+'« Régler les clients » ouvre l’entrée « Fournisseurs »');
+   assert.deepEqual(await laFiche(),['mu-commandes',cmd,null,null],V+'« Régler dans la fiche d’une commande » ouvre la fiche de '+cmd);
+   assert.ok(await page.locator('#mu-commandes .co-fiche [data-cf-fournisseur="magasin"][data-service="prepa"]').count()===1,V+'où ses fournisseurs se cochent');
+   await revenir('complet');
    // Un chemin sans fournisseur : la ligne le dit, le compte ne parle que d'étapes.
    await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.parcours.push({id:'nu',nom:'Chemin nu',type:true,noeuds:['dotation','quais'],liens:[{de:'dotation',vers:'quais'}]});},''));await attendre();
    await choisir('nu');
@@ -129,26 +142,36 @@ const MESURER=()=>{
    /* ---- 6 : aucun geste dans le schéma ne crée ni ne retire un lien de fournisseur ------------------------------- */
    const avantGestes=await deFournisseurs('complet'),tousAvant=await liens('complet');
    assert.deepEqual(avantGestes,['appros>decontam','magasin>prepa']);
-   // a. Tirer un lien depuis un fournisseur : rien ne se crée, le geste mène au tableau.
+   cmd=await commandeDuChemin();
+   // a. Tirer un lien depuis un fournisseur : rien ne se crée, le geste mène à la fiche d'une commande du chemin, le
+   //    clavier sur la case « le magasin fournit la cuisine ».
    await page.locator(`${Z} .gr-port[data-port=magasin]`).click();await attendre(200);
    await page.locator(`${Z} [data-noeud=cuisine]`).click();await attendre(400);
    assert.deepEqual(await liens('complet'),tousAvant,V+'tirer un lien depuis un fournisseur ne crée rien');
-   assert.equal(await vueFiche(),'fournisseurs',V+'le geste mène au tableau');
-   await choisir('complet');
-   // b. Suppr sur un lien de fournisseur : il reste ; le geste mène au tableau.
+   assert.deepEqual(await laFiche(),['mu-commandes',cmd,'magasin','cuisine'],V+'le geste mène à la fiche, sur la case de ce lien');
+   await revenir('complet');
+   // b. Suppr sur un lien de fournisseur : il reste ; le geste mène à la fiche, sur sa case.
    await page.locator(`${Z} .gr-lien[data-lien="magasin>prepa"]`).focus();await page.keyboard.press('Delete');await attendre(400);
    assert.deepEqual(await liens('complet'),tousAvant,V+'Suppr ne retire pas un lien de fournisseur');
-   assert.equal(await vueFiche(),'fournisseurs');
-   await choisir('complet');
-   // c. Le lien choisi (Entrée) : pas de « Retirer ce lien », un bouton vers le tableau ; sa croix n'y touche pas.
+   assert.deepEqual(await laFiche(),['mu-commandes',cmd,'magasin','prepa']);
+   await revenir('complet');
+   // c. Le lien choisi (Entrée) : pas de « Retirer ce lien », un bouton vers la fiche ; sa croix n'y touche pas.
    await page.locator(`${Z} .gr-lien[data-lien="appros>decontam"]`).focus();await page.keyboard.press('Enter');await attendre(300);
    assert.deepEqual(await page.evaluate(()=>{const p=document.querySelector('#mu-flux .ch-lien');return [p.classList.contains('ch-lien-fournisseur'),p.querySelectorAll('[data-mu-flux-action="retirer-lien"]').length,p.querySelector('[data-fo-ouvrir]').textContent.trim()];}),
-     [true,0,'Régler dans Fournisseurs →'],V+'un lien de fournisseur choisi ne propose pas de le retirer');
+     [true,0,'Régler dans la fiche d’une commande →'],V+'un lien de fournisseur choisi ne propose pas de le retirer');
    const croix=page.locator(`${Z} .gr-lien[data-lien="appros>decontam"] .gr-retirer`);
-   if(await croix.count()){await croix.click();await attendre(400);assert.deepEqual(await liens('complet'),tousAvant,V+'la croix du lien ne le retire pas');await choisir('complet');}
-   // d. Le fournisseur choisi : ni « Relier à… » ni « Retirer du chemin ».
+   if(await croix.count()){await croix.click();await attendre(400);assert.deepEqual(await liens('complet'),tousAvant,V+'la croix du lien ne le retire pas');await revenir('complet');
+     await page.locator(`${Z} .gr-lien[data-lien="appros>decontam"]`).focus();await page.keyboard.press('Enter');await attendre(300);}
+   await page.locator(`${M} .ch-lien [data-fo-ouvrir]`).click();await attendre(400);
+   assert.deepEqual(await laFiche(),['mu-commandes',cmd,'appros','decontam'],V+'son bouton mène à la fiche, sur la case de ce lien');
+   await revenir('complet');
+   // d. Le fournisseur choisi : ni « Relier à… » ni « Retirer du chemin » ; son lien mène à la fiche, sur sa première case.
    await page.locator(`${Z} [data-noeud=magasin]`).click();await attendre(300);
    assert.deepEqual([await page.locator(`${M} .ch-etape [data-ch-relier]`).count(),await page.locator(`${M} .ch-etape [data-mu-flux-action=retirer-service]`).count(),await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).count()],[0,0,1]);
+   await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).click();await attendre(400);
+   const premiere=await laFiche();
+   assert.deepEqual(premiere.slice(0,3),['mu-commandes',cmd,'magasin'],V+'le lien de l’étape « Magasin » : sa première case');
+   await revenir('complet');
    // e. Un fournisseur ne s'ajoute pas comme une étape.
    await choisir('sans-cuisine');
    assert.deepEqual((await page.locator(`${M} [data-mu-flux-ajout] option`).evaluateAll(os=>os.map(o=>o.value))).filter(v=>v==='appros'||v==='magasin'),[]);

@@ -568,9 +568,10 @@
 
     /**
      * La fiche d'une commande, à droite de la liste (évolution 28 d) : le panneau ouvert se ferme ; le clavier va sur son
-     * titre, la rangée reste en vue.
+     * titre, la rangée reste en vue. `vise` ({fournisseur, service}, évolution 33) : on vient pour ce fournisseur — le
+     * clavier va sur sa première case (à cette étape, si elle est dite), quand elle se coche ; sinon sur le titre.
      */
-    ouvrirFiche(id) {
+    ouvrirFiche(id, vise) {
       if (!id) return;
       // Un nom déjà tapé dans « Ajouter » : la fiche n'ouvre pas, le brouillon reste (on le valide ou on l'annule).
       const b = this.panneau;
@@ -582,8 +583,16 @@
       this.rendre();
       const box = this.hote(); if (!box) return;
       const r = box.querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+      const c = this.caseVisee(box, vise);
+      if (c) { if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); return void c.focus({ preventScroll: true }); }
       const t = box.querySelector('.co-fiche .cf-titre');
       if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+    }
+    /** La case « Se fournit chez » de ce fournisseur (à cette étape, sinon la première), qui se coche ; ou rien. */
+    caseVisee(box, vise) {
+      if (!(vise && vise.fournisseur)) return null;
+      const f = '.co-fiche [data-cf-fournisseur="' + CSS.escape(vise.fournisseur) + '"]:not([disabled])';
+      return (vise.service && box.querySelector(f + '[data-service="' + CSS.escape(vise.service) + '"]')) || box.querySelector(f);
     }
     /** Les commandes de la liste, dans son ordre (celles que la page montre). */
     commandesDeLaListe() {

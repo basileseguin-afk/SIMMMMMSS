@@ -7,7 +7,8 @@
  *   4. Créer un chemin, y mettre une étape, y rattacher une commande, choisir son équipe à une étape : la sauvegarde
  *      est celle que donnaient les anciennes pages — les mêmes gestes sont faits dans la version 2 (gelée), qui les
  *      porte, et les deux sauvegardes changent des mêmes champs, aux mêmes valeurs. (Évolution 24 a : sauf les liens
- *      des fournisseurs, qu'un geste sur un chemin ne déplace plus — ils se règlent dans « Fournisseurs » ; la
+ *      des fournisseurs, qu'un geste sur un chemin ne déplace plus — ils se règlent dans la fiche d'une commande
+ *      (évolution 33 ; avant, dans « Fournisseurs ») ; la
  *      comparaison les met à part, et les relit.)
  *   5. Une commande sans chemin : le bas de la liste la compte, un lien la montre, elle y choisit son chemin.
  *   6. Une variante pour une commande ; les commandes exclues et ajoutées, dans une section repliée.
@@ -162,8 +163,8 @@ function ecarts(avant,apres,chemin='',out=[]){
    ['dupliquer le chemin',async p=>{await p.locator(`${M} [data-mu-flux-action=dupliquer]`).click();await attendre(p,400);}],
    ['supprimer la copie',async p=>{await p.locator(`${M} [data-mu-flux-action=supprimer]`).click();await attendre(p,400);}]
   ];
-  // Évolution 24 (a) : les clients d'un fournisseur (la réception, le magasin) se règlent une fois pour toute l'unité,
-  // dans « Fournisseurs ». Un geste sur un chemin ne déplace plus leurs liens ; dans la version 2, gelée, il les déplace
+  // Évolution 24 (a) : les clients d'un fournisseur (la réception, le magasin) ne se règlent pas sur un chemin (depuis
+  // l'évolution 33, dans la fiche d'une commande). Un geste sur un chemin ne déplace plus leurs liens ; dans la version 2, gelée, il les déplace
   // encore (une étape insérée entre un client et son fournisseur prend le lien). La comparaison les met donc à part.
   const FOURNISSEURS=['appros','magasin'];
   const horsFournisseurs=e=>({...e,parcours:(e.parcours||[]).map(p=>({...p,liens:p.liens.filter(l=>!FOURNISSEURS.includes(l.de))}))});
@@ -377,10 +378,10 @@ function ecarts(avant,apres,chemin='',out=[]){
   await choixPlus.selectOption('+');await attendre(page,400);
   assert.deepEqual(await page.evaluate(s=>Sim.ateliers.state.ateliers.filter(a=>a.service===s).map(a=>[a.type,a.lots.length]),sv.s),[['dispo',0]],'une mise à disposition, partagée : pas une équipe par commande');
   assert.equal(await page.locator(`${M} .ch-etape .ch-a-corriger`).count(),0,'toutes les commandes sont servies');
-  // Évolution 24 (a) : le magasin est un fournisseur. Son tableau n'a ni « Relier à… » ni « Retirer du chemin » : ses
-  // clients se règlent pour toute l'unité, et « Régler ses clients » y mène.
+  // Évolution 24 (a) : le magasin est un fournisseur. Son tableau n'a ni « Relier à… » ni « Retirer du chemin » : il se
+  // règle dans la fiche d'une commande (évolution 33), et « Régler dans la fiche d’une commande » y mène.
   assert.deepEqual([await page.locator(`${M} .ch-etape [data-ch-relier]`).count(),await page.locator(`${M} .ch-etape [data-mu-flux-action=retirer-service]`).count(),
-    await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).innerText()],[0,0,'Régler ses clients →']);
+    await page.locator(`${M} .ch-etape [data-fo-ouvrir]`).innerText()],[0,0,'Régler dans la fiche d’une commande →']);
   // « Relier à… » : l'étape choisie (la dotation), puis une autre, au clavier — le lien se crée ; « Annuler » le défait.
   const de='dotation';
   await noeud(page,de);
