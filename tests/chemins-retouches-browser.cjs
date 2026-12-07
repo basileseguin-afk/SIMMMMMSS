@@ -78,7 +78,7 @@ const TETE=()=>{
     if(hauteur<=768)assert.ok(t.depasse>100,V+'un long chemin : la fiche défile ('+t.depasse+' px de plus que son cadre)');
     assert.ok(t.ligne,V+'la ligne des fournisseurs');
     assert.equal(t.ligne.dit,'Fournisseurs de ce chemin : Réception / Appros, Magasin',V+'la ligne les nomme');
-    assert.deepEqual(t.ligne.boutons,['Régler les clients →','Montrer les fournisseurs sur le schéma'],V+'son lien et l’interrupteur');
+    assert.deepEqual(t.ligne.boutons,['Régler dans la fiche d’une commande →','Montrer les fournisseurs sur le schéma'],V+'son lien et l’interrupteur');
     assert.deepEqual([t.ligne.apresLeCompte,t.ligne.avantLeSchema,t.ligne.auDessus],[true,true,true],V+'au-dessus du schéma, après le compte');
     assert.equal(t.ligne.avecLeCompte,true,V+'dans l’en-tête du chemin, avec son compte');
     assert.deepEqual([t.ligne.vu,t.ligne.lienVu,t.ligne.interrupteur.vu],[true,true,true],V+'la ligne, son lien et l’interrupteur se voient sans défiler : '+JSON.stringify(t));
@@ -143,8 +143,11 @@ const TETE=()=>{
     assert.equal(await page.evaluate(()=>document.activeElement.hasAttribute('data-ch-fournisseurs')),true,V+'le clavier reste sur l’interrupteur');
     await interrupteur.click();await attendre(500);
     assert.equal((await pastilles()).length,2,V+'éteint : les pastilles reviennent');
+    // Évolution 33 : le lien ouvre la fiche d'une commande qui suit ce chemin, où ses fournisseurs se règlent.
+    const cmd=await page.locator(`${M} .ch-fournis [data-fo-ouvrir]`).getAttribute('data-fo-commande');
     await page.locator(`${M} .ch-fournis [data-fo-ouvrir]`).click();await attendre(500);
-    assert.equal(await page.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue'),'fournisseurs',V+'« Régler les clients » ouvre l’entrée « Fournisseurs »');
+    assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,!!document.querySelector('#mu-commandes .co-fiche'),document.querySelectorAll('#mu-commandes [data-cf-fournisseur]').length>0]),
+      ['mu-commandes',true,true],V+'« Régler dans la fiche d’une commande » ouvre la fiche de '+cmd);
 
     assert.deepEqual(erreurs,[],V+'aucune erreur de page : '+erreurs.join(' | '));
    }finally{await site.effacer();await ctx.close();}

@@ -1,9 +1,11 @@
 /* Évolution 24 (a) — les clients d'un fournisseur : une liste pour toute l'unité (version 1).
  *
- * Un fournisseur est un service de mise à disposition où rien n'arrive : aucun lien n'y entre, dans aucun chemin. Ses
- * clients se cochent une fois pour toute l'unité (« Chemins › Fournisseurs ») : le lien « fournisseur → client » est
- * écrit dans chaque chemin où le client est une étape, et dans aucun autre. Le moteur lit toujours les liens des
- * chemins : aucun calcul n'est réécrit. Ce fichier relit `fournisseurs.js` (pur) :
+ * Un fournisseur est un service de mise à disposition où rien n'arrive : aucun lien n'y entre, dans aucun chemin.
+ * `regler` écrit le lien « fournisseur → client » dans chaque chemin où le client est une étape, et dans aucun autre ;
+ * depuis l'évolution 33, seul « Faire pareil pour les autres commandes » (`reglerPourToutes`, la fiche d'une commande)
+ * l'appelle : le tableau « Qui se fournit où » de « Chemins » n'existe plus (tests/fournisseurs-commandes.test.cjs
+ * relit le réglage commande par commande). Le moteur lit toujours les liens des chemins : aucun calcul n'est réécrit.
+ * Ce fichier relit `fournisseurs.js` (pur) :
  *   - qui est un fournisseur, et l'état d'un client : partout, nulle part, en partie (n chemins sur m) ;
  *   - cocher, décocher, « Partout » puis « Nulle part » : les liens attendus ;
  *   - la liste vaut pour la suite : étape ajoutée, chemin créé ou dupliqué ; un service coché hors de tout chemin ;
@@ -84,23 +86,15 @@ test('l’état d’un client : partout, nulle part, ou en partie (n chemins sur
   assert.equal(JSON.stringify(e), avant, 'lire ne change rien');
 });
 
-test('le tableau « Qui se fournit où » : une ligne par service, une colonne par fournisseur', () => {
+test('évolution 33 : plus de tableau « Qui se fournit où » ; les clients d’un fournisseur se lisent', () => {
   const e = unite(), avant = JSON.stringify(e);
-  const t = F.tableau(e, SERVICES, O);
-  assert.deepEqual(t.fournisseurs.map(f => [f.id, f.nom]), [['magasin', 'Magasin'], ['appros', 'Réception']]);
-  assert.deepEqual(t.lignes.map(l => l.id), SERVICES.map(s => s.id), 'une ligne par service de l’unité, fournisseurs compris');
-  const cellule = (s, f) => t.lignes.find(l => l.id === s).cellules[t.fournisseurs.findIndex(x => x.id === f)];
-  assert.equal(cellule('magasin', 'magasin'), null, 'rien entre un fournisseur et lui-même');
-  assert.equal(cellule('appros', 'appros'), null);
-  assert.equal(cellule('prepa', 'magasin').etat, 'partie');
-  assert.deepEqual(cellule('prepa', 'magasin').avec, ['Chaud', 'Froid'], 'les chemins, par leur nom');
-  assert.deepEqual(cellule('prepa', 'magasin').sans, ['Mixte']);
-  assert.equal(cellule('decontam', 'appros').etat, 'oui');
-  assert.equal(cellule('preparation', 'appros').etat, 'non');
-  assert.equal(t.enPartie, 2, 'le montage chez le magasin, la cuisine à la réception');
-  assert.equal(F.enPartie(e, SERVICES, O), 2);
-  assert.equal(t.lignes.find(l => l.id === 'dotation').chemins, 0, 'la dotation n’est dans aucun chemin');
-  assert.equal(JSON.stringify(e), avant, 'dresser le tableau ne change rien');
+  for (const k of ['tableau', 'tableauHTML', 'enPartie']) assert.equal(k in F, false, k + ' n’existe plus');
+  assert.deepEqual(F.fournisseurs(e, O), ['magasin', 'appros']);
+  // « En partie » est un état permis, que la fiche d'un fournisseur ne signale plus : un client parmi les autres.
+  assert.deepEqual(F.clientsDe(e, 'magasin', SERVICES, O).map(c => [c.id, c.etat]), [['prepa', 'partie']]);
+  assert.deepEqual(F.clientsDe(e, 'appros', SERVICES, O).map(c => [c.id, c.etat]), [['decontam', 'oui'], ['cuisine', 'partie']]);
+  assert.equal(F.clientsDe(e, 'appros', SERVICES, O).some(c => c.id === 'appros'), false, 'rien entre un fournisseur et lui-même');
+  assert.equal(JSON.stringify(e), avant, 'lire les clients ne change rien');
 });
 
 test('cocher un service écrit le lien dans tous les chemins où il est une étape, et dans aucun autre', () => {
@@ -201,7 +195,7 @@ test('un client coché d’après ses seuls liens (une sauvegarde d’avant) le 
   assert.equal(aLien(e, 'c2', 'appros', 'decontam'), true, 'revenu dans un chemin, il y retrouve son fournisseur');
 });
 
-test('seul le tableau change un lien de fournisseur : un geste sur un chemin n’en crée ni n’en retire', () => {
+test('seul le réglage des fournisseurs change un lien de fournisseur : un geste sur un chemin n’en crée ni n’en retire', () => {
   // Un chemin, la réception y fournit la cuisine ; la préparation froide n'est cliente de personne.
   const e = { schema: 'ory-ateliers', version: 1, exclues: [], ajoutees: [], ateliers: [dispo('re', 'Réception', 'appros'), equipe('cu', 'Cuisine', 'cuisine', []),
     equipe('pf', 'Préparation froide', 'preparation', []), equipe('mo', 'Montage', 'prepa', [])],
@@ -266,12 +260,12 @@ test('un client en partie ne bouge pas tant qu’on ne le règle pas', () => {
   assert.equal(JSON.stringify(e), texte);
 });
 
-test('ce que le tableau règle n’est pas défait par le suivi du même geste', () => {
+test('ce que `regler` règle n’est pas défait par le suivi du même geste', () => {
   const e = unite();
   const avant = copie(e);
   F.regler(e, 'appros', 'decontam', false, O);
   F.suivre(avant, e, O);
-  assert.equal(F.etatClient(e, 'appros', 'decontam').etat, 'non', 'décoché dans le tableau, il le reste');
+  assert.equal(F.etatClient(e, 'appros', 'decontam').etat, 'non', 'décoché, il le reste');
   const puis = copie(e);
   F.regler(e, 'appros', 'preparation', true, O);
   F.suivre(puis, e, O);
@@ -290,11 +284,12 @@ test('la liste se garde avec l’unité : relue telle quelle, mise au propre', (
   assert.deepEqual(A.valider(copie(relu)), relu, 'relue deux fois, la même');
 });
 
-test('une sauvegarde d’avant : rien n’y bouge, ni à la relecture ni en dressant le tableau', () => {
+test('une sauvegarde d’avant : rien n’y bouge, ni à la relecture ni en lisant les clients', () => {
   const ancienne = A.valider(unite());
   assert.equal('fournisseurs' in ancienne, false, 'une sauvegarde d’avant n’a pas de liste, et n’en reçoit pas');
+  assert.equal('fournisseursCommandes' in ancienne, false, 'ni de fournisseurs par commande');
   const texte = JSON.stringify(ancienne);
-  F.tableau(ancienne, SERVICES, O); F.enPartie(ancienne, SERVICES, O);
+  for (const f of F.fournisseurs(ancienne, O)) F.clientsDe(ancienne, f, SERVICES, O);
   // Un geste sans rapport avec les chemins, suivi : rien d'autre ne change.
   const avant = copie(ancienne);
   F.suivre(avant, ancienne, O);
@@ -407,41 +402,17 @@ test('un chemin : ses étapes d’un côté, ses fournisseurs de l’autre, et l
 
 /* ---- ce que la page en montre -------------------------------------------------------------------------------- */
 
-test('le tableau dit la règle, coche, décoche, et nomme un client en partie', () => {
-  const e = unite();
-  const html = F.tableauHTML(F.tableau(e, SERVICES, O));
-  assert.match(html, /Cochez les clients de chaque fournisseur\. Un client l’est dans tous les chemins où il passe\./);
-  assert.match(html, /<caption[^>]*>Qui se fournit où<\/caption>/);
-  assert.equal((html.match(/<th scope="col"/g) || []).length, 3, 'la colonne des services, puis une par fournisseur');
-  assert.equal((html.match(/<tr data-fo-service=/g) || []).length, SERVICES.length);
-  // Cochée : la décontamination à la réception. Décochée : la préparation froide.
-  assert.match(html, /<input type="checkbox" data-fo-client="decontam" data-fo-fournisseur="appros"[^>]* checked>/);
-  assert.match(html, /<input type="checkbox" data-fo-client="preparation" data-fo-fournisseur="appros"(?![^>]* checked)[^>]*>/);
-  // En partie : le nombre de chemins, leur liste au survol, deux boutons.
-  assert.match(html, /en partie : 2 chemins sur 3/);
-  assert.match(html, /en partie : 1 chemin sur 2/);
-  assert.match(html, /title="Client dans : Chaud, Froid\. Pas dans : Mixte\."/);
-  assert.match(html, /<button[^>]* data-fo-partout="prepa" data-fo-fournisseur="magasin"[^>]*>Partout<\/button>/);
-  assert.match(html, /<button[^>]* data-fo-nulle-part="prepa" data-fo-fournisseur="magasin"[^>]*>Nulle part<\/button>/);
-  assert.doesNotMatch(html, /data-fo-client="magasin" data-fo-fournisseur="magasin"/, 'rien entre un fournisseur et lui-même');
-  // Un nom venu d'un fichier est échappé.
-  const t = F.tableau(e, SERVICES.map(s => (s.id === 'cuisine' ? { id: s.id, nom: '<b>Cuisine</b>' } : s)), { ...O, nom: id => (id === 'cuisine' ? '<b>Cuisine</b>' : O.nom(id)) });
-  assert.doesNotMatch(F.tableauHTML(t), /<b>Cuisine<\/b>/);
-  assert.match(F.tableauHTML(t), /&lt;b&gt;Cuisine&lt;\/b&gt;/);
-  // Une unité sans fournisseur : le tableau le dit.
-  const sans = unite(); sans.ateliers = sans.ateliers.filter(a => a.type !== 'dispo'); for (const p of sans.parcours) { p.noeuds = p.noeuds.filter(s => !['magasin', 'appros', 'decontam'].includes(s)); p.liens = p.liens.filter(l => p.noeuds.includes(l.de) && p.noeuds.includes(l.vers)); }
-  const vide = F.tableauHTML(F.tableau(sans, SERVICES.filter(s => !['magasin', 'appros', 'decontam'].includes(s.id)), O));
-  assert.match(vide, /Aucun fournisseur/);
-  assert.doesNotMatch(vide, /<table/);
-});
-
-test('la fiche d’un fournisseur : la liste de ses clients, qui se lit', () => {
+test('la fiche d’un fournisseur : la liste de ses clients, qui se lit, et le lien vers la fiche d’une commande', () => {
   const e = unite();
   assert.deepEqual(F.clientsDe(e, 'appros', SERVICES, O).map(c => [c.nom, c.etat]), [['Décontamination', 'oui'], ['Cuisine', 'partie']]);
   const html = F.clientsHTML(F.clientsDe(e, 'appros', SERVICES, O));
-  assert.match(html, /Décontamination/);
-  assert.match(html, /Cuisine <small[^>]*>\(en partie : 1 chemin sur 2\)<\/small>/);
-  assert.match(html, /<button[^>]* data-fo-ouvrir[^>]*>Régler dans Chemins › Fournisseurs →<\/button>/);
+  assert.match(html, /<p class="fo-clients-liste">Décontamination, Cuisine<\/p>/, 'un client en partie est un client comme un autre (évolution 33)');
+  assert.doesNotMatch(html, /en partie/);
+  assert.match(html, /<button[^>]* data-fo-ouvrir[^>]*>Régler dans la fiche d’une commande →<\/button>/);
+  assert.doesNotMatch(html, /Chemins › Fournisseurs/);
   assert.doesNotMatch(html, /<input/, 'rien ne s’y règle');
   assert.match(F.clientsHTML([]), /Aucun client pour l’instant/);
+  // Un nom venu d'un fichier est échappé.
+  assert.match(F.clientsHTML([{ id: 'x', nom: '<b>Cuisine</b>' }]), /&lt;b&gt;Cuisine&lt;\/b&gt;/);
+  assert.doesNotMatch(F.clientsHTML([{ id: 'x', nom: '<b>Cuisine</b>' }]), /<b>Cuisine<\/b>/);
 });

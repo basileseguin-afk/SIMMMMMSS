@@ -9,6 +9,7 @@
  *   phrases    les phrases d'explication de 12 mots et plus                             1 au plus
  *   deplier    les sections à déplier (`details`, un élément qui porte `aria-expanded`)  0
  *   boutons    les boutons visibles                                                     12 au plus
+ *              (« Contrôles » : hors des boutons de ses points, PROMPT 45a e)
  *   colonnes   les colonnes du plus grand tableau                                        7 au plus (la Synthèse : 8)
  *
  * Un test à cliquet. L'écart de chaque page (ce qui dépasse le budget, mesure par mesure) a été relevé une fois, au
@@ -26,18 +27,27 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const FICHIER_DETTE=path.join(__dirname,'charte-dette.json');
 
-/** Le budget de la règle 8, et ses deux exceptions décidées : la Synthèse, à huit colonnes ; la grille de tous les temps,
- *  dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par service. */
+/** Le budget de la règle 8, et ses trois exceptions décidées : la Synthèse, à huit colonnes ; la grille de tous les temps,
+ *  dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par service ;
+ *  « Contrôles », où le bouton de chaque point ne compte pas parmi les boutons (décision du 07/12, PROMPT 45a e). */
 const BUDGET={mots:150,phrases:1,deplier:0,boutons:12,colonnes:7};
 const EXCEPTIONS={'j-chiffres':{colonnes:8},'recap-commandes':{colonnes:Infinity}};
+/** Les boutons qui ne comptent pas, page par page : ceux d'un point de « Contrôles » (son bouton, un par service, ses
+ *  gestes). Le reste de la page compte, le repli « n autres informations » compris. */
+const HORS_BOUTONS={'mu-pas':'#mu-pas .ct-point'};
 /** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e), la
  *  page « Calage » (évolution 32) : aucune dette. */
 const NEUVES=['mu-commandes','fiche-commande','recap-commandes','rg-calage'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */
+/** `selZone` : le sélecteur de la zone, ou {zone, horsBoutons} — les boutons pris dans `horsBoutons` ne comptent pas.
+ *  Le nom du paramètre reste `selZone` : tests/lire-charte.cjs et tests/commandes-fiche-liste-browser.cjs lisent cette
+ *  fonction dans ce fichier par son texte (sa première ligne, ce nom compris) et la jouent avec un sélecteur seul ;
+ *  tests/charte-fixes-seules-browser.cjs la lit aussi, à la première fois que son nom suit le mot qui la déclare. */
 function mesurer(selZone){
-  const zone=document.querySelector(selZone);
+  const horsBoutons=typeof selZone==='string'?null:selZone.horsBoutons||null;
+  const zone=document.querySelector(typeof selZone==='string'?selZone:selZone.zone);
   if(!zone)return null;
   const vw=innerWidth,vh=innerHeight;
   /** Ce qui se voit : l'élément a une boîte, n'est pas caché, et une part de lui est à l'écran — dans la fenêtre et dans
@@ -77,6 +87,7 @@ function mesurer(selZone){
     .map(e=>(e.tagName==='DETAILS'?(e.querySelector('summary')||e).textContent:e.textContent||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,50));
   /* boutons visibles */
   const boutons=[...zone.querySelectorAll('button,summary,[role=button],a.btn,label.btn,input[type=button],input[type=submit]')].filter(vu)
+    .filter(e=>!(horsBoutons&&e.closest(horsBoutons)))
     .map(e=>(e.textContent||e.getAttribute('aria-label')||e.title||e.value||'').trim().replace(/\s+/g,' ').slice(0,40));
   /* colonnes du plus grand tableau */
   let colonnes=0,leTableau='';
@@ -109,9 +120,19 @@ if(require.main===module)(async()=>{
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.onglets&&Sim.unite);
   await page.waitForTimeout(400);
   const lire=async(id,zone='#workspace')=>{
-    const r=await page.evaluate(mesurer,zone);
+    const r=await page.evaluate(mesurer,{zone,horsBoutons:HORS_BOUTONS[id]||null});
     assert.ok(r,id+' : la page se mesure');
     releve[id]=r.mesures;details[id]=r.detail;
+    // « Contrôles » : les boutons de ses points ne comptent pas, et seulement eux — mesurée sans l'exception, la page en
+    // compte autant de plus qu'elle a de boutons visibles dans ses points.
+    if(HORS_BOUTONS[id]){
+      const brut=await page.evaluate(mesurer,zone);
+      const dansLesPoints=await page.evaluate(s=>[...document.querySelectorAll(s)].flatMap(p=>[...p.querySelectorAll('button,[role=button],a.btn,label.btn')])
+        .filter(e=>e.getClientRects().length&&e.checkVisibility()&&e.getBoundingClientRect().bottom>0&&e.getBoundingClientRect().top<innerHeight).length,HORS_BOUTONS[id]);
+      assert.ok(dansLesPoints>0,id+' : des points, et leurs boutons, à l’écran');
+      assert.equal(brut.mesures.boutons-r.mesures.boutons,dansLesPoints,id+' : seuls les boutons des points sont mis à part');
+      for(const k of MESURES)if(k!=='boutons')assert.equal(brut.mesures[k],r.mesures[k],id+' : '+k+' ne change pas');
+    }
   };
   // Les pages du menu : chaque entrée (une page, ou chaque onglet de son groupe), puis « Fichiers ».
   const pages=await page.evaluate(()=>OrlyOnglets.entrees().flatMap(o=>o.pages||[o.id]));
@@ -172,4 +193,4 @@ if(require.main===module)(async()=>{
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
 
-module.exports={mesurer,BUDGET,EXCEPTIONS};
+module.exports={mesurer,BUDGET,EXCEPTIONS,HORS_BOUTONS};

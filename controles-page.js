@@ -39,9 +39,9 @@
    * @returns {{page:string, service?:string, equipe?:string, commande?:string, lieu?:string, compagnie?:string}|null}
    *   service  — la fiche de ce service (« Services et équipes »), ou son étape (« Chemins ») ;
    *   equipe   — la fiche de cette équipe ;
-   *   commande — la commande à mettre en évidence dans le tableau de l'étape ;
-   *   lieu     — un endroit de la page (`temps` : les temps par vol du service ; `supprimes` : les services supprimés ;
-   *              `fournisseurs` : le tableau « Qui se fournit où », dans « Chemins » — évolution 24 a) ;
+   *   commande — la commande à mettre en évidence dans le tableau de l'étape ; dans « Commandes », celle dont la fiche
+   *              s'ouvre (évolution 33), avec `fournisseur` : le service dont la case prend le clavier ;
+   *   lieu     — un endroit de la page (`temps` : les temps par vol du service ; `supprimes` : les services supprimés) ;
    *   compagnie — le panneau de cette compagnie, dans « Commandes » (évolution 26 d).
    *   `null` : l'avis ne mène nulle part ailleurs (il se lit ici).
    */
@@ -51,8 +51,9 @@
     if (p.page === 'j-chiffres') return { page: 'j-chiffres', ...(p.vu ? { service: p.vu } : {}) };
     if (p.fantome) return { page: 'mu-services', lieu: 'supprimes' };
     if (p.lien) return { page: 'u-liens' };
-    // Un lien de fournisseur se règle une fois, pour toute l'unité : dans « Chemins › Fournisseurs » (évolution 24 a).
-    if (p.fournisseur) return { page: 'mu-flux', lieu: 'fournisseurs' };
+    // Un lien de fournisseur se règle dans la fiche d'une commande (évolution 33 ; avant, « Chemins › Fournisseurs ») :
+    // celle de la première commande que le point nomme.
+    if (p.fournisseur) return { page: 'mu-commandes', ...((p.classes || []).length ? { commande: p.classes[0], ...(p.service ? { fournisseur: p.service } : {}) } : {}) };
     // Des commandes sans équipe à plusieurs étapes de leur chemin (correction 23 c) : la première étape en cause.
     if (p.groupe && (p.etapes || []).length) return { page: 'mu-flux', service: p.etapes[0], commande: (p.classes || [])[0] || undefined };
     // Une étape du chemin que personne ne prépare : l'équipe d'une commande à une étape se choisit dans « Chemins ».
@@ -84,7 +85,7 @@
     const d = destination(p); if (!d) return null;
     if (p.bouton) return { ...d, texte: String(p.bouton) };
     const nom = typeof nomPage === 'function' ? nomPage(d.page) : d.page;
-    return { ...d, texte: (AV.estProbleme(p) ? 'Régler dans ' : 'Voir dans ') + nom + (d.lieu === 'fournisseurs' ? ' › Fournisseurs' : '') };
+    return { ...d, texte: (AV.estProbleme(p) ? 'Régler dans ' : 'Voir dans ') + nom };
   }
 
   /**
@@ -146,11 +147,10 @@
   const LIEUX = { 'mu-flux': 'liste' };
   /** Le premier geste d'une page ou d'un endroit, quand elle n'a pas pris le clavier d'elle-même : dans l'ordre, le premier présent. */
   /** Les endroits où le clavier va sur ce geste même si la page l'a posé ailleurs (sur leur entrée, dans la liste) : le
-   *  tableau « Qui se fournit où », le premier geste du panneau des services supprimés. */
-  const IMPOSES = new Set(['fournisseurs', 'supprimes']);
+   *  premier geste du panneau des services supprimés. */
+  const IMPOSES = new Set(['supprimes']);
   const PREMIERS = {
     supprimes: ['#mu-services .se-supprimes button', '#mu-services .se-supprimes select', '#mu-services .se-vers-supprimes'],
-    fournisseurs: ['#mu-flux .fo-table'],
     'u-liens': ['#fc-alertes button', '#fc-alertes'],
     'v-programme': ['#imp-vols', '.vp-importer'],
     'mu-flux': ['#mu-flux .ch-liste .mu-svc.actif', '#mu-flux .ch-liste .mu-svc']
@@ -266,6 +266,7 @@
       if (d.page === 'mu-flux' && d.lieu === 'suivi' && this.ouvrirSuivi) return this.ouvrirSuivi(d.chemin, d.commande);
       if (d.page === 'mu-flux' && d.service) return this.commandeOuService(d);
       if (d.page === 'mu-commandes' && d.compagnie && this.a.compagnie) return this.a.compagnie(d.compagnie);
+      if (d.page === 'mu-commandes' && d.commande && this.a.commande) return this.a.commande(d.commande, d.fournisseur ? { fournisseur: d.fournisseur } : undefined);
       if (d.page === 'j-chiffres' && d.service && this.a.resultats) return this.a.resultats(d.service);
       if (d.page === 'mu-services' && d.equipe && this.ouvrirEquipe && this.etat.ateliers.some(a => a.id === d.equipe))
         return void (this.viser ? this.viser({ genre: d.commande ? 'cocher' : 'equipe', equipe: d.equipe, commande: d.commande, champ: d.champ }) : this.ouvrirEquipe(d.equipe));

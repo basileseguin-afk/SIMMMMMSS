@@ -1070,12 +1070,11 @@ function sourcesProblemes(){
   // Une compagnie qu'aucun handling ne charge se règle dans l'équipe du handling : son avis y mène (évolution 22 d).
   const handling=(Sim.ateliers.state.ateliers.find(x=>x.type==='handling')||{}).id;
   const situer=a=>(a.code==='handling-sans'&&!a.atelier&&handling?{...a,atelier:handling}:a);
-  // Les fournisseurs (évolution 24 a) : un fournisseur sans équipe, sur le chemin de ses clients, se règle dans « Chemins ›
-  // Fournisseurs » ; et les clients réglés en partie (une sauvegarde d'avant) se lisent, en information.
+  // Les fournisseurs (évolution 24 a) : un fournisseur sans équipe, sur le chemin de ses clients, se règle dans la fiche
+  // d'une de ses commandes (évolution 33 ; avant, « Chemins › Fournisseurs »). Un client « en partie » n'est plus un point.
   const U=Sim.unite&&window.OrlyFournisseurs&&Sim.unite.estFournisseur?Sim.unite:null;
   const fourni=a=>(U&&a.code==='parcours-trou'&&a.service&&U.estFournisseur(a.service)?{...a,fournisseur:true}:a);
   return avecSitePret({points:pointsDesCompagnies(),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
-    clientsEnPartie:U&&U.tableauFournisseurs?U.tableauFournisseurs().enPartie:0,
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
     // Correction 23 (c) : de quoi regrouper les étapes sans équipe d'une même commande, et nommer ce qui est en cause.
@@ -1450,6 +1449,43 @@ function cheminDeLaCommande(cmd,pid){
     +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
   return '';
 }
+/**
+ * « Se fournit chez », dans la fiche d'une commande (évolution 33) : `f` fournit l'étape `s` (ou non), pour cette commande
+ * seule. La notification le dit, avec « Annuler » ; s'il y a d'autres commandes de la liste (`ids`) dont le chemin a cette
+ * étape, elle propose aussi « Faire pareil pour les N autres commandes de <service> » — un second geste, qui dit combien
+ * il en a changé.
+ */
+function fournisseurDeLaCommande(cmd,s,f,oui,ids){
+  const at=Sim.ateliers,F=window.OrlyFournisseurs;
+  if(!at||!F||!F.reglerCommande||lectureSeule)return 'Paramétrage verrouillé.';
+  // Un choix qui ne change rien (déjà le sien, ou une boucle refusée) n'est pas un geste.
+  if(!F.reglerCommande(JSON.parse(JSON.stringify(at.state)),cmd,s,f,oui))return '';
+  const noms=nomsDesServices(),nom=x=>noms[x]||x;
+  at.changer(()=>{F.reglerCommande(at.state,cmd,s,f,oui);},
+    MoteurProduction.libelleClasse(cmd)+(oui?' se fournit chez « ':' ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' », pour cette commande seule.');
+  const autres=F.commandesDe(at.state,s,ids||[]).filter(x=>x!==cmd),n=autres.length;
+  const notif=n&&document.querySelector('#notifs .notif[data-cle="cases"]'),fermer=notif&&notif.querySelector('.notif-fermer');
+  if(!fermer)return '';
+  const b=document.createElement('button');
+  b.type='button';b.className='notif-aller';b.dataset.cfPareil=s;
+  b.textContent='Faire pareil pour '+(n>1?'les '+n+' autres commandes':'l’autre commande')+' de '+nom(s);
+  b.addEventListener('click',()=>{fermer.click();unGeste(()=>fournisseurPourToutes(s,f,oui,ids));});
+  fermer.before(b);
+  return '';
+}
+/** « Faire pareil » : `f` fournit l'étape `s` (ou non) dans chaque commande dont le chemin l'a ; la notification dit combien
+ *  de commandes de la liste ont changé, avec « Annuler ». */
+function fournisseurPourToutes(s,f,oui,ids){
+  const at=Sim.ateliers,F=window.OrlyFournisseurs;
+  if(!at||!F||!F.reglerPourToutes||lectureSeule)return 'Paramétrage verrouillé.';
+  const noms=nomsDesServices(),nom=x=>noms[x]||x;
+  const n=F.reglerPourToutes(JSON.parse(JSON.stringify(at.state)),s,f,oui,ids||[]).changees.length;
+  const qui=n>1?n+' commandes de « '+nom(s)+' » ont changé : elles':'1 commande de « '+nom(s)+' » a changé : elle';
+  at.changer(()=>{F.reglerPourToutes(at.state,s,f,oui,ids||[]);},
+    !n?'Aucune commande de « '+nom(s)+' » ne change : toutes '+(oui?'se fournissaient déjà':'ne se fournissaient déjà plus')+' chez « '+nom(f)+' ».'
+      :qui+(oui?' se fourni'+(n>1?'ssent':'t')+' maintenant chez « ':' ne se fourni'+(n>1?'ssent':'t')+' plus chez « ')+nom(f)+' ».');
+  return '';
+}
 /** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
 function equipeDeLaCommande(service,cmd,v){
   if(!Sim.unite||!Sim.unite.choisirEquipe||lectureSeule)return 'Paramétrage verrouillé.';
@@ -1502,9 +1538,10 @@ function initCommandes(){
     recap:recapDeLaListe, constantes:()=>at().constantes(), fournisseurs:()=>(Sim.unite&&Sim.unite.optionsFournisseurs?Sim.unite.optionsFournisseurs():null),
     chemin:(id,pid)=>unGeste(()=>cheminDeLaCommande(id,pid)), equipe:(s,id,v)=>unGeste(()=>equipeDeLaCommande(s,id,v)),
     copier:(source,cible)=>unGeste(()=>copierUneCommande(source,cible)),
+    // « Se fournit chez » (évolution 33) : un fournisseur coché ou décoché à une étape, pour cette commande seule.
+    fournisseur:(id,s,f,oui,ids)=>unGeste(()=>fournisseurDeLaCommande(id,s,f,oui,ids)),
     ouvrirEquipe:id=>{const a=(at().state.ateliers||[]).find(x=>x.id===id);if(a)ouvrirEquipe(a);},
     voirChemin:id=>{const p=PC?PC.fluxDe(at().state,id):null;if(p&&Sim.unite&&Sim.unite.ouvrirFlux)Sim.unite.ouvrirFlux(p.id);},
-    voirFournisseurs:()=>{if(Sim.unite&&Sim.unite.ouvrirFournisseurs)Sim.unite.ouvrirFournisseurs();},
     // Le récap des temps (évolution 28 e) : le panneau du tableau de tous les temps, que la page pose dans sa vue.
     recapPanneau:()=>Sim.tousLesTemps||null, rendreRecap:()=>{if(Sim.reglages)Sim.reglages.rendreRecap();}
   });
@@ -1551,6 +1588,8 @@ function initUnite(){
     aller:(page,lieu)=>allerPage(page,lieu),
     // « Commandes », le panneau d'une compagnie ouvert (évolution 26 d).
     compagnie:nom=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirCompagnie(nom,true);},
+    // « Commandes », la fiche d'une commande ouverte : là où ses fournisseurs se règlent (évolution 33).
+    commande:(id,vise)=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirFiche(id,vise);},
     // En lecture seule (évolution 23 d), « Contrôles » se lit : ses boutons vers un réglage sont grisés, avec leur raison.
     verrou:()=>lectureSeule, ferme:id=>pageFermee(id), motFerme:window.OrlyLectureSeule?OrlyLectureSeule.MOT:undefined,
     notify:toast
@@ -1814,13 +1853,15 @@ function ceQueGardeLeNavigateur(){
 }
 /* « Remettre l'outil à zéro » (retouche 50b.1) : une question ; puis chaque entrée de l'outil dans ce
  * navigateur (« ory-… », « orly-… », préférences comprises ; pas le tiroir de la version 2) est effacée, et la page se
- * recharge, vide, comme au premier jour. « Tout sauvegarder, puis remettre à zéro » rend d'abord le fichier. */
+ * recharge, vide, comme au premier jour. En deux temps (PROMPT 45a f) : « Tout sauvegarder » télécharge le fichier, la
+ * question reste ouverte et dit l'heure ; « Remettre à zéro » efface ensuite. Avant, l'outil s'effaçait 600 ms après le
+ * début du téléchargement, sans savoir si le fichier était enregistré. */
 async function remettreAZero(){
   if(lectureSeule||!window.OrlyFichiers)return;
   let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}
-  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}));
+  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}),
+    {sauvegarder:()=>sauvegardeComplete()===true});
   if(!choix)return;
-  if(choix==='sauver')sauvegardeComplete();
   // Le rechargement ne pose pas de question : ce qui reste à sauvegarder a été proposé juste avant.
   if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sansQuestion();
   const effacer=()=>{
@@ -1831,8 +1872,7 @@ async function remettreAZero(){
     }
     location.reload();
   };
-  // Le fichier part avant le rechargement : le navigateur a le temps de le prendre.
-  if(choix==='sauver')setTimeout(effacer,600);else effacer();
+  effacer();
 }
 /* « Réglages » (évolution 23 e, reglages-page.js) : une liste de sections à gauche, la section choisie à droite. Les
  * panneaux restent ceux d'avant ; le module pose la liste à côté d'eux. */
@@ -3951,8 +3991,9 @@ function capturer(slot, silencieux) {
   snaps[slot] = OrlyComparaison.capturer(r, {
     source: titreDesVols(),
     ateliers: JSON.parse(JSON.stringify(Sim.ateliers.state.ateliers)),
-    // L'état que le calcul lit (évolution 26 b) : avec une liste des compagnies, ses classes retirées et ajoutées.
-    etat: (({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees})=>JSON.parse(JSON.stringify({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees})))(Sim.ateliers.etatPourLeCalcul()),
+    // L'état que le calcul lit (évolution 26 b) : avec une liste des compagnies, ses classes retirées et ajoutées ; et les
+    // fournisseurs propres à une commande (évolution 33) — sans eux, la même empreinte qu'avant.
+    etat: (({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees,fournisseursCommandes})=>JSON.parse(JSON.stringify({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees,fournisseursCommandes})))(Sim.ateliers.etatPourLeCalcul()),
     vols: JSON.parse(JSON.stringify(flights)),
     reglages: Sim.reglages ? Sim.reglages.pourMoteur() : { delaiChargement: CFG.loadDelay },
     liaisons: liaisonsServices(),
@@ -4066,7 +4107,8 @@ function moisAppris() {
  * jour affiché. Sans vols, elle n'y est pas : le fichier est celui d'avant, à l'octet près. `sansVols` (« Exporter sans les
  * vols ») : le site seul, c'est-à-dire ce fichier d'avant, même avec des vols chargés.
  * Évolution 32 (f) — les mois appris s'écrivent après les vols, comme eux à part des autres parties ; « Exporter sans les
- * vols » les laisse aussi de côté, et garde les calages gardés (des paramètres). Sans eux, le fichier d'avant. */
+ * vols » les laisse aussi de côté, et garde les calages gardés (des paramètres). Sans eux, le fichier d'avant.
+ * Rend `true` quand un fichier est parti (PROMPT 45a f) ; rien sinon. */
 function sauvegardeComplete({ sansVols = false } = {}) {
   const contenu = {}; let parties = 0;
   PARTIES.forEach(p => {
@@ -4096,13 +4138,14 @@ function sauvegardeComplete({ sansVols = false } = {}) {
     + (sans.length ? ', sans ' + sans.join(' ni ') : '') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
   // Le site seul, alors que des vols ou des mois appris sont chargés : ils ne sont pas dans ce fichier, et l'état de
   // sauvegarde ne bouge pas.
-  if (sans.length) { toast('Sauvegarde sans ' + sans.join(' ni ') + ' téléchargée'); return; }
+  if (sans.length) { toast('Sauvegarde sans ' + sans.join(' ni ') + ' téléchargée'); return true; }
   // La date de la dernière sauvegarde (évolution 22 e) : une préférence de ce navigateur, hors de la sauvegarde.
   try{localStorage.setItem(CLE_DERNIERE_SAUVEGARDE,new Date().toISOString());}catch(e){/* stockage indisponible */}
   // L'état de sauvegarde, dans la barre du haut (correction 24 b) : il ne reste plus de changement à sauvegarder.
   if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sauvegarde();
   majFichiers();
   toast('Sauvegarde complète téléchargée');
+  return true;   // le fichier est parti (« Remettre l'outil à zéro » le demande, PROMPT 45a f)
 }
 
 /** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */

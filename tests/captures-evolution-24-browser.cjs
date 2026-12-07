@@ -3,8 +3,9 @@
  *   — « Chemins », le schéma sans les fournisseurs : les étapes seules, une pastille sur chaque étape cliente ;
  *   — « Chemins », la ligne des fournisseurs et l'interrupteur (au-dessus du schéma depuis la correction 23 j) ; puis
  *     le dessin complet, les liens des fournisseurs en pointillé ;
- *   — le tableau « Qui se fournit où », avec un client coché, un décoché et un « en partie » ;
- *   — la fiche d'un fournisseur, dans « Services et équipes » : ses clients, et le lien vers le tableau.
+ *   — (jusqu'à l'évolution 33) le tableau « Qui se fournit où » ;
+ *   — la fiche d'un fournisseur, dans « Services et équipes » : ses clients, et le lien vers la fiche d'une commande
+ *     (évolution 33 ; avant, vers le tableau).
  * Chaque capture est vérifiée : sa taille, ce qu'elle doit montrer, la fenêtre qui ne défile pas, aucun texte sous 13 px
  * (12 px à l'écran dans un dessin).
  * Les captures sont gardées hors du dépôt : dans $ORY_CAPTURES s'il est donné, sinon dans un dossier temporaire, dit à la
@@ -74,7 +75,7 @@ const LIRE=()=>{
     assert.deepEqual([sans.noeuds.includes('appros'),sans.noeuds.includes('magasin'),sans.pointilles],[false,false,0],V+'le schéma ne dessine pas les fournisseurs');
     assert.deepEqual(sans.pastilles.map(x=>x.split(' ← ')[0]).sort(),['decontam','prepa'],V+'une pastille sur chaque étape cliente');
     assert.equal(await page.locator(`${M} .ch-compte`).textContent(),'12 commandes · 8 étapes · 2 fournisseurs',V+'le compte distingue étapes et fournisseurs');
-    assert.equal(await page.locator(`${M} .ch-liste [data-ch-panneau="fournisseurs"] b`).textContent(),'Fournisseurs',V+'l’entrée « Fournisseurs », au-dessus des chemins');
+    assert.equal(await page.locator(`${M} .ch-liste [data-ch-panneau="fournisseurs"]`).count(),0,V+'plus d’entrée « Fournisseurs » (évolution 33)');
     await capturer('chemins-sans-fournisseurs');
     // La ligne des fournisseurs, et l'interrupteur (au-dessus du schéma depuis la correction 23 j : déjà à l'écran).
     await page.locator(`${M} .ch-fournis`).scrollIntoViewIfNeeded();await attendre(200);
@@ -93,23 +94,15 @@ const LIRE=()=>{
     await page.locator(`${M} [data-ch-fournisseurs]`).click();await attendre(300);
     assert.equal(await page.evaluate(()=>localStorage.getItem('ory-ui-chemins-fournisseurs')),null,V+'l’interrupteur est de nouveau éteint');
 
-    /* ---- le tableau « Qui se fournit où » : un client coché, un décoché, un en partie -------------------------- */
-    await page.locator(`${M} .ch-liste [data-ch-panneau="fournisseurs"]`).click();await page.waitForSelector(`${M} .ch-fiche[data-ch-vue="fournisseurs"]`);await attendre(200);
-    const tableau=await page.evaluate(()=>{const t=document.querySelector('#mu-flux .fo-table'),c=document.querySelector('#mu-flux .fo-cadre');
-      const cellule=(s,f)=>{const col=[...t.querySelectorAll('thead th')].findIndex(th=>th.dataset.foColonne===f),td=t.querySelector(`tr[data-fo-service="${s}"]`).children[col],x=td.querySelector('input');
-        return x?(x.checked?'coché':'décoché'):td.querySelector('.fo-dit').textContent.trim();};
-      return {titre:document.querySelector('#mu-flux .ch-fiche h2').textContent,colonnes:[...t.querySelectorAll('thead th[data-fo-colonne] b')].map(b=>b.textContent),
-        coche:cellule('decontam','appros'),decoche:cellule('cuisine','appros'),partie:cellule('preparation','appros'),boutons:[...t.querySelectorAll('.fo-partie button')].map(b=>b.textContent.trim()),
-        defile:c.scrollHeight-c.clientHeight};});
-    assert.deepEqual(tableau,{titre:'Qui se fournit où',colonnes:['Réception / Appros','Magasin'],coche:'coché',decoche:'décoché',partie:'en partie : 1 chemin sur 2',boutons:['Partout','Nulle part'],defile:0},V+'un client coché, un décoché, un en partie');
-    await capturer('fournisseurs-tableau');
+    // (Évolution 33 : le tableau « Qui se fournit où » n'est plus ; sa capture non plus. Les fournisseurs se règlent dans
+    //  la fiche d'une commande : tests/captures-prompt-45a-browser.cjs.)
 
     /* ---- la fiche d'un fournisseur ----------------------------------------------------------------------------- */
     await nav.aller(page,'mu-services');await attendre();
     await page.locator('#mu-services .se-liste [data-mu-choisir="magasin"]').click();await attendre();
     const fiche=await page.evaluate(()=>{const f=document.querySelector('#mu-services .se-fiche'),c=f.querySelector('.fo-clients');
       return {besoins:f.querySelectorAll('[data-mu-besoin]').length,clients:c.querySelector('.fo-clients-liste').textContent.trim(),lien:c.querySelector('[data-fo-ouvrir]').textContent.trim()};});
-    assert.deepEqual(fiche,{besoins:0,clients:'Montage',lien:'Régler dans Chemins › Fournisseurs →'},V+'la fiche montre ses clients, et mène au tableau');
+    assert.deepEqual(fiche,{besoins:0,clients:'Montage',lien:'Régler dans la fiche d’une commande →'},V+'la fiche montre ses clients, et mène à la fiche d’une commande');
     await page.locator('#mu-services .fo-clients').scrollIntoViewIfNeeded();await attendre(200);
     assert.equal(await page.evaluate(()=>{const l=document.querySelector('#mu-services .fo-clients').getBoundingClientRect();return l.top>=0&&l.bottom<=innerHeight;}),true,V+'ses clients sont à l’écran');
     await capturer('fiche-fournisseur');
@@ -117,7 +110,7 @@ const LIRE=()=>{
     assert.deepEqual(errors,[],V+'aucune erreur de page');
    }finally{site.effacer();await ctx.close();}
   }
-  assert.equal(faites.length,20,'vingt captures : cinq vues, deux thèmes, deux tailles');
-  console.log('OK captures de l’évolution 24 : '+faites.length+' captures dans '+dossier+' — « Chemins » sans et avec les fournisseurs sur le schéma, la ligne des fournisseurs, le tableau « Qui se fournit où » (un client coché, un décoché, un en partie), la fiche d’un fournisseur ; clair et sombre, 1 366 × 768 et 1 920 × 1 080');
+  assert.equal(faites.length,16,'seize captures : quatre vues, deux thèmes, deux tailles');
+  console.log('OK captures de l’évolution 24 : '+faites.length+' captures dans '+dossier+' — « Chemins » sans et avec les fournisseurs sur le schéma, la ligne des fournisseurs, la fiche d’un fournisseur ; clair et sombre, 1 366 × 768 et 1 920 × 1 080');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

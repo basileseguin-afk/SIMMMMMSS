@@ -9,8 +9,9 @@
  *   5. changer de chemin change les rangées ;
  *   6. « Copier d'une autre commande » : le même chemin, les mêmes équipes, les mêmes temps ; « ↶ » rend la sauvegarde
  *      d'avant, en un pas ;
- *   7. « Retirer » ôte la classe de la liste, en un pas ; les liens mènent à l'équipe, au chemin, aux fournisseurs, au
- *      tableau de tous les temps ;
+ *   7. « Retirer » ôte la classe de la liste, en un pas ; les liens mènent à l'équipe, au chemin, au tableau de tous
+ *      les temps ; « Se fournit chez » n'est plus un lien : une case par fournisseur (évolution 33,
+ *      tests/fiche-fournisseurs-browser.cjs) ;
  *   8. la fiche d'une commande fixe : « fixe : 80 par jour, départ 11:30 ».
  * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
@@ -192,8 +193,8 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-flux');
   assert.equal(await page.evaluate(()=>Sim.unite.fluxChoisi),await page.evaluate(()=>OrlyParcours.fluxDe(Sim.ateliers.state,'NORD/BC').id),'« Voir ce chemin » l’ouvre dans « Chemins »');
   await ouvrir('NORD/BC');
-  await fiche.locator('[data-cf-fournisseurs]').first().click();await attendre(400);
-  assert.equal(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.cheminPanneau].join(' ')),'mu-flux fournisseurs','« Se fournit chez » mène à « Chemins › Fournisseurs »');
+  assert.equal(await fiche.locator('[data-cf-fournisseurs]').count(),0,'« Se fournit chez » ne mène plus à « Chemins » (évolution 33)');
+  assert.ok(await fiche.locator('tr[data-cf-etape="prepa"] input[type=checkbox][data-cf-fournisseur]').count()>0,'« Se fournit chez » : une case par fournisseur');
   await ouvrir('NORD/BC');
   await fiche.locator('[data-cf-action="comparer"]').click();await attendre(500);
   assert.equal(await page.locator(`${M} #rg-recap tr.choisie[data-co-recap="NORD/BC"] input[data-rg-champ="recap"]`).count()>0,true,'« Comparer avec les autres commandes » ouvre le récap des temps, sur sa rangée');

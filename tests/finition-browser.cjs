@@ -8,7 +8,8 @@
  *      Au seuil et en dessous, rien ne se dit. Une saisie qui a déjà sa notification la garde, complétée.
  *   3. Aucune cible de moins de 24 px sur les pages du menu, la fiche d'un service et celle d'une équipe, hors cases et
  *      boutons radio. Les deux de « Services et équipes » : « Voir ce service dans les résultats → » et « Régler dans
- *      Chemins › Fournisseurs → ». Le lien d'évitement, caché tant qu'il n'a pas le focus, fait 24 px quand il l'a.
+ *      la fiche d’une commande → » (évolution 33 ; avant, « Régler dans Chemins › Fournisseurs → »). Le lien
+ *      d'évitement, caché tant qu'il n'a pas le focus, fait 24 px quand il l'a.
  *   4. « Dans l'ordre », sur la fiche d'une équipe, à 1 366 et à 1 024 px : rien ne dépasse à droite ; un lot trop long
  *      passe à la ligne entre deux commandes, jamais au milieu d'une.
  * Unité, vols, compagnies et équipes fictifs. */

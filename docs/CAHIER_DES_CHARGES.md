@@ -689,6 +689,12 @@ aux deux tailles), le test de chaque page, et
 
 ### Les fournisseurs : leurs clients, une fois pour toute l'unité (version 1, évolution 24)
 
+*Depuis l'évolution 33 (plus bas), les fournisseurs se règlent dans la fiche
+d'une commande, étape par étape : le tableau « Qui se fournit où », l'entrée
+« Fournisseurs » de « Chemins » et l'information « n clients réglés en
+partie » n'existent plus. Ce qui suit dit l'évolution 24 telle qu'elle était ;
+le schéma (24 b) ne change pas.*
+
 Le constat, sur une vraie unité : le schéma d'un chemin est peu lisible parce
 qu'il a trop de liens, et une bonne part de ces liens partent des services qui
 ne font que fournir les autres. Or être client d'un fournisseur ne dépend pas
@@ -1809,7 +1815,8 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
   l'outil à zéro » pose une question : ce qui sera effacé (l'unité, les
   vols chargés, les mois passés, les calages), ce qui serait perdu depuis
   la dernière sauvegarde, et trois réponses — « Tout sauvegarder, puis
-  remettre à zéro » (le fichier se télécharge d'abord), « Remettre à zéro
+  remettre à zéro » (le fichier se télécharge d'abord ; en deux temps depuis
+  l'évolution 33, plus bas), « Remettre à zéro
   sans sauvegarder », « Annuler ». L'outil repart alors comme au premier
   jour ; le tiroir de la version 2 reste. Le bouton est grisé en « Lecture
   seule ».
@@ -1820,6 +1827,109 @@ Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
   jour, non simulé, le calcul tel quel, groupe de rôles ; un jour s'écrit
   en mots. Un nom de calage refusé dit quoi faire : « écrivez-en un », ou
   « écrivez-en un plus court ».
+
+### Les fournisseurs se règlent commande par commande (version 1, évolution 33)
+
+Décisions du 07/12. Sur le terrain, deux commandes d'une même compagnie, ou
+d'un même service, n'ont pas forcément besoin des mêmes fournisseurs. Les
+fournisseurs se règlent donc dans la fiche d'une commande, étape par étape,
+pour cette commande seule ; un geste fait pareil pour toutes les commandes
+d'un service, et dit combien il en a changé ; le tableau « Qui se fournit
+où » est retiré.
+
+**Où s'écrit le choix d'une commande.** Au départ, une commande se fournit
+chez ceux que disent les liens de son chemin. Cocher ou décocher écrit une
+exception de la commande à son chemin (décision du 2026-11-24), gardée avec
+les équipes et les chemins, donc dans la sauvegarde :
+`fournisseursCommandes: { "NORD/YC": { prepa: { magasin: false } } }`, dans
+`ory-ateliers-v1`. Le calcul la lit là où il lit les liens d'un chemin, en
+assemblant ses arguments (`moteur/journee.js`, le seul chemin de calcul de la
+page et des outils) : une commande qui a des exceptions suit un chemin dérivé
+du sien, nommé « chemin · commande », où le lien « fournisseur → étape » est
+mis ou retiré. Les autres commandes du même chemin ne changent pas. Le moteur
+(`moteur/production.js`) n'est pas modifié. Sans exception, les arguments du
+calcul sont ceux d'avant, et le résultat est le même, octet pour octet.
+
+La lecture est validée (`fournisseurs.js`, `lireCommandes`) : une commande
+s'écrit « COMPAGNIE/CLASSE » ; une étape et un fournisseur sont des services
+du chemin de la commande ; une exception qui ne change rien, ou qui fermerait
+une boucle, n'est pas gardée ; au plus 2 000 commandes réglées, 200 étapes
+par commande et 50 fournisseurs par étape.
+
+**La fiche d'une commande.** La colonne « Se fournit chez » devient un
+réglage : pour chaque étape qui n'est pas elle-même un fournisseur, une case
+par fournisseur de l'unité, cochée s'il fournit cette étape pour cette
+commande ; pour l'étape d'un fournisseur, « — ». Le tableau garde ses cinq
+colonnes. Les rangées suivent le chemin que la commande suit vraiment : un
+fournisseur qu'elle n'a plus à aucune étape n'y a plus de rangée.
+
+| Le geste | Ce qu'il écrit, ce qu'il dit |
+|---|---|
+| Cocher, décocher une case | L'exception de cette commande seule. La notification : « NORD · Économie ne se fournit plus chez « Magasin » à l'étape « Montage », pour cette commande seule. », avec « Annuler ». |
+| « Faire pareil pour les N autres commandes de <service> » | Un lien de la même notification. Le même choix, pour cette étape, dans chaque commande de la liste dont le chemin a ce service : le lien « fournisseur → étape » est écrit (ou retiré) dans chaque chemin où l'étape est, et les exceptions de ce fournisseur à cette étape s'effacent. Une seconde notification dit combien de commandes ont changé, avec « Annuler » ; « Aucune commande … ne change » quand toutes l'étaient déjà. |
+| Une étape réglée autrement que son chemin | La rangée le dit par un mot, à côté des cases : « pas comme son chemin ». Un mot, pas une couleur d'accent. |
+
+Chaque geste se défait (« Annuler », Ctrl+Z). « Copier d'une autre
+commande » reprend aussi ses exceptions ; « Créer une compagnie comme une
+autre » reprend les fournisseurs de chaque commande ; renommer une compagnie
+renomme ses exceptions ; une commande, une compagnie ou une classe retirée
+emporte les siennes.
+
+**« Chemins ».** L'entrée « Fournisseurs » et le tableau « Qui se fournit
+où » sont retirés ; le reste de la page ne change pas (la ligne
+« Fournisseurs de ce chemin », les pastilles, l'interrupteur « Montrer les
+fournisseurs sur le schéma », le schéma). Tout ce qui menait au tableau mène
+à la fiche d'une commande, le clavier sur la case du fournisseur (à cette
+étape, quand elle est dite) : « Régler dans la fiche d'une commande » de la
+ligne d'un chemin, d'un lien de fournisseur choisi et du tableau d'une étape
+« Fournisseur » ; un lien tiré depuis un fournisseur, Suppr sur un de ses
+liens. La commande est celle pour qui on est venu, sinon la première qui suit
+le chemin.
+
+**Les autres pages.** La fiche d'un fournisseur (« Services et équipes »)
+liste ses clients, qui se lisent, et « Régler dans la fiche d'une commande »
+ouvre la fiche d'une commande qui passe par lui. Le point de « Contrôles »
+d'un fournisseur sans équipe ouvre la fiche de la première commande qu'il
+nomme. Un client « en partie » (une sauvegarde d'avant, où un service se
+fournit chez un fournisseur dans une partie seulement de ses chemins) n'est
+plus un problème : chaque commande garde ce que son chemin lui donne, et
+« Contrôles » n'en fait plus de point.
+
+**La sauvegarde.** Une sauvegarde d'avant se lit comme avant ; restaurée puis
+réexportée, elle est la même, au caractère près. Une sauvegarde d'après, lue
+par le code d'avant ou par la version 2, laisse tomber les exceptions : chaque
+commande suit alors son chemin. Le classeur Excel de l'unité (`echanges.js`,
+commun avec la version 2) ne les porte pas.
+
+**La charte (règle 8).** Trois exceptions décidées au budget d'une page : la
+grille de tous les temps ; la Synthèse, à huit colonnes ; « Contrôles », où
+le bouton de chaque point ne compte pas parmi les boutons
+(`tests/charte-budget-browser.cjs`).
+
+**La remise à zéro en deux temps.** « Remettre l'outil à zéro » (retouche
+50b.1) effaçait l'outil 600 ms après le début du téléchargement de
+« Tout sauvegarder, puis remettre à zéro », sans savoir si le fichier était
+enregistré. Le bouton plein de la question devient « Tout sauvegarder » : il
+télécharge, et la question reste ouverte. Elle dit alors « Sauvegarde
+téléchargée à HH:MM. Vérifiez qu'elle est bien enregistrée. », son bouton
+plein devient « Remettre à zéro », et le clavier revient sur « Annuler ».
+« Remettre à zéro sans sauvegarder » et « Annuler » ne changent pas ;
+« Annuler » après le téléchargement ne vide rien.
+
+Code : `fournisseurs.js` (`lireCommandes`, `seFournit`, `pasCommeSonChemin`,
+`reglerCommande`, `commandesDe`, `reglerPourToutes`), `moteur/journee.js`
+(`cheminsDuCalcul`), `commande-fiche.js`, `commandes-page.js`,
+`chemins-page.js`, `services-page.js`, `controles-page.js`, `avis.js`,
+`fichiers-page.js`, `sim.js`. Contrôlé par
+`tests/fournisseurs-commandes.test.cjs` (le calcul : sans exception, le
+résultat d'avant ; une commande seule change ; une sauvegarde d'avant « en
+partie » ; la copie d'une compagnie ; la version 2),
+`tests/fiche-fournisseurs-browser.cjs` (la fiche, les notifications, le geste
+« pour toutes »), `tests/fournisseurs-browser.cjs` (une sauvegarde d'avant
+restaurée puis réexportée, les liens vers la fiche),
+`tests/chemins-fournisseurs-browser.cjs` (« Chemins » sans l'entrée, ses
+liens vers la fiche) et `tests/fichiers-remise-browser.cjs` (la remise en
+deux temps).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

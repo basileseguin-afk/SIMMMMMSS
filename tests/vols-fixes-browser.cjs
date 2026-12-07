@@ -5,13 +5,15 @@
  *   2. « Programme des vols » : le compte ne les compte pas, chacun garde sa ligne, avec le mot « fixe » ;
  *   3. « Vols », l'accueil, l'étape des vols, la Période et « Comparer » comptent les vols seuls.
  * Sans commande fixe, le texte lu de ces pages est celui de d5d2883 : son empreinte, relevée par `textes` sur ce commit,
- * avec la même unité et les mêmes vols. Unité, vols, compagnies et équipes fictifs. */
+ * avec la même unité et les mêmes vols (moins le point « 1 client réglé en partie », que l'évolution 33 retire). Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),crypto=require('node:crypto');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),H=require('./depart-par-compagnie-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const CSV=F.volsDatesCsv(2,'2031-03-03');
 const D5D2883='b134d019175b65213a582c03a61ec16b964caa31e0386eaf719ebc79a00f110d';
+/** Le point de « Contrôles » que d5d2883 montrait, et que l'évolution 33 retire (le texte lu de 3841bc4, la base du 45a). */
+const EN_PARTIE_D5D2883='1 client réglé en partie | Il se fournit chez un fournisseur dans une partie seulement des chemins où il passe. Choisissez « Partout » ou « Nulle part » ; d’ici là, aucun lien ne bouge.';
 const empreinte=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Le texte lu des pages qui montrent un nombre de vols : la Synthèse (et sa courbe), « Programme des vols », « Vols »,
@@ -54,7 +56,10 @@ async function principal(){
     const {page,erreurs,site}=await ouvrir(browser,URL_V1,H.tousPartent());
     const t=await textes(page);
     assert.ok(t.synthese.join(' ').includes('Vols chargés à l’heure')&&t.programme.length>10&&t.periode.length===2,'les pages se lisent : '+JSON.stringify(t).slice(0,300));
-    assert.equal(empreinte(t),D5D2883,'le texte lu des pages, celui de d5d2883');
+    // Évolution 33 (PROMPT 45a d) : un client réglé « en partie » n'est plus un point de « Contrôles ». Sur cette unité, ce
+    // point était le dernier de la liste ; remis à sa place, le texte lu est celui de d5d2883, mot pour mot.
+    assert.ok(!t.controles.some(x=>/réglé en partie|réglés en partie/.test(x)),'plus de point « en partie » (évolution 33)');
+    assert.equal(empreinte({...t,controles:[...t.controles,EN_PARTIE_D5D2883]}),D5D2883,'le texte lu des pages, celui de d5d2883');
     assert.deepEqual(erreurs,[]);site.effacer();await page.close();
   }
 

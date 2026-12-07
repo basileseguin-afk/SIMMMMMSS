@@ -100,9 +100,13 @@ test('retouche 50b.1 : la question de la remise à zéro, ses trois réponses ; 
   assert.equal(F.questionRemise({ mois: 1, calages: 2 }).efface, 'Tout ce que ce navigateur garde sera effacé : l’unité, le mois passé et les 2 calages. L’outil repart vide, comme au premier jour.');
   assert.equal(F.questionRemise({ derniere: null }).perte, 'Cela ne se défait pas. Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.');
   assert.equal(F.questionRemise({ derniere: 'pas une date' }).perte, 'Cela ne se défait pas. Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.');
-  // Trois réponses : la seule pleine d'abord, « Annuler » en dernier.
+  // Trois réponses : la seule pleine d'abord, « Annuler » en dernier. En deux temps (PROMPT 45a f) : « Tout sauvegarder »
+  // télécharge, la question reste ouverte et dit l'heure ; le bouton plein devient « Remettre à zéro ».
   assert.deepEqual(F.REPONSES_REMISE.map(r => [r.valeur, r.texte, !!r.plein]),
-    [['sauver', 'Tout sauvegarder, puis remettre à zéro', true], ['effacer', 'Remettre à zéro sans sauvegarder', false], ['non', 'Annuler', false]]);
+    [['sauver', 'Tout sauvegarder', true], ['effacer', 'Remettre à zéro sans sauvegarder', false], ['non', 'Annuler', false]]);
+  assert.deepEqual(F.APRES_SAUVEGARDE, { valeur: 'remettre', texte: 'Remettre à zéro' });
+  assert.equal(F.direTelechargee(new Date(2031, 2, 4, 9, 5)), 'Sauvegarde téléchargée à 09:05. Vérifiez qu’elle est bien enregistrée.');
+  assert.equal(F.direTelechargee(new Date(2031, 2, 4, 23, 59)), 'Sauvegarde téléchargée à 23:59. Vérifiez qu’elle est bien enregistrée.');
   // Ce qu'elle efface : les entrées de l'outil (« ory-… », « orly-… »), préférences comprises ; pas le tiroir de la
   // version 2 (« ory-v2:… »), ni une entrée d'un autre site.
   for (const k of ['ory-ateliers-v1', 'orly-plan-v3', 'ory-ui-theme', 'ory-revision', 'ory-apprentissage-v1', 'ory-calages-v1']) assert.equal(F.estEntreeDeLOutil(k), true, k);

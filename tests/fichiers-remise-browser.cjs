@@ -6,8 +6,10 @@
  *      le clavier sur « Annuler » ; « Annuler » et Échap n'effacent rien ;
  *   3. « Remettre à zéro sans sauvegarder » : l'outil repart vide, comme au premier jour ; le tiroir de la version 2 et une
  *      entrée d'un autre site restent ;
- *   4. « Tout sauvegarder, puis remettre à zéro » : la sauvegarde se télécharge d'abord (avec les mois passés), puis
- *      l'outil repart vide ;
+ *   4. En deux temps (PROMPT 45a f) : « Tout sauvegarder » télécharge la sauvegarde (avec les mois passés), la question
+ *      reste ouverte et dit « Sauvegarde téléchargée à HH:MM. Vérifiez qu’elle est bien enregistrée. » ; son bouton plein
+ *      devient « Remettre à zéro », le clavier revient sur « Annuler ». « Annuler » alors ne vide rien ; « Remettre à
+ *      zéro » vide l'outil. La question tient son budget aux deux temps, dans les deux thèmes ;
  *   5. en « Lecture seule », le bouton est grisé, avec la raison de « Restaurer un fichier ».
  * Tout est inventé : unité, vols, secteurs, rôles, heures. Aucune capture d'écran. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
@@ -106,7 +108,8 @@ function classeur(dossier){
   assert.equal(net(await page.locator(Q+' #remise-efface').innerText()),
     'Tout ce que ce navigateur garde sera effacé : l’unité, les vols chargés et les 3 mois passés. L’outil repart vide, comme au premier jour.');
   assert.equal(net(await page.locator(Q+' #remise-perte').innerText()),'Cela ne se défait pas. Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.');
-  assert.deepEqual(await page.locator(Q+' button').allInnerTexts().then(t=>t.map(net)),['Tout sauvegarder, puis remettre à zéro','Remettre à zéro sans sauvegarder','Annuler']);
+  assert.deepEqual(await page.locator(Q+' button').allInnerTexts().then(t=>t.map(net)),['Tout sauvegarder','Remettre à zéro sans sauvegarder','Annuler']);
+  assert.equal(await page.locator(Q+' #remise-sauvee').isVisible(),false,'rien n’est encore téléchargé');
   assert.deepEqual(await page.locator(Q+' button').evaluateAll(l=>l.map(b=>b.classList.contains('btn-play'))),[true,false,false],'une seule réponse pleine');
   assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.value),'non','le clavier commence sur « Annuler »');
   await budget('la question « Remettre l’outil à zéro ? »',Q,true);
@@ -133,19 +136,50 @@ function classeur(dossier){
   assert.equal(await page.locator(B+' tr[data-ca-mois]').count(),0,'aucun mois passé');
   assert.equal(await page.locator(B+' tr[data-ca-calage]').count(),0,'aucun calage gardé');
 
-  /* ==== 4. « Tout sauvegarder, puis remettre à zéro » : le fichier d'abord ==== */
+  /* ==== 4. En deux temps : « Tout sauvegarder », puis « Remettre à zéro » ==== */
   await remplir();await ajouterMois();
   await nav.aller(page,'u-sauvegarde');
+  const rempli=await valeurs();
   await zero.click();await page.locator(Q+'[open]').waitFor();
-  recharge=page.waitForEvent('load');
+  let recharges=0;const compter=()=>recharges++;page.on('load',compter);
+  const heure=()=>page.evaluate(()=>{const t=new Date(),d=n=>String(n).padStart(2,'0');return d(t.getHours())+':'+d(t.getMinutes());});
+  const avantClic=await heure();
   const [telechargement]=await Promise.all([page.waitForEvent('download'),page.locator(Q+' [value=sauver]').click()]);
+  const apresClic=await heure();
   const f=path.join(dossier,'sauvegarde-avant-remise.json');await telechargement.saveAs(f);
-  await recharge;await nav.pret(page);
   const s=JSON.parse(fs.readFileSync(f,'utf8'));
   assert.equal(s.schema,'ory-sauvegarde');
   for(const k of ['ory-ateliers-v1','ory-modele-v1','ory-calage-v1'])assert.ok(s.contenu[k],'la sauvegarde porte '+k);
   assert.deepEqual(s.contenu['ory-apprentissage-v1'].mois.map(m=>m.mois),['2026-09','2026-10','2026-11'],'la sauvegarde porte les mois passés');
-  assert.deepEqual((await cles()).filter(k=>!['ory-v2:essai','autre-site'].includes(k)),premierJour,'puis l’outil repart vide');
+  // Premier temps : le fichier est parti, la question reste ouverte, rien n'est effacé.
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator(Q+'[open]').count(),1,'la question reste ouverte');
+  assert.equal(recharges,0,'la page ne se recharge pas');
+  assert.deepEqual(await valeurs(),rempli,'rien n’est effacé');
+  const dit=net(await page.locator(Q+' #remise-sauvee').innerText());
+  assert.ok([avantClic,apresClic].some(h=>dit==='Sauvegarde téléchargée à '+h+'. Vérifiez qu’elle est bien enregistrée.'),'elle dit l’heure du téléchargement : '+dit);
+  assert.equal(await page.locator(Q+' #remise-sauvee').getAttribute('role'),'status','dite aux lecteurs d’écran');
+  assert.equal(net(await page.locator(Q+' #remise-perte').innerText()),'Cela ne se défait pas.','la dernière sauvegarde est celle-ci');
+  assert.deepEqual(await page.locator(Q+' button').allInnerTexts().then(t=>t.map(net)),['Remettre à zéro','Remettre à zéro sans sauvegarder','Annuler'],'le bouton plein devient « Remettre à zéro »');
+  assert.deepEqual(await page.locator(Q+' button').evaluateAll(l=>l.map(b=>b.classList.contains('btn-play'))),[true,false,false],'toujours une seule réponse pleine');
+  assert.equal(await page.evaluate(()=>document.activeElement&&document.activeElement.value),'non','le clavier revient sur « Annuler »');
+  await budget('la question, la sauvegarde téléchargée',Q,true);
+  // « Annuler » après le téléchargement : rien n'est vidé.
+  await page.locator(Q+' [value=non]').click();await page.waitForTimeout(300);
+  assert.equal(await page.locator(Q).count(),0,'« Annuler » ferme la question');
+  assert.equal(recharges,0);
+  assert.deepEqual(await valeurs(),rempli,'« Annuler » après le téléchargement ne vide rien');
+  // De nouveau : « Tout sauvegarder », puis « Remettre à zéro » vide l'outil.
+  await zero.click();await page.locator(Q+'[open]').waitFor();
+  assert.match(net(await page.locator(Q+' #remise-perte').innerText()),/^Cela ne se défait pas\. Votre dernière sauvegarde date du \d\d\/\d\d\/\d{4} à \d\d:\d\d ; ce que vous avez fait depuis serait perdu\.$/,'la question repart du premier temps, avec la sauvegarde d’à l’instant');
+  assert.equal(net(await page.locator(Q+' [value=sauver]').innerText()),'Tout sauvegarder');
+  await Promise.all([page.waitForEvent('download'),page.locator(Q+' [value=sauver]').click()]);
+  await page.locator(Q+' [value=remettre]').waitFor();
+  page.off('load',compter);
+  recharge=page.waitForEvent('load');
+  await page.locator(Q+' [value=remettre]').click();
+  await recharge;await nav.pret(page);
+  assert.deepEqual((await cles()).filter(k=>!['ory-v2:essai','autre-site'].includes(k)),premierJour,'« Remettre à zéro » : l’outil repart vide');
   assert.deepEqual(await valeurs(),donneesDuPremierJour);
 
   /* ==== 5. « Lecture seule » : le bouton grisé, avec la raison ==== */
@@ -161,7 +195,7 @@ function classeur(dossier){
   assert.equal(await zero.isEnabled(),true,'la lecture seule quittée : il revient');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
-  console.log('fichiers-remise-browser : ok — la place prise (un seul nombre, qui suit un mois ajouté), « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question et ses trois boutons, « Annuler » et Échap n’effacent rien, l’outil vide après (le tiroir de la version 2 reste), la sauvegarde téléchargée d’abord pour le premier, le bouton grisé en lecture seule ; les budgets :\n  '+budgets.join('\n  '));
+  console.log('fichiers-remise-browser : ok — la place prise (un seul nombre, qui suit un mois ajouté), « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question et ses trois boutons, « Annuler » et Échap n’effacent rien, l’outil vide après (le tiroir de la version 2 reste), en deux temps : « Tout sauvegarder » télécharge et la question reste ouverte, « Annuler » ne vide rien, « Remettre à zéro » vide ; le bouton grisé en lecture seule ; les budgets :\n  '+budgets.join('\n  '));
  }catch(e){console.error(e);process.exitCode=1;}
  finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();

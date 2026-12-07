@@ -7,7 +7,8 @@
  *      une ligne qui n'a qu'un endroit (« Ajouter une équipe ») se clique en entier —, mis en évidence, le clavier dessus.
  *   3. Pour chaque sorte de point qui a un bouton : après le clic, l'élément qui a le clavier est celui qui règle le
  *      point — le choix de l'équipe de la ligne (« Régler dans Chemins »), la case de la commande, le champ du temps par
- *      vol ; pour un lien de fournisseur, le tableau ; pour ce que la journée montre, la ligne du service dans la Synthèse.
+ *      vol ; pour un lien de fournisseur, sa case dans la fiche d'une commande (évolution 33 ; avant, le tableau « Qui se
+ *      fournit où ») ; pour ce que la journée montre, la ligne du service dans la Synthèse.
  *   4. Une commande sans équipe à trois étapes de son chemin donne un point, pas trois : « <commande> n'a pas d'équipe à
  *      3 étapes du chemin <nom> », avec « Choisir ses équipes » (la première étape en cause) et « Lui donner un autre
  *      chemin » (la section « Qui le suit »). Le niveau ne change pas ; le nombre de points baisse, la pastille suit.
@@ -48,7 +49,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
      clavier:()=>page.evaluate(()=>{const a=document.activeElement,d=a.dataset||{};
        return {balise:a.tagName.toLowerCase(),id:a.id||'',classe:a.className||'',donnees:{...d},texte:(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80),
          visible:a.getClientRects().length>0,controles:!!a.closest('#mu-pas'),vise:!!(a.closest('.se-vise, .ch-vise')),ligne:(a.closest('tr')||{dataset:{}}).dataset.chCmd||(a.closest('tr')||{dataset:{}}).dataset.service||null,
-         dans:['#mu-services .se-supprimes','#mu-flux .fo-table','#bilan-journee','#mu-flux [data-ch-section="suivi"]','#mu-services [data-mu-section="temps"]','#mu-services [data-mu-section="equipes"]','#mu-services .se-equipe','#mu-services .se-afaire'].filter(s=>a.closest(s)),
+         dans:['#mu-services .se-supprimes','#mu-commandes .co-fiche','#bilan-journee','#mu-flux [data-ch-section="suivi"]','#mu-services [data-mu-section="temps"]','#mu-services [data-mu-section="equipes"]','#mu-services .se-equipe','#mu-services .se-afaire'].filter(s=>a.closest(s)),
          ecran:(()=>{const r=a.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()};}),
      pastille:()=>page.evaluate(()=>{const b=document.querySelector('#menu [data-entree="mu-pas"] .so-badge');return b?+b.textContent:0;}),
      compte:()=>page.evaluate(()=>OrlyAvis.compte(Sim.problemes.liste))};
@@ -188,17 +189,16 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
     assert.deepEqual([await s.sous(),c.balise,c.donnees.chEquipe,c.donnees.service,c.ligne,c.vise,c.ecran,c.controles],['mu-flux','select',p.classes[0],p.service,p.classes[0],true,true,false],
       p.service+' : le clavier sur le choix de l’équipe de la ligne : '+JSON.stringify(c));
   }
-  // b. Un fournisseur sans équipe : le tableau « Qui se fournit où ».
+  // b. Un fournisseur sans équipe : sa case, dans la fiche de la première commande que le point nomme (évolution 33 ;
+  //    avant, le tableau « Qui se fournit où »). Les clients réglés « en partie » ne sont plus un point.
   await s.controles();
   const fournisseur=r.find(p=>p.fournisseur&&p.code==='parcours-trou');
   await s.point(fournisseur.titre.slice(0,40)).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
-  assert.deepEqual([await s.sous(),c.balise,c.dans.includes('#mu-flux .fo-table'),c.visible,c.controles],['mu-flux','table',true,true,false],'un lien de fournisseur : le clavier sur le tableau : '+JSON.stringify(c));
-  // … et les clients réglés en partie (une information), de même.
-  await s.controles();
-  await s.point('1 client réglé en partie').locator('[data-ct-aller]').click();await attendre(450);
-  c=await s.clavier();
-  assert.deepEqual([c.balise,c.dans.includes('#mu-flux .fo-table')],['table',true]);
+  assert.deepEqual([await s.sous(),c.balise,c.dans.includes('#mu-commandes .co-fiche'),c.donnees.cfFournisseur,c.visible,c.ecran,c.controles],
+    ['mu-commandes','input',true,fournisseur.service,true,true,false],'un lien de fournisseur : le clavier sur sa case, dans la fiche : '+JSON.stringify(c));
+  assert.equal(await page.evaluate(()=>(Sim.commandes.fiche||{}).id),fournisseur.classes[0],'la fiche de la première commande qu’il nomme');
+  assert.equal(r.some(p=>/en partie/.test(p.titre)),false,'plus de point « en partie »');
   // c. Un point d'une équipe (une commande cochée hors de son chemin) : la case de cette commande, dans la fiche de l'équipe.
   await s.controles();
   const hors=r.find(p=>p.code==='hors-parcours');

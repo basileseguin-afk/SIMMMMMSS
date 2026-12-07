@@ -221,7 +221,10 @@ et équipes », « Chemins », « Liens entre services », « Réglages »,
 servir. Le jour choisi se garde d’une page à l’autre. Sans programme daté,
 rien ne change.
 
-**Les fournisseurs** (version 1, évolution 24 a). Un fournisseur est un
+**Les fournisseurs** (version 1, évolution 24 a ; depuis l’évolution 33, ils
+se règlent commande par commande, dans la fiche d’une commande : le tableau
+« Qui se fournit où » décrit ci-dessous n’existe plus, voir « Les fournisseurs
+se règlent commande par commande »). Un fournisseur est un
 service de mise à disposition où rien n’arrive : aucun lien n’y entre, dans
 aucun chemin (le magasin, la réception). Être son client ne dépend pas du
 chemin : ses clients se cochent **une fois pour toute l’unité**, dans
@@ -256,8 +259,8 @@ pas, aucun texte sous 13 px) ; elles sont gardées hors du dépôt
 **Le contrôle de l’évolution 24.** `tests/captures-evolution-24-browser.cjs`
 fait les captures de contrôle, sur une unité fictive, en clair et en sombre,
 aux deux tailles : « Chemins » sans et avec les fournisseurs sur le schéma,
-la ligne des fournisseurs, le tableau « Qui se fournit où » avec un client
-coché, un décoché et un « en partie », la fiche d’un fournisseur. Elles sont
+la ligne des fournisseurs, la fiche d’un fournisseur (le tableau « Qui se
+fournit où », jusqu’à l’évolution 33). Elles sont
 gardées hors du dépôt (`ORY_CAPTURES=… node
 tests/captures-evolution-24-browser.cjs`).
 
@@ -504,8 +507,9 @@ qui s’ouvre de lui-même quand ces liens servent (une commande sans chemin).
   première) ; le nom le dit au survol.
 - **Le clavier suit le bouton** : après « Régler dans Chemins », il est sur le
   choix de l’équipe de la ligne ; après un point d’une équipe, sur la case de
-  la commande ou le champ en cause ; pour un lien de fournisseur, sur le
-  tableau « Qui se fournit où » ; pour ce que la journée montre dans un
+  la commande ou le champ en cause ; pour un lien de fournisseur, sur sa case
+  dans la fiche d’une commande (avant l’évolution 33, sur le tableau « Qui se
+  fournit où ») ; pour ce que la journée montre dans un
   service, sur la ligne de ce service dans la Synthèse. Il ne reste jamais sur
   le bouton qu’on vient de quitter.
 - **Une même commande sans équipe à deux étapes ou plus de son chemin** : ses
@@ -2605,7 +2609,8 @@ pose aussi sur les compagnies à cocher de la fiche d'une équipe.
   radio) : les liens, les noms d'équipe, les tris, la bulle d'aide, les
   curseurs. Sur « Services et équipes », les deux qui manquaient étaient
   « Voir ce service dans les résultats → » et « Régler dans Chemins ›
-  Fournisseurs → ». La page ne bouge pas : seul le cadre de la cible
+  Fournisseurs → » (depuis l’évolution 33, « Régler dans la fiche d’une
+  commande → »). La page ne bouge pas : seul le cadre de la cible
   grandit.
 - « Dans l'ordre », sur la fiche d'une équipe : un lot trop long passe à la
   ligne entre deux commandes, jamais au milieu d'une ; rien n'est coupé.
@@ -3007,6 +3012,47 @@ groupe, un mois sans ses heures ou sans ses vols ; chaque point ouvre son
 panneau. La place prise dans le navigateur et « Remettre l’outil à zéro »
 attendent : leurs textes dépassent le budget de la charte sur « Fichiers ».
 
+## Les fournisseurs se règlent commande par commande (évolution 33)
+
+Décisions du 07/12 : deux commandes d’une même compagnie, ou d’un même
+service, n’ont pas forcément besoin des mêmes fournisseurs.
+
+**La fiche d’une commande** (« Commandes ») : la colonne « Se fournit chez »
+devient un réglage — une case par fournisseur de l’unité, à chaque étape qui
+n’est pas elle-même un fournisseur (« — » sinon). Cocher ou décocher vaut pour
+cette commande seule : la notification le dit, avec « Annuler » et « Faire
+pareil pour les N autres commandes de <service> » ; ce second geste écrit le
+même choix pour toutes les commandes dont le chemin a ce service, et une
+seconde notification dit combien ont changé. Une étape réglée autrement que
+son chemin le dit : « pas comme son chemin ». Ctrl+Z défait chaque geste.
+
+**Le calcul.** Le choix s’écrit comme une exception de la commande à son
+chemin (`fournisseursCommandes`, dans `ory-ateliers-v1`), lue par
+`moteur/journee.js` en assemblant les arguments du calcul : la commande suit
+un chemin dérivé du sien (« chemin · commande »). Le moteur n’est pas
+modifié ; sans exception, le résultat est celui d’avant, octet pour octet.
+Une sauvegarde d’avant se lit comme avant ; lue par le code d’avant ou par
+la version 2, une sauvegarde d’après laisse tomber les exceptions.
+
+**« Chemins »** perd l’entrée « Fournisseurs » et le tableau « Qui se fournit
+où ». Tout ce qui y menait (la ligne d’un chemin, un lien de fournisseur, la
+fiche d’un fournisseur dans « Services et équipes », le point de « Contrôles »
+d’un fournisseur sans équipe) ouvre la fiche d’une commande, le clavier sur la
+case du fournisseur. Un client « en partie » d’une sauvegarde d’avant n’est
+plus un point de « Contrôles ».
+
+**La charte, règle 8** : « Contrôles » ne compte pas le bouton de chaque
+point dans son budget de boutons.
+
+**« Remettre l’outil à zéro », en deux temps** : « Tout sauvegarder »
+télécharge, et la question reste ouverte ; elle dit « Sauvegarde téléchargée à
+HH:MM. Vérifiez qu’elle est bien enregistrée. », et son bouton plein devient
+« Remettre à zéro ». « Annuler » ne vide rien.
+
+Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Les fournisseurs se
+règlent commande par commande (version 1, évolution 33) ». Les captures de
+contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -3327,11 +3373,14 @@ attendent : leurs textes dépassent le budget de la charte sur « Fichiers ».
 | `tests/programme-ecran-browser.cjs` | « Programme » et « Retours » en un écran (v1, évolution 23 f), sur l’unité fictive et un programme daté fictif de trente jours : le compte rendu en deux lignes, son détail jour par jour replié (déplié : les phrases d’avant) ; à 1 366 × 768, les six premiers vols du jour à l’écran sans défiler, le tableau jusqu’au bas de l’écran, qui défile dans son cadre, en-tête figé ; un jour sans vol sur la deuxième ligne ; un programme sans date ; un fichier refusé ; « Retours » de même, sur une planche fictive de quarante lignes |
 | `tests/pages-menu-browser.cjs` | Le parcours automatique des pages du menu (v1, évolution 23 g), à 1 366 × 768 et 1 920 × 1 080, sur l’unité fictive et un programme daté fictif : les seize pages du menu, les dix sections de « Réglages » (et les renforts en marche), la fiche d’un service, celle d’une équipe, un chemin. Trois règles, et le test échoue si l’une manque : **la taille des textes** (13 px ; 12 px à l’écran dans un dessin), **le défilement** (ni la fenêtre ni la page ; des zones, une par colonne, jamais l’une dans l’autre ; rien de coupé), **la largeur** (le contenu d’un bord à l’autre) ; et aucun champ ne coupe sa valeur ni son texte d’attente. `PAGES_MENU_RELEVE=1` liste tout ce qui manque sans s’arrêter. Évolution 25 (b) : le parcours se fait dans les deux thèmes (120 vues), et vérifie en plus qu’aucun élément visible n’est en capitales forcées et que le fond du menu (uni) et l’accent sont ceux du nouveau visuel |
 | `tests/captures-evolution-23-browser.cjs` | Les captures de contrôle de l’évolution 23 (v1), sur l’unité fictive et un programme daté fictif de trente jours, en clair et en sombre, à 1 366 × 768 et 1 920 × 1 080 : le menu (treize entrées), « Chemins » (le schéma lisible, sa barre au-dessus du cadre), « Réglages » (la liste, la section choisie), « Programme » (le compte rendu en deux lignes, six vols à l’écran), « Contrôles » en lecture seule, la Synthèse ; chaque capture est vérifiée (sa taille, la fenêtre qui ne défile pas, aucun texte sous 13 px). Gardées hors du dépôt (`$ORY_CAPTURES`, sinon un dossier temporaire) |
-| `tests/fournisseurs.test.cjs` | Les fournisseurs et leurs clients (v1, évolution 24), sans navigateur : qui est un fournisseur (une mise à disposition où rien n’arrive ; pas celle qui a un amont) ; l’état d’un client (partout, nulle part, « en partie : n chemins sur m ») ; cocher écrit le lien dans tous les chemins où le service est une étape, et dans aucun autre ; décocher l’enlève partout, et un fournisseur sans client sort du chemin ; « Partout » puis « Nulle part » ; la liste vaut pour la suite (étape ajoutée, chemin créé, dupliqué, service hors de tout chemin) ; seul le tableau change un lien de fournisseur ; une sauvegarde d’avant ne bouge pas ; relue par le code de la version 2, le même résultat ; **une journée fictive calculée à la main** (un client ajouté attend l’ouverture d’un fournisseur à horaires ; avec un fournisseur toujours ouvert, aucune heure ne change) ; les étapes et les fournisseurs d’un chemin ; le tableau et la fiche, texte échappé |
-| `tests/fournisseurs-browser.cjs` | « Chemins › Fournisseurs » dans la page (v1, évolution 24 a), sur l’unité fictive : l’entrée à part, au-dessus des chemins ; le tableau « Qui se fournit où » ; une sauvegarde d’avant avec un client en partie — rien n’est modifié à l’ouverture ni à l’export, le résultat est le même champ par champ, face à la page d’avant (la même, sans `fournisseurs.js`) ; cocher, décocher (la sauvegarde d’avant, au caractère près), « Partout », « Nulle part » ; une étape ajoutée, un chemin créé, dupliqué ; la sauvegarde d’après relue par la page d’avant (même résultat) et par la version 2 ; la fiche d’un fournisseur ; l’information de « Contrôles » ; le tableau en un écran à 1 366 × 768 pour quinze services et trois fournisseurs, et, au-delà, dans son cadre, en-têtes figés |
-| `tests/chemins-fournisseurs-browser.cjs` | Le schéma sans les fournisseurs (v1, évolution 24 b), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080 : moins de cases et de liens que le dessin complet ; une pastille par étape cliente (le nom entier, 12 px au moins à l’écran) ; la ligne « Fournisseurs de ce chemin » et « Régler les clients », au-dessus du schéma (correction 23 j) ; le compte « n étapes · n fournisseurs » ; l’interrupteur « Montrer les fournisseurs sur le schéma » (éteint par défaut, une préférence hors de la sauvegarde, gardée d’une visite à l’autre) ; **aucun geste dans le schéma ne crée ni ne retire un lien de fournisseur** ; la page d’avant, sans le module |
+| `tests/fournisseurs.test.cjs` | Les fournisseurs et leurs clients (v1, évolution 24), sans navigateur : qui est un fournisseur (une mise à disposition où rien n’arrive ; pas celle qui a un amont) ; l’état d’un client (partout, nulle part, « en partie : n chemins sur m ») ; cocher écrit le lien dans tous les chemins où le service est une étape, et dans aucun autre ; décocher l’enlève partout, et un fournisseur sans client sort du chemin ; « Partout » puis « Nulle part » ; la liste vaut pour la suite (étape ajoutée, chemin créé, dupliqué, service hors de tout chemin) ; seul le réglage des fournisseurs change un lien de fournisseur ; une sauvegarde d’avant ne bouge pas ; relue par le code de la version 2, le même résultat ; **une journée fictive calculée à la main** (un client ajouté attend l’ouverture d’un fournisseur à horaires ; avec un fournisseur toujours ouvert, aucune heure ne change) ; les étapes et les fournisseurs d’un chemin ; plus de tableau (évolution 33) ; la fiche d’un fournisseur, texte échappé |
+| `tests/fournisseurs-commandes.test.cjs` | Les fournisseurs d’une commande (v1, évolution 33), sans navigateur : sans exception, le résultat d’avant ; une commande qui retire un fournisseur à une étape change seule, pas les autres commandes du même chemin ; le même choix deux fois, le même résultat ; la lecture validée (commandes, étapes, fournisseurs, boucles, limites) ; une sauvegarde d’avant « en partie » ; la copie, le renommage et le retrait d’une compagnie ; « pour toutes » ; la version 2 |
+| `tests/fiche-fournisseurs-browser.cjs` | « Se fournit chez » dans la fiche d’une commande (v1, évolution 33), sur l’unité fictive : cocher, décocher, ↶ et Ctrl+Z ; la notification « … pour cette commande seule » et « Faire pareil pour les N autres commandes de <service> », sa seconde notification et ↶ ; le mot « pas comme son chemin » ; la fiche tient la charte (budget, un bouton plein, clavier, deux thèmes) |
+| `tests/fournisseurs-browser.cjs` | Les fournisseurs dans la page (v1, évolution 24 a, puis évolution 33), sur l’unité fictive : une sauvegarde d’avant avec un client « en partie » — rien n’est modifié à l’ouverture, l’export est celui de la page d’avant (la même, sans `fournisseurs.js`), le résultat aussi ; restaurée puis réexportée, au caractère près ; ni entrée « Fournisseurs » ni tableau dans « Chemins » ; plus de point « en partie » dans « Contrôles » ; la fiche de chaque commande dit ses fournisseurs ; la fiche d’un fournisseur et le point de « Contrôles » d’un fournisseur sans équipe ouvrent la fiche d’une commande, le clavier sur sa case ; la version 2 lit la même sauvegarde |
+| `tests/chemins-fournisseurs-browser.cjs` | Le schéma sans les fournisseurs (v1, évolution 24 b), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080 : moins de cases et de liens que le dessin complet ; une pastille par étape cliente (le nom entier, 12 px au moins à l’écran) ; la ligne « Fournisseurs de ce chemin » et « Régler dans la fiche d’une commande », au-dessus du schéma (correction 23 j) ; ni entrée « Fournisseurs » ni tableau (évolution 33) ; le compte « n étapes · n fournisseurs » ; l’interrupteur « Montrer les fournisseurs sur le schéma » (éteint par défaut, une préférence hors de la sauvegarde, gardée d’une visite à l’autre) ; **aucun geste dans le schéma ne crée ni ne retire un lien de fournisseur** — chacun mène à la fiche d’une commande du chemin, le clavier sur la case de ce lien ; la page d’avant, sans le module |
 | `tests/chemins-retouches-browser.cjs` | Deux retouches de « Chemins » (v1, correction 23 j), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080 : le texte d’une pastille est le nom entier du fournisseur — un nom court à sa place, un nom plus long sur la largeur de la case, un nom trop long sur deux lignes (coupé entre deux mots), un nom très long sur les lignes qu’il lui faut, toujours dans sa case et dans le dessin ; une étape à deux fournisseurs, deux pastilles qui ne se recouvrent pas ; le rond de l’étape par-dessus ; la ligne « Fournisseurs de ce chemin », son lien et l’interrupteur dans l’en-tête du chemin, au-dessus du schéma — à 1 366 × 768, à l’ouverture d’un long chemin, l’interrupteur se voit sans défiler ; le lien et l’interrupteur font ce qu’ils faisaient. |
-| `tests/captures-evolution-24-browser.cjs` | Les captures de contrôle de l’évolution 24 (v1), sur l’unité fictive, en clair et en sombre, à 1 366 × 768 et 1 920 × 1 080 : « Chemins » sans et avec les fournisseurs sur le schéma, la ligne des fournisseurs, le tableau « Qui se fournit où » (un client coché, un décoché, un en partie), la fiche d’un fournisseur. Chaque capture est vérifiée (taille, contenu, fenêtre qui ne défile pas, aucun texte sous 13 px — 12 px dans un dessin) ; elles sont gardées hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
+| `tests/captures-evolution-24-browser.cjs` | Les captures de contrôle de l’évolution 24 (v1), sur l’unité fictive, en clair et en sombre, à 1 366 × 768 et 1 920 × 1 080 : « Chemins » sans et avec les fournisseurs sur le schéma, la ligne des fournisseurs, la fiche d’un fournisseur (le tableau « Qui se fournit où », jusqu’à l’évolution 33). Chaque capture est vérifiée (taille, contenu, fenêtre qui ne défile pas, aucun texte sous 13 px — 12 px dans un dessin) ; elles sont gardées hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
+| `tests/captures-prompt-45a-browser.cjs` | Les captures de contrôle du PROMPT 45a (v1, évolution 33), sur l’unité fictive, en clair et en sombre, à 1 366 × 768 : la fiche d’une commande (une case décochée, « pas comme son chemin »), la notification de la case et son lien « Faire pareil… », la notification « pour toutes », « Chemins » sans entrée « Fournisseurs ». Chaque capture est vérifiée (taille, contenu, fenêtre qui ne défile pas, aucun texte sous 13 px) ; le budget de la fiche et de « Chemins » se lit dans le journal ; elles sont gardées hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
 | `tests/captures-correction-23-browser.cjs` | Les captures de contrôle de la correction 23 (v1), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080 : le Planning d’un programme daté, « J−2 » toujours choisi le troisième jour (a) ; « Heures sup et renforts » avec des heures sup et des renforts (b) ; « Contrôles » avec une commande sans équipe à trois étapes (un point, ses deux boutons), puis la fiche ouverte par « Choisir ses équipes », le clavier sur le choix de son équipe (c) ; la fiche d’un service par compagnie, l’encart « Lié au handling » (e) ; « Tous les temps par vol » (g) ; « Chemins », les pastilles au nom entier et l’interrupteur au-dessus du schéma (j). Chaque capture est vérifiée (taille, contenu, fenêtre qui ne défile pas, aucun texte sous 13 px — 12 px dans un dessin) ; elles sont gardées hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
 | `tests/fiche-service-browser.cjs` | La fiche d’un service en feuille de propriétés (v1 et v2) : sections repliables, repli gardé d’un service à l’autre et au rendu, Entrée au clavier ; l’avancé replié qui dit ce qui y est réglé ; la règle ⚡ dans « Plus de réglages », dont la ligne dit ce qui est réglé ; la matrice (en-têtes collants, ligne et colonne survolées, Espace) ; rien ne change dans les données |
 | `tests/tableaux-browser.cjs` | Les tableaux d’heures et d’horaires au clavier (v1 et v2) : Horaires (case à gauche, service en cours sous les titres), Entrée qui enregistre et descend dans la même colonne, Maj+Entrée qui remonte, une heure refusée en descendant ; Heures de travail (nombres à droite, 0,3 h gardées 18 min, Entrée dans la colonne, sans saut) ; planche retour et barème marqués — en version 1, depuis l’évolution 22 (b2) : l’heure d’une équipe dans sa fiche (Entrée enregistre, une heure impossible refusée), les temps par vol dans la fiche du service (nombres à droite, Entrée descend dans la colonne, la fiche ne saute pas) |
@@ -3429,7 +3478,7 @@ attendent : leurs textes dépassent le budget de la charte sur « Fichiers ».
 | `tests/periode-calage-browser.cjs` | « Période » lit le calage utilisé (v1, évolution 32, seconde moitié) : sans calage, « Aucun calage : le calcul tel quel → » et rien de calé ; un calage utilisé, sa ligne, la courbe du réel et l’effectif prévu (dans « Période », son classeur et la Synthèse) égaux au module ; un temps par vol changé, « à refaire » ; la reprise de la politique d’avant, une fois, et une sauvegarde d’avant restaurée |
 | `tests/calage-controles-browser.cjs` | « Fichiers » et « Contrôles » mènent à la page « Calage » (v1, évolution 32, seconde moitié) : la rangée « Classeur d’apprentissage », son lien « Dans Calage → » vers « Ajouter des mois », son classeur vide (le modèle de la page) ; dans « Contrôles », les cases écartées d’un mois, un rôle sans groupe, un mois sans ses vols, le calage utilisé à refaire (ce qui a changé), chacun avec le bouton qui ouvre son panneau |
 | `tests/calage-regles-browser.cjs` | Un calage gardé est « à jour » (v1, retouche 50b.1), sur une unité fictive qui a ses propres règles d’import (`tests/calage-17-fictif.cjs`, `sauvegardeAvecRegles`), à 1 366 × 768 : à jour dans la page « Calage », « Période » et « Contrôles », avant et après une actualisation ; une règle d’import changée dans « Programme des vols » : « à refaire : les règles d’import ont changé », partout ; remise : à jour ; l’outil `outils/apprendre-calage.cjs`, sur « Tout sauvegarder » et le même classeur, rend la signature de la page ; un calage gardé avant la retouche est à jour |
-| `tests/fichiers-remise-browser.cjs` | La carte « Sauvegarder tout votre travail » de « Fichiers » (v1, retouche 50b.1), sur l’unité fictive de `tests/calage-17-fictif.cjs` et un classeur standard fictif de trois mois, à 1 366 × 768 : la place prise, un seul nombre, qui grandit quand des mois s’ajoutent ; « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question, ses trois boutons (le seul plein d’abord), le clavier sur « Annuler », « Annuler » et Échap n’effacent rien ; « Remettre à zéro sans sauvegarder » : l’outil repart comme au premier jour, le tiroir de la version 2 et une entrée d’un autre site restent ; « Tout sauvegarder, puis remettre à zéro » : le fichier (avec les mois passés) d’abord, puis l’outil vide ; grisé en « Lecture seule », avec la raison de « Restaurer un fichier » |
+| `tests/fichiers-remise-browser.cjs` | La carte « Sauvegarder tout votre travail » de « Fichiers » (v1, retouche 50b.1), sur l’unité fictive de `tests/calage-17-fictif.cjs` et un classeur standard fictif de trois mois, à 1 366 × 768 : la place prise, un seul nombre, qui grandit quand des mois s’ajoutent ; « Sans les vols : ni les mois passés. » ; « Remettre l’outil à zéro » : la question, ses trois boutons (le seul plein d’abord), le clavier sur « Annuler », « Annuler » et Échap n’effacent rien ; « Remettre à zéro sans sauvegarder » : l’outil repart comme au premier jour, le tiroir de la version 2 et une entrée d’un autre site restent ; en deux temps (évolution 33) : « Tout sauvegarder » télécharge le fichier (avec les mois passés) et la question reste ouverte, dit l’heure, son bouton plein devient « Remettre à zéro », « Annuler » ne vide rien ; le budget de la question aux deux temps ; grisé en « Lecture seule », avec la raison de « Restaurer un fichier » |
 | `tests/recap.test.cjs` | Récap des man-minutes : d’où vient chaque valeur, totaux, fichier de paramétrage (aller-retour sans changement, grosses modifications, erreurs), ligne récap par compagnie (armement) |
 | `tests/recap-browser.cjs` | Équipes › Minutes de travail : une ligne par commande, modifier / vider une case, sur la journée, chercher, export puis import — en version 1, depuis l’évolution 22 (b2) : la vue d’ensemble a quitté l’écran ; une ligne par commande dans son classeur (« Fichiers »), une valeur propre à une commande posée et retirée dans la fiche du service, « Annuler », le classeur exporté, modifié, réimporté, l’effectif lu dans sa feuille « Personnes » ; depuis la correction 23 (g), « Aller à… › Temps par vol » ouvre le tableau « Tous les temps par vol » (avant : la section d’une fiche) |
 | `tests/recap-compagnie-browser.cjs` | Minutes de travail et armement (v1 et v2) : un bloc par compagnie, sa ligne total en tête (somme de ses classes), classes repliables, minutes par vol modifiables (reliées à la fiche de l’armement), retour à la valeur commune, effectif, Annuler, sur la journée, recherche — en version 1, depuis l’évolution 22 (b2) : les minutes par compagnie dans la fiche de l’armement (valeur propre, valeur de toutes les compagnies, retour à la commune en vidant le champ, « Annuler »), sans vols du jour ni heures sur la journée |
