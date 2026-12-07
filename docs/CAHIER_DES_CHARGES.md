@@ -1865,7 +1865,7 @@ fournisseur qu'elle n'a plus à aucune étape n'y a plus de rangée.
 
 | Le geste | Ce qu'il écrit, ce qu'il dit |
 |---|---|
-| Cocher, décocher une case | L'exception de cette commande seule. La notification : « NORD Economy ne se fournit plus chez « Magasin » à l'étape « Montage », pour cette commande seule. », avec « Annuler ». |
+| Cocher, décocher une case | L'exception de cette commande seule. La notification : « NORD · Économie ne se fournit plus chez « Magasin » à l'étape « Montage », pour cette commande seule. », avec « Annuler ». |
 | « Faire pareil pour les N autres commandes de <service> » | Un lien de la même notification. Le même choix, pour cette étape, dans chaque commande de la liste dont le chemin a ce service : le lien « fournisseur → étape » est écrit (ou retiré) dans chaque chemin où l'étape est, et les exceptions de ce fournisseur à cette étape s'effacent. Une seconde notification dit combien de commandes ont changé, avec « Annuler » ; « Aucune commande … ne change » quand toutes l'étaient déjà. |
 | Une étape réglée autrement que son chemin | La rangée le dit par un mot, à côté des cases : « pas comme son chemin ». Un mot, pas une couleur d'accent. |
 
