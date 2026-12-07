@@ -1,103 +1,125 @@
-/* Correction 21 (d) — la légende ne cache pas la scène (v1), à 1 366 × 768 et
- * 1 920 × 1 080, sur l'unité fictive :
- *   — sous 1 500 px de large, la légende est repliée à l'ouverture : son seul
- *     titre, dans le coin de la toile ; sur un grand écran, elle est dépliée ;
- *   — le choix de l'utilisateur est retenu (un clic, ou Entrée sur son
- *     titre) : il revient après un rechargement, quelle que soit la taille ;
- *     l'état pris à l'ouverture, lui, n'est pas un choix : rien n'est gardé ;
- *   — dépliée, elle ne recouvre jamais plus de 20 % de la toile : « En ce
- *     moment » ouvert ou replié, et dans une petite fenêtre ; elle reste dans
- *     la toile, et son contenu défile s'il ne tient pas.
+/* Prompt 45b (g) — la légende d'« En direct » ne se déplie plus (v1), à 1 366 × 768 et 1 920 × 1 080, dans les deux
+ * thèmes, sur l'unité fictive. Jusqu'au prompt 45b, c'était un coin à déplier sur la toile (correction 21 d) ; elle est
+ * maintenant derrière le « ? » de la page, dans son panneau à côté :
+ *   — à l'ouverture, rien ne se déplie sur la page et rien ne couvre la toile que la barre de la caméra ; la légende ne se
+ *     voit pas ; aucun choix n'est gardé dans ce navigateur ;
+ *   — le « ? » ouvre le panneau à côté de la toile (jamais dessus) : les personnes, ce qui circule et la tranche d'un
+ *     chariot, dans l'ordre d'avant ; la phrase sur les réglages, le moteur et la mise en scène ; les gestes de la caméra ;
+ *   — un seul panneau à côté : l'aide ouverte, « En ce moment › » se dit fermé ; ce bouton (ou un service choisi) rouvre
+ *     son panneau et referme l'aide ; Échap et « Fermer » referment l'aide ;
+ *   — la toile garde sa place et sa taille, l'aide ouverte ou fermée ; « Plein écran » garde l'aide ouverte ;
+ *   — à plat, la page n'a pas de « ? » (le plan a sa légende).
  * Chaque étape attend son effet, pas un délai. Unité, équipes et vols fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
-const CLE='ory-ui-direct-legende',PLAFOND=0.20;
+const ANCIENNE_CLE='ory-ui-direct-legende';
+const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','repas','équipement','retour sale'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  try{
-  for(const [largeur,hauteur] of [[1366,768],[1920,1080]]){
-   const V=largeur+' × '+hauteur+' : ',portable=largeur<1500;
+  for(const [largeur,hauteur] of [[1366,768],[1920,1080]])for(const theme of ['clair','sombre']){
+   const V=largeur+' × '+hauteur+', thème '+theme+' : ';
    const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},deviceScaleFactor:1,reducedMotion:'no-preference'});
    const page=await ctx.newPage(),erreurs=[];
    page.on('pageerror',e=>erreurs.push(e.message));page.on('dialog',d=>d.accept());
    const pret=()=>page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.direct&&!!Sim.ateliers.resultat&&Sim.direct.etatVue().images>0&&Sim.direct.etatVue().zones.length>0);
    const stable=async()=>{await page.waitForFunction(()=>{const e=Sim.direct.etatVue(),c=document.getElementById('direct-toile');return !e.enMouvement&&e.ecran.w===c.clientWidth&&e.ecran.h===c.clientHeight;});
      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};
-   /** La page rechargée, de retour sur « En direct ». */
-   const ouvrir=async()=>{await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.direct&&!!Sim.ateliers.resultat);
-     await nav.aller(page,'j-plan',{relief:true});await pret();await stable();};
-   /** La légende : ouverte ou non, sa part de la toile, sa place, ce qui s'y voit, le choix gardé. */
-   const legende=()=>page.evaluate(cle=>{const b=s=>document.querySelector(s).getBoundingClientRect(),d=document.getElementById('direct-coin'),c=b('#direct-coin'),t=b('#direct-toile');
-     return {ouverte:d.open,part:c.width*c.height/(t.width*t.height),dans:c.left>=t.left-0.5&&c.right<=t.right+0.5&&c.top>=t.top-0.5&&c.bottom<=t.bottom+0.5,
-       coin:c.left-t.left<=16,largeur:c.width/t.width,hauteur:c.height/t.height,toile:[Math.round(t.width),Math.round(t.height)],
-       contenu:document.getElementById('direct-legende').checkVisibility(),titre:d.querySelector('summary').textContent.trim(),choix:localStorage.getItem(cle),
-       panneau:!document.body.classList.contains('sans-en-ce-moment')};},CLE);
-   /** Ouvre ou replie « En ce moment » sans retenir de choix pour la légende ; la toile change de taille. */
-   const enCeMoment=async ouvert=>{
-     if(await page.evaluate(()=>!document.body.classList.contains('sans-en-ce-moment'))!==ouvert)await page.locator('#btn-en-ce-moment').click();
-     await page.waitForFunction(o=>!document.body.classList.contains('sans-en-ce-moment')===o,ouvert);await stable();};
-   const pourcent=x=>(Math.round(x*1000)/10+' %').replace('.',',');
-   /** Dépliée : jamais plus de 20 % de la toile, dans la toile, dans son coin. */
-   const mesuree=(l,mot)=>{assert.ok(l.ouverte&&l.contenu,mot+' : dépliée');
-     assert.ok(l.part<=PLAFOND+1e-9,mot+' : '+pourcent(l.part)+' de la toile ('+l.toile.join(' × ')+'), au plus 20 %');
-     assert.ok(l.largeur<=0.4+1e-6&&l.hauteur<=0.5+1e-6,mot+' : au plus 40 % de sa largeur et la moitié de sa hauteur');
-     assert.ok(l.dans&&l.coin,mot+' : dans la toile, dans son coin');};
+   /** Ce qui se voit : la page, la toile, l'aide, « En ce moment ». */
+   const etat=()=>page.evaluate(cle=>{const r=el=>{const q=el.getBoundingClientRect();return {x0:q.left,y0:q.top,x1:q.right,y1:q.bottom,w:q.width,h:q.height};};
+     const t=r(document.getElementById('direct-toile')),aide=document.getElementById('page-aide'),leg=document.getElementById('direct-legende');
+     // Ce qui se pose sur la toile : tout élément visible de #direct qui n'est pas la toile et la recouvre.
+     const dessus=[...document.querySelectorAll('#direct > *')].filter(e=>e.id!=='direct-toile'&&e.checkVisibility()).map(e=>e.id||e.className);
+     const b=document.getElementById('btn-en-ce-moment'),q=document.getElementById('page-aide-btn');
+     return {toile:t,dessus,details:document.querySelectorAll('#direct details').length,coin:!!document.getElementById('direct-coin'),
+       legende:leg.checkVisibility(),dansAide:aide.contains(leg),aide:aide.checkVisibility(),aideR:aide.checkVisibility()?r(aide):null,
+       q:q.checkVisibility(),qPresse:q.getAttribute('aria-pressed'),ecm:!document.body.classList.contains('sans-en-ce-moment')&&document.getElementById('en-ce-moment').checkVisibility(),
+       ecmPresse:b.getAttribute('aria-pressed'),choix:localStorage.getItem(cle)};},ANCIENNE_CLE);
    try{
     const x=await F.charger(page,nav,URL,{pageId:'j-plan',relief:true});await pret();
-    // (Le chargement de l'unité fictive ouvre « En ce moment » ; on rouvre la page comme l'utilisateur la trouve.)
+    if(theme==='sombre')await page.evaluate(()=>{document.documentElement.dataset.theme='sombre';});
     await page.evaluate(()=>{localStorage.removeItem('ory-ui-direct-legende');localStorage.removeItem('ory-ui-en-ce-moment');});
-    await page.reload();await ouvrir();
+    await page.reload();await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.direct&&!!Sim.ateliers.resultat);
+    if(theme==='sombre')await page.evaluate(()=>{document.documentElement.dataset.theme='sombre';});
+    await nav.aller(page,'j-plan',{relief:true,panneau:false});await pret();await stable();
 
-    // 1. À l'ouverture, sans choix retenu : repliée sous 1 500 px de large, dépliée au-delà. Rien n'est gardé.
-    const l0=await legende();
-    assert.equal(l0.choix,null,V+'aucun choix retenu : l’état d’ouverture n’en est pas un');
-    assert.equal(l0.titre,'Légende');
-    if(portable){
-      assert.ok(!l0.ouverte&&!l0.contenu,V+'sur un portable, la légende est repliée à l’ouverture');
-      assert.ok(l0.part<0.012&&l0.dans&&l0.coin,V+'son seul titre, dans le coin de la toile ('+pourcent(l0.part)+')');
-    }else mesuree(l0,V+'sur un grand écran, à l’ouverture');
-    // Rien n'a été gardé par l'ouverture elle-même, même après un moment.
-    await stable();
-    assert.equal((await legende()).choix,null,V+'toujours aucun choix gardé');
+    // 1. À l'ouverture : rien à déplier, rien sur la toile que la barre de la caméra ; la légende ne se voit pas.
+    const e0=await etat();
+    assert.deepEqual([e0.details,e0.coin,e0.legende,e0.dansAide,e0.aide],[0,false,false,true,false],V+'plus de coin « Légende » : elle est dans l’aide de la page');
+    assert.deepEqual(e0.dessus,['direct-cmd'],V+'sur la toile, la barre de la caméra seule : '+e0.dessus.join(', '));
+    assert.deepEqual([e0.q,e0.qPresse,e0.choix],[true,'false',null],V+'le « ? » est là, fermé ; rien n’est gardé');
 
-    // 2. Le choix de l'utilisateur est retenu : un clic sur son titre la déplie (ou la replie), et il revient après un rechargement.
-    await page.locator('#direct-coin > summary').click();
-    await page.waitForFunction(([cle,o])=>document.getElementById('direct-coin').open===o&&localStorage.getItem(cle)===(o?'ouverte':'repliee'),[CLE,portable]);
-    await page.reload();await ouvrir();
-    const l1=await legende();
-    assert.deepEqual([l1.ouverte,l1.choix],[portable,portable?'ouverte':'repliee'],V+'après un rechargement, le choix est là');
-    // Au clavier : Entrée sur son titre fait l'autre choix, retenu lui aussi.
-    await page.locator('#direct-coin > summary').focus();await page.keyboard.press('Enter');
-    await page.waitForFunction(([cle,o])=>document.getElementById('direct-coin').open===o&&localStorage.getItem(cle)===(o?'ouverte':'repliee'),[CLE,!portable]);
-    await page.reload();await ouvrir();
-    const l2=await legende();
-    assert.deepEqual([l2.ouverte,l2.choix],[!portable,!portable?'ouverte':'repliee'],V+'l’autre choix, retenu aussi');
+    // 2. Le « ? » ouvre l'aide à côté de la toile : la légende, dans l'ordre d'avant, la phrase, les gestes.
+    await page.locator('#page-aide-btn').click();
+    await page.waitForFunction(()=>document.getElementById('direct-legende').checkVisibility());await stable();
+    const e1=await etat();
+    assert.deepEqual([e1.aide,e1.legende,e1.qPresse,e1.ecm,e1.ecmPresse],[true,true,'true',false,'false'],V+'l’aide ouverte ; « En ce moment › » se dit fermé');
+    assert.ok(e1.aideR.x0>=e1.toile.x1-0.5,V+'l’aide à côté de la toile, jamais dessus : '+JSON.stringify([e1.aideR,e1.toile]));
+    assert.deepEqual(e1.dessus,['direct-cmd'],V+'rien de plus sur la toile');
+    const lue=await page.evaluate(()=>({items:[...document.querySelectorAll('#direct-legende > span:not(.dl-sep):not(.dl-tranche)')].map(s=>s.textContent.trim()),
+      tranche:document.getElementById('direct-tranche').textContent,note:document.getElementById('direct-note').innerText,aide:document.getElementById('direct-aide').innerText,
+      couleurs:['.dl-travail','.dl-attente','.dl-neutre','.dl-repas','.dl-equipement','.dl-sale'].map(s=>getComputedStyle(document.querySelector('#direct-legende '+s)).backgroundColor),
+      titre:document.querySelector('.page-aide-corps[data-sous="j-plan"] h3').textContent}));
+    assert.deepEqual(lue.items,ORDRE,V+'les personnes, puis ce qui circule');
+    assert.match(lue.tranche,/^un chariot = \d+ repas$/,V+'la tranche d’un chariot');
+    assert.equal(lue.titre,'Légende');
+    assert.match(lue.note,/^Les équipes et le nombre de personnes sont ceux de vos réglages/,V+'la phrase des réglages, du moteur et de la mise en scène');
+    assert.match(lue.aide,/Glisser : se déplacer/,V+'les gestes de la caméra');
+    assert.ok(lue.couleurs.every(c=>c&&c!=='rgba(0, 0, 0, 0)'),V+'chaque pastille a sa couleur : '+lue.couleurs.join(', '));
+    assert.equal(new Set(lue.couleurs.slice(3)).size,3,V+'trois couleurs pour ce qui circule');
 
-    // 3. Dépliée, elle ne recouvre jamais plus de 20 % de la toile : « En ce moment » replié, puis ouvert.
-    if(!(await legende()).ouverte){await page.locator('#direct-coin > summary').click();await page.waitForFunction(()=>document.getElementById('direct-coin').open);}
-    await enCeMoment(false);
-    mesuree(await legende(),V+'« En ce moment » replié');
-    await enCeMoment(true);
-    mesuree(await legende(),V+'« En ce moment » ouvert');
-    // Dans une petite fenêtre (une demi-largeur d'écran) : toujours 20 % au plus ; son contenu défile s'il ne tient pas.
-    await page.setViewportSize({width:1024,height:560});await stable();
-    const petite=await legende();
-    mesuree(petite,V+'une fenêtre de 1 024 × 560, « En ce moment » ouvert');
-    const defile=await page.evaluate(()=>{const d=document.getElementById('direct-coin');return {deborde:d.scrollHeight>d.clientHeight+1,overflow:getComputedStyle(d).overflowY};});
-    assert.ok(!defile.deborde||defile.overflow==='auto',V+'un contenu trop haut défile dans la légende');
-    await page.setViewportSize({width:largeur,height:hauteur});await stable();
-    mesuree(await legende(),V+'revenue à sa taille');
+    // 3. Un seul panneau à côté : « En ce moment › » rouvre son panneau et referme l'aide ; le « ? » fait l'inverse.
+    await page.locator('#btn-en-ce-moment').click();
+    await page.waitForFunction(()=>document.getElementById('page-aide').hidden&&document.getElementById('en-ce-moment').checkVisibility());
+    const e2=await etat();
+    assert.deepEqual([e2.aide,e2.qPresse,e2.ecm,e2.ecmPresse],[false,'false',true,'true'],V+'« En ce moment › » : son panneau, plus l’aide');
+    await page.locator('#page-aide-btn').click();
+    await page.waitForFunction(()=>!document.getElementById('page-aide').hidden);
+    const e3=await etat();
+    assert.deepEqual([e3.aide,e3.ecm,e3.ecmPresse],[true,false,'false'],V+'le « ? » : l’aide, plus « En ce moment »');
+    // Échap referme l'aide ; « En ce moment » revient comme il était.
+    await page.locator('#page-aide-btn').focus();await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.getElementById('page-aide').hidden);
+    const e4=await etat();
+    assert.deepEqual([e4.aide,e4.ecm,e4.ecmPresse],[false,true,'true'],V+'Échap : l’aide fermée, « En ce moment » revenu');
+    // Un service choisi dans la scène ouvre son détail dans « En ce moment » : l'aide se referme.
+    await page.locator('#btn-en-ce-moment').click();await page.waitForFunction(()=>document.body.classList.contains('sans-en-ce-moment'));
+    await page.locator('#page-aide-btn').click();await page.waitForFunction(()=>!document.getElementById('page-aide').hidden);
+    // Un clic au centre d'une zone de la toile, comme à la main.
+    const ou=await page.evaluate(()=>{const c=document.getElementById('direct-toile');
+      for(const z of Sim.direct.site.zones){const [X,Y]=Sim.direct.ecranDe(z.x+z.w/2,z.y+z.h/2,0);if(X>40&&Y>40&&X<c.clientWidth-40&&Y<c.clientHeight-80)return [X,Y];}return null;});
+    assert.ok(ou,V+'une zone à l’écran');
+    const bt=await page.locator('#direct-toile').boundingBox();await page.mouse.click(bt.x+ou[0],bt.y+ou[1]);
+    await page.waitForFunction(()=>document.getElementById('page-aide').hidden&&!document.body.classList.contains('sans-en-ce-moment'));
 
-    // 4. Un choix fait sur un portable vaut sur un grand écran, et l'inverse : c'est le choix de l'utilisateur.
-    assert.equal((await legende()).choix,'ouverte');
+    // 4. La toile garde sa taille quand l'aide prend la place de « En ce moment » ; « Plein écran » garde l'aide ouverte.
+    await page.locator('#page-aide-btn').click();await page.waitForFunction(()=>!document.getElementById('page-aide').hidden);await stable();
+    const avecAide=(await etat()).toile;
+    await page.locator('#btn-en-ce-moment').click();await page.waitForFunction(()=>document.getElementById('page-aide').hidden);await stable();
+    const avecPanneau=(await etat()).toile;
+    assert.ok(Math.abs(avecAide.w-avecPanneau.w)<=Math.max(2,avecPanneau.w*0.12),V+'la toile, l’aide ou « En ce moment » ouverts : '+Math.round(avecAide.w)+' / '+Math.round(avecPanneau.w)+' px');
+    await page.locator('#page-aide-btn').click();await page.waitForFunction(()=>!document.getElementById('page-aide').hidden);
+    await page.locator('#direct-plein').click();await page.waitForFunction(()=>document.body.classList.contains('direct-plein'));await stable();
+    const plein=await etat();
+    assert.ok(plein.aide&&plein.legende&&plein.aideR.x0>=plein.toile.x1-0.5,V+'« Plein écran » : l’aide reste à côté de la toile');
+    await page.locator('#direct-plein').click();await page.waitForFunction(()=>!document.body.classList.contains('direct-plein'));
+    await page.locator('#page-aide-fermer').click();await page.waitForFunction(()=>document.getElementById('page-aide').hidden);
+
+    // 5. À plat, la page n'a pas de « ? » : la légende de la scène n'y a pas cours.
+    await nav.vueDuPlan(page,'plat');
+    await page.waitForFunction(()=>document.body.dataset.direct!=='relief');
+    assert.equal(await page.locator('#page-aide-btn').isVisible(),false,V+'à plat, pas de « ? »');
+    await nav.vueDuPlan(page,'relief');await pret();
+    assert.equal(await page.locator('#page-aide-btn').isVisible(),true,V+'revenu en relief, le « ? »');
+    assert.equal(await page.evaluate(c=>localStorage.getItem(c),ANCIENNE_CLE),null,V+'aucun choix de légende gardé');
 
     x.effacer();
     assert.deepEqual(erreurs,[],V+erreurs.join(' | '));
    }finally{await ctx.close();}
   }
-  console.log('direct-legende-browser : ok — à 1 366 × 768, la légende est repliée à l’ouverture (son seul titre, dans le coin) ; à 1 920 × 1 080, dépliée ; l’état d’ouverture n’est pas gardé ; le choix de l’utilisateur (un clic, Entrée) est retenu et revient après un rechargement ; dépliée, elle ne recouvre jamais plus de 20 % de la toile — « En ce moment » replié ou ouvert, et dans une fenêtre de 1 024 × 560 —, au plus 40 % de sa largeur et la moitié de sa hauteur, dans la toile.');
+  console.log('direct-legende-browser : ok — à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes : plus de coin « Légende » à déplier, rien sur la toile que la barre de la caméra ; le « ? » ouvre l’aide à côté de la toile (la légende dans son ordre, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ».');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

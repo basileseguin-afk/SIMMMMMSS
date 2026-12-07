@@ -2,9 +2,9 @@
  *
  * Sur l'unité fictive et sur la grande unité fictive (49 équipes, 10 compagnies, 37 commandes), un programme daté de trois
  * jours, en relief, à 1 366 × 768 :
- *   1. la page tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs) : 12 boutons au plus, et pour
- *      seule section à déplier la légende du coin de la vue (gardée, décision du 30/11 : la dette de j-plan) ; la fenêtre
- *      ne défile pas ;
+ *   1. la page tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs) : 12 boutons au plus, et rien
+ *      à déplier — la légende du coin de la vue (la dette de j-plan, décision du 30/11) est derrière le « ? » de la page
+ *      depuis le prompt 45b (g) ; la fenêtre ne défile pas ;
  *   2. « En ce moment » est fermé à l'ouverture ; « En ce moment › » l'ouvre à côté de la vue (la scène reste visible), le
  *      même bouton le ferme, à la souris et au clavier ; le choix tient tant qu'on reste sur la page, et la page rouverte
  *      le ferme ;
@@ -64,10 +64,12 @@ async function verifierUnite(page, unite) {
   await nav.aller(page, 'j-plan', { relief: true, panneau: false });
   await page.waitForFunction(() => Sim.direct && Sim.directPanneau && Sim.direct.etatVue().images > 0 && document.querySelector('#direct-resume .dr-morceau'));
   await attendre(page, 400);
-  // 1. Le budget : 12 boutons au plus ; la légende, seule section à déplier (la dette décidée) ; la fenêtre ne défile pas.
+  // 1. Le budget : 12 boutons au plus ; plus rien à déplier — la légende est derrière le « ? » de la page (prompt 45b g ;
+  //    jusque-là, la dette de j-plan) ; la fenêtre ne défile pas.
   const m = await L.mesurer(page, 'j-plan');
-  assert.deepEqual(m.ecart, { deplier: 1 }, L.dire('j-plan' + U, m));
-  assert.deepEqual(m.detail.deplier, ['Légende'], 'la légende, seule section à déplier' + U);
+  assert.deepEqual(m.ecart, {}, L.dire('j-plan' + U, m));
+  assert.deepEqual(m.detail.deplier, [], 'plus rien à déplier' + U);
+  assert.ok(m.detail.boutons.includes('?') && !m.detail.boutons.includes('Légende'), 'le « ? » de la page à la place de « Légende »' + U);
   assert.ok(m.mesures.boutons <= 12 && m.mesures.mots <= 150 && m.mesures.phrases <= 1, L.dire('j-plan' + U, m));
   for (const b of [...GESTES, ...PARTIS]) assert.ok(!m.detail.boutons.includes(b), b + ' a quitté la page' + U);
   assert.ok(base && L.BASE.direct.boutons.length === 19, 'le relevé de la base : 19 boutons');
@@ -158,6 +160,6 @@ async function verifierUnite(page, unite) {
       await site.effacer();
     }
     assert.deepEqual(erreurs, [], 'aucune erreur de page');
-    console.log('direct-charte-browser : ok — sur l’unité fictive et la grande unité fictive : 12 boutons, la légende seule à déplier, « En ce moment » fermé à l’ouverture et ouvert à côté par son bouton (souris, clavier), la ligne de résumé à l’heure rejouée, le panneau égal à la base à quatre heures, les gestes partis dans le panneau.');
+    console.log('direct-charte-browser : ok — sur l’unité fictive et la grande unité fictive : 12 boutons, rien à déplier (la légende derrière le « ? »), « En ce moment » fermé à l’ouverture et ouvert à côté par son bouton (souris, clavier), la ligne de résumé à l’heure rejouée, le panneau égal à la base à quatre heures, les gestes partis dans le panneau.');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

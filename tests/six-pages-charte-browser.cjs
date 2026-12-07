@@ -17,6 +17,9 @@
  *      s'ouvrent dans un panneau à côté, leurs gestes se défont (« Annuler », ↶) ; « Winrest » ne se lit plus ;
  *   6. « Planche retour » : 6 colonnes ; « Classes ramenées », une case par classe avec son étiquette ; une case cochée ou
  *      décochée se défait (« Annuler », ↶) ; la ligne d'état en moins de 12 mots ; « Classes : facultatif… » derrière le « ? » ;
+ *   7. « En direct » : « Légende » ne se déplie plus ; la légende, la phrase et les gestes de la caméra sont derrière le « ? »
+ *      de la page, à côté de la vue en relief, qui ne change pas ;
+ *   8. tests/charte-dette.json ne porte plus aucune des six pages ;
  *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
@@ -29,7 +32,7 @@ const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Les pages du prompt. */
-const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme', 'v-planche'];
+const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme', 'v-planche', 'j-plan'];
 /** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 80b61d5 : l'unité fictive, la grande. */
 const BASE_80B61D5 = {
   fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
@@ -306,6 +309,31 @@ async function planche(page) {
   await page.evaluate(() => Sim.ateliers.changer(() => { Sim.ateliers.state.materiel.planche = []; }, 'Planche vidée.'));
 }
 
+/** 7. « En direct » : la légende derrière le « ? », à côté de la vue en relief. */
+async function direct(page) {
+  await nav.aller(page, 'j-plan', { relief: true, panneau: false }); await attendre(page, 1200);
+  assert.equal(await page.locator('#direct details, #direct-coin').count(), 0, 'plus de « Légende » à déplier sur la toile');
+  assert.equal(await page.locator('#direct-legende').isVisible(), false);
+  const b = page.locator('#page-aide-btn'); await b.click(); await attendre(page, 300);
+  const lu = await page.evaluate(() => {
+    const t = document.getElementById('direct-toile').getBoundingClientRect(), a = document.getElementById('page-aide').getBoundingClientRect();
+    return { aCote: a.left >= t.right - 1 && t.width > 400, legende: document.getElementById('direct-legende').checkVisibility(),
+      texte: document.getElementById('page-aide').innerText };
+  });
+  assert.deepEqual([lu.aCote, lu.legende], [true, true], 'la légende, à côté de la vue');
+  const t = L.net(lu.texte);
+  for (const mot of ['au travail', 'sans travail', 'en pause, en appui ou en chemin', 'repas', 'équipement', 'retour sale', 'un chariot = 50 repas',
+    'Les équipes et le nombre de personnes sont ceux de vos réglages', 'Glisser : se déplacer']) assert.ok(t.includes(mot), '« ' + mot + ' » derrière le « ? »');
+  await page.keyboard.press('Escape'); await attendre(page, 150);
+  assert.equal(await page.locator('#page-aide').isVisible(), false);
+}
+
+/** 8. La dette de la charte ne porte plus aucune des six pages. */
+function dette() {
+  const d = require('./charte-dette.json');
+  for (const id of PAGES) assert.equal(d.pages[id], undefined, id + ' n’est plus dans tests/charte-dette.json');
+}
+
 /** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
@@ -315,6 +343,7 @@ async function resultat(page, unite) {
 async function principal() {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--no-zygote', '--single-process'] } : {}) });
   try {
+    dette();
     for (const theme of ['clair', 'sombre']) {
       const { page, erreurs, site } = await ouvrir(browser, 'fictive', theme);
       await resultat(page, 'fictive');
@@ -324,6 +353,7 @@ async function principal() {
       await stocks(page);
       await programme(page);
       await planche(page);
+      await direct(page);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

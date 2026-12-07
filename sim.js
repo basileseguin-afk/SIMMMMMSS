@@ -1748,7 +1748,10 @@ function enCeMomentParDefaut(){
 }
 function majEnCeMoment(){appliquerEnCeMoment(choixEnCeMoment?choixEnCeMoment!=='replie':enCeMomentParDefaut());}
 /* Ouvre « En ce moment » pour la visite (un service vient d'être choisi : son détail doit se voir). */
-function ouvrirEnCeMoment(){choixEnCeMoment='ouvert';appliquerEnCeMoment(true);}
+function ouvrirEnCeMoment(){fermerAideDuDirect();choixEnCeMoment='ouvert';appliquerEnCeMoment(true);}
+/* Un seul panneau à côté (prompt 45b g) : sur « En direct », un geste qui ouvre « En ce moment » ou « Disposer les zones »
+ * referme l'aide de la page, qui le cachait. */
+function fermerAideDuDirect(){if(document.body.classList.contains('avec-page-aide')&&document.body.dataset.sous==='j-plan')ouvrirPageAide(false);}
 function appliquerEnCeMoment(ouvert){
   document.body.classList.toggle('sans-en-ce-moment',!ouvert);
   const b=document.getElementById('btn-en-ce-moment');if(!b)return;
@@ -1760,7 +1763,9 @@ function initEnCeMoment(){
   try{const c=localStorage.getItem(CLE_EN_CE_MOMENT);choixEnCeMoment=c==='ouvert'||c==='replie'?c:null;}catch(e){/* stockage indisponible : selon l'écran */}
   majEnCeMoment();
   b.addEventListener('click',()=>{
-    const o=document.body.classList.contains('sans-en-ce-moment');choixEnCeMoment=o?'ouvert':'replie';appliquerEnCeMoment(o);
+    // L'aide ouverte cache le panneau : le bouton le rouvre (et referme l'aide) au lieu de le replier.
+    const o=document.body.classList.contains('sans-en-ce-moment')||document.body.classList.contains('avec-page-aide');fermerAideDuDirect();
+    choixEnCeMoment=o?'ouvert':'replie';appliquerEnCeMoment(o);
     try{localStorage.setItem(CLE_EN_CE_MOMENT,choixEnCeMoment);}catch(e){/* le choix vaut pour la visite */}
   });
   // Sans choix, l'état suit la page et sa vue : la scène en relief demande plus de place que le plan dessiné.
@@ -1777,6 +1782,9 @@ function ouvrirPageAide(oui){
   const etapes=document.getElementById('page-aide-etapes');
   if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
   if(o&&typeof ouvrirReglesImport==='function')ouvrirReglesImport(false);
+  // Sur « En direct », l'aide prend la place de « En ce moment » et de « Disposer les zones » : un seul panneau à côté
+  // (le bouton « En ce moment › » le dit, direct-panneau.js).
+  if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
   p.hidden=!o;document.body.classList.toggle('avec-page-aide',o);b.setAttribute('aria-pressed',String(o));
 }
 function initPageAide(){
@@ -1786,7 +1794,7 @@ function initPageAide(){
   document.getElementById('page-aide-fermer').addEventListener('click',fermer);
   // Échap le ferme, depuis le panneau ou depuis le « ? ».
   for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
-  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue','data-direct']});
 }
 /** La page a changé : un attribut de la page (`data-sous`, `data-vue`) a pris une autre valeur — le même posé à nouveau,
  *  comme le fait « Annuler », ne compte pas. */
@@ -3378,7 +3386,6 @@ function installerPlanRejoue() {
  *  (direct-vue.js) ; « À plat », le plan dessiné de l'unité. La scène lit la
  *  journée (journeeLue) à l'heure rejouée : elle ne calcule rien.
  * ==========================================================================*/
-const CLE_LEGENDE_DIRECT = 'ory-ui-direct-legende';
 /* « Plein écran » (évolution 19, retouche) : la scène prend toute la fenêtre — le menu et l'en-tête sont masqués ; le
  * bouton reste avec les commandes de la caméra, et Échap en sort. Ce n'est pas le plein écran du navigateur : la page
  * reste dans sa fenêtre. Quitter la page « En direct », ou passer « À plat », en sort aussi. */
@@ -3410,7 +3417,7 @@ function disposerLesZones(ouvert) {
   document.body.classList.toggle('direct-dispose', oui);
   b.setAttribute('aria-expanded', String(oui));
   // Le volet s'ouvre pour le panneau, le temps qu'il sert ; refermé, « En ce moment » retrouve son état.
-  if (oui) { appliquerEnCeMoment(true); if (Sim.disposer) Sim.disposer.rendre(); } else majEnCeMoment();
+  if (oui) { fermerAideDuDirect(); appliquerEnCeMoment(true); if (Sim.disposer) Sim.disposer.rendre(); } else majEnCeMoment();
   // « Annuler » et « Rétablir » suivent le panneau : ouverts sur ses gestes, refermés avec lui.
   majAnnuler();
 }
@@ -3479,24 +3486,8 @@ function retracerLePlan() {
 function initDirect() {
   const hote = document.getElementById('direct');
   if (!hote || !window.OrlyDirectVue || !window.OrlySite) return;
-  // La légende se pose dans un coin de la toile (évolution 19, retouche). Sans choix retenu, elle s'ouvre dépliée sur un
-  // grand écran et repliée sous 1 500 px de large (correction 21 d) : sur un portable, elle ne cache pas la scène. On la
-  // déplie ou on la replie d'un geste ; ce choix est retenu dans ce navigateur, comme celui de « En ce moment ».
-  const coin = document.getElementById('direct-coin');
-  if (coin) {
-    let choix = null;
-    try { const c = localStorage.getItem(CLE_LEGENDE_DIRECT); choix = c === 'ouverte' || c === 'repliee' ? c : null; } catch (e) { /* stockage indisponible : selon l'écran */ }
-    coin.open = choix ? choix === 'ouverte' : !window.matchMedia || matchMedia('(min-width: ' + LARGEUR_EN_CE_MOMENT.relief + 'px)').matches;
-    // Seul un geste sur son titre (un clic, Entrée, Espace) est un choix : l'état pris à l'ouverture ne s'enregistre pas.
-    let geste = false;
-    const titre = coin.querySelector('summary');
-    if (titre) titre.addEventListener('click', () => { geste = true; });
-    coin.addEventListener('toggle', () => {
-      if (!geste) return;
-      geste = false;
-      try { localStorage.setItem(CLE_LEGENDE_DIRECT, coin.open ? 'ouverte' : 'repliee'); } catch (e) { /* le choix vaut pour la visite */ }
-    });
-  }
+  // La légende de la scène (prompt 45b g) n'est plus un coin à déplier sur la toile : elle est derrière le « ? » de la page,
+  // dans son panneau à côté (#page-aide, section « j-plan »). Ses id restent : la tranche d'un chariot s'y écrit (`dire`).
   initPleinEcran();
   initDisposer();
   Sim.direct = OrlyDirectVue.creer(hote, {
