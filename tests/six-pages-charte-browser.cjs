@@ -8,7 +8,7 @@
  *      bouton de chaque étape, le ✕ de chaque ligne ne comptent pas : retouche 45b.1 a) ;
  *   2. « Détails › Commandes » : deux vues, « Liste · Étapes » ; « Trier par » (marge, prête avant, prête à, commande),
  *      les exceptions toujours d'abord ; 7 colonnes, plus de menu « … » ; le nom d'une commande ouvre sa fiche ;
- *      « Retirer du programme » se trouve dans la fiche (« Retirer ») et dans « Chemins » ; le « ? » de la page dit
+ *      « Retirer du programme » se trouve dans la fiche (à côté de « Ôter de la liste ») et dans « Chemins » ; le « ? » de la page dit
  *      comment lire la vue « Étapes » (son ancien « ? ») ;
  *   3. « Détails › Vols » : rien à déplier ; les trois compteurs choisissent ce que montre la liste (« en retard » par
  *      défaut s'il y en a) ; « Chercher un vol » cherche dans tous ; « Que veut dire « prêts avant » ? » est derrière le
@@ -105,8 +105,10 @@ async function commandes(page, theme) {
   assert.equal(await page.evaluate(() => document.body.dataset.sous), 'mu-commandes', 'le lien mène à « Commandes »');
   assert.equal(await page.evaluate(() => Sim.commandes.fiche && Sim.commandes.fiche.id), premier, 'sur la fiche de la commande');
   assert.equal(await page.evaluate(() => location.hash), '', 'l’adresse ne change pas');
-  // « Retirer du programme » : dans la fiche (« Retirer », avec la liste des compagnies) et dans « Chemins ».
-  assert.equal(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer"]').count(), 1, 'la fiche porte « Retirer »');
+  // « Retirer du programme » : dans la fiche, sur toute unité (retouche 45b.1 c ; tests/commande-retirer-browser.cjs), à
+  // côté de « Ôter de la liste » (avec la liste des compagnies), et dans « Chemins ».
+  assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer-programme"]').textContent()), 'Retirer du programme', 'la fiche porte « Retirer du programme »');
+  assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer"]').textContent()), 'Ôter de la liste', 'et « Ôter de la liste »');
   await nav.aller(page, 'mu-flux'); await attendre(page, 300);
   const section = page.locator('#mu-flux details[data-ch-section="commandes"]');
   if (!(await section.evaluate(d => d.open))) await section.locator('summary').click();

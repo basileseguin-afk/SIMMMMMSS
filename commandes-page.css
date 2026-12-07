@@ -107,7 +107,9 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 .cf-titre:focus{outline:none}
 .cf-titre:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
 .cf-jour{margin:0;color:var(--ds-texte-2)}
-.cf-chemin,.cf-gestes{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.cf-chemin,.cf-gestes,.cf-retrait{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+/* Retouche 45b.1 (c) : ses deux façons de la retirer, chacune avec ce qu'elle fait. */
+.cf-retraits{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--ds-bordure)}
 .cf-chemin label,.cf-gestes label{display:inline-flex;align-items:center;gap:8px}
 .cf-chemin label{font-weight:var(--ds-g-moyen)}
 #mu-commandes .cf select{width:auto;max-width:300px;min-height:30px}

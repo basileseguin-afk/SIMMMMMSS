@@ -136,7 +136,18 @@ test('le dessin : le choix d’une équipe à une étape à compléter, le champ
   assert.match(h2, /comme les autres Business · <a href="#" class="cf-lien" data-cf-modifier="cuisine"/);
   assert.doesNotMatch(h2, /data-rg-champ="recap" data-service="cuisine"/);
   assert.match(CF.html(n, { modifier: ['cuisine'] }), /data-rg-champ="recap" data-service="cuisine" data-classe="NORD\/BC"/);
-  assert.doesNotMatch(CF.html(n, { retirer: false }), /data-cf-action="retirer"/, 'sans liste, pas de « Retirer »');
+  // Ses deux façons de la retirer (retouche 45b.1 c) : « Retirer du programme » toujours ; « Ôter de la liste » avec la
+  // liste ; chacune dit ce qu'elle fait, en moins de douze mots.
+  const dit = (x, a) => (new RegExp('data-cf-dit="' + a + '">([^<]*)<').exec(x) || [])[1];
+  const mots = t => t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+  assert.match(h2, /data-cf-action="retirer-programme">Retirer du programme</); assert.match(h2, /data-cf-action="retirer">Ôter de la liste</);
+  assert.equal(dit(h2, 'retirer-programme'), 'Sort de la liste ; aucune équipe ne la prépare plus.');
+  assert.equal(dit(h2, 'retirer'), 'Sort de la liste ; ses équipes gardent sa préparation.');
+  const sans = CF.html(n, { retirer: false });
+  assert.doesNotMatch(sans, /data-cf-action="retirer"/, 'sans liste, pas « Ôter de la liste »');
+  assert.match(sans, /data-cf-action="retirer-programme">Retirer du programme</, 'sans liste, « Retirer du programme »');
+  assert.equal(dit(sans, 'retirer-programme'), 'Sort du programme ; aucune équipe ne la prépare plus.');
+  for (const t of [dit(h2, 'retirer-programme'), dit(h2, 'retirer'), dit(sans, 'retirer-programme')]) assert.ok(mots(t) < 12, t);
   // En lecture seule, tout est grisé.
   assert.doesNotMatch(CF.html(n, { verrou: true, copiables: [{ id: 'SUD/BC', libelle: 'SUD · Business' }] }).replace(/<a [^>]*>/g, ''), /<(select|button|input)(?![^>]*disabled)[^>]*data-(cf|rg)-/);
 });
