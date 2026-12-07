@@ -22,6 +22,9 @@ const F=require('./calage-17-fictif.cjs'),AF=require('./apprentissage-fictif.cjs
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+// « ← <nom du calage> » ; « Arrêter », pendant le calcul du détail d'un groupe, porte le même retour, avec son propre
+// attribut (prompt 45b h) : ne viser que le premier, sinon deux boutons répondent et le clic échoue selon le moment.
+const RETOUR_CALAGE=' [data-ca-retour="calage"]:not([data-ca-arreter])';
 const B='#rg-calage',CLE_REGLAGES='ory-calage-v1',CLE_CALAGES='ory-calages-v1',CLE_MOIS='ory-apprentissage-v1';
 const net=s=>String(s||'').replace(/\s+/g,' ').trim();
 const fr=(x,k=2)=>(Math.round(x*10**k)/10**k+0).toLocaleString('fr-FR',{maximumFractionDigits:k});
@@ -101,7 +104,7 @@ function memeCalage(page,module,nom){
   const ouvrirCalage=async id=>{
     const tr=page.locator(B+' tr[data-ca-calage="'+id+'"]');
     if(await tr.getAttribute('aria-current')!=='true')await tr.locator('th').click();
-    else if(await page.locator(B+' [data-ca-retour="calage"]').count())await page.locator(B+' [data-ca-retour="calage"]').click();
+    else if(await page.locator(B+RETOUR_CALAGE).count())await page.locator(B+RETOUR_CALAGE).click();
     await page.waitForSelector(B+' [data-ca-groupes]');
   };
   /** Ouvre le détail d'un groupe du calage ouvert ; attend sa comparaison (il rejoue les mois du calage). */
@@ -150,12 +153,12 @@ function memeCalage(page,module,nom){
   assert.equal(await page.locator(B+' [data-cg-modele="moteur"] th').evaluate(t=>t.firstChild.textContent.trim()),'le calcul tel quel');
   assert.doesNotMatch(await texte('[data-cg-formules]'),/moteur/,'aucune formule ne se dit « moteur »');
   await page.locator(B+' [data-ca-retour="groupe"]').click();
-  await page.locator(B+' [data-ca-retour="calage"]').click();
+  await page.locator(B+RETOUR_CALAGE).click();
   // La plonge : « en sur-effectif », l'effectif mis ; sa formule, celle du module.
   await ouvrirGroupe('Plonge');
   assert.equal(await texte('[data-cg-formule]'),MM.dire(rap('Plonge').retenu.formule));
   assert.equal(await texte('[data-cg-statut]'),'en sur-effectif : effectif mis');
-  await page.locator(B+' [data-ca-retour="calage"]').click();
+  await page.locator(B+RETOUR_CALAGE).click();
 
   /* ==== B. un classeur standard : appliquer, annuler, exporter, écarter, le rejeu, le calage du travail ==== */
   await depart(AF.CORRESPONDANCE);
