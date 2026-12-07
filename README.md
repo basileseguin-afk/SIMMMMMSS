@@ -381,7 +381,7 @@ sous l’écran. Maintenant :
 - la page ne défile plus : le tableau des vols du jour occupe le reste de
   l’écran et défile dans son cadre, en-tête figé. À 1 366 × 768, les six
   premiers vols du jour se voient sans défiler ; « Formats reconnus » est à
-  la suite des boutons ;
+  la suite des boutons (depuis l’évolution 34, derrière le « ? » de la page) ;
 - « Retours » suit la même forme : la planche défile dans son cadre, en-tête
   figé, sous deux lignes au plus.
 
@@ -1054,7 +1054,8 @@ le rouge ne sert qu’aux retards.
      est positive, couleur critique si elle est négative ; triées par défaut de
      la plus petite marge à la plus grande (un clic sur un en-tête trie
      autrement). « Retirer du programme », un réglage, est dans le menu « … »
-     de la ligne.
+     de la ligne (depuis l’évolution 34 : « Trier par » trie, et une commande se
+     retire dans sa fiche, « Retirer », ou dans « Chemins »).
    - *Étapes de chaque commande* (version 1, évolution 22 c : ce n’est plus
      une page ni un réglage ; le tableau se lit dans « Détails › Commandes »,
      replié sous les commandes, sous son nom, et « Chemins » y mène par « Suivre ces commandes dans les résultats » ;
@@ -1730,7 +1731,8 @@ Sur un portable (1 366 × 768), la scène passe avant ce qui l'entoure :
   côté). Vu de trois quarts, un site rectangulaire touche ses marges du côté
   qui le limite — la hauteur sur une toile large ; les commandes de la
   caméra se posent dans un coin, par-dessus.
-- **La légende se pose dans un coin de la toile**, en bas à gauche, et se
+- **La légende se pose dans un coin de la toile** (jusqu’à l’évolution 34 :
+  depuis, elle est derrière le « ? » de la page), en bas à gauche, et se
   replie d'un clic sur son titre (évolution 19, retouche ; elle tenait sur une
   ligne au-dessus de la scène, dépliée par « Tout lire ») : les personnes, ce
   qui circule, la tranche d'un chariot, la note et les gestes de la caméra. Le
@@ -3053,6 +3055,38 @@ Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Les fournisseurs se
 règlent commande par commande (version 1, évolution 33) ». Les captures de
 contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 
+## Six pages tiennent le budget de la charte (évolution 34)
+
+« Détails » (Commandes, Vols, Stocks et retours), « Programme des vols »,
+« Planche retour » et « En direct » tiennent le budget de la règle 8 de la
+charte, sans dette, dans les deux thèmes ; rien de ce qui se repliait ne se
+perd. Aucun calcul ne change ; la sauvegarde non plus.
+
+- **Le « ? » d’une page** : ce qui s’explique sort de la page, dans un panneau
+  à côté (Échap ou « Fermer » le referme) — l’aide de la vue « Étapes »,
+  « Que veut dire « prêts avant » ? », la phrase des stocks, « Formats
+  reconnus », « Classes : facultatif… », la légende d’« En direct ».
+- **Détails › Commandes** : deux vues, « Liste · Étapes » ; « Trier par »
+  (marge, prête avant, prête à, commande), les exceptions d’abord ; le nom
+  d’une commande mène à sa fiche ; plus de menu « … » : « Retirer » est dans
+  la fiche, ou dans « Chemins ».
+- **Détails › Vols** : les trois compteurs choisissent ce que montre la liste
+  (« en retard » d’abord) ; « Chercher un vol » cherche dans tous ; la ligne du
+  handling se lit en chiffres.
+- **Programme des vols** : « Par heure · Jour par jour » ; « Règles d’import »
+  dans un panneau à côté, chaque geste défait par « Annuler » ou ↶ ; le compte
+  rendu en une ligne courte ; « Winrest » ne se lit plus (« l’export de
+  l’ERP »).
+- **Planche retour** : une colonne « Classes ramenées », une case par classe
+  avec son étiquette (une classe cochée garde son nombre, ou 1) ; une ligne
+  d’état courte dit si la simulation lit la planche.
+- **En direct** : « Légende » ne se déplie plus dans le coin de la toile ; elle
+  est derrière le « ? », à côté de la vue en relief, qui ne change pas.
+
+Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Six pages tiennent le
+budget de la charte (version 1, évolution 34) ». Le contrôle :
+`node tests/six-pages-charte-browser.cjs`.
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -3284,7 +3318,8 @@ contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 | `tests/site-rayonnages.test.cjs` | Des rayonnages et des postes dans la même zone (v1, évolution 20 d), sans navigateur : sans le réglage, le site de référence et ses îlots, champ par champ ; avec, des rayonnages au fond de la zone, les tables de ses équipes devant, les deux dessinés, sans chevauchement, la moitié de la profondeur au plus, une place minimale plus grande ; des chariots, une machine, une équipe sans poste, une équipe aux rayonnages ; les tunnels et la ligne robotisée devant les rayonnages ; le magasin seul, l’entrepôt d’aujourd’hui quel que soit le poste de ses équipes ; une zone partagée ; un site disposé, une part de surface minuscule, une zone de moins d’un mètre de profondeur ; 200 unités tirées d’une graine fixe, des réglages au hasard : jamais un îlot sur une machine ni hors de sa zone ; le réglage gardé par la sauvegarde. |
 | `tests/site-rayonnages-browser.cjs` | La case « Des rayonnages dans sa zone » dans la fiche d’un service (v1, évolution 20 d), sur l’unité fictive : non cochée par défaut, après la part de surface et la zone partagée ; le magasin sans case ; cochée, des rayonnages au fond de la zone et les tables devant, dans la scène ; la journée inchangée ; « Annuler » et « Rétablir » (la case se remet à jour) ; un service dont la zone a déjà des rayonnages par un autre ; le magasin seul, inchangé ; le rechargement, « Tout sauvegarder » et « Restaurer », une sauvegarde d’avant ; la version 2 sans cette case. |
 | `tests/non-regression-20.test.cjs` | La non-régression de l’évolution 20 (v1, partie e), sans navigateur : avec ses quatre réglages (zone partagée, disposition, zone d’attente du chargement, rayonnages), le JSON des outils d’une journée et d’une période et chaque feuille de leurs classeurs sont ceux d’une sauvegarde sans réglage ; sur la journée fictive du plan rejoué, le même résultat, les mêmes indicateurs, les mêmes réponses ; une sauvegarde d’avant se relit sans aucun de ces réglages et donne le site de référence ; les réglages jouent (un autre site), sans rien changer d’autre à l’état des équipes ni à ce que le calcul lit. |
-| `tests/direct-legende-browser.cjs` | La légende ne cache pas la scène (v1, correction 21 d), à 1 366 × 768 et 1 920 × 1 080, sur l’unité fictive : repliée à l’ouverture sous 1 500 px de large (son seul titre, dans le coin), dépliée au-delà ; l’état d’ouverture n’est pas gardé ; le choix de l’utilisateur (un clic, Entrée) est retenu et revient après un rechargement ; dépliée, jamais plus de 20 % de la toile — « En ce moment » replié ou ouvert, et dans une fenêtre de 1 024 × 560 —, dans la toile. |
+| `tests/direct-legende-browser.cjs` | La légende d’« En direct » (v1, évolution 34 ; un coin à déplier depuis la correction 21 d), à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes, sur l’unité fictive : plus rien à déplier ni sur la toile que la barre de la caméra ; le « ? » de la page ouvre la légende à côté de la toile (les personnes, ce qui circule, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ». |
+| `tests/six-pages-charte-browser.cjs` | Évolution 34 (v1) : « Détails » (Commandes, Vols, Stocks et retours), « Programme des vols », « Planche retour » et « En direct » tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; ce qui se repliait est à sa place nouvelle (le « ? », « Liste · Étapes », « Trier par », les compteurs, « Par heure · Jour par jour », « Règles d’import » et ses gestes défaits, « Classes ramenées », la légende) ; `tests/charte-dette.json` ne porte plus aucune des six pages ; le résultat d’une journée est celui de la base du prompt, à l’octet près. |
 | `tests/captures-correction-21-browser.cjs` | Les captures de contrôle de la correction 21 (v1), sur l’unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 : deux services d’une même zone avec chacun des lots en attente (une seule file, aucun recouvrement) ; un site disposé, à l’ouverture (l’angle de l’évolution 21 f) ; le poste de travail réglé pour tout un service ; la légende à l’ouverture, puis dans l’autre état (dépliée : 20 % de la toile au plus). Chaque capture vérifiée et gardée hors du dépôt (`$ORY_CAPTURES`). Dans la page : le résultat, les indicateurs et les réponses de la journée identiques avant, pendant et après. |
 | `tests/captures-disposition-browser.cjs` | Les captures de contrôle de la disposition du site (v1, évolution 20 e), sur l’unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 : la disposition automatique ; quatre colonnes et deux rangées du bas ; le panneau « Disposer les zones » ouvert (sur un portable, la légende s’efface) ; une zone partagée ; une zone avec rayonnages et tables. Chaque capture vérifiée (sa taille, ce qu’elle montre, la page sur la largeur) et gardée hors du dépôt (`$ORY_CAPTURES`). Dans la page : le résultat, les indicateurs, les réponses et l’export de la journée identiques sans réglage, avec tous, et une fois retirés. |
 | `tests/site-zones-browser.cjs` | Le choix « Dans la vue en direct, partage la zone de » dans la fiche d’un service (v1, évolution 20 a), sur l’unité fictive : l’annexe rattachée dans la zone de son service, une seule ligne robotisée ; une zone pour deux services, la journée inchangée, chaque service à sa ligne à côté de la scène ; la boucle refusée sous le champ ; « Annuler », le rechargement, « Tout sauvegarder » et « Restaurer », une sauvegarde d’avant ; la version 2 sans ce champ |

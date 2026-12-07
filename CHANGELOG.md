@@ -5,6 +5,57 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-07 — Prompt 45b : évolution 34, six pages tiennent le budget de la charte
+
+« Détails » (Commandes, Vols, Stocks et retours), « Programme des vols »,
+« Planche retour » et « En direct » tiennent le budget de la règle 8, sans
+dette, dans les deux thèmes ; rien de ce qui se repliait ne se perd. Aucun
+calcul ne change ; la sauvegarde non plus ; `moteur/` et `v2/` ne changent
+pas. (a) est une lecture, sans commit.
+
+- **(b) Détails › Commandes.** Le menu « … » et la colonne « Actions »
+  partent (7 colonnes) : une commande se retire dans sa fiche (« Retirer »)
+  ou dans « Chemins ». Le nom d'une commande mène à sa fiche. Deux vues,
+  « Liste · Étapes » ; « Trier par » remplace les en-têtes à trier, les
+  exceptions d'abord. Le « ? » d'une page naît : un bouton de l'en-tête, un
+  panneau à côté (`sim.js` `ouvrirPageAide`, `index.html`, `visuel.css`).
+  Fichiers : `ateliers.js`, `sim.js`, `index.html`, `visuel.css`,
+  `lisible.css`, `onglets.js`.
+- **(c) Détails › Vols.** Les trois compteurs choisissent ce que montre la
+  liste (`groupeDesVols`) ; « Afficher » et « Tout voir » partent ;
+  « Que veut dire « prêts avant » ? » derrière le « ? » ; la ligne du
+  handling en chiffres.
+- **(d) Stocks et retours.** « Ce qu'une équipe a fini… » derrière le « ? »
+  (`temps.js`, commun avec la version 2, n'est pas touché).
+- **(e) Programme des vols.** « Formats reconnus » derrière le « ? » ;
+  « Par heure · Jour par jour » (`vols-page.js` `parJour`, `compteParJour`,
+  `tableauParJour`) ; « Règles d'import » dans un panneau à côté, chaque
+  geste un pas de « Annuler » et de ↶ ↷ (`garderPasRegles`) ; le compte
+  rendu en une ligne de moins de 12 mots ; « Winrest » ne se lit plus
+  (`import-flights-vue.js` `raison`).
+- **(f) Planche retour.** Une colonne « Classes ramenées », une case par
+  classe avec son étiquette (6 colonnes) ; une classe cochée garde son
+  nombre ou écrit 1 ; une ligne d'état de moins de 12 mots ; « Classes :
+  facultatif… » derrière le « ? » (`sim.js` `cocherClassePlanche`,
+  `vols-page.css`).
+- **(g) En direct.** « Légende » ne se déplie plus : la légende, la phrase et
+  les gestes de la caméra sont derrière le « ? », à côté de la vue en relief,
+  qui ne change pas ; un seul panneau à côté (`direct-panneau.js`,
+  `direct.css`, `sim.js`).
+- **(h) Calage.** « Arrêter », dans le détail d'un groupe, prend son propre
+  attribut (`data-ca-arreter`, `calage-vue.js`) ;
+  `tests/calage-groupe-browser.cjs` vise le seul lien de retour.
+- **(i) Documents.** `docs/decisions.md` : les deux lignes du 2026-11-19 sur
+  les fournisseurs portent « (remplacée le 2026-12-07) ».
+  `docs/CAHIER_DES_CHARGES.md` : évolution 34. README.
+
+`tests/charte-dette.json` perd les six pages (`--reecrire`). Tests :
+`tests/six-pages-charte-browser.cjs` (nouveau), `tests/vols-page.test.cjs` ;
+`tests/direct-legende-browser.cjs` réécrit ; les tests des pages suivent.
+`accueil.html` ne change que par l'empreinte de `visuel.css`.
+
+---
+
 ## 2026-12-07 — Prompt 45a : évolution 33, les fournisseurs se règlent commande par commande
 
 Décisions du 07/12 (`docs/decisions.md`, sections 4, 6 et 7). (a) est une

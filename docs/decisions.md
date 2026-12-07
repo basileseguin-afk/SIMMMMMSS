@@ -78,7 +78,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-01 — Une équipe enchaîne les commandes d'une même compagnie tant que cela ne met aucune autre commande en retard ; sinon la commande la plus urgente passe devant. La règle vaut pour toutes les équipes qui préparent des commandes ; entre compagnies, l'ordre reste celui de l'échéance la plus proche.
 - 2026-12-02 — Une commande déjà en retard est protégée aussi : une équipe n'enchaîne pas quand cela ferait finir une commande prête après son échéance, plus tard que dans l'ordre de sa liste.
 - 2026-11-13 — Les fournisseurs (magasin, réception / appros) mettent à disposition à l'avance : dans la simulation ils sont « toujours ouverts » et ne mettent pas les services en retard.
-- 2026-11-19 — Un fournisseur est une mise à disposition où rien n'arrive ; ses clients se règlent une fois pour toute l'unité, pas par chemin.
+- 2026-11-19 — Un fournisseur est une mise à disposition où rien n'arrive ; ses clients se règlent une fois pour toute l'unité, pas par chemin. (remplacée le 2026-12-07)
 - 2026-11-24 — Un client d'un fournisseur peut avoir des exceptions, qui dépendent de la compagnie et de la classe.
 - 2026-12-07 — Les fournisseurs se règlent dans la fiche d'une commande, étape par étape : deux commandes d'une même compagnie ou d'un même service peuvent se fournir différemment. Un geste fait pareil pour toutes les commandes d'un service, et dit combien il en a changé. Cette ligne remplace celles du 2026-11-19 qui réglaient les clients d'un fournisseur une fois pour toute l'unité.
 - 2026-11-13 — Le contrôle des vols travaille à J-1, sans tri par heure de départ ; il rassemble tout ce qui est produit pour les vols ; il n'y a pas de zone de stockage à part.
@@ -140,7 +140,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-03 — La vue « Charge » est dans le Planning, au-dessus du planning des équipes.
 - 2026-11-24 — Le Planning et « En direct » gardent le jour et l'heure choisis quand la journée change.
 - 2026-11-23 — Un point de « Contrôles » mène droit à l'endroit qui le règle.
-- 2026-11-19 — Chemins : les fournisseurs sortent du schéma ; « Chemins › Fournisseurs » (« Qui se fournit où ») est le seul endroit où leurs clients se règlent.
+- 2026-11-19 — Chemins : les fournisseurs sortent du schéma ; « Chemins › Fournisseurs » (« Qui se fournit où ») est le seul endroit où leurs clients se règlent. (remplacée le 2026-12-07)
 - 2026-12-07 — Le tableau « Qui se fournit où » est retiré de « Chemins » : la fiche d'une commande est le seul endroit où ses fournisseurs se règlent.
 - 2026-11-24 — Chemins : « Qui le suit » se lit comme la liste nommée des commandes du chemin ; le chemin par défaut d'une classe sort de l'écran.
 
