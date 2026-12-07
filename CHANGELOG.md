@@ -5,6 +5,67 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-07 — Prompt 45a : évolution 33, les fournisseurs se règlent commande par commande
+
+Décisions du 07/12 (`docs/decisions.md`, sections 4, 6 et 7). (a) est une
+lecture, sans commit.
+
+- **(b) Une commande a ses fournisseurs.** Le choix d'une commande s'écrit
+  comme une exception à son chemin, étape par étape :
+  `fournisseursCommandes: { commande: { étape: { fournisseur: vrai | faux } } }`,
+  dans `ory-ateliers-v1` (`ateliers.js` la valide et la garde,
+  `fournisseurs.js` : `lireCommandes`, `seFournit`, `pasCommeSonChemin`,
+  `reglerCommande`, `commandesDe`, `reglerPourToutes`). Le calcul la lit en
+  assemblant ses arguments (`moteur/journee.js`, `cheminsDuCalcul`) : la
+  commande suit un chemin dérivé du sien, « chemin · commande ». Le moteur
+  n'est pas modifié ; sans exception, le résultat de la base, octet pour
+  octet. « Créer une compagnie comme une autre » et « Copier d'une autre
+  commande » reprennent les exceptions ; renommer une compagnie les renomme ;
+  une compagnie ou une classe retirée emporte les siennes
+  (`compagnies-gestes.js`, `commande-fiche.js`). Une exception qui fermerait
+  une boucle est refusée ; la lecture a ses plafonds. Tests :
+  `tests/fournisseurs-commandes.test.cjs` (nouveau). Relu par l'agent
+  code-reviewer.
+- **(c) La fiche d'une commande.** « Se fournit chez » devient un réglage :
+  une case par fournisseur de l'unité, à chaque étape qui n'en est pas un
+  (« — » sinon) ; cocher ou décocher vaut pour cette commande seule ; la
+  notification le dit, avec « Annuler » et « Faire pareil pour les N autres
+  commandes de <service> », dont la seconde notification dit combien ont
+  changé ; « pas comme son chemin » (`commande-fiche.js`,
+  `commandes-page.js`, `sim.js`, `visuel.css`). Tests :
+  `tests/fiche-fournisseurs-browser.cjs` (nouveau),
+  `tests/commande-fiche.test.cjs`, `tests/commande-fiche-browser.cjs`.
+- **(d) « Qui se fournit où » s'en va.** « Chemins » perd l'entrée
+  « Fournisseurs » et le tableau (`fournisseurs.js`, `chemins-page.js`,
+  `chemins-page.css`). Tout ce qui y menait ouvre la fiche d'une commande,
+  le clavier sur la case du fournisseur : la ligne d'un chemin, un lien de
+  fournisseur, le tableau d'une étape « Fournisseur », un lien tiré depuis
+  un fournisseur, la fiche d'un fournisseur (`services-page.js`), le point
+  de « Contrôles » d'un fournisseur sans équipe (`controles-page.js`,
+  `commandes-page.js` : `ouvrirFiche(id, vise)`). Un client « en partie »
+  n'est plus un point (`avis.js`, `sim.js`). Dette de la règle 8 à la
+  baisse : « Chemins », boutons 10 → 8 ; « Services et équipes », mots
+  20 → 16 ; « Contrôles », mots 159 → 158. Tests :
+  `tests/fournisseurs-browser.cjs` (réécrit : une sauvegarde d'avant « en
+  partie » restaurée puis réexportée, les liens),
+  `tests/chemins-fournisseurs-browser.cjs`, et les tests de « Chemins », de
+  « Contrôles », du graphe et des captures de l'évolution 24, au mot nouveau.
+- **(e) La charte, règle 8.** Sa dernière phrase : « Trois exceptions
+  décidées : … ; « Contrôles », où le bouton de chaque point ne compte pas
+  parmi les boutons. » `tests/charte-budget-browser.cjs` ne compte plus les
+  boutons d'un point de « Contrôles » (`HORS_BOUTONS`) ; la dette de
+  « Contrôles » baisse (boutons 2 → 0).
+- **(f) La remise à zéro en deux temps.** « Tout sauvegarder » télécharge et
+  la question reste ouverte ; elle dit « Sauvegarde téléchargée à HH:MM.
+  Vérifiez qu'elle est bien enregistrée. », et son bouton plein devient
+  « Remettre à zéro » ; plus d'effacement 600 ms après le téléchargement
+  (`fichiers-page.js`, `sim.js`). Tests : `tests/fichiers-remise-browser.cjs`,
+  `tests/fichiers-page.test.cjs`.
+- **(g) Le registre et la doc.** Trois lignes datées du 07/12 dans
+  `docs/decisions.md` ; `docs/CAHIER_DES_CHARGES.md` (« Les fournisseurs se
+  règlent commande par commande ») ; `README.md`. `docs/FORMATS_EXCEL.md` ne
+  change pas : aucun classeur ne parle des fournisseurs.
+
 ## 2026-12-04 — Retouche 50b.1 : un calage gardé est « à jour » ; la carte de « Fichiers »
 
 - **(h) Une seule signature.** `moteur/apprendre.js` : `signatureDuCalage`

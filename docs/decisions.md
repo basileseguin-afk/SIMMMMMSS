@@ -80,6 +80,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-13 — Les fournisseurs (magasin, réception / appros) mettent à disposition à l'avance : dans la simulation ils sont « toujours ouverts » et ne mettent pas les services en retard.
 - 2026-11-19 — Un fournisseur est une mise à disposition où rien n'arrive ; ses clients se règlent une fois pour toute l'unité, pas par chemin.
 - 2026-11-24 — Un client d'un fournisseur peut avoir des exceptions, qui dépendent de la compagnie et de la classe.
+- 2026-12-07 — Les fournisseurs se règlent dans la fiche d'une commande, étape par étape : deux commandes d'une même compagnie ou d'un même service peuvent se fournir différemment. Un geste fait pareil pour toutes les commandes d'un service, et dit combien il en a changé. Cette ligne remplace celles du 2026-11-19 qui réglaient les clients d'un fournisseur une fois pour toute l'unité.
 - 2026-11-13 — Le contrôle des vols travaille à J-1, sans tri par heure de départ ; il rassemble tout ce qui est produit pour les vols ; il n'y a pas de zone de stockage à part.
 - 2026-11-13 — Plonge : deux équipes qui se relaient ; leur chevauchement ajoute peu, les tunnels étant déjà pleins ; l'équipe de nuit est une équipe sous condition.
 - 2026-11-23 — Une compagnie a un armement dès qu'un de ses chemins passe par l'armement ; une compagnie peut avoir l'armement sans dotation ni roulés couverts.
@@ -140,6 +141,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-24 — Le Planning et « En direct » gardent le jour et l'heure choisis quand la journée change.
 - 2026-11-23 — Un point de « Contrôles » mène droit à l'endroit qui le règle.
 - 2026-11-19 — Chemins : les fournisseurs sortent du schéma ; « Chemins › Fournisseurs » (« Qui se fournit où ») est le seul endroit où leurs clients se règlent.
+- 2026-12-07 — Le tableau « Qui se fournit où » est retiré de « Chemins » : la fiche d'une commande est le seul endroit où ses fournisseurs se règlent.
 - 2026-11-24 — Chemins : « Qui le suit » se lit comme la liste nommée des commandes du chemin ; le chemin par défaut d'une classe sort de l'écran.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
@@ -162,6 +164,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-25 — Un clic sur l'état de sauvegarde télécharge la sauvegarde complète. [À CONFIRMER]
 - 2026-11-26 — Un changement non sauvegardé est une écriture dans une entrée de la sauvegarde ; ce que le calcul écrit de lui-même ne compte pas. [À CONFIRMER]
 - 2026-11-26 — Tout écran nouveau passe d'abord en maquette, dans le même visuel.
+- 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8.
 
 ## 8. Visuel
 
