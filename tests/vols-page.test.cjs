@@ -63,12 +63,14 @@ test('le format reconnu se dit en une phrase', () => {
   const dit = (o) => V.phrase(V.reconnaitre(o));
   assert.equal(dit({ nom: 'vols.csv', texte: MODELE }), 'Format reconnu : le modèle CSV (les vols d’une journée).');
   assert.equal(dit({ nom: 'programme.csv', texte: DATE }), 'Format reconnu : le CSV daté (un programme sur plusieurs jours).');
-  assert.equal(dit({ nom: 'export.xlsx', feuilles: [{ nom: 'Flights', lignes: ERP }] }), 'Format reconnu : l’export de l’ERP (Winrest, onglet « Flights »).');
-  assert.equal(dit({ nom: 'export.csv', texte: 'Flight No,Delivery No\n' }), 'Format reconnu : l’export de l’ERP (Winrest), en CSV.');
+  // Prompt 45b (e) : l'export de l'ERP se dit sans le nom du logiciel.
+  assert.equal(dit({ nom: 'export.xlsx', feuilles: [{ nom: 'Flights', lignes: ERP }] }), 'Format reconnu : l’export de l’ERP, onglet « Flights ».');
+  assert.equal(dit({ nom: 'export.csv', texte: 'Flight No,Delivery No\n' }), 'Format reconnu : l’export de l’ERP, en CSV.');
   assert.equal(dit({ nom: 'vols.xlsx', feuilles: [{ nom: 'Départs', lignes: [['vol_id']] }] }), 'Format reconnu : le classeur des vols (feuilles « Départs » et « Retours »).');
-  // Les colonnes du modèle dans un classeur Excel : le même format, dit sans « CSV ».
-  assert.equal(dit({ nom: 'vols.xlsx', feuilles: [{ nom: 'Feuil1', lignes: [['vol_id', 'sens']] }] }), 'Format reconnu : les colonnes du modèle, dans un classeur Excel (les vols d’une journée).');
-  assert.equal(dit({ nom: 'vols.xlsx', feuilles: [{ nom: 'Feuil1', lignes: [['date', 'vol_id']] }] }), 'Format reconnu : les colonnes du modèle daté, dans un classeur Excel (un programme sur plusieurs jours).');
+  // Les colonnes du modèle dans un classeur Excel : le même format, dans un classeur ; en moins de 12 mots (prompt 45b e).
+  assert.equal(dit({ nom: 'vols.xlsx', feuilles: [{ nom: 'Feuil1', lignes: [['vol_id', 'sens']] }] }), 'Format reconnu : le modèle CSV, dans un classeur Excel (une journée).');
+  assert.equal(dit({ nom: 'vols.xlsx', feuilles: [{ nom: 'Feuil1', lignes: [['date', 'vol_id']] }] }), 'Format reconnu : le CSV daté, dans un classeur Excel (plusieurs jours).');
+  for (const f of Object.values(V.FORMATS)) for (const k of ['dit', 'excel']) assert.doesNotMatch(f[k], /Winrest/, 'le nom du logiciel ne se dit pas');
 });
 
 test('un format inconnu est refusé, et le refus dit ce qui a été lu', () => {
@@ -149,66 +151,85 @@ const programme = (n, parJour = [3, 2], sans = []) => {
 };
 const rendu = (vols, fichier = 'vols-dates.csv') => {
   const periode = PER.decrire(vols), departs = vols.filter(v => v.sens === 'DEP').length, retours = vols.length - departs;
-  const avant = [vols.length + ' lignes importées. ' + departs + ' départs et ' + retours + ' retours.', ...PER.texteDuProgramme(periode)];
-  return V.compteRendu({ fichier, reconnu: 'Format reconnu : le CSV daté (un programme sur plusieurs jours).', lignes: vols.length, departs, retours, periode, detail: avant });
+  return V.compteRendu({ fichier, reconnu: 'Format reconnu : le CSV daté (un programme sur plusieurs jours).', lignes: vols.length, departs, retours, periode });
 };
+/** Les mots d'une phrase, comme on les compte à la main : une date « 03/03 » est un mot ; « : » n'en est pas un. */
+const motsDe = t => t.split(/\s+/).filter(m => /[\p{L}\p{N}]/u.test(m)).length;
 
-test('le compte rendu d’un import daté tient en deux lignes : le fichier, puis la période, les jours, les vols, la fourchette par jour', () => {
+test('le compte rendu d’un import daté tient en deux lignes : le fichier, puis la période en moins de 12 mots (prompt 45b e)', () => {
   const cr = rendu(programme(30));
   assert.deepEqual(cr.lignes, [
     '« vols-dates.csv ». Format reconnu : le CSV daté (un programme sur plusieurs jours).',
-    'Du 03/03/2031 au 01/04/2031 : 30 jours, 150 vols (90 départs, 60 retours), 5 par jour.'
+    '30 jours, du 03/03 au 01/04 : 150 vols, 5 par jour.'
   ]);
   assert.equal(cr.alerte, '');
-  // Le détail jour par jour — le compte rendu d'avant, mot pour mot — est à part : la page le replie.
-  assert.equal(cr.detail.length, 3);
-  assert.equal(cr.detail[0], '150 lignes importées. 90 départs et 60 retours.');
-  assert.match(cr.detail[1], /^Programme daté : du 03\/03\/2031 au 01\/04\/2031, 30 jours\.$/);
-  assert.match(cr.detail[2], /^Vols par jour : 5 \(5 en moyenne\) — 03\/03 : 5 · 04\/03 : 5 · /);
-  assert.equal((cr.detail[2].match(/\d\d\/\d\d : 5/g) || []).length, 30, 'un nombre par jour');
-  // La deuxième ligne ne grandit pas avec la période : la même longueur pour trente jours que pour trois.
-  assert.equal(rendu(programme(3)).lignes[1], 'Du 03/03/2031 au 05/03/2031 : 3 jours, 15 vols (9 départs, 6 retours), 5 par jour.');
-  assert.ok(cr.lignes[1].length < 100);
+  // Le détail jour par jour n'est plus dans le compte rendu : il est la seconde vue du tableau (parJour).
+  assert.equal(cr.detail, undefined);
+  // L'exemple du prompt, mot pour mot ; la ligne ne grandit pas avec la période.
+  const trois = rendu(programme(3, [12, 10])).lignes[1];
+  assert.equal(trois, '3 jours, du 03/03 au 05/03 : 66 vols, 22 par jour.');
+  for (const l of [cr.lignes[1], trois]) assert.ok(motsDe(l) < 12, l + ' : moins de 12 mots');
 });
 
-test('le compte rendu : une fourchette quand les jours diffèrent ; les singuliers ; un jour sans vol signalé', () => {
-  // Des jours inégaux : « de 2 à 5 par jour ».
+test('le compte rendu : les jours inégaux en une seconde phrase courte ; les singuliers ; un jour sans vol signalé ; l’année quand elle change', () => {
+  // Des jours inégaux : « De 2 à 5 par jour. », une phrase à part.
   const inegal = [...programme(2), { date: '2031-03-05', sens: 'DEP', id: 'X1' }, { date: '2031-03-05', sens: 'RET', id: 'X2' }];
-  assert.equal(rendu(inegal).lignes[1], 'Du 03/03/2031 au 05/03/2031 : 3 jours, 12 vols (7 départs, 5 retours), de 2 à 5 par jour.');
+  const l = rendu(inegal).lignes[1];
+  assert.equal(l, '3 jours, du 03/03 au 05/03 : 12 vols. De 2 à 5 par jour.');
+  for (const ph of l.split(/(?<=\.) /)) assert.ok(motsDe(ph) < 12, ph);
   // Un seul jour, un seul vol.
-  assert.equal(rendu([{ date: '2031-03-03', sens: 'DEP', id: 'A' }]).lignes[1], 'Le 03/03/2031 : 1 jour, 1 vol (1 départ, 0 retour), 1 par jour.');
-  // Un jour sans vol : dit sur la deuxième ligne (un oubli se voit sans rien déplier), et détaillé dans le repli.
+  assert.equal(rendu([{ date: '2031-03-03', sens: 'DEP', id: 'A' }]).lignes[1], '1 jour, le 03/03 : 1 vol.');
+  // Un jour sans vol : dit sur la deuxième ligne (un oubli se voit sans rien déplier).
   const troue = rendu(programme(5, [3, 2], ['2031-03-05']));
-  assert.equal(troue.lignes[1], 'Du 03/03/2031 au 07/03/2031 : 5 jours, 20 vols (12 départs, 8 retours), 5 par jour.');
+  assert.equal(troue.lignes[1], '5 jours, du 03/03 au 07/03 : 20 vols, 5 par jour.');
   assert.equal(troue.alerte, '1 jour sans vol : 05/03.');
-  assert.ok(troue.detail.includes('Aucun vol le 05/03 : jour sans vol ou oubli ?'));
   // Plusieurs : les trois premiers sont nommés, les autres comptés.
   const troues = rendu(programme(9, [1, 0], ['2031-03-04', '2031-03-05', '2031-03-06', '2031-03-07', '2031-03-08']));
   assert.equal(troues.alerte, '5 jours sans vol : 04/03, 05/03, 06/03 et 2 autres.');
+  // À cheval sur deux années : l'année se dit.
+  const cheval = [{ date: '2030-12-31', sens: 'DEP', id: 'A' }, { date: '2031-01-01', sens: 'DEP', id: 'B' }];
+  assert.equal(rendu(cheval).lignes[1], '2 jours, du 31/12/2030 au 01/01/2031 : 2 vols, 1 par jour.');
 });
 
-test('le compte rendu d’un programme sans date : le fichier, puis la phrase d’avant ; rien à replier', () => {
-  const cr = V.compteRendu({ fichier: 'vols.csv', reconnu: 'Format reconnu : le modèle CSV (une table, colonne « sens »).', lignes: 12, departs: 7, retours: 5, periode: null,
-    detail: ['12 lignes importées. 7 départs et 5 retours.'] });
+test('le compte rendu d’un programme sans date : le fichier, puis la phrase d’avant', () => {
+  const cr = V.compteRendu({ fichier: 'vols.csv', reconnu: 'Format reconnu : le modèle CSV (une table, colonne « sens »).', lignes: 12, departs: 7, retours: 5, periode: null });
   assert.deepEqual(cr.lignes, ['« vols.csv ». Format reconnu : le modèle CSV (une table, colonne « sens »).', '12 lignes importées. 7 départs et 5 retours.']);
-  assert.deepEqual([cr.alerte, cr.detail], ['', []]);
+  assert.equal(cr.alerte, '');
   // Sans format dit (un appel d'avant) : le fichier seul.
   assert.equal(V.compteRendu({ fichier: 'vols.csv', lignes: 1, departs: 1, retours: 0, periode: null }).lignes[0], '« vols.csv ».');
 });
 
-test('le compte rendu dans la page : deux lignes, le détail replié ; le texte venu du fichier est échappé', () => {
+test('le compte rendu dans la page : deux lignes, rien à déplier ; le texte venu du fichier est échappé', () => {
   const html = V.compteRenduHTML(rendu(programme(5, [3, 2], ['2031-03-05'])));
   assert.equal((html.match(/<p class="vp-cr-ligne">/g) || []).length, 2);
-  assert.match(html, /^<p class="vp-cr-ligne">« vols-dates\.csv »\. Format reconnu : [^<]*<\/p><p class="vp-cr-ligne">Du 03\/03\/2031 au 07\/03\/2031 : [^<]*par jour\. <span class="vp-cr-alerte">1 jour sans vol : 05\/03\.<\/span><\/p>/);
-  // Le détail jour par jour, replié (pas d'attribut open), avec les phrases d'avant.
-  assert.match(html, /<details class="vp-cr-detail"><summary>Le détail jour par jour<\/summary><p>20 lignes importées\. 12 départs et 8 retours\.<\/p><p>Programme daté : [^<]*<\/p><p>Vols par jour : [^<]*<\/p><p>Aucun vol le 05\/03 : jour sans vol ou oubli \?<\/p><\/details>$/);
-  assert.doesNotMatch(html, /<details[^>]* open/);
-  // Sans détail : pas de repli.
-  assert.doesNotMatch(V.compteRenduHTML({ lignes: ['« a.csv ».', '1 lignes importées. 1 départs et 0 retours.'], alerte: '', detail: [] }), /<details/);
+  assert.equal(html, '<p class="vp-cr-ligne">« vols-dates.csv ». Format reconnu : le CSV daté (un programme sur plusieurs jours).</p>'
+    + '<p class="vp-cr-ligne">5 jours, du 03/03 au 07/03 : 20 vols, 5 par jour. <span class="vp-cr-alerte">1 jour sans vol : 05/03.</span></p>');
+  assert.doesNotMatch(html, /<details/);
   // Un nom de fichier malveillant, des phrases venues d'ailleurs : échappés.
-  const mal = V.compteRenduHTML(V.compteRendu({ fichier: '<img src=x onerror=alert(1)>.csv', reconnu: 'Format <b>x</b>.', lignes: 1, departs: 1, retours: 0, periode: null, detail: ['<script>alert(2)</script>'] }));
+  const mal = V.compteRenduHTML(V.compteRendu({ fichier: '<img src=x onerror=alert(1)>.csv', reconnu: 'Format <b>x</b>.', lignes: 1, departs: 1, retours: 0, periode: null }));
   assert.doesNotMatch(mal, /<img|<b>|<script/);
   assert.match(mal, /&lt;img src=x onerror=alert\(1\)&gt;\.csv/);
+});
+
+test('la seconde vue du tableau, jour par jour (prompt 45b e) : chaque jour, ses départs, ses retours ; la recherche ; les départs fixes à part', () => {
+  const vols = [...programme(3, [3, 2], ['2031-03-04']), { date: '2031-03-05', sens: 'DEP', id: 'FX1', cie: 'FIXE' }].map(v => ({ cie: 'NORD', ...v }));
+  const d = PER.decrire(vols);
+  const r = V.parJour(d, vols, '', new Set(['FX1']), '2031-03-05');
+  assert.deepEqual(r.jours.map(j => [j.date, j.departs, j.retours, j.fixes, !!j.choisi]),
+    [['2031-03-03', 3, 2, 0, false], ['2031-03-04', 0, 0, 0, false], ['2031-03-05', 3, 2, 1, true]]);
+  assert.equal(V.compteParJour(r), '3 jours · 6 départs · 4 retours · 1 départ fixe');
+  const html = V.tableauParJour(r);
+  assert.match(html, /<th scope="col">Jour<\/th><th scope="col" class="num">Départs<\/th><th scope="col" class="num">Départs fixes<\/th><th scope="col" class="num">Retours<\/th><th scope="col" class="num">Vols<\/th>/);
+  assert.match(html, /<tr data-jour="2031-03-04"><th scope="row">mar\. 04\/03\/2031 <small class="vp-fixe">sans vol<\/small><\/th><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><td class="num">0<\/td><\/tr>/);
+  assert.match(html, /<tr data-jour="2031-03-05" aria-current="date" class="vp-jour-choisi"><th scope="row">mer\. 05\/03\/2031 <small class="vp-fixe">journée montrée<\/small><\/th>/);
+  // Sans départ fixe : quatre colonnes.
+  assert.equal((V.tableauParJour(V.parJour(d, vols, '', new Set(), null)).match(/<th scope="col"/g) || []).length, 4);
+  // La recherche compte les vols qui correspondent, jour par jour ; sans rien, elle le dit (le texte cherché est échappé).
+  const q = V.parJour(d, vols, 'no00', new Set(['FX1']));
+  assert.deepEqual(q.jours.map(j => j.departs), [1, 0, 0]);
+  assert.equal(V.tableauParJour(V.parJour(d, vols, '<b>zz', new Set())), '<p class="vp-vide">Aucun vol ne correspond à « &lt;b&gt;zz ».</p>');
+  // Un programme sans date n'a pas de vue jour par jour.
+  assert.equal(V.parJour(null, vols, ''), null);
 });
 
 test('ce qui est chargé (évolution 30 a) : le nombre de vols, la période, le moment de l’import, en morceaux courts', () => {

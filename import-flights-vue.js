@@ -8,6 +8,9 @@
  *  un champ changé ; sim.js branche les gestes, enregistre et importe. Le
  *  calcul est celui de moteur/import-flights.js, comme pour l'outil.
  *  Tout texte venu du fichier ou des règles passe par esc().
+ *  Depuis le prompt 45b (e) : l'écran dit « l'export de l'ERP », sans le nom du
+ *  logiciel ; les règles s'ouvrent dans un panneau à côté de « Programme des
+ *  vols », par le bouton « Règles d'import » (sim.js, `ouvrirReglesImport`).
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -39,7 +42,7 @@
     const t = E().totaux(r);
     const totaux = '<dl class="wr-totaux">' + t.map(([k, v]) => '<div' + (/^ {2}/.test(k) ? ' class="wr-sous"' : '') + '><dt>' + esc(k.trim()) + '</dt><dd>' + esc(typeof v === 'number' ? nombre(v) : v) + '</dd></div>').join('') + '</dl>';
     const jours = r.parJour.map(x => [dateFr(x.date), x.compagnie, x.vols, ...REPAS.map(c => x[c])]);
-    return '<h4 class="wr-titre">Rapport d’import Winrest</h4>' + totaux
+    return '<h4 class="wr-titre">Rapport d’import de l’export de l’ERP</h4>' + totaux
       + '<div class="row-btns"><button class="btn" type="button" data-wr-action="rapport-classeur"><span data-ico="telecharger"></span>Télécharger le rapport (Excel)</button></div>'
       + liste('Vols gardés par jour et par compagnie', 'jours', ['Date', 'Compagnie', 'Vols', ...TETE_REPAS], jours, [2, 3, 4, 5, 6, 7, 8, 9])
       + liste('Livraisons écartées', 'ecartees', ['Date', 'Flight No', 'Delivery No', 'Motif'], r.ecartees.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, x.motif]))
@@ -71,7 +74,7 @@
   /** La section « Règles d'import Winrest » : les listes, les codes compagnie, la table des Guest types, le mot des réserves, les vols fictifs. */
   function reglesHTML(R, erreur) {
     const types = Object.entries(R.types);
-    return (erreur ? '<p class="wr-alerte" role="alert">Les règles gardées sont illisibles (' + esc(erreur) + ') : les règles par défaut s’affichent ; la prochaine modification les remplace.</p>' : '')
+    return (erreur ? '<p class="wr-alerte" role="alert">Les règles gardées sont illisibles (' + esc(raison(erreur)) + ') : les règles par défaut s’affichent ; la prochaine modification les remplace.</p>' : '')
       + '<p class="mini-note">Chaque modification se valide et s’enregistre ; elle vaut pour le prochain import. Les listes propres à l’unité restent dans ce navigateur et dans « Tout sauvegarder ».</p>'
       + '<div class="wr-grille">'
       + zone('data-wr-liste="statutsExclus"', 'Statuts exclus', '(un par ligne, sans tenir compte de la casse)', R.statutsExclus.join('\n'))
@@ -175,8 +178,9 @@
     return null;
   }
 
-  /** Un refus du module, sans son préfixe : la page le dit sous le champ. */
-  const raison = m => String(m).replace(/^règles d’import Winrest,?\s*/, '');
+  /** Un refus du module, sans son préfixe (« règles d’import Winrest, … » ou « … : ») : la page le dit sous le champ, ou dans
+   *  une phrase qui nomme déjà les règles. Le prompt 45b (e) : l'écran ne nomme pas le logiciel de l'ERP. */
+  const raison = m => String(m).replace(/^règles d’import Winrest\s*[,:]?\s*/, '');
 
   root.OrlyWinrestVue = { rapportHTML, reglesHTML, modifier, agir, champDuRefus, champNomme, selecteur, raison, compagniesDe, MAX_LIGNES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

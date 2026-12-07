@@ -1176,7 +1176,7 @@ function ajouterDepuisLImport(code){
   Sim.commandes.ouvrirAjout({nom:code,cabines:n?n.classes:[]});
   return true;
 }
-const QUI_REGLE='« Règles d’import Winrest » (Programme des vols)';
+const QUI_REGLE='« Règles d’import » (Programme des vols)';
 /** « La rattacher à… » : la règle « code = compagnie » s'écrit dans les codes compagnie des règles d'import, et se montre. */
 function rattacherCode(code,nom){
   if(!code||!nom||lectureSeule)return false;
@@ -1206,15 +1206,18 @@ function ecrireReglesImport(regles,phrase,suivre=true){
   const avant=reglesImportBrutes();
   try{enregistrerReglesWinrest(regles);}
   catch(err){toast('Refusé : '+(window.OrlyWinrestVue?OrlyWinrestVue.raison(err.message):err.message));return false;}
-  histoireRegles.avant.push({brut:avant});histoireRegles.apres.length=0;histoireRegles.version++;
-  if(window.OrlyNotif)OrlyNotif.marquer('regles-import');
+  garderPasRegles(avant);
   if(suivre)suivreReglesImport(true);else redessinerReglesImport();
   if(phrase)toast(phrase);
   return true;
 }
-/** Les règles changées à la main, dans leur section : un « Annuler » d'un geste d'avant ne les efface pas — sa notification
- *  dit qu'il n'y a plus rien à annuler ici ; ↶ et ↷, en haut, non plus (retouche 40.1 d). */
-function reglesChangeesALaMain(){ histoireRegles.version++; histoireRegles.avant.length=0; histoireRegles.apres.length=0; if(window.OrlyNotif)OrlyNotif.bouger(); }
+/** Les règles changées à la main, dans leur panneau (prompt 45b e) : un pas de l'historique, comme un geste de « Contrôles » —
+ *  « Annuler » de sa notification, ↶ et ↷ en haut de « Programme des vols » le défont et le refont (règle 19 de la charte).
+ *  `avant` : les règles telles qu'écrites avant la modification. Jusqu'ici (retouche 40.1 d), elles ne se défaisaient pas. */
+function garderPasRegles(avant){
+  histoireRegles.avant.push({brut:avant});histoireRegles.apres.length=0;histoireRegles.version++;
+  if(window.OrlyNotif)OrlyNotif.marquer('regles-import');
+}
 /** Des règles écrites, remises telles quelles (rien : les règles par défaut). */
 function poserReglesImport(brut){try{if(brut===null)localStorage.removeItem(CLE_WINREST);else localStorage.setItem(CLE_WINREST,brut);}catch(e){/* stockage indisponible */}}
 function defaireReglesImport(){
@@ -1747,6 +1750,7 @@ function ouvrirPageAide(oui){
   // Le « ? » de « Détails › Commandes » dit aussi comment lire la vue « Étapes » : son texte vient du tableau des étapes.
   const etapes=document.getElementById('page-aide-etapes');
   if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
+  if(o&&typeof ouvrirReglesImport==='function')ouvrirReglesImport(false);
   p.hidden=!o;document.body.classList.toggle('avec-page-aide',o);b.setAttribute('aria-pressed',String(o));
 }
 function initPageAide(){
@@ -1756,8 +1760,11 @@ function initPageAide(){
   document.getElementById('page-aide-fermer').addEventListener('click',fermer);
   // Échap le ferme, depuis le panneau ou depuis le « ? ».
   for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
-  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!p.hidden)ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeFilter:['data-sous','data-vue']});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
 }
+/** La page a changé : un attribut de la page (`data-sous`, `data-vue`) a pris une autre valeur — le même posé à nouveau,
+ *  comme le fait « Annuler », ne compte pas. */
+const pageChangee=r=>r.some(x=>x.oldValue!==document.body.getAttribute(x.attributeName));
 function majHauteurEntete(){
   const t=document.getElementById('tete-page');
   if(!t||!t.offsetParent)return;
@@ -2048,7 +2055,8 @@ function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importe
 const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
-  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo'],'u-sauvegarde':['vo'],
+  // « Programme des vols » : les vols, et les règles d'import de son panneau (prompt 45b e).
+  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo','ri'],'u-sauvegarde':['vo'],
   // « Appliquer au barème » (page « Calage ») touche aussi les temps par vol et les cases : un seul pas.
   'rg-calage':['ca','rg','at']};
 const ordreGestes={faits:[],defaits:[]};
@@ -3987,6 +3995,7 @@ function initControles() {
   document.addEventListener('click', e => { if (e.target.closest('[data-comparer-retours]')) comparerRetours(); });
   document.getElementById('imp-vols').addEventListener('change', importVols);
   { const q=document.getElementById('vp-recherche'); if(q)q.addEventListener('input', renderVolsDuJour); }
+  { const v=document.getElementById('vp-vues'); if(v)v.addEventListener('click',e=>{const b=e.target.closest('[data-vp-vue]');if(b)choisirVueDesVols(b.dataset.vpVue);}); }
   // (Le menu des modèles — évolution 19 e — a rejoint « Fichiers », colonne « Classeur vide à remplir » : évolution 22 e.)
   installerWinrest();
   document.getElementById('exp-vols').addEventListener('click', exporterVols);
@@ -4109,7 +4118,7 @@ const PARTIES = [
   { cle:'ory-calage-v1',    nom:'calage sur le réel',      valider:r => window.OrlyReel.validerReglages(r) },
   // Les règles d'import de l'export Winrest (évolution 13 b) : absentes d'une sauvegarde (une sauvegarde d'avant), elles
   // sont retirées à la restauration, et les règles par défaut reviennent.
-  { cle:'ory-import-winrest-v1', nom:'règles d’import Winrest', valider:r => window.OrlyWinrest.lireEnveloppe(r), siAbsente:'retirer' },
+  { cle:'ory-import-winrest-v1', nom:'règles d’import', valider:r => window.OrlyWinrest.lireEnveloppe(r), siAbsente:'retirer' },
   // Les seuils d'alerte des résultats (évolution 15 a) : absents d'une sauvegarde d'avant, ils sont retirés, et les défauts reviennent.
   { cle:'ory-seuils-v1',    nom:'seuils d’alerte',         valider:r => window.OrlyReponses.lireEnveloppe(r), siAbsente:'retirer' },
   // Les couleurs choisies pour les compagnies (évolution 25 d) : un rang de couleur par compagnie, que le calcul ne lit pas.
@@ -4216,8 +4225,9 @@ async function restaurerSauvegarde(e) {
       if (part === undefined) { if (p.siAbsente === 'retirer') aRetirer.push(p.cle); continue; }
       if (p.activite) continue;   // les mois appris : à part, plus bas
       try { p.valider(JSON.parse(JSON.stringify(part))); }
-      // Un message qui nomme déjà sa partie (« règles d’import Winrest, … ») ne la répète pas.
-      catch (err) { throw new Error(err.message.startsWith(p.nom) ? err.message : p.nom + ' — ' + err.message); }
+      // Un message qui nomme déjà sa partie (« règles d’import, … ») ne la répète pas. Le module des règles (moteur/, que le
+      // prompt 45b ne touche pas) nomme l'ERP de son nom : l'écran dit « règles d’import », sans lui.
+      catch (err) { const m = err.message.replace(/^règles d’import Winrest/, 'règles d’import'); throw new Error(m.startsWith(p.nom) ? m : p.nom + ' — ' + m); }
       // Les stockages vides non rattachés du plan ne sont pas restaurés (évolution 19 c) : l'avis le dit.
       const menage = p.cle === CLE_PLAN && window.OrlyPlanMenage ? OrlyPlanMenage.sansStockagesVides(part) : { plan: part, retires: 0 };
       stockagesRetires += menage.retires;
@@ -4234,8 +4244,8 @@ async function restaurerSauvegarde(e) {
     // Une vraie question : la restauration remplace tout, et ne se défait pas.
     if (!await OrlyNotif.demander('Le plan, les équipes, les chemins et les réglages enregistrés dans ce navigateur seront remplacés par ceux de la sauvegarde ('
       + aEcrire.length + (aEcrire.length > 1 ? ' parties' : ' partie') + ').'
-      // Une sauvegarde d'avant, sans les règles d'import Winrest : elles reviennent aux défauts, et la question le dit.
-      + (aRetirer.includes(CLE_WINREST) ? ' Elle n’a pas de règles d’import Winrest : les règles d’import Winrest par défaut reviennent.' : '')
+      // Une sauvegarde d'avant, sans les règles d'import : elles reviennent aux défauts, et la question le dit.
+      + (aRetirer.includes(CLE_WINREST) ? ' Elle n’a pas de règles d’import : les règles d’import par défaut reviennent.' : '')
       + (aRetirer.includes(CLE_SEUILS) ? ' Elle n’a pas de seuils d’alerte : les seuils par défaut reviennent.' : '')
       // Des couleurs de compagnies choisies ici, et aucune dans la sauvegarde : elles s'effacent, et la question le dit.
       + (aRetirer.includes(CLE_COULEURS) && localStorage.getItem(CLE_COULEURS) ? ' Elle n’a pas de couleurs de compagnies : les couleurs automatiques reviennent.' : '')
@@ -4436,8 +4446,7 @@ async function importVols(e) {
 }
 /**
  * Le compte rendu d'un import de vols réussi (évolution 23 f, vols-page.js) : deux lignes — le fichier et son format ; la
- * période, les jours, les vols, la fourchette par jour — puis le détail jour par jour, replié : le tableau des vols reste
- * à l'écran. Le détail porte les phrases d'avant, mot pour mot.
+ * période, les jours, les vols, combien par jour. Le détail jour par jour est la seconde vue du tableau (prompt 45b e).
  */
 function direImport(report,reconnu,entree,data){
   const nom=entree.fichier,texte=remplacerProgramme(entree,data);
@@ -4448,7 +4457,7 @@ function direImport(report,reconnu,entree,data){
   if(!window.OrlyVolsPage||!OrlyVolsPage.compteRendu){report.textContent=reconnu+'\n'+texte;return;}
   if(ra)direRattachement(rattachement);
   report.innerHTML=OrlyVolsPage.compteRenduHTML(OrlyVolsPage.compteRendu({fichier:nom,reconnu,lignes:data.length,departs:data.filter(f=>f.sens==='DEP').length,
-    retours:data.filter(f=>f.sens==='RET').length,periode:OrlyPeriode.decrire(data),detail:texte.split('\n'),...(rattachement?{rattachement}:{})}));
+    retours:data.filter(f=>f.sens==='RET').length,periode:OrlyPeriode.decrire(data),...(rattachement?{rattachement}:{})}));
 }
 /** La notification de l'import qui rattache : « 960 vols rattachés, 12 non rattachés », et un bouton vers « Contrôles ».
  *  notifications.js, commun avec la version 2, ne porte pas de lien : le bouton s'ajoute ici, à la notification. */
@@ -4479,6 +4488,9 @@ function remplacerProgramme(entree,data){
  *  « Règles d'import Winrest ». Le calcul est celui de l'outil
  *  (moteur/import-flights.js) ; le programme obtenu remplace le programme daté
  *  comme un import de CSV daté.
+ *  Depuis le prompt 45b (e), l'écran dit « l'export de l'ERP », sans le nom du
+ *  logiciel, et les règles s'ouvrent dans un panneau à côté de la page, par le
+ *  bouton « Règles d'import ».
  * ==========================================================================*/
 /** Ce seul import lit jusqu'à 30 Mo. */
 const MAX_WINREST=30*1024*1024;
@@ -4492,6 +4504,26 @@ function installerWinrest(){
   corps.addEventListener('change',e=>changerRegleWinrest(e.target));
   corps.addEventListener('click',e=>{const b=e.target.closest('[data-wr-action]');if(b)agirRegleWinrest(b);});
   document.getElementById('winrest-rapport').addEventListener('click',e=>{if(e.target.closest('[data-wr-action=rapport-classeur]'))telechargerRapportWinrest();});
+  installerPanneauRegles();
+}
+/* « Règles d'import » (prompt 45b e) : un bouton de « Programme des vols » ouvre les règles dans un panneau à côté (règle 7
+ * de la charte) ; la page reste visible, son « ? » se ferme. « Fermer » ou Échap le referment, et il se ferme quand la
+ * page change. Un geste du panneau est un pas de l'historique (`garderPasRegles`). */
+function ouvrirReglesImport(oui){
+  const p=document.getElementById('winrest-regles'),b=document.getElementById('vp-regles-btn');if(!p)return;
+  const o=!!oui&&document.body.dataset.sous==='v-programme';
+  if(o)ouvrirPageAide(false);
+  p.hidden=!o;document.body.classList.toggle('avec-regles-import',o);if(b)b.setAttribute('aria-pressed',String(o));
+  if(o)document.getElementById('winrest-regles-titre').focus({preventScroll:true});
+}
+function installerPanneauRegles(){
+  const p=document.getElementById('winrest-regles'),b=document.getElementById('vp-regles-btn');if(!p||!b)return;
+  b.addEventListener('click',()=>ouvrirReglesImport(p.hidden));
+  const fermer=()=>{ouvrirReglesImport(false);b.focus({preventScroll:true});};
+  document.getElementById('winrest-regles-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis son bouton ; pas depuis un champ, qui garde son Échap.
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden&&!e.target.closest('input,textarea,select')){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirReglesImport(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
 }
 /** L'export de l'ERP, reconnu par « Importer des vols » : `feuilles` est déjà lu, `reconnu` dit le format. */
 async function importWinrest(file,feuilles,reconnu){
@@ -4500,7 +4532,7 @@ async function importWinrest(file,feuilles,reconnu){
   box.hidden=true;
   try{
     const {regles,erreur}=reglesWinrest();
-    if(erreur)throw new Error('Les règles d’import Winrest gardées sont illisibles ('+erreur+') : corrigez-les dans « Règles d’import Winrest ». Aucune donnée remplacée.');
+    if(erreur)throw new Error('Les règles d’import gardées sont illisibles ('+OrlyWinrestVue.raison(erreur)+') : corrigez-les dans « Règles d’import ». Aucune donnée remplacée.');
     const r=OrlyWinrest.convertir(OrlyWinrest.lignesDeLExport(feuilles),regles,{fichier:file.name});
     // Le rapport se lit même quand rien n'est gardé : il dit pourquoi.
     rapportWinrest=r.rapport;box.innerHTML=OrlyWinrestVue.rapportHTML(r.rapport);box.hidden=false;
@@ -4514,13 +4546,13 @@ async function importWinrest(file,feuilles,reconnu){
     const data=OrlyVolsEnregistres.programme(entree,{regles});
     if(JSON.stringify(data)!==JSON.stringify(direct))throw new Error('l’enregistrement de cet export ne rend pas le même programme. Aucune donnée remplacée.');
     // La question d'avant de remplacer des vols importés (« Revenir aux vols d'exemple » la pose aussi).
-    if(origineVols==='importe'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export Winrest ('
+    if(origineVols==='importe'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export de l’ERP ('
       +r.vols.length+' vols).',{titre:'Remplacer le programme de vols ?',oui:'Remplacer le programme',danger:true})){
       report.classList.remove('error');report.textContent='Import annulé : le programme de vols n’a pas changé.';return;
     }
     reglesDeLaLecture=reglesImportBrutes();
     direImport(report,reconnu,entree,data);
-  }catch(err){fail(reconnu+'\nExport Winrest non importé : '+err.message);}
+  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+err.message);}
 }
 async function telechargerRapportWinrest(){
   if(!rapportWinrest)return;
@@ -4540,20 +4572,25 @@ function refuserRegleWinrest(el,err,redessiner=true){
   const cible=redessiner?(sel&&document.querySelector('#winrest-regles-corps '+sel)):el;
   if(cible)OrlyChamps.refuser(cible,motif);else toast('Refusé : '+motif);
 }
+/** Ce que dit la notification d'une règle changée (prompt 45b e) : pas une phrase de routine, que la page tairait — elle
+ *  porte « Annuler ». */
+const PHRASE_REGLES='Règles d’import modifiées.';
 /** Un champ des règles changé : validé, enregistré ; refusé, il reprend la valeur gardée. La ligne « nouveau » attend « Ajouter ». */
 function changerRegleWinrest(el){
   if(el.closest('.wr-nouveau'))return;
-  const alerte=!!document.querySelector('#winrest-regles-corps .wr-alerte');
+  const alerte=!!document.querySelector('#winrest-regles-corps .wr-alerte'),avant=reglesImportBrutes();
   try{const x=OrlyWinrestVue.modifier(reglesWinrest().regles,el);if(!x)return;enregistrerReglesWinrest(x);}
   catch(err){refuserRegleWinrest(el,err);return;}
   if(alerte)rendreReglesWinrest();
-  reglesChangeesALaMain();
+  // Une valeur reprise telle quelle (le champ quitté sans changement réel) n'écrit rien : pas de pas dans l'historique.
+  if(reglesImportBrutes()===avant)return;
+  garderPasRegles(avant);
   suivreReglesImport(false);
-  toast('Règles d’import Winrest enregistrées.');
+  toast(PHRASE_REGLES);
 }
 /** Un bouton des règles : ajouter ou retirer un Guest type, un vol fictif. Un ajout refusé garde ce qui est tapé. */
 function agirRegleWinrest(b){
-  const ajout=/-ajouter$/.test(b.dataset.wrAction),tr=b.closest('tr');
+  const ajout=/-ajouter$/.test(b.dataset.wrAction),tr=b.closest('tr'),avant=reglesImportBrutes();
   try{const x=OrlyWinrestVue.agir(reglesWinrest().regles,b);if(!x)return;enregistrerReglesWinrest(x);}
   catch(err){
     const champ=b.dataset.wrAction==='fictif-ajouter'?OrlyWinrestVue.champDuRefus(tr,err.message,'data-wr-nouveau-champ'):tr.querySelector('[data-wr-type-nouveau]');
@@ -4561,9 +4598,10 @@ function agirRegleWinrest(b){
     return;
   }
   rendreReglesWinrest();
-  reglesChangeesALaMain();
+  if(reglesImportBrutes()===avant)return;
+  garderPasRegles(avant);
   suivreReglesImport(false);
-  toast('Règles d’import Winrest enregistrées.');
+  toast(PHRASE_REGLES);
 }
 function exporterVols() {
   const octets=OrlyTableur.ecrireClasseur(OrlyEchanges.volsVersClasseur(Sim.dataCourante||[]));
@@ -4749,14 +4787,35 @@ function showView(name) {
   if(name==='ateliers'&&Sim.ateliers)Sim.ateliers.surOnglet(document.body.dataset.sous);
 }
 /* Les vols du jour, sous l'import (évolution 19 e) : les départs que la journée simule, triés par heure, avec une
- * recherche. Le tableau est celui de vols-page.js ; rien n'est calculé ici. */
+ * recherche. Le tableau est celui de vols-page.js ; rien n'est calculé ici.
+ * Un programme daté a une seconde vue du tableau (prompt 45b e) : « Jour par jour », ce que disait « Le détail jour par
+ * jour » du compte rendu — chaque jour du programme, ses départs, ses retours. La recherche vaut pour les deux vues. */
 function renderVolsDuJour(){
   const box=document.getElementById('vp-tableau');if(!box||!window.OrlyVolsPage)return;
-  const champ=document.getElementById('vp-recherche'),r=OrlyVolsPage.lignes(flights,champ?champ.value:'',departsFixesDuJour());
+  const champ=document.getElementById('vp-recherche'),cherche=champ?champ.value:'',compte=document.getElementById('vp-compte');
+  const programme=programmeDate(),vues=document.getElementById('vp-vues'),jours=!!programme&&Sim.volsVue==='jours';
+  if(vues){
+    vues.hidden=!programme;
+    for(const b of vues.querySelectorAll('[data-vp-vue]'))b.setAttribute('aria-pressed',String(b.dataset.vpVue===(jours?'jours':'heure')));
+  }
+  const titre=document.getElementById('vp-titre');
+  if(titre)titre.textContent=jours?'Les vols, jour par jour':'Les vols du jour';
+  if(jours){
+    const ids=window.OrlyCompagnies&&Sim.ateliers?OrlyCompagnies.idsDesDepartsFixes(programme,Sim.ateliers.compagnies):new Set();
+    const r=OrlyVolsPage.parJour(descriptionDuProgramme(programme),programme,cherche,ids,Sim.jourVols);
+    box.innerHTML=OrlyVolsPage.tableauParJour(r);
+    if(compte)compte.textContent=OrlyVolsPage.compteParJour(r);
+    return;
+  }
+  const r=OrlyVolsPage.lignes(flights,cherche,departsFixesDuJour());
   box.innerHTML=OrlyVolsPage.tableau(r);
-  const compte=document.getElementById('vp-compte');
   if(compte)compte.textContent=OrlyVolsPage.compte(r)+(Sim.jourVols?' · journée du '+OrlyPeriode.dateLongue(Sim.jourVols):'')
     +(CFG.shift?' · heures décalées de '+(CFG.shift>0?'+':'−')+Math.abs(CFG.shift)+' min (Réglages de la simulation)':'');
+}
+/** « Par heure · Jour par jour » : la vue choisie vaut pour la visite ; le focus reste sur le bouton. */
+function choisirVueDesVols(vue){
+  Sim.volsVue=vue==='jours'?'jours':'heure';
+  renderVolsDuJour();
 }
 function updateSource() {
   majDemarrage();

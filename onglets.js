@@ -142,7 +142,7 @@
         // `jour` (évolution 23 b) : hors du bloc « Lire », une page où le jour d'un programme daté compte — elle porte
         // la barre « Journée de vols ». Évolution 26 (f) : les entrées portent le nom de leur page (« Programme des vols »,
         // « Planche retour ») ; les noms courts d'avant se cherchent toujours (« Aller à… »).
-        { id: 'v-programme', jour: true, intro: 'Les vols de la journée : importez les vôtres, le tableau les montre par heure de départ.' },
+        { id: 'v-programme', jour: true, intro: 'Importez vos vols, puis lisez-les par heure ou jour par jour.' },
         { id: 'v-planche', jour: true, intro: 'La planche retour du handling : quand chaque vol revient à l’unité, pour la plonge.' }
       ] },
     { id: 'reglages', nom: 'Simulation', bloc: 'regler', ico: 'sablier', couleur: 'var(--c-temps)', titre: false,

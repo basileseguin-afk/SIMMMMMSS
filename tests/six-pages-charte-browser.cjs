@@ -12,6 +12,9 @@
  *      défaut s'il y en a) ; « Chercher un vol » cherche dans tous ; « Que veut dire « prêts avant » ? » est derrière le
  *      « ? » de la page ; la ligne du handling garde ses chiffres ;
  *   4. « Détails › Stocks et retours » : « Ce qu'une équipe a fini… » est derrière le « ? » de la page, plus sur la page ;
+ *   5. « Programme des vols » : rien à déplier ; « Formats reconnus » derrière le « ? » ; le compte rendu en moins de 12
+ *      mots ; deux vues du tableau, « Par heure · Jour par jour », et la recherche dans les deux ; « Règles d'import »
+ *      s'ouvrent dans un panneau à côté, leurs gestes se défont (« Annuler », ↶) ; « Winrest » ne se lit plus ;
  *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
@@ -24,7 +27,7 @@ const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Les pages du prompt. */
-const PAGES = ['at-repas', 'v-departs', 'j-stocks'];
+const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme'];
 /** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 80b61d5 : l'unité fictive, la grande. */
 const BASE_80B61D5 = {
   fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
@@ -179,6 +182,87 @@ async function stocks(page) {
   assert.match(await aide(page), /Ce qu’une équipe a fini et que la suivante ne prend que plus tard attend en stock, comme ce qui est prêt avant le chargement de l’avion\./, 'derrière le « ? »');
 }
 
+/** 5. « Programme des vols ». */
+async function programme(page) {
+  await nav.aller(page, 'v-programme'); await attendre(page, 400);
+  const vue = page.locator('#view-vols');
+  assert.equal(await page.locator('#view-vols details:visible, #view-vols [aria-expanded]:visible').count(), 0, 'rien à déplier');
+  assert.doesNotMatch(await page.locator('#workspace').innerText(), /Winrest/, '« Winrest » ne se lit pas sur la page');
+  // Le compte rendu : la période en moins de 12 mots (une date « 03/03 » est un mot).
+  const ligne = L.net(await page.locator('#import-report .vp-cr-ligne').nth(1).textContent());
+  assert.match(ligne, /^\d+ jours, du \d\d\/\d\d au \d\d\/\d\d : \d+ vols, \d+ par jour\.$/, ligne);
+  assert.ok(ligne.split(/\s+/).filter(m => /[\p{L}\p{N}]/u.test(m)).length < 12, ligne + ' : moins de 12 mots');
+  // « Formats reconnus », derrière le « ? ».
+  const a = await aide(page);
+  assert.match(a, /Formats reconnus Le format du fichier se reconnaît à ses en-têtes/);
+  assert.match(a, /L’export de l’ERP : l’onglet « Flights »/);
+  assert.doesNotMatch(a, /Winrest/);
+  // Les deux vues du tableau : « Par heure », d'abord ; « Jour par jour », un jour par ligne ; la recherche vaut pour les deux.
+  const choix = v => page.locator('#vp-vues [data-vp-vue="' + v + '"]');
+  assert.equal(await choix('heure').getAttribute('aria-pressed'), 'true', '« Par heure », d’abord');
+  assert.equal(await page.locator('#vp-tableau thead th').count(), 7);
+  const parHeure = await page.locator('#vp-tableau tbody tr').count();
+  await choix('jours').click(); await attendre(page, 200);
+  assert.equal(await choix('jours').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.vpVue), 'jours', 'le clavier reste sur le choix');
+  assert.deepEqual(await page.locator('#vp-tableau thead th').allTextContents(), ['Jour', 'Départs', 'Retours', 'Vols']);
+  const jours = await page.locator('#vp-tableau tbody tr').evaluateAll(t => t.map(r => [r.dataset.jour, r.getAttribute('aria-current'), ...[...r.cells].slice(1).map(c => +c.textContent)]));
+  assert.equal(jours.length, 3, 'les trois jours du programme');
+  const jour = await page.evaluate(() => Sim.jourVols);
+  assert.deepEqual(jours.filter(j => j[1] === 'date').map(j => j[0]), [jour], 'la journée montrée est marquée');
+  assert.equal(jours.find(j => j[0] === jour)[2], parHeure, 'ses départs sont ceux de « Par heure »');
+  assert.match(await page.locator('#vp-compte').textContent(), /^3 jours · \d+ départs · \d+ retours$/);
+  assert.equal(L.net(await page.locator('#vp-titre').textContent()), 'Les vols, jour par jour');
+  const un = await page.evaluate(() => Sim.dataCourante.find(v => v.sens === 'DEP').id);
+  await page.locator('#vp-recherche').fill(un); await attendre(page, 200);
+  const trouves = await page.locator('#vp-tableau tbody tr').evaluateAll(t => t.map(r => +r.cells[1].textContent));
+  assert.ok(trouves.reduce((x, y) => x + y, 0) >= 1 && trouves.reduce((x, y) => x + y, 0) <= 3, 'la recherche compte ' + un + ' jour par jour');
+  await choix('heure').click(); await attendre(page, 200);
+  assert.ok(await page.locator('#vp-tableau tbody tr').count() >= 1, '« Par heure » garde la recherche');
+  await page.locator('#vp-recherche').fill(''); await attendre(page, 200);
+  assert.equal(await page.locator('#vp-tableau tbody tr').count(), parHeure);
+  // « Règles d'import » : un bouton ; le panneau s'ouvre à côté de la page, qui reste visible.
+  const bouton = page.locator('#vp-regles-btn'), regles = page.locator('#winrest-regles');
+  assert.equal(L.net(await bouton.textContent()), 'Règles d’import');
+  assert.equal(await regles.isVisible(), false);
+  await bouton.click(); await attendre(page, 200);
+  assert.equal(await bouton.getAttribute('aria-pressed'), 'true');
+  assert.equal(await regles.isVisible(), true);
+  const cote = await page.evaluate(() => { const p = document.getElementById('winrest-regles').getBoundingClientRect(), v = document.getElementById('view-vols').getBoundingClientRect(); return p.left >= v.right - 1 && v.width > 400; });
+  assert.equal(cote, true, 'à côté de la page, qui reste visible (règle 7)');
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'winrest-regles-titre', 'le clavier entre dans le panneau');
+  assert.doesNotMatch(await regles.innerText(), /Winrest/);
+  // Un geste : un ICAO exclu. Il s'enregistre ; la notification porte « Annuler », qui le défait.
+  const exclus = () => page.evaluate(() => Sim.winrest.regles().regles.icaoExclus);
+  const avant = await exclus(), champ = '#winrest-regles [data-wr-liste=icaoExclus]';
+  await page.fill(champ, 'ZZX'); await page.dispatchEvent(champ, 'change'); await attendre(page, 200);
+  assert.deepEqual(await exclus(), ['ZZX'], 'la règle s’enregistre');
+  const notif = page.locator('#notifs .notif').filter({ hasText: 'Règles d’import modifiées.' });
+  await notif.locator('.notif-annuler').click(); await attendre(page, 200);
+  assert.deepEqual(await exclus(), avant, '« Annuler » la défait');
+  assert.equal(await page.inputValue(champ), avant.join('\n'), 'le panneau la montre défaite');
+  // Un autre geste, défait par ↶ en haut, refait par ↷.
+  await page.fill(champ, 'ZZY'); await page.dispatchEvent(champ, 'change'); await attendre(page, 200);
+  await page.locator('#btn-annuler').click(); await attendre(page, 200);
+  assert.deepEqual(await exclus(), avant, '↶ la défait');
+  await page.locator('#btn-retablir').click(); await attendre(page, 200);
+  assert.deepEqual(await exclus(), ['ZZY'], '↷ la refait');
+  await page.locator('#btn-annuler').click(); await attendre(page, 200);
+  // Échap (hors d'un champ) ou « Fermer » ferment le panneau ; le clavier revient au bouton.
+  await page.locator('#winrest-regles-titre').focus(); await page.keyboard.press('Escape'); await attendre(page, 100);
+  assert.equal(await regles.isVisible(), false, 'Échap le ferme');
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'vp-regles-btn');
+  await bouton.click(); await page.locator('#winrest-regles-fermer').click(); await attendre(page, 100);
+  assert.equal(await regles.isVisible(), false, '« Fermer » le ferme');
+  // Le « ? » et les règles : un seul panneau à la fois ; changer de page le ferme.
+  await bouton.click(); await page.locator('#page-aide-btn').click(); await attendre(page, 100);
+  assert.deepEqual([await regles.isVisible(), await page.locator('#page-aide').isVisible()], [false, true], 'un seul panneau à côté');
+  await page.locator('#page-aide-fermer').click();
+  await bouton.click(); await nav.aller(page, 'v-planche'); await attendre(page, 200);
+  assert.equal(await regles.isVisible(), false, 'une autre page le ferme');
+  void vue;
+}
+
 /** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
@@ -195,6 +279,7 @@ async function principal() {
       await commandes(page, theme);
       await vols(page);
       await stocks(page);
+      await programme(page);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

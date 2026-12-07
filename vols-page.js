@@ -22,11 +22,12 @@
 
   /* Les formats reconnus, avec leurs mots. */
   const FORMATS = {
+    // Le prompt 45b (e) : une phrase courte (moins de 12 mots) ; l'ERP se nomme « l'export de l'ERP », sans le nom du logiciel.
     modele: { id: 'modele', nom: 'modèle CSV', dit: 'le modèle CSV (les vols d’une journée)',
-      excel: 'les colonnes du modèle, dans un classeur Excel (les vols d’une journée)' },
+      excel: 'le modèle CSV, dans un classeur Excel (une journée)' },
     date: { id: 'date', nom: 'CSV daté', dit: 'le CSV daté (un programme sur plusieurs jours)',
-      excel: 'les colonnes du modèle daté, dans un classeur Excel (un programme sur plusieurs jours)' },
-    erp: { id: 'erp', nom: 'export de l’ERP', dit: 'l’export de l’ERP (Winrest), en CSV', excel: 'l’export de l’ERP (Winrest, onglet « Flights »)' },
+      excel: 'le CSV daté, dans un classeur Excel (plusieurs jours)' },
+    erp: { id: 'erp', nom: 'export de l’ERP', dit: 'l’export de l’ERP, en CSV', excel: 'l’export de l’ERP, onglet « Flights »' },
     classeur: { id: 'classeur', nom: 'classeur des vols', dit: 'le classeur des vols (feuilles « Départs » et « Retours »)',
       excel: 'le classeur des vols (feuilles « Départs » et « Retours »)' }
   };
@@ -103,10 +104,12 @@
   const MAX_JOURS_CITES = 3;
 
   /**
-   * Le compte rendu d'un import, en deux lignes : le fichier et son format ; puis ce qu'il porte. Pour un programme daté :
-   * la période, le nombre de jours et de vols, la fourchette par jour — une ligne qui ne grandit pas avec la période. Le
-   * jour par jour (`detail` : les phrases du compte rendu d'avant) est à part : la page le replie.
-   * @param {{fichier:string, reconnu?:string, lignes:number, departs:number, retours:number, periode:?object, detail?:string[]}} o
+   * Le compte rendu d'un import, en deux lignes : le fichier et son format ; puis ce qu'il porte. Pour un programme daté,
+   * une ligne de moins de 12 mots qui ne grandit pas avec la période (prompt 45b e) : « 3 jours, du 03/03 au 05/03 : 66
+   * vols, 22 par jour. » ; quand le nombre change d'un jour à l'autre, une seconde phrase courte : « 3 jours, du 03/03 au
+   * 05/03 : 64 vols. De 20 à 24 par jour. » Les départs et les retours se lisent dans le tableau, vue « Jour par jour »
+   * (`parJour`, `tableauParJour`).
+   * @param {{fichier:string, reconnu?:string, lignes:number, departs:number, retours:number, periode:?object}} o
    *   periode — ce que `OrlyPeriode.decrire` rend d'un programme daté ({debut, fin, jours, parJour, sansVol}), ou rien.
    *   rattachement — avec une liste des compagnies (évolution 26 e) : { rattaches, nonRattaches, fixes? } (des vols ;
    *   fixes : les lignes des commandes fixes, non comptées — évolution 28 b). Quand des
@@ -114,7 +117,7 @@
    *   Quand tout est rattaché mais que des lignes sont celles d'une compagnie « Fixe, sans vol », la même ligne les compte
    *   à part, sans mener à « Contrôles », qui n'en dit rien (`sansPoint`). Sinon (tout est rattaché, aucune ligne fixe, ou
    *   sans liste), le compte rendu d'avant, en deux lignes.
-   * @returns {{lignes:string[], alerte:string, detail:string[]}}  `alerte` : les jours sans vol, dits sans rien déplier.
+   * @returns {{lignes:string[], alerte:string}}  `alerte` : les jours sans vol, dits sans rien déplier.
    */
   function compteRendu(o) {
     const ra = o.rattachement, r = ra && (ra.nonRattaches > 0 || ra.fixes > 0)
@@ -131,22 +134,22 @@
     return pl(x.rattaches, 'vol rattaché', 'vols rattachés') + ' à votre liste' + (x.nonRattaches ? ', ' + pl(x.nonRattaches, 'non rattaché', 'non rattachés') : '')
       + (f ? ' · ' + (f > 1 ? f + ' lignes de commandes fixes, non comptées' : '1 ligne de commande fixe, non comptée') : '');
   }
+  /** Une date de la période, courte (« 03/03 ») quand la période tient dans une année, sinon avec l'année. */
+  const dateDeLaPeriode = d => (String(d.debut).slice(0, 4) === String(d.fin).slice(0, 4) ? dateCourte : dateLongue);
   function compteRenduDAvant(o) {
     const d = o.periode, premiere = '« ' + o.fichier + ' ».' + (o.reconnu ? ' ' + o.reconnu : '');
-    if (!d) return { lignes: [premiere, o.lignes + ' lignes importées. ' + o.departs + ' départs et ' + o.retours + ' retours.'], alerte: '', detail: [] };
+    if (!d) return { lignes: [premiere, o.lignes + ' lignes importées. ' + o.departs + ' départs et ' + o.retours + ' retours.'], alerte: '' };
     const n = j => j.departs + j.retours, avec = d.parJour.filter(j => n(j) > 0);
-    const min = Math.min(...avec.map(n)), max = Math.max(...avec.map(n));
-    const quand = d.debut === d.fin ? 'Le ' + dateLongue(d.debut) : 'Du ' + dateLongue(d.debut) + ' au ' + dateLongue(d.fin);
-    const sans = d.sansVol || [], cites = sans.slice(0, MAX_JOURS_CITES).map(dateCourte).join(', ');
+    const min = Math.min(...avec.map(n)), max = Math.max(...avec.map(n)), jour = dateDeLaPeriode(d);
+    const quand = d.debut === d.fin ? 'le ' + jour(d.debut) : 'du ' + jour(d.debut) + ' au ' + jour(d.fin);
+    const vols = pl(o.departs + o.retours, 'vol'), sans = d.sansVol || [], cites = sans.slice(0, MAX_JOURS_CITES).map(dateCourte).join(', ');
     return {
-      lignes: [premiere, quand + ' : ' + pl(d.jours, 'jour') + ', ' + pl(o.departs + o.retours, 'vol') + ' (' + pl(o.departs, 'départ') + ', ' + pl(o.retours, 'retour') + '), '
-        + (min === max ? min : 'de ' + min + ' à ' + max) + ' par jour.'],
-      alerte: sans.length ? pl(sans.length, 'jour') + ' sans vol : ' + cites + (sans.length > MAX_JOURS_CITES ? ' et ' + pl(sans.length - MAX_JOURS_CITES, 'autre') : '') + '.' : '',
-      detail: (o.detail || []).slice()
+      lignes: [premiere, pl(d.jours, 'jour') + ', ' + quand + ' : ' + vols + (d.jours < 2 ? '.' : min === max ? ', ' + max + ' par jour.' : '. De ' + min + ' à ' + max + ' par jour.')],
+      alerte: sans.length ? pl(sans.length, 'jour') + ' sans vol : ' + cites + (sans.length > MAX_JOURS_CITES ? ' et ' + pl(sans.length - MAX_JOURS_CITES, 'autre') : '') + '.' : ''
     };
   }
 
-  /** Ce compte rendu, pour la page : deux lignes, puis le détail jour par jour, replié. Tout texte est échappé. */
+  /** Ce compte rendu, pour la page : deux lignes (trois avec le rattachement). Tout texte est échappé. */
   function compteRenduHTML(cr) {
     const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const [une, deux] = cr.lignes;
@@ -154,8 +157,7 @@
       // L'import qui rattache (évolution 26 e) : une ligne de plus, et ce qui n'est pas rattaché mène à « Contrôles ». Des
       // lignes de commandes fixes seules (évolution 28 b) : la ligne, sans le lien.
       + (cr.rattachement ? '<p class="vp-cr-ligne">' + e(cr.rattachement)
-        + (cr.sansPoint ? '' : ' <button type="button" class="lien-discret" data-page="mu-pas">Voir dans « Contrôles » →</button>') + '</p>' : '')
-      + (cr.detail && cr.detail.length ? '<details class="vp-cr-detail"><summary>Le détail jour par jour</summary>' + cr.detail.map(l => '<p>' + e(l) + '</p>').join('') + '</details>' : '');
+        + (cr.sansPoint ? '' : ' <button type="button" class="lien-discret" data-page="mu-pas">Voir dans « Contrôles » →</button>') + '</p>' : '');
   }
 
   /* ---- ce qui est chargé (évolution 30 a) -------------------------------------- */
@@ -254,7 +256,64 @@
       + '</tbody></table></div>';
   }
 
-  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, charges, origine, lignes, compte, tableau };
+  /* ---- la seconde vue du tableau : jour par jour (prompt 45b e) ------------------- */
+
+  const JOURS_SEMAINE = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  /** « lun. 03/03/2031 » : le jour de la semaine, puis la date. */
+  const jourEtDate = d => JOURS_SEMAINE[new Date(String(d) + 'T12:00:00Z').getUTCDay()] + ' ' + dateLongue(d);
+
+  /**
+   * Les vols jour par jour : une ligne par jour du programme daté, du premier au dernier (un jour sans vol compris), avec
+   * ses départs et ses retours. Ce que « Le détail jour par jour » du compte rendu disait (évolution 23 f), dans le tableau.
+   * `recherche` ne compte que les vols dont le numéro ou la compagnie contient ce texte, comme la vue « Par heure » ; un
+   * départ fixe (`fixes`) se compte à part, comme elle.
+   * @param {?{parJour:Array<{date:string}>}} d  ce que `OrlyPeriode.decrire` rend du programme, ou null (pas daté)
+   * @param {Array<{date:string, sens:string, id, cie}>} vols  le programme daté
+   * @param {string} [recherche]
+   * @param {Set<string>} [fixes]  les identifiants des départs fixes
+   * @param {string} [choisi]  la journée que la page montre
+   * @returns {?{recherche:string, jours:Array<{date, departs, retours, fixes, choisi?}>, departs:number, retours:number, fixes:number}}
+   */
+  function parJour(d, vols, recherche, fixes, choisi) {
+    if (!d) return null;
+    const q = chercher(recherche).trim(), garde = v => !q || chercher(v.id).includes(q) || chercher(v.cie).includes(q);
+    const jours = new Map(d.parJour.map(j => [j.date, { date: j.date, departs: 0, retours: 0, fixes: 0, ...(j.date === choisi ? { choisi: true } : {}) }]));
+    for (const v of vols || []) {
+      const j = v && garde(v) ? jours.get(v.date) : null;
+      if (!j) continue;
+      if (v.sens !== 'DEP') j.retours++;
+      else if (fixes && fixes.has(String(v.id ?? ''))) j.fixes++;
+      else j.departs++;
+    }
+    const l = [...jours.values()], somme = k => l.reduce((s, j) => s + j[k], 0);
+    return { recherche: String(recherche ?? '').trim(), jours: l, departs: somme('departs'), retours: somme('retours'), fixes: somme('fixes') };
+  }
+
+  /** Le compte, au-dessus du tableau jour par jour : « 3 jours · 48 départs · 18 retours » (les départs fixes, à part). */
+  function compteParJour(r) {
+    const f = r.fixes;
+    return pl(r.jours.length, 'jour') + ' · ' + pl(r.departs, 'départ') + ' · ' + pl(r.retours, 'retour') + (f ? ' · ' + pl(f, 'départ fixe', 'départs fixes') : '');
+  }
+
+  /** Le tableau jour par jour : le jour, ses départs, ses retours, ses vols. La journée que la page montre est marquée. */
+  function tableauParJour(r) {
+    if (!r || !r.jours.length) return '<p class="vp-vide">Aucun vol : importez votre programme.</p>';
+    if (r.recherche && !r.departs && !r.retours && !r.fixes) return '<p class="vp-vide">Aucun vol ne correspond à « ' + esc(r.recherche) + ' ».</p>';
+    const fixes = r.fixes > 0;
+    return '<div class="table-scroll vp-cadre"><table class="flight-table vp-table vp-jours"><caption class="sr-only">Les vols jour par jour : les départs, les retours et les vols de chaque jour du programme</caption>'
+      + '<thead><tr><th scope="col">Jour</th><th scope="col" class="num">Départs</th>' + (fixes ? '<th scope="col" class="num">Départs fixes</th>' : '')
+      + '<th scope="col" class="num">Retours</th><th scope="col" class="num">Vols</th></tr></thead><tbody>'
+      + r.jours.map(j => {
+        const n = j.departs + j.retours;
+        return '<tr data-jour="' + esc(j.date) + '"' + (j.choisi ? ' aria-current="date" class="vp-jour-choisi"' : '') + '><th scope="row">' + jourEtDate(j.date)
+          + (j.choisi ? ' <small class="vp-fixe">journée montrée</small>' : '') + (n || j.fixes ? '' : ' <small class="vp-fixe">sans vol</small>') + '</th>'
+          + '<td class="num">' + j.departs + '</td>' + (fixes ? '<td class="num">' + j.fixes + '</td>' : '') + '<td class="num">' + j.retours + '</td><td class="num">' + n + '</td></tr>';
+      }).join('')
+      + '</tbody></table></div>';
+  }
+
+  const api = { FORMATS, reconnaitre, phrase, refus, compteRendu, phraseRattachement, compteRenduHTML, charges, origine, lignes, compte, tableau,
+    parJour, compteParJour, tableauParJour };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyVolsPage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

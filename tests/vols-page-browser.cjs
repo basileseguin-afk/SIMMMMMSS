@@ -128,7 +128,7 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
   // 4. Le CSV daté : reconnu ; le tableau montre le jour simulé, et suit le jour choisi.
   r=await importer('programme-fictif.csv',DATE);
   assert.equal(r.erreur,false,r.texte);
-  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : le CSV daté \(un programme sur plusieurs jours\)\.\n(Du|Le) [^:]+ : \d+ jours?, 3 vols \(/);
+  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : le CSV daté \(un programme sur plusieurs jours\)\.\n\d+ jours?, (du|le) [^:]+ : 3 vols/);
   assert.deepEqual((await lignes()).map(l=>[l[0],l[1]]),[['05:40','SU2'],['06:15','NO1']],'le premier jour, par heure');
   assert.equal(await compte(),'2 départs · journée du 03/03/2031');
   await nav.aller(page,'j-chiffres');
@@ -140,13 +140,13 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
   //    L'export de l'ERP, en classeur : reconnu à son onglet « Flights » ; son rapport sous l'import ; ses vols au tableau.
   r=await importer('export-fictif.xlsx',await classeur([{nom:'Summary',lignes:[['Export fictif']]},{nom:'Flights',lignes:ERP}]),XLSX);
   assert.equal(r.erreur,false,r.texte);
-  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : l’export de l’ERP \(Winrest, onglet « Flights »\)\.\n(Du|Le) [^:]+ : \d+ jours?, 2 vols \(/);
+  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : l’export de l’ERP, onglet « Flights »\.\n\d+ jours?, (du|le) [^:]+ : 2 vols/);
   assert.equal(await page.locator('#winrest-rapport').isVisible(),true,'le rapport de l’export, sous l’import');
   assert.deepEqual((await lignes()).map(l=>[l[0],l[1],l[2],l[5]]),[['06:10','SU 200','SDX','80'],['07:30','NR 101','NRD','120']]);
   //    … et en CSV, aux mêmes colonnes.
   r=await importer('export-fictif.csv',ERP_CSV);
   assert.equal(r.erreur,false,r.texte);
-  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : l’export de l’ERP \(Winrest\), en CSV\.\n(Du|Le) [^:]+ : \d+ jours?, 2 vols \(/);
+  assert.match(r.texte,/^« [^»]+ »\. Format reconnu : l’export de l’ERP, en CSV\.\n\d+ jours?, (du|le) [^:]+ : 2 vols/);
   assert.equal(await source(),'export-fictif.csv');
   assert.deepEqual((await lignes()).map(l=>l[1]),['SU 200','NR 101']);
   //    Le classeur des vols, que la page exporte, se relit aussi.
