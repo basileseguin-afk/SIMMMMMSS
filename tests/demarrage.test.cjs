@@ -39,10 +39,11 @@ test('six étapes, dans l’ordre du travail, chacune vers sa page', () => {
   // Chaque page existe, et le nom de l'étape est celui de sa page au menu (le résultat : la Synthèse).
   for (const s of l) assert.ok(O.page(s.page), s.page);
   for (const s of l.slice(0, 5)) assert.equal(O.libelle(O.entreeDe(s.page)), s.titre, s.cle);
-  // L'ordre du guide est celui du bloc « Régler » au menu, sans « Planche retour » ni « Réglages » ; « Contrôles » y vient
-  // avant les vols : le site se vérifie avant l'import (« il ne manque que les vols »).
+  // L'ordre du guide est celui du bloc « Régler » au menu, sans « Planche retour », « Réglages » ni « Calage » (évolution 32 :
+  // le calage n'est pas une étape du premier jour) ; « Contrôles » y vient avant les vols : le site se vérifie avant l'import
+  // (« il ne manque que les vols »).
   const regler = O.entrees().map(o => o.id).filter(id => O.page(id) && O.partieDe(id).bloc === 'regler');
-  assert.deepEqual(l.slice(0, 5).map(s => s.page).filter(id => id !== 'mu-pas'), regler.filter(id => !['v-planche', 'rg-simulation', 'mu-pas'].includes(id)));
+  assert.deepEqual(l.slice(0, 5).map(s => s.page).filter(id => id !== 'mu-pas'), regler.filter(id => !['v-planche', 'rg-simulation', 'rg-calage', 'mu-pas'].includes(id)));
   assert.ok(l.findIndex(s => s.page === 'mu-pas') < l.findIndex(s => s.page === 'v-programme'));
   for (const s of l) assert.ok(require('../icones.js').TRAITS[s.ico], s.cle + ' : ' + s.ico);
 });

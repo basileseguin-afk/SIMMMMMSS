@@ -78,7 +78,7 @@
     const rang = (x, etatDe) => {
       const b = base(x.role), e = R().etpDe(x, b);
       rangs.push({ cle: [x.date, x.role], l: [T_.celluleDate(x.date), x.role, n2(x.titulaires), n2(x.interim), n2(x.supp), b.titulaires, b.interim,
-        n3(e), ligneDe.get(x.role) || null, x.vide ? etatDe + ' (heures vides)' : e === null ? 'heures écartées' : etatDe] });
+        n3(e), ligneDe.get(x.role) || null, x.vide ? etatDe + ' (heures vides)' : e === null ? 'heures inconnues' : etatDe] });
     };
     for (const x of (reel && reel.cellules ? reel.cellules.values() : [])) rang(x, etat(x.date, x.role));
     for (const x of (reel && reel.dansJoursEcartes) || []) rang(x, 'jour écarté par vous');

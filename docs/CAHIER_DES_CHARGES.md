@@ -1740,6 +1740,87 @@ journée, ni la période, ni le calage d'aujourd'hui. Le détail, le verdict et
 ce que la seconde moitié branchera : `BANC_ESSAI.md`, § 10, « Apprendre sur
 des mois passés ».
 
+### La page « Calage » (version 1, évolution 32, seconde moitié)
+
+Décisions du 04/12. Le calage a sa page, « Calage », dans « Régler », entre
+« Réglages » et « Contrôles » ; « Période » ne fait que lire l'effectif prévu
+du calage utilisé. La seconde moitié branche ce que la première a posé :
+
+- **le menu** (b) : la page « Calage », avec son titre et sa phrase ; la
+  règle 2 de la charte la nomme ;
+- **le verdict** (c) juge le total de l'unité sur trois seuils : l'écart
+  moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son
+  état : calé, le calcul tel quel, comme les mois passés, ou non simulé ; le
+  seuil par service se juge au test à l'aveugle. Une case incohérente du
+  relevé d'heures (des heures supp plus grandes que les heures réalisées,
+  une heure négative, des heures supp sans heures réalisées) est écartée
+  avec sa raison, sans refuser le fichier ; chaque mois garde ses cases
+  écartées ;
+- **la page** (d) : ses calages gardés (l'utilisé, ou « Aucun : le calcul
+  tel quel »), ses mois passés et une action, « Nouveau calage » ; le reste
+  s'ouvre dans un panneau à côté : « Ajouter des mois », un calage et ses
+  groupes de rôles, un mois et ses cases écartées, « Rôles et services »
+  (le seul endroit où la correspondance se règle), l'aide. Chaque geste se
+  défait (↶) ;
+- **« Période » lit le calage utilisé** (e) : sa ligne et sa courbe ; la
+  politique d'effectif d'avant devient, une fois, un calage gardé et
+  utilisé, « à refaire », puis quitte « ory-calage-v1 » ; un jour sans
+  heures connues dit « heures inconnues » (avant, « heures écartées ») ;
+- **« Fichiers » et « Contrôles »** (f) : la rangée « Classeur
+  d'apprentissage » du tableau des classeurs (son import mène à « Ajouter
+  des mois ») ; trois sortes de points de « Contrôles » (le calage utilisé à
+  refaire ; un mois et ses cases écartées ; un rôle du relevé dans aucun
+  groupe, un mois sans ses heures ou sans ses vols), chacun avec le bouton
+  qui ouvre son panneau. La place que l'outil prend dans le navigateur et
+  « Remettre l'outil à zéro » sont venus avec la retouche 50b.1 (plus bas),
+  avec des textes plus courts, qui tiennent le budget de la règle 8 de la
+  charte sur « Fichiers ».
+
+Ce que devient chaque chose du panneau « Réel et calage » de « Période » :
+
+| Avant, dans « Période » | Dans la page « Calage » |
+|---|---|
+| Importer le réel (« Réel par jour ») et son « Modèle CSV » | « Ajouter des mois » : le fichier d'avant y complète ses mois ; le « Classeur vide » du classeur standard remplace le modèle |
+| La correspondance (lignes, rôles, ce qu'elles couvrent, bases d'un ETP, export et import JSON) | « Rôles et services » : les groupes de rôles |
+| Les rôles du relevé sans ligne | « Rôles et services », et un point de « Contrôles » |
+| La comparaison par ligne et par mois | Le détail d'un groupe de rôles d'un calage gardé : « mois par mois » |
+| Le nuage de points | Le détail d'un groupe |
+| Les jours et les cases écartés, les écarter, les rétablir | Le détail d'un groupe : « Jours et cases écartés » (« Écarter », « Remettre ») ; les cases incohérentes, dans le panneau du mois |
+| Caler (le rapport, ses candidats, son statut) | « Nouveau calage », sur les mois passés ; le détail d'un groupe dit sa formule, son statut et « Formules essayées » |
+| « Garder la politique », « Oublier » | « Garder ce calage », « Supprimer ce calage », « Utilisé » |
+| La politique en service, le prévu calé de la période | « Période » et la Synthèse lisent le calage utilisé |
+| « Appliquer au barème » (× a) et son retour | Le détail d'un groupe du calage utilisé, à jour : « Appliquer aux temps par vol », « Annuler » ; sa ligne ne compte plus deux fois la même correction |
+| Le planning rejoué, le facteur de travail, « Caler le travail » | Le détail d'un groupe : « Rejouer avec un planning », sur les mois du calage |
+| Le classeur de comparaison | Le détail d'un groupe : « Exporter la comparaison » |
+
+**Retouche 50b.1.**
+
+- **La signature** (h) : une seule fonction dit ce que suppose un calage,
+  aux règles d'import de l'unité (`signatureDuCalage`, `moteur/apprendre.js`).
+  L'apprentissage, la page « Calage », « Période », « Contrôles » et
+  `outils/apprendre-calage.cjs` s'en servent : un calage qui vient d'être
+  gardé est « à jour » partout, même sur une unité qui a ses propres règles
+  d'import ; une règle d'import changée le rend « à refaire : les règles
+  d'import ont changé ».
+- **La carte « Sauvegarder tout votre travail »** (i), sur « Fichiers » :
+  « Dans ce navigateur : 0,52 Mo sur 5 Mo environ. » dit la place que
+  l'outil prend (un seul nombre, au centième) ; « Sans les vols : ni les
+  mois passés. » dit ce que laisse « Exporter sans les vols ». « Remettre
+  l'outil à zéro » pose une question : ce qui sera effacé (l'unité, les
+  vols chargés, les mois passés, les calages), ce qui serait perdu depuis
+  la dernière sauvegarde, et trois réponses — « Tout sauvegarder, puis
+  remettre à zéro » (le fichier se télécharge d'abord), « Remettre à zéro
+  sans sauvegarder », « Annuler ». L'outil repart alors comme au premier
+  jour ; le tiroir de la version 2 reste. Le bouton est grisé en « Lecture
+  seule ».
+- **L'état d'un mois passé** (j), dans « Mois passés » : une couleur par
+  partie, avec son mot — « N cases écartées » a celle de « à refaire »,
+  « complet » celle de « tient les seuils ».
+- **Les mots** (k) : partout les mêmes — mois passés, écart moyen par
+  jour, non simulé, le calcul tel quel, groupe de rôles ; un jour s'écrit
+  en mots. Un nom de calage refusé dit quoi faire : « écrivez-en un », ou
+  « écrivez-en un plus court ».
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

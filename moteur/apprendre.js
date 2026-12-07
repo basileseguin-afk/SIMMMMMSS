@@ -15,11 +15,14 @@
  *
  *  Le verdict, contre les seuils de docs/decisions.md (section 2), se juge
  *  hors échantillon : chaque jour, le prévu d'un modèle qui ne l'a pas
- *  appris. Il dit à part l'écart moyen du total de l'unité (5 % du réel au
- *  plus), son biais (2 % au plus), la part des jours où le réel tombe dans
- *  la bande P10–P90 (de 70 à 90 %), et, ligne par ligne, si elle fait mieux
- *  que la constante et que le calcul seul. Le calage « tient » quand tout
- *  tient.
+ *  appris. Il juge le total de l'unité sur trois seuils : son écart moyen
+ *  par jour (5 % du réel au plus), son biais (2 % au plus), la part des jours
+ *  où le réel tombe dans la bande P10–P90 (de 70 à 90 %). Le calage « tient »
+ *  quand les trois tiennent (évolution 32, seconde moitié : décision du
+ *  2026-12-04 ; « chaque ligne fait mieux que la constante et que le calcul
+ *  seul » n'est plus un critère). Chaque groupe de rôles garde ses mesures
+ *  hors échantillon et dit son état : calé, le calcul tel quel, comme les mois
+ *  passés, ou non simulé.
  *
  *  Un seul chemin de calcul : la page et outils/apprendre-calage.cjs
  *  appellent ce module ; il appelle ceux de la chaîne d'aujourd'hui
@@ -86,9 +89,13 @@
    * mois appris. Une préférence d'affichage (couleurs, graphiques, seuils de couleur) n'y est pas ; l'effectif qu'un
    * calcul écrit dans une équipe non plus, seul compte le nombre saisi, ni la présence au contrat (comme la signature
    * d'aujourd'hui, sim.js).
-   * @returns {{empreinte:string, parties:{unite:string, correspondance:string, regles:string, mois:string}}}
+   * Les réglages de l'unité ont aussi leur détail : les temps par vol (le barème), les équipes, le reste (les flux, les
+   * services, les options) ; un calage gardé avant ce détail n'a que leur empreinte d'ensemble.
+   * Elle signe ce qu'on lui donne, les règles d'import comprises : pour un calage, `signatureDuCalage` lui donne celles de
+   * l'unité. `partDesMois` : la part des mois déjà signée (la page la garde tant que ses mois passés ne changent pas).
+   * @returns {{empreinte:string, parties:{unite:string, temps:string, equipes:string, autres:string, correspondance:string, regles:string, mois:string}}}
    */
-  function signatureDe({ sauvegarde, correspondance, decisions, regles, mois, options, enchainer }) {
+  function signatureDe({ sauvegarde, correspondance, decisions, regles, mois, options, enchainer, partDesMois }) {
     const c = (sauvegarde && sauvegarde.contenu) || {}, E = C().empreinte, o = options || {};
     const { delaiChargement, decalage, ...autres } = o;
     const at = c['ory-ateliers-v1'] && typeof c['ory-ateliers-v1'] === 'object' ? c['ory-ateliers-v1'] : {};
@@ -104,25 +111,57 @@
       ? c['orly-plan-v3'].zones.map(z => (z && typeof z === 'object' ? { id: z.id, nom: z.nom, kind: z.kind, retire: !!z.retire, parent: z.parent ?? null } : z)) : null;
     const unite = { modele: c['ory-modele-v1'] ?? null, flux: c['orly-flows-v1'] ?? null, plan, ateliers: { ...at, ateliers: equipes, ...(encadrement ? { encadrement } : {}) },
       options: { delaiChargement: J().delaiDe(o), decalage: +o.decalage || 0, enchainer: enchainer !== false, ...(Object.keys(autres).length ? { autres } : {}) } };
+    const { modele, ateliers, ...reste } = unite;
     const parties = {
       unite: E(JSON.stringify(unite)),
+      // Le détail des réglages de l'unité (évolution 32, seconde moitié) : ce qui a changé se dit en mots.
+      temps: E(JSON.stringify(modele)), equipes: E(JSON.stringify(ateliers)), autres: E(JSON.stringify(reste)),
       correspondance: E(JSON.stringify({ correspondance: correspondance ?? null, decisions: decisions ?? null })),
       regles: E(JSON.stringify(W().reglesCompletes(regles))),
-      mois: E(JSON.stringify((mois || []).map(m => [m.mois, E(JSON.stringify(m))])))
+      mois: partDesMois !== undefined ? partDesMois : E(JSON.stringify((mois || []).map(m => [m.mois, E(JSON.stringify(m))])))
     };
     return { empreinte: E(JSON.stringify(parties)), parties };
   }
 
-  const NOMS_PARTIES = { unite: 'les réglages de l’unité', correspondance: 'la correspondance', regles: 'les règles d’import', mois: 'les mois appris' };
+  /**
+   * Ce que suppose un calage de ces mois, pour cette unité (retouche 50b.1) : la seule fonction qui le dit. L'apprentissage
+   * (`creerApprentissage`, donc outils/apprendre-calage.cjs), la page « Calage », « Période » et « Contrôles » s'en servent,
+   * si bien qu'un calage qui vient d'être gardé est « à jour » partout.
+   * - Les règles d'import : celles de l'unité (sa sauvegarde, `reglesDeLaSauvegarde`), sauf `o.regles`.
+   * - La correspondance et les décisions : celles de la sauvegarde (« ory-calage-v1 »), sauf `o.correspondance`, `o.decisions`.
+   * - Les mois : ceux qui apprennent (leurs vols et leurs heures), dans l'ordre ; `o.partDesMois`, leur part déjà signée.
+   * - Les options de la période (`o.options`) et la règle d'enchaînement (`o.enchainer: false` la coupe).
+   * Une sauvegarde ou des règles illisibles lèvent une erreur : rien ne se dit « à jour » sur ce qui ne se relit pas.
+   * @param {object} sauvegarde une sauvegarde complète (« Tout sauvegarder »)
+   * @param {Array<object>} mois les mois gardés (mois-appris.js)
+   * @param {{correspondance?:object, decisions?:object, regles?:object, options?:object, enchainer?:boolean, partDesMois?:string}} [o]
+   */
+  function signatureDuCalage(sauvegarde, mois, o = {}) {
+    const reglages = R().validerReglages(sauvegarde && sauvegarde.contenu ? sauvegarde.contenu['ory-calage-v1'] : undefined);
+    const correspondance = o.correspondance !== undefined ? o.correspondance : reglages.correspondance;
+    const decisions = R().validerDecisions(o.decisions !== undefined ? o.decisions : reglages.decisions);
+    const regles = o.regles !== undefined ? W().reglesCompletes(o.regles) : W().reglesDeLaSauvegarde(sauvegarde);
+    return signatureDe({ sauvegarde, correspondance, decisions, regles, mois: moisQuiApprennent(mois), options: o.options || {},
+      enchainer: o.enchainer, ...(o.partDesMois !== undefined ? { partDesMois: o.partDesMois } : {}) });
+  }
+
+  /** Ce qui a changé, en mots (évolution 32, seconde moitié : les mots de la page « Calage »). */
+  const NOMS_PARTIES = { unite: 'les réglages de l’unité', temps: 'les temps par vol', equipes: 'les équipes', autres: 'les autres réglages de l’unité',
+    correspondance: 'les rôles et services', regles: 'les règles d’import', mois: 'ses mois' };
+  const DETAIL = ['temps', 'equipes', 'autres'];
   /**
    * Un calage est-il à refaire ? Il l'est quand une partie de ce qu'il suppose a changé : la réponse le dit, sans rien
-   * empêcher. { aRefaire, parties, texte }.
+   * empêcher. { aRefaire, parties, noms, texte }. Les réglages de l'unité se disent par leur détail (les temps par vol, les
+   * équipes, le reste) quand les deux signatures l'ont ; sinon d'un mot.
    */
   function aRefaire(avant, maintenant) {
     const a = (avant && avant.parties) || {}, b = (maintenant && maintenant.parties) || {};
-    const parties = Object.keys(NOMS_PARTIES).filter(k => a[k] !== b[k]);
-    return { aRefaire: parties.length > 0, parties,
-      texte: parties.length ? 'à refaire : ' + parties.map(k => NOMS_PARTIES[k]).join(', ') + (parties.length > 1 ? ' ont changé' : ' a changé') : 'à jour' };
+    const detail = DETAIL.every(k => a[k] && b[k]);
+    const parties = ['unite', ...DETAIL, 'correspondance', 'regles', 'mois']
+      .filter(k => (DETAIL.includes(k) ? detail : !(k === 'unite' && detail)) && a[k] !== b[k]);
+    const noms = parties.map(k => NOMS_PARTIES[k]);
+    return { aRefaire: parties.length > 0, parties, noms,
+      texte: parties.length ? 'à refaire : ' + noms.join(', ') + ' ont changé' : 'à jour' };
   }
 
   /* ---- le verdict, hors échantillon ----------------------------------------------- */
@@ -130,10 +169,21 @@
   /** Les erreurs hors échantillon d'un modèle d'une ligne du rapport, sur son découpage (le mois, sinon la semaine). */
   const erreurDe = (x, cle) => (x && x.erreurs ? (cle === 'mois' ? x.erreurs.mois : x.erreurs.semaines) : null);
 
-  /** Le verdict d'une ligne : fait-elle mieux que la constante, et que le calcul seul (le moteur) ? */
+  /**
+   * L'état d'un groupe de rôles (une ligne de la correspondance), d'après le modèle que son effectif prévu suit : « calé »
+   * (une correction du calcul), « le calcul tel quel » (le calcul seul, ou pas de calage), « comme les mois passés » (la
+   * constante : la ligne ne suit pas le travail des vols), « non simulé » (hors simulation).
+   */
+  const ETATS = { cale: 'calé', calcul: 'le calcul tel quel', constante: 'comme les mois passés', 'non-simule': 'non simulé' };
+  const etatDuModele = m => (m === 'constante' ? 'constante' : m === 'moteur' ? 'calcul' : 'cale');
+
+  /**
+   * Le verdict d'une ligne : son état, et ses mesures hors échantillon — fait-elle mieux que la constante, et que le calcul
+   * seul (le moteur) ? (`tient` : les deux à la fois ; une mesure, plus un critère du calage.)
+   */
   function verdictDeLaLigne(l, hors) {
-    if (hors) return { nom: l.nom, tient: true, sansObjet: true, texte: 'hors simulation : la constante, sans objet' };
-    if (!l.cale) return { nom: l.nom, tient: false, texte: 'pas de calage : ' + l.raison };
+    if (hors) return { nom: l.nom, etat: 'non-simule', tient: true, sansObjet: true, texte: 'non simulé : hors simulation, la constante, sans objet' };
+    if (!l.cale) return { nom: l.nom, etat: 'calcul', tient: false, texte: 'le calcul tel quel : pas de calage, ' + l.raison };
     const cle = l.validation === 'semaines et mois' ? 'mois' : 'semaines', refs = l.references || {};
     const retenu = refs[l.retenu.modele] || (l.candidats || []).find(c => c.modele === l.retenu.modele);
     const e = erreurDe(retenu, cle), ec = erreurDe(refs.constante, cle), em = erreurDe(refs.moteur, cle);
@@ -141,9 +191,10 @@
     const constante = bat(e, ec), calcul = bat(e, em);
     const nombre = x => (Number.isFinite(x) ? fr(x) : '—');
     const dit = (ok, quoi, y) => (ok ? 'mieux que ' : 'pas mieux que ') + quoi + ' (' + nombre(e) + ' contre ' + nombre(y) + ' ETP)';
-    return { nom: l.nom, tient: constante && calcul, modele: l.retenu.modele, decoupage: cle, erreur: e,
+    const etat = etatDuModele(l.retenu.modele);
+    return { nom: l.nom, etat, tient: constante && calcul, modele: l.retenu.modele, decoupage: cle, erreur: e,
       constante: { bat: constante, erreur: ec }, calcul: { bat: calcul, erreur: em },
-      texte: (refs[l.retenu.modele] ? 'aucune formule retenue, « ' + l.retenu.nom + ' » : ' : '« ' + l.retenu.nom + ' » : ')
+      texte: ETATS[etat] + ', ' + (refs[l.retenu.modele] ? 'aucune formule retenue, « ' + l.retenu.nom + ' » : ' : '« ' + l.retenu.nom + ' » : ')
         + dit(constante, 'la constante', ec) + ', ' + dit(calcul, 'le calcul seul', em) };
   }
 
@@ -182,9 +233,9 @@
 
   /**
    * Le verdict d'un calage contre les seuils de docs/decisions.md (section 2), jugé hors échantillon : un mois laissé
-   * de côté quand il y a au moins deux mois appris (et que chaque ligne s'y valide), sinon une semaine. Chaque seuil à
-   * part, chaque ligne à part ; le calage « tient » quand tout tient. Aucune heure réelle : des parts, des écarts en
-   * ETP, des nombres de jours.
+   * de côté quand il y a au moins deux mois appris (et que chaque ligne s'y valide), sinon une semaine. Le total de
+   * l'unité, seuil par seuil ; le calage « tient » quand les trois tiennent. Chaque ligne à part, avec son état et ses
+   * mesures, qui ne jugent pas le calage. Aucune heure réelle : des parts, des écarts en ETP, des nombres de jours.
    */
   function verdictDe(rapport, previsions, { mois = 0, hors = [] } = {}) {
     const decoupage = decoupageDe(previsions, mois), h = new Set(hors);
@@ -196,14 +247,11 @@
       { code: 'biais', nom: 'biais du total de l’unité', seuil: '2 % au plus', valeur: t.biais ?? null,
         tient: ok(t.biais) && Math.abs(t.biais) <= SEUILS.biais, texte: ok(t.biais) ? (t.biais > 0 ? '+' : '') + pct(t.biais) : 'pas mesuré' },
       { code: 'bande', nom: 'jours où le réel tombe dans la bande P10–P90', seuil: 'de 70 à 90 % des jours', valeur: t.bande ?? null,
-        tient: ok(t.bande) && t.bande >= SEUILS.bande[0] && t.bande <= SEUILS.bande[1], texte: ok(t.bande) ? pct(t.bande, 0) + ' des ' + t.joursBande + ' jours' : 'pas mesuré' },
-      { code: 'lignes', nom: 'chaque ligne fait mieux que la constante et que le calcul seul', seuil: 'toutes les lignes',
-        tient: lignes.every(l => l.tient), texte: lignes.filter(l => !l.tient).length ? lignes.filter(l => !l.tient).map(l => l.nom).join(', ') + ' : non' : 'toutes' }
+        tient: ok(t.bande) && t.bande >= SEUILS.bande[0] && t.bande <= SEUILS.bande[1], texte: ok(t.bande) ? pct(t.bande, 0) + ' des ' + t.joursBande + ' jours' : 'pas mesuré' }
     ];
     const raisons = [];
     if (!t.jours) raisons.push('aucun jour où chaque ligne a son prévu hors échantillon');
-    for (const c of criteres.slice(0, 3)) if (t.jours && !c.tient) raisons.push(c.nom + ' : ' + c.texte + ' (' + c.seuil + ')');
-    for (const l of lignes) if (!l.tient) raisons.push(l.nom + ' : ' + l.texte);
+    for (const c of criteres) if (t.jours && !c.tient) raisons.push(c.nom + ' : ' + c.texte + ' (' + c.seuil + ')');
     const tient = t.jours > 0 && criteres.every(c => c.tient);
     return { tient, decoupage, jours: t.jours, criteres, lignes, raisons, texte: tient ? 'tient' : 'ne tient pas : ' + raisons.join(' ; ') };
   }
@@ -240,7 +288,7 @@
     const correspondance = o.correspondance !== undefined ? o.correspondance : reglages.correspondance;
     const decisions = R().validerDecisions(o.decisions !== undefined ? o.decisions : reglages.decisions);
     if (!correspondance || !Array.isArray(correspondance.lignes) || !correspondance.lignes.length)
-      throw new Error('aucune correspondance des rôles avec la simulation : donnez-la (« Réel et calage », ou --correspondance).');
+      throw new Error('aucune correspondance des rôles avec la simulation : donnez-la (« Rôles et services » de la page « Calage », ou --correspondance).');
     const regles = o.regles !== undefined ? W().reglesCompletes(o.regles) : W().reglesDeLaSauvegarde(sauvegarde);
     const options = o.options || {};
     // Les vols de tous les mois appris, relus aux règles d'import du moment, préparés d'un coup comme un programme.
@@ -253,7 +301,7 @@
     const oPeriode = { delaiChargement: J().delaiDe(options), decalage: options.decalage, ...(o.enchainer === false ? { enchainer: false } : {}) };
     const periodes = blocs.map(b => PE().creerPeriode(unite, b.vols, oPeriode));
     const total = periodes.reduce((n, p) => n + p.total, 0);
-    const signature = signatureDe({ sauvegarde, correspondance, decisions, regles, mois: appris, options, enchainer: o.enchainer });
+    const signature = signatureDuCalage(sauvegarde, appris, { correspondance, decisions, regles, options, enchainer: o.enchainer });
     let resultat = null;
     return {
       blocs: blocs.map((b, i) => ({ mois: b.mois.slice(), du: periodes[i].description.debut, au: periodes[i].description.fin, jours: periodes[i].total })),
@@ -308,14 +356,15 @@
   }
   /** Un texte gardé : 2000 caractères au plus (calages-gardes.js), coupé d'une ellipse au-delà. */
   const borne = t => (t.length > MAX_TEXTE ? t.slice(0, MAX_TEXTE - 1) + '…' : t);
-  /** Ce que le calage garde de son verdict : ses critères, chaque ligne, ses raisons ; aucune heure. */
+  /** Ce que le calage garde de son verdict : ses critères, chaque ligne (son état, son écart hors échantillon en ETP), ses raisons ; aucune heure. */
   function resumeDuVerdict(v) {
     return { tient: v.tient, decoupage: v.decoupage, jours: v.jours, texte: borne(v.texte),
       criteres: v.criteres.map(c => ({ code: c.code, tient: c.tient, ...(c.valeur !== undefined ? { valeur: c.valeur } : {}), texte: borne(c.texte) })),
-      lignes: v.lignes.map(l => ({ nom: l.nom, tient: l.tient, ...(l.sansObjet ? { sansObjet: true } : {}), texte: borne(l.texte) })) };
+      lignes: v.lignes.map(l => ({ nom: l.nom, tient: l.tient, ...(l.sansObjet ? { sansObjet: true } : {}), ...(l.etat ? { etat: l.etat } : {}),
+        ...(Number.isFinite(l.erreur) ? { erreur: l.erreur } : {}), texte: borne(l.texte) })) };
   }
 
-  const api = { SEUILS, MAX_NOM, MAX_TEXTE, blocsDe, decoupageDe, nomDesMois, moisQuiApprennent, signatureDe, aRefaire, verdictDe, creerApprentissage, apprendre, calageDe, resumeDuVerdict };
+  const api = { SEUILS, ETATS, MAX_NOM, MAX_TEXTE, blocsDe, decoupageDe, nomDesMois, moisQuiApprennent, signatureDe, signatureDuCalage, aRefaire, verdictDe, creerApprentissage, apprendre, calageDe, resumeDuVerdict };
   if (enNode) module.exports = api;
   else root.OrlyApprendre = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

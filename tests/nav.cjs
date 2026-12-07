@@ -259,13 +259,6 @@ async function toutLeDetail(page) {
   if (!(await b.count()) || (await b.getAttribute('aria-pressed')) === 'true') return;
   await b.click(); await page.waitForTimeout(200);
 }
-/* La Période (évolution 29 d) : « Réel et calage » se lit et se règle dans le panneau à côté du tableau ; on l'ouvre s'il
- * ne l'est pas. La page Période doit être ouverte. (La version 2 : rien.) */
-async function reelEtCalage(page) {
-  const b = page.locator('#journee-periode [data-pv="panneau"][data-genre="reel"]');
-  if (!(await b.count()) || (await b.getAttribute('aria-pressed')) === 'true') return;
-  await b.click(); await page.waitForTimeout(200);
-}
 /* Le panneau d'un service de la Synthèse (évolution 29 a) : on clique sa rangée. Son pic au travail, ses personnes sans
  * travail, l'attente de ses arrivages et « Voir dans le planning » s'y lisent. */
 async function serviceSynthese(page, service, jour = 0) {
@@ -354,4 +347,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, reelEtCalage, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, retour, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, retour, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

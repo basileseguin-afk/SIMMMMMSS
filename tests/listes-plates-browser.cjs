@@ -134,7 +134,7 @@ const LISTE=sel=>{const l=document.querySelector(sel),R=l.getBoundingClientRect(
   assert.ok(menu.version.taille>=13,'le numéro de version : 13 px au moins');
   assert.deepEqual([menu.memeTexte,menu.unSeul],[true,1],'le texte lu du menu ne change pas, hors la place du numéro de version');
   // (Évolution 26 c : « Commandes » ; 26 f : « Régler » dans l'ordre du travail, chaque entrée au nom de sa page.)
-  assert.deepEqual(menu.entrees,['Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles'],'le menu a ses entrées, dans l’ordre');
+  assert.deepEqual(menu.entrees,['Synthèse','En direct','Planning','Détails','Comparer','Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles'],'le menu a ses entrées, dans l’ordre');
 
   // 5. Le fil du haut ne répète pas un mot.
   const fils={};

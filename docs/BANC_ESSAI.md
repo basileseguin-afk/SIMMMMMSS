@@ -2963,7 +2963,10 @@ d'avant sans statut ; les deux outils) et `tests/calage-formes-browser.cjs`
 formule en clair et le statut de chaque ligne, ceux du module ; les
 candidats ; le nuage, la part choisie, le jour survolé ; le prévu de la
 Période et celui de la Synthèse égaux à ceux du module ; la phrase de tête ;
-les classeurs exportés).
+les classeurs exportés). Évolution 32, seconde moitié : le panneau « Réel et
+calage » quitte « Période » ; ce test est remplacé par
+`tests/calage-groupe-browser.cjs` (le détail d'un groupe de rôles, dans la
+page « Calage ») et `tests/periode-calage-browser.cjs`.
 
 ### Une formule par service : contrôle et limites (évolution 17 d)
 
@@ -3006,7 +3009,10 @@ les classeurs exportés).
   puissance (sa formule, son statut, son nuage de points) et une ligne en
   sur-effectif (l'effectif mis, sa borne) ; la Synthèse avec la politique (la
   phrase de tête, le bloc « Politique d'effectif »). Seize captures,
-  vérifiées une à une et gardées hors du dépôt (`$ORY_CAPTURES`).
+  vérifiées une à une et gardées hors du dépôt (`$ORY_CAPTURES`). Évolution
+  32, seconde moitié : le rapport du calage n'est plus dans « Période » ; ce
+  test est retiré, `tests/calage-groupe-browser.cjs` vérifie la formule, le
+  statut et le nuage d'un groupe dans la page « Calage ».
 - Non-régression (`tests/evolution-17-non-regression.test.cjs`) : une
   sauvegarde d'avant (une politique gardée avant l'évolution) se relit champ
   par champ et donne le prévu d'avant ; le résultat d'une journée, ses
@@ -3059,19 +3065,30 @@ pour une ligne, le prévu de son modèle retenu appris sans la part du jour
 (section 2). Le total de l'unité, chaque jour où chaque ligne a son prévu :
 la somme des prévus. Le découpage est celui des lignes : un mois laissé de
 côté quand chaque ligne se valide par mois (deux mois appris, de quatorze
-jours au moins), sinon une semaine. Quatre critères, chacun à part :
-l'écart moyen journalier du total (la moyenne des écarts absolus, divisée par
-le réel moyen) ≤ 5 % ; le biais (la moyenne des écarts, divisée par le réel
-moyen) entre −2 et +2 % ; la bande P10–P90 (le prévu ± 1,2816 σ, σ mesuré
-sur les autres parts que celle du jour) contient le réel 70 à 90 % des
-jours ; chaque ligne fait mieux, hors échantillon, que la constante et que
-le calcul seul (une ligne hors simulation est sans objet). Le calage
-« tient » quand tout tient ; sinon le verdict dit chaque raison. Sur l'unité
-fictive de l'évolution 17, des heures fabriquées à un facteur connu près
-(1,3 et 0,8, avec 4 % de bruit) : le calage retrouve 1,31 et 0,80, l'écart
-est de 2,3 %, le biais de −0,1 %, la bande contient 80 % des 59 jours, il
-tient ; des heures sans lien avec le travail : 8,2 % d'écart, les lignes
-gardent la constante, il ne tient pas.
+jours au moins), sinon une semaine. Trois seuils, chacun à part, sur le
+total de l'unité : l'écart moyen journalier (la moyenne des écarts absolus,
+divisée par le réel moyen) ≤ 5 % ; le biais (la moyenne des écarts, divisée
+par le réel moyen) entre −2 et +2 % ; la fourchette P10–P90 (le prévu ±
+1,2816 σ, σ mesuré sur les autres parts que celle du jour) contient le réel
+70 à 90 % des jours. Le calage « tient » quand le total les tient tous les
+trois ; sinon le verdict dit chaque raison.
+
+Évolution 32, seconde moitié (décision du 04/12) : le quatrième critère
+d'avant, « chaque ligne fait mieux, hors échantillon, que la constante et
+que le calcul seul », sort des critères ; le seuil par service se juge au
+test à l'aveugle. Chaque groupe de rôles garde ses mesures hors échantillon
+et dit son état, d'après le modèle retenu : « calé » (une correction du
+calcul) ; « le calcul tel quel » (le calcul seul) ; « comme les mois
+passés » (la constante : il ne suit pas le travail des vols) ; « non
+simulé » (hors simulation). Le texte du verdict commence par cet état.
+
+Sur l'unité fictive de l'évolution 17, des heures fabriquées à un facteur
+connu près (1,3 et 0,8, avec 4 % de bruit) : le calage retrouve 1,31 et
+0,80, l'écart est de 2,3 %, le biais de −0,1 %, la fourchette contient 80 %
+des 59 jours, il tient ; la cuisine et la plonge sont « calées », le bureau
+« non simulé ». Des heures sans lien avec le travail : 8,2 % d'écart, les
+groupes gardent la constante (« comme les mois passés »), il ne tient pas,
+par l'écart moyen ; avant, chaque ligne était aussi une raison.
 
 **L'outil.**
 
@@ -3106,7 +3123,18 @@ d'affichage n'y entre pas. La reprise (`reprendre`, que la seconde moitié
 branchera, une fois) : la politique gardée dans « ory-calage-v1 » devient un
 calage gardé et utilisé, nommé d'après sa période (« Calage du 28 septembre
 2026 au 29 novembre 2026 »), à refaire (ce qu'il suppose n'est pas connu),
-sans verdict ; « ory-calage-v1 » ne change pas.
+sans verdict ; « ory-calage-v1 » ne change pas. (Seconde moitié : la page
+« Calage » la branche à la première ouverture, une fois, et la politique
+quitte alors « ory-calage-v1 » ; la correspondance, les décisions et les
+facteurs appliqués y restent.) (Retouche 50b.1 : la signature d'un calage se
+fait par une seule fonction, `signatureDuCalage`, aux règles d'import de
+l'unité, celles de sa sauvegarde, pour l'apprentissage, la page « Calage »,
+« Période », « Contrôles » et l'outil. Avant, la page signait aux règles
+par défaut : sur une unité qui a ses règles, un calage se disait « à
+refaire » dès qu'il était gardé. Un calage gardé avant la retouche, s'il n'a
+rien d'autre à refaire, redevient « à jour » sans rien réécrire : sa
+signature a toujours été faite aux règles de l'unité, par l'apprentissage.
+`tests/calage-regles-browser.cjs`.)
 
 **La sauvegarde.** « Tout sauvegarder » porte les deux entrées : les
 calages gardés parmi les parties, les mois appris à la fin, après les vols,

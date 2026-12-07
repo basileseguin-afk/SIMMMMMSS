@@ -4,7 +4,7 @@ Un écran nouveau n'est accepté que s'il respecte cette charte. Un écart voulu
 
 A. L'ordre du travail
 1. Les compagnies d'abord, les vols à la fin. L'utilisateur décrit son site, puis importe les vols pour simuler. L'import ne crée jamais de compagnie : il rattache, et signale ce qu'il ne sait pas rattacher.
-2. Le menu suit l'ordre du travail. « Régler » : Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Contrôles. « Lire » vient au-dessus.
+2. Le menu suit l'ordre du travail. « Régler » : Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Calage, Contrôles. « Lire » vient au-dessus.
 3. Une chose, un endroit. Une commande, une équipe, un temps se règlent à un seul endroit. Une seconde vue (un tableau) est permise si elle reste liée dans les deux sens.
 4. Ce qui manque se dit dans « Contrôles ». Toute création incomplète, toute ligne non rattachée, toute valeur à compléter y devient un point, avec un bouton qui mène droit à l'endroit qui le règle.
 5. Créer en copiant. Un objet nouveau peut partir d'un objet qui existe.

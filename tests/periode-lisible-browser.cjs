@@ -2,9 +2,11 @@
  * les vols fictifs (tests/plan-rejoue-fictif.cjs), à 1 280 px de large :
  *   — la colonne « Unité » est la première colonne de chiffres, juste après le
  *     jour : elle se voit sans faire défiler, même quand le tableau déborde ;
- *   — les champs de la correspondance (« 7,5 h titulaire », « 7 h intérim »)
+ *   — les champs des heures d'un ETP (« 7,5 h titulaire », « 7 h intérim »)
  *     montrent leur valeur entière, écrite à la française ; une valeur refusée
- *     est nommée, rien n'est écrit ;
+ *     est nommée, rien n'est écrit (évolution 32, seconde moitié : dans
+ *     « Rôles et services » de la page Calage ; avant, dans la correspondance
+ *     de « Réel et calage », à côté du tableau) ;
  *   — l'explication des jours incomplets ne s'affiche qu'une fois, en une
  *     phrase, derrière « ? » avec comment les jours sont comptés (évolution
  *     29 d : un panneau à côté, qui reste ouvert d'un rendu à l'autre ; avant,
@@ -102,11 +104,14 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   assert.equal(await page.locator('#pv-panneau').evaluate(a=>!a.hidden&&a.dataset.genre==='aide'),true,'ouvert après un nouveau rendu');
   assert.equal(fois((await lire()).page,/manque des vols d’un jour voisin/g),1,'la phrase, toujours une seule fois');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(200);
-  // « Réel et calage » s'ouvre dans le même panneau.
-  await page.locator('#journee-periode [data-pv="panneau"][data-genre="reel"]').click();await attendre(200);
 
-  // 4. La correspondance : « 7,5 h titulaire », « 7 h intérim » — la valeur entière, à la française.
-  const titulaire=page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first(),interim=page.locator('#journee-periode [data-cal-champ="base-interim"]').first();
+  // 4. Les heures d'un ETP : « 7,5 h titulaire », « 7 h intérim » — la valeur entière, à la française. (Évolution 32 : dans
+  //    « Rôles et services » de la page Calage, un groupe de rôles ouvert.)
+  await nav.aller(page,'rg-calage');
+  await page.locator('#rg-calage [data-ca-action="roles"]').click();await attendre(200);
+  await page.locator('#rg-calage [data-ca-action="nouveau-groupe"]').click();await attendre(200);
+  const BASE='#rg-calage [data-ca-champ="base-titulaires"]:not([data-ca-role])';
+  const titulaire=page.locator(BASE),interim=page.locator('#rg-calage [data-ca-champ="base-interim"]:not([data-ca-role])');
   await titulaire.scrollIntoViewIfNeeded();
   assert.equal(await titulaire.inputValue(),'7,5','le champ affiche « 7,5 »');
   assert.equal(await interim.inputValue(),'7');
@@ -119,19 +124,20 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   }
   // La plus longue valeur admise tient aussi ; elle s'enregistre, à la virgule.
   await titulaire.fill('23,75');await titulaire.press('Tab');await attendre(300);
-  assert.equal(await page.evaluate(()=>Sim.calage.correspondance.bases.defaut.titulaires),23.75);
-  const long=page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first();
+  const defaut=()=>page.evaluate(()=>Sim.calagePage.reglages().correspondance.bases.defaut.titulaires);
+  assert.equal(await defaut(),23.75);
+  const long=page.locator(BASE);
   assert.equal(await long.inputValue(),'23,75');
   {const p=await place(long);assert.ok(p.texte<=p.interieur&&p.defile<=0,'« 23,75 » tient dans le champ : '+JSON.stringify(p));}
   // Une valeur refusée est nommée ; rien n'est écrit, le champ reprend la valeur gardée.
   await long.fill('beaucoup');await long.press('Tab');await attendre(300);
-  assert.match(await page.locator('#journee-periode .pc-refus').innerText(),/Refusé — .*titulaires : des heures, de plus de 0 à 24/);
-  assert.equal(await page.evaluate(()=>Sim.calage.correspondance.bases.defaut.titulaires),23.75,'rien n’est écrit');
-  assert.equal(await page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first().inputValue(),'23,75');
+  assert.match((await page.locator('#notifs .notif:not(.sort)').allInnerTexts()).join(' '),/Refusé\s:\s.*titulaires\s:\sdes heures, de plus de 0 à 24/);
+  assert.equal(await defaut(),23.75,'rien n’est écrit');
+  assert.equal(await page.locator(BASE).inputValue(),'23,75');
   // Le point est accepté comme la virgule.
-  await page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first().fill('7.5');await page.keyboard.press('Tab');await attendre(300);
-  assert.equal(await page.evaluate(()=>Sim.calage.correspondance.bases.defaut.titulaires),7.5);
-  assert.equal(await page.locator('#journee-periode [data-cal-champ="base-titulaires"]').first().inputValue(),'7,5');
+  await page.locator(BASE).fill('7.5');await page.keyboard.press('Tab');await attendre(300);
+  assert.equal(await defaut(),7.5);
+  assert.equal(await page.locator(BASE).inputValue(),'7,5');
 
   assert.deepEqual(errors,[],errors.join(' | '));
   console.log('periode-lisible-browser : ok — la colonne Unité juste après le jour, visible à 1 280 px sans défiler ; « 7,5 » en entier ; les jours incomplets expliqués une fois, derrière « ? ».');

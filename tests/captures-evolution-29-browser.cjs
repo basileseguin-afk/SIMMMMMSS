@@ -5,7 +5,8 @@
  *   — la Synthèse ; le panneau d'un service ; « Tout le détail » ; les « ? » des chiffres et du tableau ;
  *   — En direct, « En ce moment » fermé ; le panneau « En ce moment » ;
  *   — le Planning ; le panneau d'une barre ; « Tableau des équipes » ; « ? » ;
- *   — la Période, avant et après « Simuler la période » ; le détail d'un jour ; « ? » ; « Réel et calage » ;
+ *   — la Période, avant et après « Simuler la période » ; le détail d'un jour ; « ? » (« Réel et calage », capturé
+ *     jusqu'à l'évolution 32, est devenu la page « Calage » : tests/calage-page-browser.cjs la mesure) ;
  *   — Comparer, les essais A et B retenus ; « ? ».
  * Chaque capture est vérifiée : sa taille, le thème (le fond de la page et celui du menu), le panneau ouvert à l'écran, la
  * fenêtre et le menu qui ne défilent pas.
@@ -27,7 +28,7 @@ const UNITES = ['fictive', 'grande'];
 const VUES = ['synthese', 'synthese-service', 'synthese-tout-le-detail', 'synthese-aide-chiffres', 'synthese-aide-tableau',
   'direct', 'direct-en-ce-moment',
   'planning', 'planning-barre', 'planning-tableau', 'planning-aide',
-  'periode', 'periode-simulee', 'periode-jour', 'periode-aide', 'periode-reel',
+  'periode', 'periode-simulee', 'periode-jour', 'periode-aide',
   'comparer', 'comparer-aide'];
 /** La largeur et la hauteur d'un PNG, lues dans son en-tête (IHDR). */
 const taillePng = f => { const b = fs.readFileSync(f); assert.equal(b.toString('latin1', 1, 4), 'PNG', f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -121,10 +122,8 @@ const OUVERT = sel => { const e = document.querySelector(sel); if (!e || e.hidde
         await capturer('periode-simulee');
         await page.locator('#pv-periode tr[data-pv-jour] th').nth(1).click(); await attendre();
         await capturer('periode-jour', '#pv-panneau');
-        for (const q of ['aide', 'reel']) {
-          await page.locator(`#pv-periode [data-pv="panneau"][data-genre="${q}"]`).click(); await attendre();
-          await capturer('periode-' + q, '#pv-panneau');
-        }
+        await page.locator('#pv-periode [data-pv="panneau"][data-genre="aide"]').click(); await attendre();
+        await capturer('periode-aide', '#pv-panneau');
         await page.locator('#pv-panneau [data-pv="fermer"]').click(); await attendre();
 
         /* ---- Comparer ---- */
@@ -139,6 +138,6 @@ const OUVERT = sel => { const e = document.querySelector(sel); if (!e || e.hidde
       } finally { await site.effacer(); await ctx.close(); }
     }
     assert.equal(faites.length, VUES.length * UNITES.length * TAILLES.length * 2, 'chaque vue, sur les deux unités, aux deux tailles, dans les deux thèmes');
-    console.log('OK captures de l’évolution 29 : ' + faites.length + ' captures dans ' + dossier + ' — ' + VUES.length + ' vues (la Synthèse et ses quatre panneaux ; En direct et « En ce moment » ; le Planning, une barre, « Tableau des équipes », « ? » ; la Période avant et après la simulation, un jour, « ? », « Réel et calage » ; Comparer et « ? »), sur l’unité fictive et la grande unité fictive, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : le thème, le panneau à l’écran, la fenêtre et le menu qui ne défilent pas');
+    console.log('OK captures de l’évolution 29 : ' + faites.length + ' captures dans ' + dossier + ' — ' + VUES.length + ' vues (la Synthèse et ses quatre panneaux ; En direct et « En ce moment » ; le Planning, une barre, « Tableau des équipes », « ? » ; la Période avant et après la simulation, un jour, « ? » ; Comparer et « ? »), sur l’unité fictive et la grande unité fictive, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : le thème, le panneau à l’écran, la fenêtre et le menu qui ne défilent pas');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

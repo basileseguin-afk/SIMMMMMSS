@@ -30,9 +30,9 @@ const FICHIER_DETTE=path.join(__dirname,'charte-dette.json');
  *  dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par service. */
 const BUDGET={mots:150,phrases:1,deplier:0,boutons:12,colonnes:7};
 const EXCEPTIONS={'j-chiffres':{colonnes:8},'recap-commandes':{colonnes:Infinity}};
-/** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e) :
- *  aucune dette. */
-const NEUVES=['mu-commandes','fiche-commande','recap-commandes'];
+/** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e), la
+ *  page « Calage » (évolution 32) : aucune dette. */
+const NEUVES=['mu-commandes','fiche-commande','recap-commandes','rg-calage'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */
@@ -97,7 +97,8 @@ function ecartDe(id,m){
 }
 const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
 
-(async()=>{
+// Lancé seul : le relevé de chaque page. Requis (tests/calage-page-browser.cjs) : la mesure, pour d'autres écrans.
+if(require.main===module)(async()=>{
  const reecrire=process.argv.includes('--reecrire');
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const erreurs=[],releve={},details={};
@@ -170,3 +171,5 @@ const lireDette=()=>JSON.parse(fs.readFileSync(FICHIER_DETTE,'utf8'));
     +dans+' tiennent le budget de la règle 8, les autres ne dépassent pas leur dette.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
+
+module.exports={mesurer,BUDGET,EXCEPTIONS};

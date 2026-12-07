@@ -833,7 +833,7 @@ function initAteliers(){
     // Le plan dit « aménagé » d'après les ateliers : il doit suivre leur saisie.
     // La liste du barème marque les services qui portent une équipe : elle doit
     // donc se redessiner quand les ateliers bougent.
-    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();if(Sim.calage)Sim.calage.rendreJour();majDisposer();majSiteReglages();},
+    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();},
     // Une case se règle dans le chemin d'une commande : l'ouvrir d'ailleurs y mène.
     onglet:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // Le chemin d'une commande mène à son flux (Chemins) et à ses services (Équipes).
@@ -1108,7 +1108,9 @@ function listeDesReglages(){
 }
 function pointsDesCompagnies(){
   const at=Sim.ateliers;if(!at||!window.OrlyCompagnies)return [];
-  const out=[];
+  // Évolution 32 (seconde moitié) : les points de la page « Calage » (calage-page.js, `pointsDeControle`), chacun avec le
+  // panneau qui le règle.
+  const out=Sim.calagePage?Sim.calagePage.points():[];
   if(!at.compagnies){
     // Retouche 42.1 (g) : le point ne parle plus des vols ; il compte les compagnies de la liste que le geste fera.
     const n=listeDesReglages().length;
@@ -1625,9 +1627,9 @@ function appliquerLectureSeule(oui){
   lectureSeule=!!oui;
   if(lectureSeule)document.body.dataset.lecture='seule';else delete document.body.dataset.lecture;
   majInterrupteurLecture();
-  // « Disposer les zones » règle la disposition : son panneau se referme. Le calage sur le réel garde des réglages : il attend.
+  // « Disposer les zones » règle la disposition : son panneau se referme. (Le calage sur le réel, dans « Période » jusqu'à
+  // l'évolution 32, est la page « Calage » : en lecture seule, elle est fermée comme les autres pages de « Régler ».)
   if(lectureSeule)disposerLesZones(false);
-  const reel=document.getElementById('pv-reel');if(reel)reel.inert=lectureSeule;
   // Une page fermée, ouverte à l'instant : on la quitte — pour la Synthèse si la journée se calcule, sinon pour l'accueil.
   if(lectureSeule&&activeView!=='accueil'&&pageFermee(document.body.dataset.sous)){
     if(journeeCalculee()&&Sim.onglets)Sim.onglets.choisir('j-chiffres');else showView('accueil');
@@ -1721,6 +1723,8 @@ function initOnglets(){
       if(id==='mu-commandes'&&lieu==='ajout'&&Sim.commandes&&!lectureSeule){Sim.commandes.ouvrirAjout();return;}
       // Le récap des temps (évolution 28 e) : « Temps par vol », « Temps par vol par service », l'entrée de « Services ».
       if(id==='mu-commandes'&&lieu==='recap'&&Sim.commandes){Sim.commandes.voir('recap');return;}
+      // « Calage » (évolution 32, seconde moitié) : « ajouter », « roles », « calage:<id> », « mois:<AAAA-MM> ».
+      if(id==='rg-calage'&&Sim.calagePage){Sim.calagePage.allerA(lieu);return;}
       if(!Sim.unite)return;
       if(id==='mu-services'&&Sim.unite.allerA)Sim.unite.allerA(lieu);
       if(id==='mu-flux'&&Sim.unite.allerChemins)Sim.unite.allerChemins(lieu);},
@@ -1742,6 +1746,9 @@ function initOnglets(){
       if(vue==='ateliers'&&Sim.ateliers)Sim.ateliers.surOnglet(id);
       if((id==='mu-services'||id==='mu-pas'||id==='mu-flux')&&Sim.unite)Sim.unite.rendre();
       if(id==='mu-commandes'&&Sim.commandes)Sim.commandes.rendre();
+      if(id==='rg-calage'&&Sim.calagePage)Sim.calagePage.rendre();
+      // La ligne du calage utilisé se relit à l'arrivée sur « Période » (évolution 32, seconde moitié).
+      if(id==='j-periode'&&Sim.periode)Sim.periode.rendreVue();
     }
   });
   // Les outils d'une vue (annuler, Excel, importer) montent sur la barre des
@@ -1781,7 +1788,9 @@ function gestesFichiers(){
     'journee-json':{faire:exporter},
     'periode':{faire:exporterPeriode,etat:()=>{const pe=Sim.periode;
       if(!pe||!pe.resultat||!pe.description())return {ok:false,raison:'Aucune période simulée.'};
-      return pe.aJour()?{ok:true}:{ok:false,raison:'À relancer d’abord : un réglage ou les vols ont changé depuis le calcul.'};}}
+      return pe.aJour()?{ok:true}:{ok:false,raison:'À relancer d’abord : un réglage ou les vols ont changé depuis le calcul.'};}},
+    // Évolution 32 (seconde moitié) : le classeur standard d'apprentissage, vide (le même que la page « Calage »).
+    'apprentissage-vide':{faire:()=>{if(Sim.calagePage)Sim.calagePage.telechargerModele();}}
   };
 }
 const CLE_DERNIERE_SAUVEGARDE='ory-ui-derniere-sauvegarde';   // une préférence d'affichage (`ory-ui-…`), hors des données
@@ -1793,6 +1802,37 @@ function majFichiers(){
   if(window.OrlyFichiers&&OrlyFichiers.verrouiller)OrlyFichiers.verrouiller(document,hote,lectureSeule,window.OrlyLectureSeule?OrlyLectureSeule.RAISON:'',window.OrlyLectureSeule?OrlyLectureSeule.MOT:'');
   const d=document.getElementById('sauvegarde-date');
   if(d&&window.OrlyFichiers){let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}d.textContent=OrlyFichiers.direSauvegarde(iso);}
+  // La place que l'outil prend dans ce navigateur (retouche 50b.1), relue à chaque ouverture de la page.
+  const place=document.getElementById('sauvegarde-place');
+  if(place&&window.OrlyFichiers&&window.OrlyMoisAppris)place.textContent=OrlyFichiers.direPlace({caracteres:OrlyMoisAppris.place(localStorage).total});
+}
+/* Ce que l'outil garde dans ce navigateur (retouche 50b.1) : les vols chargés, les mois passés, les calages (la question de la remise). */
+function ceQueGardeLeNavigateur(){
+  let vols=false;try{vols=localStorage.getItem(CLE_VOLS)!==null;}catch(e){vols=false;}
+  const mois=moisAppris(),cg=window.OrlyCalagesGardes?OrlyCalagesGardes.lire(localStorage).entree:null;
+  return {vols,mois:mois?mois.mois.length:0,calages:cg?cg.calages.length:0};
+}
+/* « Remettre l'outil à zéro » (retouche 50b.1) : une question ; puis chaque entrée de l'outil dans ce
+ * navigateur (« ory-… », « orly-… », préférences comprises ; pas le tiroir de la version 2) est effacée, et la page se
+ * recharge, vide, comme au premier jour. « Tout sauvegarder, puis remettre à zéro » rend d'abord le fichier. */
+async function remettreAZero(){
+  if(lectureSeule||!window.OrlyFichiers)return;
+  let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}
+  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}));
+  if(!choix)return;
+  if(choix==='sauver')sauvegardeComplete();
+  // Le rechargement ne pose pas de question : ce qui reste à sauvegarder a été proposé juste avant.
+  if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sansQuestion();
+  const effacer=()=>{
+    // La révision part en dernier (entreesAEffacer). Deux passes : une préférence réécrite pendant la première part à la seconde.
+    for(let passe=0;passe<2;passe++){
+      const cles=[];try{for(let i=0;i<localStorage.length;i++)cles.push(localStorage.key(i));}catch(e){/* stockage indisponible */}
+      for(const k of OrlyFichiers.entreesAEffacer(cles))try{localStorage.removeItem(k);}catch(e){/* déjà partie */}
+    }
+    location.reload();
+  };
+  // Le fichier part avant le rechargement : le navigateur a le temps de le prendre.
+  if(choix==='sauver')setTimeout(effacer,600);else effacer();
 }
 /* « Réglages » (évolution 23 e, reglages-page.js) : une liste de sections à gauche, la section choisie à droite. Les
  * panneaux restent ceux d'avant ; le module pose la liste à côté d'eux. */
@@ -1929,14 +1969,20 @@ const PILES={
   at:{pile:()=>(Sim.ateliers?{faits:Sim.ateliers.undo,refaits:Sim.ateliers.redo}:null),etat:()=>JSON.stringify(Sim.ateliers.state),entree:e=>JSON.stringify(e),
     jouer:r=>Sim.ateliers.histoire(r)},
   // Les vols (évolution 30 a) : un import, « Retirer les vols ». Un pas se reconnaît à son entrée.
-  vo:{pile:()=>({faits:histoireVols.avant,refaits:histoireVols.apres}),etat:()=>jetonDesVols(pasCourant()),entree:pas=>jetonDesVols(pas),jouer:r=>rejouerVols(r)}
+  vo:{pile:()=>({faits:histoireVols.avant,refaits:histoireVols.apres}),etat:()=>jetonDesVols(pasCourant()),entree:pas=>jetonDesVols(pas),jouer:r=>rejouerVols(r)},
+  // La page « Calage » (évolution 32, seconde moitié) : un calage gardé, utilisé, renommé, supprimé ; un mois ajouté ou
+  // retiré ; un groupe de rôles changé. Un pas se reconnaît à l'état qu'il laisse (calage-page.js).
+  ca:{pile:()=>(Sim.calagePage?{faits:Sim.calagePage.histoire.faits,refaits:Sim.calagePage.histoire.refaits}:null),etat:()=>Sim.calagePage.etat(),
+    entree:pas=>Sim.calagePage.jeton(pas.apres),jouer:r=>{Sim.calagePage.jouer(r);if(window.OrlyNotif)OrlyNotif.bouger();}}
 };
 function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importeLe+'|'+(pas.entree.fichier||''):'');}
 /** Le nom qu'un historique donne à notifications.js, et sa clé ici. */
-const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo'};
+const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
-  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo'],'u-sauvegarde':['vo']};
+  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo'],'u-sauvegarde':['vo'],
+  // « Appliquer au barème » (page « Calage ») touche aussi les temps par vol et les cases : un seul pas.
+  'rg-calage':['ca','rg','at']};
 const ordreGestes={faits:[],defaits:[]};
 const longueurPile=(k,refaire)=>{const p=PILES[k].pile();return p?(refaire?p.refaits:p.faits).length:0;};
 const dessusPile=(k,refaire)=>{const p=PILES[k].pile(),l=p?(refaire?p.refaits:p.faits):[];return l[l.length-1];};
@@ -3023,66 +3069,115 @@ function initPeriode(){
     mesurer:majHauteurEntete,
     exporter:exporterPeriode,
     notifier:toast,
-    rendu:()=>{if(Sim.calage)Sim.calage.rafraichir();},
-    // Le réel de l'unité jour par jour, pour la courbe (évolution 15 d) : celui du dernier rendu de « Réel et calage ».
-    reel:()=>(Sim.calage?Sim.calage.reelDeLUnite():null),
+    // Le réel de l'unité jour par jour, pour la courbe (évolution 15 d) : depuis l'évolution 32, celui des mois passés.
+    reel:bilan=>(Sim.calagePage?Sim.calagePage.reelDeLUnite(bilan):null),
+    // La ligne du calage utilisé, sous le résumé (évolution 32, seconde moitié) : son nom, « à refaire » ; ou aucun.
+    calage:()=>(Sim.calagePage?Sim.calagePage.ligneDuCalage():null),
     // Les colonnes des services dans l'ordre des chemins (correction 17 b), comme la Synthèse et le planning ; sans chemin, l'ordre du bilan.
     ordre:ids=>{const p=((Sim.ateliers&&Sim.ateliers.args)||{}).parcours;
       return window.OrlyOrdreServices&&OrlyOrdreServices.avecCases(p)?OrlyOrdreServices.ordreDesServices(p,ids):ids;}
   });
-  initCalage();
   Sim.periode.rendre();
 }
 
 /* ==========================================================================
- *  RÉEL ET CALAGE (banc d'essai, évolution 11 — docs/BANC_ESSAI.md, § 10)
- *  Sous le tableau de la page Période : le réel par jour et par rôle, en
- *  mémoire le temps de la page ; la correspondance et les décisions, gardées
- *  dans « ory-calage-v1 » (et dans « Tout sauvegarder »).
+ *  LE CALAGE (banc d'essai, évolution 11 ; depuis l'évolution 32, la page
+ *  « Calage », calage-page.js). « ory-calage-v1 » garde les rôles et services
+ *  (la correspondance), les décisions et les facteurs appliqués ; les calages
+ *  gardés et les mois passés ont leurs entrées (calages-gardes.js,
+ *  mois-appris.js). Le panneau « Réel et calage » de la page Période n'est plus.
  * ==========================================================================*/
 const CLE_CALAGE='ory-calage-v1';
-function initCalage(){
-  if(!window.OrlyCalageVue||!window.OrlyReel)return;
-  Sim.calage=new OrlyCalageVue.VueCalage({
-    bilan:()=>(Sim.periode&&Sim.periode.aJour()?Sim.periode.resultat.bilan:null),
-    periode:()=>(Sim.periode&&Sim.periode.aJour()?Sim.periode.resultat.periode:null),
-    services:servicesDisponibles,
-    reglages:()=>{try{return JSON.parse(localStorage.getItem(CLE_CALAGE)||'null');}catch(e){return null;}},
-    enregistrer:r=>{if(lectureSeule)return;   // (évolution 22 f : en lecture seule, les réglages du calage ne changent pas)
-      try{localStorage.setItem(CLE_CALAGE,JSON.stringify(r));}catch(e){toast('Réglages du calage non enregistrés : stockage indisponible.');}},
-    notifier:toast,
-    // La politique d'effectif (évolution 11 d) : ce que suppose un calage, appliquer un × a au barème, la journée affichée.
-    signature:signatureCalage,
-    // Le travail des services × k au barème : le refus s'il ne corrigerait pas tout leur travail ; sinon, fait, et de quoi revenir.
+/** Le travail des services × k au barème (évolution 11 d) : vérifier, appliquer (rend de quoi revenir), revenir. */
+function gestesDuTravail(){
+  return{
     verifierTravail:(services,k)=>facteurDesServices(services,k).refus,
     appliquerTravail:(services,k)=>{
       const r=facteurDesServices(services,k);if(r.refus)return{refus:r.refus};
       changerTravail(r,services.join(', ')+' : travail × '+String(Math.round(k*1000)/1000).replace('.',',')+' aux temps par vol.');
       return{avant:r.avant};
     },
-    annulerTravail:avant=>changerTravail(OrlyCalagePeriode.annulerFacteur(etatDuTravail(),avant),'Les temps par vol d’avant le calage sont rétablis.'),
-    journee:journeeCalee,
-    // Le rejeu à effectif imposé (évolution 11 f) : les équipes, pour lire un planning ; la période à rejouer, et sa signature.
-    ateliers:()=>(Sim.ateliers?Sim.ateliers.state.ateliers:[]),
-    periodeDuRejeu:()=>(Sim.periode&&programmeDate()?{unite:Sim.periode.a.unite(),vols:programmeDate(),options:Sim.periode.a.options()}:null),
-    signaturePeriode:signaturePeriode,
-    // Un réel importé, écarté, une correspondance changée : la courbe de la page Période suit (évolution 15 d).
-    // Une politique gardée ou oubliée : la phrase de tête de la Synthèse suit (évolution 17 c).
-    apres:()=>{if(Sim.periode)Sim.periode.rendreCourbe();if(Sim.vue&&Sim.vue.rendreBilan)Sim.vue.rendreBilan();}
+    annulerTravail:avant=>changerTravail(OrlyCalagePeriode.annulerFacteur(etatDuTravail(),avant),'Les temps par vol d’avant le calage sont rétablis.')
+  };
+}
+/* ==========================================================================
+ *  LA PAGE « CALAGE » (évolution 32, seconde moitié — calage-page.js)
+ *  Les calages gardés et les mois passés ; un panneau à côté. La page lit la
+ *  sauvegarde de l'unité telle que le navigateur la garde (sans les vols ni
+ *  les mois passés) : ce que suppose un calage, ce qu'il apprend.
+ * ==========================================================================*/
+/** La sauvegarde de l'unité, en mémoire, sans les vols ni les mois appris (comme « Tout sauvegarder » l'écrirait). */
+function sauvegardeDeLUnite(){
+  const contenu={};
+  PARTIES.forEach(p=>{
+    if(p.activite)return;
+    let brut=null;
+    try{brut=localStorage.getItem(p.cle);}catch(e){/* stockage indisponible */}
+    if(!brut)return;
+    try{contenu[p.cle]=JSON.parse(brut);}catch(e){return;}
+    if(p.cle===CLE_PLAN&&window.OrlyPlanMenage)contenu[p.cle]=OrlyPlanMenage.sansStockagesVides(contenu[p.cle]).plan;
   });
+  return{schema:'ory-sauvegarde',version:1,date:new Date().toISOString(),contenu};
+}
+function initCalagePage(){
+  if(!window.OrlyCalagePage||!OrlyCalagePage.PageCalage||!window.OrlyCalagesGardes||!window.OrlyMoisAppris)return;
+  reprendreLeCalageDAvant();
+  Sim.calagePage=new OrlyCalagePage.PageCalage({
+    stockage:localStorage,
+    sauvegarde:sauvegardeDeLUnite,
+    options:()=>({delaiChargement:CFG.loadDelay,decalage:CFG.shift}),
+    services:servicesDisponibles,
+    verrou:()=>lectureSeule,
+    notifier:toast,
+    marquer:()=>{if(window.OrlyNotif)OrlyNotif.marquer('calage');},
+    changement:calageChange,
+    unGeste,
+    ...gestesDuTravail(),
+    ateliers:()=>(Sim.ateliers?Sim.ateliers.state.ateliers:[]),
+    journee:journeeCalee
+  });
+  if(window.OrlyNotif)OrlyNotif.inscrire('calage',{version:()=>Sim.calagePage.histoire.version,defaire:()=>Sim.calagePage.jouer(false)});
+  Sim.calagePage.rendre();
+  // « Période » et la Synthèse se sont dessinées avant la page : elles lisent maintenant le calage utilisé.
+  calageChange();
+}
+/** Un calage, un mois, un groupe de rôles a changé : la ligne et la courbe de « Période », la Synthèse et « Contrôles » suivent. */
+function calageChange(){
+  if(Sim.periode)Sim.periode.rendreVue();
+  if(Sim.vue&&Sim.vue.rendreBilan)Sim.vue.rendreBilan();
+  rendreJourCale();
+  if(Sim.problemes)Sim.problemes.maj();
 }
 /**
- * Ce que suppose un calage : les réglages du barème (minutes, rendement, poste…), les liens, les équipes (l'effectif
- * saisi, pas celui du jour ; sans les commandes qu'une équipe « par compagnie » tire des vols du jour affiché), les
- * modes d'effectif, l'armement, l'encadrement et la correspondance.
+ * La reprise (évolution 32, seconde moitié), à la première ouverture : la politique d'effectif gardée dans « ory-calage-v1 »
+ * devient un calage gardé, utilisé et « à refaire » (calages-gardes.js, `reprendreDuStockage`), puis elle quitte
+ * « ory-calage-v1 » ; la correspondance, les décisions et les facteurs appliqués y restent. Une notification le dit, une
+ * fois : la politique partie, rien ne revient, même après la suppression du calage repris. En lecture seule, rien ne
+ * s'écrit : la reprise attend la prochaine ouverture. Refusée (une politique illisible, plus de place), rien ne bouge.
  */
-function signatureCalage(correspondance){
-  const st=(Sim.ateliers&&Sim.ateliers.state)||{};
-  // La présence au contrat (évolution 11 e) ne change pas la charge : elle n'y entre pas.
-  const equipes=(st.ateliers||[]).map(({personnes,personnesSaisies,lots,presenceContrat,...a})=>({...a,...(a.parCompagnie?{}:{lots}),personnes:Number.isInteger(personnesSaisies)?personnesSaisies:personnes}));
-  const encadrement=Object.fromEntries(Object.entries(st.encadrement||{}).map(([k,x])=>[k,x&&typeof x==='object'?{personnes:x.personnes,presence:x.presence}:x]));
-  return OrlyCalagePeriode.empreinte(JSON.stringify({modele:(Sim.reglages&&Sim.reglages.etat)||{},flux:Sim.flows?Sim.flows.state:null,equipes,
-    effectifs:st.effectifs||{},categories:st.categories||{},encadrement,correspondance}));
+function reprendreLeCalageDAvant(){
+  if(lectureSeule)return;
+  let ancien=null;
+  try{ancien=JSON.parse(localStorage.getItem(CLE_CALAGE)||'null');}catch(e){return;}
+  if(!ancien||typeof ancien!=='object'||Array.isArray(ancien)||ancien.politique===undefined||ancien.politique===null)return;
+  const r=OrlyCalagesGardes.reprendreDuStockage(localStorage);
+  if(!r.ok){toast('Le calage d’avant n’est pas repris : '+r.raison);return;}
+  const {politique,...reste}=ancien;
+  try{
+    if(Object.keys(reste).length)localStorage.setItem(CLE_CALAGE,JSON.stringify(reste));else localStorage.removeItem(CLE_CALAGE);
+  }catch(e){return;}
+  const c=r.id?OrlyCalagesGardes.utilise(localStorage):null;
+  // Sa propre clé : la notification d'une restauration, qui suit au même chargement, ne la remplace pas.
+  if(c)toast('Votre calage d’avant est gardé sous le nom « '+c.nom+' » : refaites-le pour avoir son verdict.',{cle:'calage-reprise',annulable:false});
+}
+/** Le prévu de la journée affichée par le calage utilisé (la Synthèse), ou null : aucun calage, ou rien à prévoir. */
+function prevuDuJourCale(){return Sim.calagePage?Sim.calagePage.prevuDuJour():null;}
+/** Le bloc « Politique d'effectif » de la Synthèse d'une journée : celui du calage utilisé (calage-vue.js, `rendreJour`). */
+function rendreJourCale(){
+  const box=document.getElementById('bilan-cale');
+  if(!box||!window.OrlyCalageVue||!OrlyCalageVue.rendreJour)return;
+  const c=Sim.calagePage?Sim.calagePage.utilise():null;
+  OrlyCalageVue.rendreJour(box,c?prevuDuJourCale():null,c?c.politique:null);
 }
 /** Le travail tel que le barème et les cases le portent. */
 function etatDuTravail(){
@@ -3132,7 +3227,7 @@ function initVueSimulation() {
     Sim.vue.rendreBilan = () => {
       const j = Sim.vue.vide ? null : journeeLue(), box = document.getElementById('bilan-journee');
       // Une politique d'effectif gardée (évolution 17 c) : la phrase de tête dit ce que l'unité mettrait, d'après les heures réelles.
-      const cale = j && Sim.calage ? Sim.calage.prevuDuJour() : null;
+      const cale = j ? prevuDuJourCale() : null;
       const ra = rattachementDeLImport();
       OrlySyntheseVue.rendre(box, j ? { reponses: j.reponses, resultat: j.r, k: j.k, essais: essaisRetenus(), prevuCale: cale ? cale.unite[0] : null,
         // Évolution 27 (c) : le nombre de vols ne compte pas les départs fixes.
@@ -3831,6 +3926,7 @@ function initControles() {
   document.getElementById('sauvegarde-export-site').addEventListener('click', () => sauvegardeComplete({ sansVols: true }));
   document.getElementById('sauvegarde-import-btn').addEventListener('click', () => document.getElementById('sauvegarde-import').click());
   document.getElementById('sauvegarde-import').addEventListener('change', restaurerSauvegarde);
+  { const z=document.getElementById('sauvegarde-zero'); if(z)z.addEventListener('click',()=>{if(!z.disabled)remettreAZero();}); }
   // zoom / fond de plan
   document.getElementById('zoom-in').addEventListener('click', () => zoomer(1.25));
   document.getElementById('zoom-out').addEventListener('click', () => zoomer(1/1.25));
@@ -3994,7 +4090,8 @@ function sauvegardeComplete({ sansVols = false } = {}) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   const r = document.getElementById('sauvegarde-etat');
   r.classList.remove('error');
-  const avec = [vols && 'les vols', mois && 'les mois appris'].filter(Boolean), sans = [charges && !vols && 'les vols', moisCharges && !mois && 'les mois appris'].filter(Boolean);
+  // « Mois passés » : le mot de la page « Calage » (charte, règle 24 ; retouche 50b.1, avant « mois appris »).
+  const avec = [vols && 'les vols', mois && 'les mois passés'].filter(Boolean), sans = [charges && !vols && 'les vols', moisCharges && !mois && 'les mois passés'].filter(Boolean);
   r.textContent = parties + (parties > 1 ? ' parties enregistrées' : ' partie enregistrée') + (avec.length ? ', avec ' + avec.join(' et ') : '')
     + (sans.length ? ', sans ' + sans.join(' ni ') : '') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
   // Le site seul, alors que des vols ou des mois appris sont chargés : ils ne sont pas dans ce fichier, et l'état de
@@ -4013,8 +4110,8 @@ const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargé
 const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
 /** Ce qu'une sauvegarde sans vols ni mois appris laisse au navigateur (évolution 32 f) : une phrase, pour les uns, les autres, ou les deux. */
 function phraseGardes(vols, mois) {
-  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois appris : les vols chargés et les mois appris sont gardés.';
-  if (mois) return 'Cette sauvegarde ne contient pas de mois appris : les mois appris sont gardés.';
+  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois passés : les vols chargés et les mois passés sont gardés.';
+  if (mois) return 'Cette sauvegarde ne contient pas de mois passés : les mois passés sont gardés.';
   return vols ? VOLS_GARDES : '';
 }
 /** Au démarrage, après une telle restauration : la notification, une fois (« 1 » : les vols, comme avant ; « mois » ; « vols-mois »). */
@@ -4075,7 +4172,7 @@ async function restaurerSauvegarde(e) {
       + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
       + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.') : '')
-      + (moisPortes ? (moisIci ? ' Les mois appris seront remplacés par ceux de la sauvegarde.' : ' Les mois appris de la sauvegarde seront chargés.') : '')
+      + (moisPortes ? (moisIci ? ' Les mois passés seront remplacés par ceux de la sauvegarde.' : ' Les mois passés de la sauvegarde seront chargés.') : '')
       + (volsGardes || moisGardes ? ' ' + phraseGardes(volsGardes, moisGardes) : '')
       + ' La page se rechargera. Les autres onglets ouverts du site devront être rechargés.',
       { titre: 'Restaurer cette sauvegarde ?', oui: 'Restaurer la sauvegarde', danger: true })) { e.target.value = ''; return; }
@@ -4413,8 +4510,9 @@ function exporterVols() {
 async function exporterPeriode(){
   const pe=Sim.periode;if(!pe||!pe.resultat||!pe.aJour())return;
   const r=pe.resultat,d=r.periode;
-  // Avec une politique d'effectif (évolution 11 d) : le prévu calé de chaque ligne, sa bande P10–P90.
-  const prevu=Sim.calage?Sim.calage.prevuPeriode():null;
+  // Avec une politique d'effectif (évolution 11 d) : le prévu calé de chaque ligne, sa bande P10–P90 ; depuis l'évolution
+  // 32, celui du calage utilisé (sa politique, ses rôles et services).
+  const prevu=Sim.calagePage?Sim.calagePage.prevuDesJours(r.bilan.joursTravail):null;
   // Les feuilles « Charge » et « Créneaux » (évolution 12 d) : echanges-charge.js, comme l'outil.
   const classeur=OrlyEchanges.periodeVersClasseur(r,{sauvegarde:'l’unité enregistrée dans ce navigateur',vols:dataSource,
     calculeLe:pe.calculeLe,reglages:pe.reglages||{delaiChargement:CFG.loadDelay,decalage:CFG.shift},...(prevu?{prevu}:{})});
@@ -4538,6 +4636,12 @@ function installerCentreReglages() {
     donnees.dataset.sous='u-sauvegarde';
     const unite=document.getElementById('view-flux');
     if(unite)unite.appendChild(donnees);
+  }
+  // « Calage » (évolution 32, seconde moitié) : sa page, dans la vue des équipes, comme en version 2 ; calage-page.js la dessine.
+  const vueEquipes=document.getElementById('view-ateliers');
+  if(vueEquipes&&!document.getElementById('rg-calage')){
+    const ca=document.createElement('section');ca.id='rg-calage';ca.className='ca-page';ca.dataset.sous='rg-calage';ca.setAttribute('aria-label','Calage');
+    vueEquipes.appendChild(ca);
   }
   // Les horaires des vols (délai de chargement, décalage) sont un réglage de la
   // simulation : ils rejoignent « Simulation › Réglages de la simulation ».
@@ -5140,7 +5244,7 @@ etape('réglages de la simulation',()=>{if(Sim.ateliers)Sim.ateliers.rendreMater
 // donc se dresser qu'une fois qu'ils sont là.
 etape('simulation',initVueSimulation);
 etape('problèmes',initProblemes);
-etape('période',initPeriode); etape('réglages qui jouent',initJouent);
+etape('période',initPeriode); etape('page calage',initCalagePage); etape('réglages qui jouent',initJouent);
 etape('menu',initOnglets); etape('fichiers',initFichiers); etape('réglages en liste',initReglagesPage); etape('zones des pages',initZonesDesPages); etape('plan rejoué',installerPlanRejoue); etape('vue en relief',initDirect);
 etape('accueil',initDemarrage);
 etape('annuler',initAnnuler);

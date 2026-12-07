@@ -78,7 +78,7 @@ const C='#mu-pas';
   assert.ok(boutonsAvant.some(b=>b.page==='mu-services')&&boutonsAvant.some(b=>b.page==='mu-flux')&&boutonsAvant.some(b=>b.page==='j-chiffres'),'des boutons vers « Services et équipes », « Chemins » et la Synthèse');
   assert.deepEqual(boutonsAvant.filter(b=>b.gris||b.raison!==null),[],'hors lecture seule : aucun bouton grisé, aucune raison');
   assert.equal(await page.locator(C+' .ct-raison').count(),0);
-  assert.deepEqual(await menu(),[['accueil',false,[]],['lire',false,['Synthèse','En direct','Planning','Détails','Comparer']],['regler',false,['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Contrôles']]]);   // (évolution 26 f : l'ordre du travail)
+  assert.deepEqual(await menu(),[['accueil',false,[]],['lire',false,['Synthèse','En direct','Planning','Détails','Comparer']],['regler',false,['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles']]]);   // (évolution 26 f : l'ordre du travail ; évolution 32 : « Calage »)
   assert.equal(pastilleAvant[2],'regler');
   assert.deepEqual(await tete(),['Simulation','Contrôles','Simulation','rg-simulation']);
 

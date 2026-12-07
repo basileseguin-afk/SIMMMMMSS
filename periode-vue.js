@@ -13,8 +13,10 @@
  *      se déplie plus ; un clic sur un jour (ou Entrée) ouvre, à côté du
  *      tableau, son détail par équipe et par compagnie et le lien vers sa
  *      journée de vols ; « ? » dit comment lire la page (comment les jours
- *      sont comptés, les jours incomplets, la mesure) ; « Réel et calage »
- *      s'ouvre dans le même panneau. Évolution 15 (d) : la
+ *      sont comptés, les jours incomplets, la mesure). Évolution 32 (seconde
+ *      moitié) : « Réel et calage » quitte la page pour la page « Calage » ;
+ *      sous le résumé, une ligne nomme le calage utilisé (ou aucun) et y
+ *      mène ; la courbe montre le réel des mois passés. Évolution 15 (d) : la
  *      colonne « Unité » (le total des services, chaque jour), la courbe de
  *      l'unité au-dessus du tableau (et le réel s'il est importé), la première
  *      colonne qui reste quand le tableau défile, les personnes en moyenne par
@@ -61,7 +63,7 @@
   /** Les mesures du tableau : ce qu'une case montre, et comment l'écrire. */
   // `personnes` (évolution 15 d) : une mesure en personnes ; ses lignes de cumul ne donnent que la moyenne par jour
   // (des personnes de jours différents ne s'additionnent pas). `reel` : une mesure qui se compare au réel en ETP par jour
-  // (« Réel et calage ») ; la courbe y montre le réel s'il est importé — pas sur un surplus d'arrondi ni sur un pic de 15 min.
+  // (évolution 32 : les heures des mois passés) ; la courbe y montre le réel — pas sur un surplus d'arrondi ni sur un pic de 15 min.
   const MESURES = [
     { id: 'personnes', nom: 'Personnes', ecrire: x => nombre(x, 0), personnes: true, reel: true },
     { id: 'besoin', nom: 'Besoin exact (pers.)', ecrire: x => nombre(x, 1), personnes: true, reel: true },
@@ -152,10 +154,9 @@
       explication: 'Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes.' };
   }
 
-  /** Les deux boutons du panneau, à droite de la ligne des gestes (évolution 29 d) : « Réel et calage », et « ? ». */
-  const BOUTONS_PANNEAU = '<button type="button" class="btn btn-sm" data-pv="panneau" data-genre="reel" aria-pressed="false" aria-controls="pv-panneau"'
-    + ' title="Comparer la période simulée aux heures réelles, rôle par rôle, à côté du tableau">Réel et calage</button>'
-    + '<button type="button" class="btn btn-sm pv-aide" data-pv="panneau" data-genre="aide" aria-pressed="false" aria-controls="pv-panneau"'
+  /** Le bouton du panneau, à droite de la ligne des gestes (évolution 29 d) : « ? ». (« Réel et calage », à côté jusqu'à
+   *  l'évolution 32, est devenu la page « Calage ».) */
+  const BOUTONS_PANNEAU = '<button type="button" class="btn btn-sm pv-aide" data-pv="panneau" data-genre="aide" aria-pressed="false" aria-controls="pv-panneau"'
     + ' aria-label="Lire la période : comment les jours sont comptés, le tableau, la mesure" title="Lire la période : comment les jours sont comptés, le tableau, la mesure">?</button>';
   /** Comment les jours sont comptés (le texte de la correction 17 d, derrière « ? » depuis l'évolution 29 d). */
   const motsDesJours = d => `<p class="pv-p-texte">Du ${PE().dateLongue(d.debut)} au ${PE().dateLongue(d.fin)}, ${d.jours} ${d.jours > 1 ? 'journées' : 'journée'} de vols. Chaque équipe compte au
@@ -176,12 +177,14 @@
      *   allerPage(id), notifier(texte)
      *   mesurer()         — la hauteur de l'en-tête a changé (le bandeau paraît, s'en va, s'agrandit)
      *   exporter()        — le classeur Excel de la période simulée
-     *   rendu()           — après chaque rendu de la vue (facultatif) : « Réel et calage » se met à jour
+     *   rendu()           — après chaque rendu de la vue (facultatif)
+     *   reel(bilan)       — le réel de l'unité jour par jour ({ date, reel }), pour la courbe (facultatif) : celui des mois passés
+     *   calage()          — le calage utilisé ({ nom, aRefaire }) ou null : aucun (facultatif, évolution 32 ; sans lui, pas de ligne)
      *   ordre(ids)        — les services de l'amont vers l'aval (facultatif, correction 17 b) : l'ordre des colonnes
      * } */
     constructor(a) {
       this.a = a; this.resultat = null; this.signature = null; this.calcul = null; this.erreur = null;
-      // `panneau` (évolution 29 d) : ce qui est ouvert à côté du tableau — { genre: 'jour', date }, { genre: 'aide' }, { genre: 'reel' }.
+      // `panneau` (évolution 29 d) : ce qui est ouvert à côté du tableau — { genre: 'jour', date }, { genre: 'aide' }.
       this.mesure = 'personnes'; this.programme = null; this.desc = null; this.panneau = null;
       const bandeau = document.getElementById('periode-bandeau'), vue = document.getElementById('journee-periode');
       for (const el of [bandeau, vue]) if (el) {
@@ -271,6 +274,7 @@
       else if (f === 'exporter') { if (this.a.exporter) this.a.exporter(); }
       else if (f === 'annuler') this.annuler();
       else if (f === 'voir') this.a.allerPage('j-periode');
+      else if (f === 'calage') this.a.allerPage('rg-calage');
       else if (f === 'precedent' || f === 'suivant') this.decaler(f === 'precedent' ? -1 : 1);
     }
     /** Entrée ou Espace sur une ligne de jour : son détail. */
@@ -364,7 +368,7 @@
     }
 
     rendreVue() {
-      // La période dans sa boîte ; « Réel et calage » a la sienne, à côté (banc d'essai, évolution 11), que `rendu` rafraîchit.
+      // La période dans sa boîte ; `rendu` (facultatif) suit chaque rendu.
       const box = document.getElementById('pv-periode') || document.getElementById('journee-periode'); if (!box) return;
       this.rendreVueSeule(box);
       if (this.a.rendu) this.a.rendu();
@@ -379,7 +383,7 @@
       const e = this.etat(), r = this.resultat;
       // Une seule phrase visible, celle de la page (évolution 29 d) : comment les jours sont comptés et ce qu'est un jour incomplet
       // sont derrière « ? » ; le détail d'un jour, à côté du tableau.
-      const tete = `<div class="panneau pv-tete"><p class="pv-etat" role="status">${this.texteEtat(d)}</p>
+      const tete = `<div class="panneau pv-tete"><p class="pv-etat" role="status">${this.texteEtat(d)}</p>${this.ligneDuCalage()}
         <div class="pv-actions">${e === 'en-cours' ? '<button type="button" class="btn btn-sm" data-pv="annuler">Annuler</button>'
           : `<button type="button" class="btn btn-sm${e === 'a-jour' ? '' : ' btn-play'}" data-pv="lancer">${e === 'jamais' ? 'Simuler la période' : 'Relancer la période'}</button>`}
           ${e === 'a-jour' ? '<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter la période : Fichiers →</button>' : ''}
@@ -413,6 +417,22 @@
       this.direPanneau();
     }
 
+    /**
+     * Sous le résumé (évolution 32, seconde moitié) : « Calage utilisé : <nom> → », « à refaire » s'il l'est, ou « Aucun
+     * calage : le calcul tel quel → » ; le lien mène à la page Calage. Ce qu'un calage suppose se relit sur la page Période
+     * seulement ; ailleurs, la ligne d'avant reste (elle se relit à l'arrivée sur la page).
+     */
+    ligneDuCalage() {
+      if (!this.a.calage) return '';
+      if (surLaPagePeriode() || this.calageLu === undefined) {
+        try { this.calageLu = this.a.calage() || null; } catch (e) { this.calageLu = null; }
+      }
+      const c = this.calageLu;
+      return '<p class="pv-calage" data-pv-calage="' + (c ? (c.aRefaire ? 'a-refaire' : 'utilise') : 'aucun') + '">'
+        + '<button type="button" class="lien-discret" data-pv="calage">' + (c ? 'Calage utilisé : ' + esc(c.nom) + ' →' : 'Aucun calage : le calcul tel quel →') + '</button>'
+        + (c && c.aRefaire ? ' <b class="pj-relancer">à refaire</b>' : '') + '</p>';
+    }
+
     /* ---- le panneau, à côté du tableau (évolution 29 d) ---------------------------------------------- */
 
     /** Une ligne de jour : son détail s'ouvre à côté ; la même ligne le referme. */
@@ -421,7 +441,7 @@
       this.panneau = p && p.genre === 'jour' && p.date === date ? null : { genre: 'jour', date };
       this.direPanneau();
     }
-    /** « ? » ou « Réel et calage » : ouvre son panneau (le focus y va), ou le referme. */
+    /** « ? » : ouvre son panneau (le focus y va), ou le referme. */
     basculer(genre) {
       if (this.panneau && this.panneau.genre === genre) { this.fermerPanneau(true); return; }
       this.panneau = { genre }; this.direPanneau();
@@ -436,21 +456,16 @@
       const cible = box && (p.genre === 'jour' ? box.querySelector('tr[data-pv-jour="' + p.date + '"]') : box.querySelector('[data-pv="panneau"][data-genre="' + p.genre + '"]'));
       if (cible) cible.focus();
     }
-    /**
-     * Le panneau, posé une fois à côté de la boîte de la période : sa tête (le titre, une ligne, « Fermer »), son corps, et
-     * « Réel et calage » (la boîte `#pv-reel`, que calage-vue.js dessine, y est rangée telle quelle).
-     */
+    /** Le panneau, posé une fois à côté de la boîte de la période : sa tête (le titre, une ligne, « Fermer ») et son corps. */
     panneauDe(box) {
       let a = document.getElementById('pv-panneau');
       if (!a) {
         a = document.createElement('aside');
         a.id = 'pv-panneau'; a.className = 'pv-panneau'; a.tabIndex = -1; a.hidden = true; a.setAttribute('aria-labelledby', 'pv-p-titre');
         a.innerHTML = '<div class="pv-p-tete"><div class="pv-p-noms"><h3 class="pv-p-titre" id="pv-p-titre"></h3><p class="pv-p-sous"></p></div>'
-          + '<button type="button" class="btn btn-sm" data-pv="fermer">Fermer</button></div><div class="pv-p-corps"></div><div class="pv-p-reel"></div>';
+          + '<button type="button" class="btn btn-sm" data-pv="fermer">Fermer</button></div><div class="pv-p-corps"></div>';
         box.parentElement.insertBefore(a, box.nextSibling);
       }
-      const reel = document.getElementById('pv-reel'), place = a.querySelector('.pv-p-reel');
-      if (reel && reel.parentElement !== place) place.appendChild(reel);
       return a;
     }
     /** Le panneau à jour : ce qui est ouvert, le bouton pressé, la ligne choisie. */
@@ -461,17 +476,13 @@
       const p = this.panneau;
       if (p && p.genre === 'jour') { x = this.ficheDuJour(p.date); if (!x) this.panneau = null; }
       else if (p && p.genre === 'aide') x = this.aide();
-      else if (p && p.genre === 'reel') x = { titre: 'Réel et calage', sous: 'La période simulée et les heures réelles, rôle par rôle', html: '' };
       const genre = this.panneau ? this.panneau.genre : '';
       a.hidden = !genre; a.dataset.genre = genre;
       zone.classList.toggle('pv-avec-panneau', !!genre);
       zone.classList.toggle('pv-panneau-large', genre === 'jour');
-      zone.classList.toggle('pv-panneau-reel', genre === 'reel');
       if (x) { a.querySelector('.pv-p-titre').textContent = x.titre; a.querySelector('.pv-p-sous').textContent = x.sous; }
       const corps = a.querySelector('.pv-p-corps');
       dessiner(corps, x ? x.html : '');
-      corps.hidden = genre === 'reel';
-      a.querySelector('.pv-p-reel').hidden = genre !== 'reel';
       for (const b of box.querySelectorAll('[data-pv="panneau"]')) b.setAttribute('aria-pressed', String(b.dataset.genre === genre));
       const date = genre === 'jour' ? this.panneau.date : null;
       for (const tr of box.querySelectorAll('tr[data-pv-jour]')) tr.classList.toggle('pv-choisi', tr.dataset.pvJour === date);
@@ -506,10 +517,10 @@
       return mesures.find(x => x.id === this.mesure) || mesures[0];
     }
 
-    /** La courbe de l'unité, jour par jour, à la largeur de son cadre ; le réel (« Réel et calage ») pour une mesure en personnes. */
+    /** La courbe de l'unité, jour par jour, à la largeur de son cadre ; le réel des mois passés pour une mesure en personnes. */
     rendreCourbe(box = document.getElementById('pv-periode') || document.getElementById('journee-periode')) {
       const trace = box && box.querySelector('.pv-trace'); if (!trace || !this.resultat) return;
-      const m = this.mesureChoisie(), reel = m.reel && this.a.reel ? this.a.reel() : null;
+      const m = this.mesureChoisie(), reel = m.reel && this.a.reel ? this.a.reel(this.resultat.bilan) : null;
       PC().peindre(trace, box.querySelector('.pv-bulle'), PC().points(this.resultat.bilan, w => valeurUnite(m, [w]), reel),
         { ecrire: m.ecrire, nom: m.nom.replace(/\s*\(.*\)$/, '') });
     }

@@ -93,3 +93,14 @@ test('les cas autour : un jour écarté, un double réintégré, le rejeu, un jo
   const s = R.controler(lire(sept.map(x => x + ';Préparateur;14;0;2').concat(d.map((x, i) => x + ';Préparateur;14;0;' + (i < 2 ? '' : '0'))))).signalees;
   assert.deepEqual(s.filter(x => x.code === 'mois-a-zero').map(x => x.raison), ['Préparateur : heures supp à zéro tout le mois 2026-10 (les jours renseignés ; 2 vides), présentes les autres mois']);
 });
+
+test('le classeur : une cellule dont l’ETP ne se calcule pas se dit « heures inconnues » (évolution 32 ; avant, « heures écartées »)', () => {
+  const EC = require('../echanges-calage.js'), d = jours(2), ctrl = R.controler(lire(d.map(x => x + ';Préparateur;14;0;0')));
+  const c = R.comparer(bilan(d), ctrl, CORR);
+  // Une cellule sans titulaires lisibles (le relevé n'en donne pas : posée ici) : son ETP est inconnu, la feuille le dit.
+  const [cle, x] = [...ctrl.cellules.entries()].find(([, y]) => y.date === d[0]);
+  ctrl.cellules.set(cle, { ...x, titulaires: NaN });
+  const f = EC.calageVersClasseur({ comparaison: c, reel: ctrl }).find(y => y.nom === 'Réel').lignes;
+  assert.equal(f.find(y => y[0].excel === T.dateExcel(d[0]))[9], 'heures inconnues');
+  assert.equal(f.find(y => y[0].excel === T.dateExcel(d[1]))[9], 'compté');
+});

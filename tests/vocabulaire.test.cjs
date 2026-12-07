@@ -29,8 +29,9 @@ const RACINE = path.join(__dirname, '..');
 const lireSource = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
 const chaines = source => V.decouper(source).filter(m => m.genre === 'chaine');
 const IDENTIFIANT = /^[\w\-:.#$/=\[\]()>+~*|^,]*$/;
-/** Les mots bannis de ce qui s'affiche (« flux » : sauf pour ce qui circule sur le plan, dans « Liens entre services »). */
-const BANNIS = /(?<![\wÀ-ÿ\-_.#=/\["'])(cases?|ateliers?|barèmes?|boutiques?|flux)(?![\wÀ-ÿ\-_=(\]"'])|ser(?:t|vent) tout le monde|heures? de travail|temps de travail|disponibles? en permanence/gi;
+/** Les mots bannis de ce qui s'affiche (« flux » : sauf pour ce qui circule sur le plan, dans « Liens entre services » ;
+ *  « case » : sauf la case du relevé d'heures, « case écartée », « case incohérente », évolution 32, seconde moitié). */
+const BANNIS = /(?<![\wÀ-ÿ\-_.#=/\["'])(cases?(?![\s\u00a0]+(?:écarté|incohérent))|ateliers?|barèmes?|boutiques?|flux)(?![\wÀ-ÿ\-_=(\]"'])|ser(?:t|vent) tout le monde|heures? de travail|temps de travail|disponibles? en permanence/gi;
 
 /* ---- l'outil ---------------------------------------------------------- */
 

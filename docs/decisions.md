@@ -38,6 +38,9 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-01 — Les heures réelles s'importent dans un classeur standard d'apprentissage : une ligne par jour et par rôle, les heures réalisées (heures supp comprises) et les heures supp à part, titulaires et intérim ; aucun nom de personne.
 - 2026-12-03 — Les calages se gardent : chacun a un nom, sa date, ses mois appris et son verdict contre les seuils ; un seul est utilisé à la fois ; un calage se supprime.
 - 2026-12-03 — « Exporter sans les vols » laisse aussi de côté les mois appris ; les calages gardés restent, car ils ne contiennent que des paramètres.
+- 2026-12-04 — Le verdict d'un calage juge le total de l'unité sur les trois seuils : l'écart moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son état : calé, le calcul tel quel, comme les mois passés, ou non simulé. Le seuil par service se juge au test à l'aveugle.
+- 2026-12-04 — Une case incohérente du relevé d'heures (des heures supp plus grandes que les heures réalisées, une heure négative, des heures supp sans heures réalisées) est écartée avec sa raison, sans refuser le fichier ; « Contrôles » le dit.
+- 2026-12-04 — « Remettre l'outil à zéro », sur « Fichiers », efface tout ce que le navigateur garde de l'outil, après une question qui propose de tout sauvegarder d'abord.
 
 ## 3. Moteur
 
@@ -120,6 +123,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-17 — Deux publics : ceux qui lisent les résultats, ceux qui paramètrent ; un interrupteur « Lecture seule » replie et verrouille le paramétrage.
 - 2026-11-11 — Les résultats répondent à cinq questions, dans cet ordre : combien de personnes par service ; où et quand ça coince ; à quelle heure chaque service finit, avec combien d'heures sup ; ce qui part en retard (les seules exceptions, avec leur cause) ; ce que change un scénario.
 - 2026-11-26 — Menu : « Lire » (Synthèse, En direct, Planning, Période, Détails, Comparer), puis « Régler » dans l'ordre du travail (Commandes, Services et équipes, Chemins, Programme des vols, Planche retour, Réglages, Contrôles), puis « Fichiers ».
+- 2026-12-04 — Le calage a sa page, « Calage », dans « Régler », entre « Réglages » et « Contrôles » ; « Période » ne fait que lire l'effectif prévu du calage utilisé.
 - 2026-11-26 — L'accueil devient une entrée du menu, au-dessus de « Lire », et guide dans l'ordre du travail. [À CONFIRMER]
 - 2026-11-14 — Une chose, un endroit ; une seconde vue (un tableau) est permise si elle reste liée dans les deux sens.
 - 2026-11-14 — Les réglages sans effet sont masqués ; seuls les vraiment inutiles sont supprimés.
