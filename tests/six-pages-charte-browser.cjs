@@ -15,6 +15,8 @@
  *   5. « Programme des vols » : rien à déplier ; « Formats reconnus » derrière le « ? » ; le compte rendu en moins de 12
  *      mots ; deux vues du tableau, « Par heure · Jour par jour », et la recherche dans les deux ; « Règles d'import »
  *      s'ouvrent dans un panneau à côté, leurs gestes se défont (« Annuler », ↶) ; « Winrest » ne se lit plus ;
+ *   6. « Planche retour » : 6 colonnes ; « Classes ramenées », une case par classe avec son étiquette ; une case cochée ou
+ *      décochée se défait (« Annuler », ↶) ; la ligne d'état en moins de 12 mots ; « Classes : facultatif… » derrière le « ? » ;
  *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
@@ -27,7 +29,7 @@ const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Les pages du prompt. */
-const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme'];
+const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme', 'v-planche'];
 /** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 80b61d5 : l'unité fictive, la grande. */
 const BASE_80B61D5 = {
   fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
@@ -263,6 +265,47 @@ async function programme(page) {
   void vue;
 }
 
+/** 6. « Planche retour ». */
+async function planche(page) {
+  await nav.aller(page, 'v-planche'); await attendre(page, 300);
+  await page.evaluate(() => Sim.ateliers.changer(() => { const m = Sim.ateliers.state.materiel;
+    m.planche = [{ vol: 'NO101', cie: 'NORD', heure: '09:30', jour: 0, yc: 150 }, { vol: 'SU201', cie: 'SUD', heure: '10:10', jour: 0, bc: 12, yc: 140 }, { vol: 'ES301', cie: 'EST', heure: '11:00', jour: 1 }]; }, 'Une planche fictive.'));
+  await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'v-planche'); await attendre(page, 300);
+  // Avec des lignes : le budget, hors le ✕ de chaque ligne (un bouton par ligne, comme avant ; question au rapport).
+  const m = await L.mesurer(page, 'v-planche'), croix = await page.locator('#vols-planche [data-pl-action="retirer"]').count();
+  assert.equal(croix, 3);
+  assert.deepEqual(Object.keys(m.ecart).filter(k => k !== 'boutons'), [], 'avec trois lignes : ' + L.dire('v-planche', m));
+  assert.ok(m.mesures.boutons - croix <= 12, 'hors les ✕ des lignes, 12 boutons au plus : ' + L.dire('v-planche', m));
+  assert.deepEqual(await page.locator('#vols-planche .planche-table thead th').allTextContents().then(t => t.map(L.net)),
+    ['Vol', 'Compagnie', 'Arrivée à l’unité', 'Jour', 'Classes ramenées', 'Retirer'], '6 colonnes');
+  // Chaque ligne : cinq cases, chacune avec l'étiquette de sa classe ; cochées là où la classe est ramenée.
+  const cases = () => page.locator('#vols-planche tbody tr').evaluateAll(trs => trs.map(t => [...t.querySelectorAll('.pl-classe')].map(l =>
+    (l.querySelector('input').checked ? '☑' : '☐') + l.querySelector('.pa-classe[data-cab]').dataset.cab)));
+  assert.deepEqual(await cases(), [['☐BC', '☐PC', '☑YC', '☐CREW', '☐SPML'], ['☑BC', '☐PC', '☑YC', '☐CREW', '☐SPML'], ['☐BC', '☐PC', '☐YC', '☐CREW', '☐SPML']]);
+  assert.equal(L.net(await page.locator('#vols-planche tbody tr').first().locator('.pa-classe[data-cab="YC"]').textContent()), 'Économie', 'l’étiquette dit la classe');
+  const ligne = i => page.evaluate(k => Sim.ateliers.state.materiel.planche[k], i);
+  // Décocher : la classe s'efface ; la notification porte « Annuler », qui la rend, avec son nombre.
+  await page.locator('#vols-planche tr[data-index="1"] [data-pl-classe="bc"]').uncheck(); await attendre(page, 200);
+  assert.equal((await ligne(1)).bc, undefined);
+  const notif = page.locator('#notifs .notif').filter({ hasText: 'SU201 ne ramène plus Business.' });
+  await notif.locator('.notif-annuler').click(); await attendre(page, 300);
+  assert.equal((await ligne(1)).bc, 12, '« Annuler » rend la classe et son nombre');
+  assert.equal(await page.locator('#vols-planche tr[data-index="1"] [data-pl-classe="bc"]').isChecked(), true);
+  // Cocher : la classe s'écrit (1) ; ↶ le défait.
+  await page.locator('#vols-planche tr[data-index="2"] [data-pl-classe="crew"]').check(); await attendre(page, 200);
+  assert.equal((await ligne(2)).crew, 1);
+  await page.locator('#btn-annuler').click(); await attendre(page, 300);
+  assert.equal((await ligne(2)).crew, undefined, '↶ le défait');
+  assert.equal(await page.locator('#vols-planche tr[data-index="2"] [data-pl-classe="crew"]').isChecked(), false);
+  // La ligne d'état : moins de 12 mots ; « Classes : facultatif… », derrière le « ? ».
+  const etat = L.net(await page.locator('#vols-planche .planche-etat').evaluate(p => p.firstChild.textContent));
+  assert.equal(etat, 'Planche non utilisée : la simulation prend les départs de la veille.');
+  assert.ok(etat.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length < 12);
+  assert.doesNotMatch(await page.locator('#vols-planche').innerText(), /Classes : facultatif/);
+  assert.match(await aide(page), /Classes : facultatif\. Vides, le vol ramène le matériel des classes que sa compagnie emporte au départ\./);
+  await page.evaluate(() => Sim.ateliers.changer(() => { Sim.ateliers.state.materiel.planche = []; }, 'Planche vidée.'));
+}
+
 /** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
@@ -280,6 +323,7 @@ async function principal() {
       await vols(page);
       await stocks(page);
       await programme(page);
+      await planche(page);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

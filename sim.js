@@ -863,9 +863,23 @@ function initAteliers(){
  *  simulation) le dit. Elle vit dans l'état des ateliers (materiel.planche).
  * ==========================================================================*/
 const CLASSES_PLANCHE=[['bc','BC'],['pc','PC'],['yc','YC'],['crew','CREW'],['spml','SPML']];
+/* « Classes ramenées » (prompt 45b f) : une colonne, une case par classe, avec son étiquette (règle 15 de la charte), au lieu
+ * de cinq colonnes de nombres. Le calcul ne lit d'une classe que « plus de 0 » (moteur/production.js, `retoursDeVols`) :
+ * une case cochée garde le nombre saisi ou importé, ou en écrit 1 ; décochée, elle l'efface. Le résultat ne change pas. */
+const nomClassePlanche=c=>(MoteurProduction.NOM_CABINE&&MoteurProduction.NOM_CABINE[c])||c;
+function classesDeLaLigne(l,i){
+  return '<div class="pl-classes" role="group" aria-label="Classes ramenées, ligne '+(i+1)+'">'+CLASSES_PLANCHE.map(([k,c])=>{
+    const nom=nomClassePlanche(c);
+    return '<label class="pl-classe"><input type="checkbox" data-pl-classe="'+k+'"'+(+l[k]>0?' checked':'')+' aria-label="'+escapeHTML(nom+', ligne '+(i+1))+'">'
+      +'<span class="pa-classe" data-cab="'+c+'">'+escapeHTML(nom)+'</span></label>';}).join('')+'</div>';
+}
 function renderPlanche(){
   const box=document.getElementById('vols-planche');if(!box||!Sim.ateliers)return;
-  if(box.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+  // Un champ en cours de saisie n'est pas redessiné ; une case de « Classes ramenées » l'est (« Annuler », ↶ la changent
+  // pendant qu'elle a le clavier), et le clavier y revient.
+  const actif=document.activeElement,cas=box.contains(actif)&&actif.matches('[data-pl-classe]')
+    ?'tr[data-index="'+actif.closest('tr').dataset.index+'"] [data-pl-classe="'+actif.dataset.plClasse+'"]':null;
+  if(!cas&&box.contains(actif)&&actif.matches('input'))return;
   const m=Sim.ateliers.state.materiel,planche=m.planche||[],src=MoteurProduction.sourceRetours(m);
   // Un vol qui revient après minuit arrive le lendemain (J+1).
   const jours=j=>[-1,0,1].map(k=>'<option value="'+k+'"'+(k===(j||0)?' selected':'')+'>'+(k>0?'J+'+k:k?'J'+k:'J')+'</option>').join('');
@@ -874,7 +888,7 @@ function renderPlanche(){
     +'<td><input data-pl-champ="cie" value="'+escapeHTML(l.cie||'')+'" maxlength="40" aria-label="Compagnie, ligne '+(i+1)+'"></td>'
     +'<td><input type="text" data-heure inputmode="numeric" maxlength="8" placeholder="hh:mm" autocomplete="off" spellcheck="false" data-pl-champ="heure" value="'+escapeHTML(l.heure)+'" aria-label="Arrivée à l’unité, ligne '+(i+1)+'"></td>'
     +'<td><select data-pl-champ="jour" aria-label="Jour, ligne '+(i+1)+'">'+jours(l.jour)+'</select></td>'
-    +CLASSES_PLANCHE.map(([k,c])=>'<td><input type="number" min="0" data-pl-champ="'+k+'" value="'+(l[k]??'')+'" placeholder="—" aria-label="'+c+', ligne '+(i+1)+'"></td>').join('')
+    +'<td>'+classesDeLaLigne(l,i)+'</td>'
     +'<td><button class="lien-discret" data-pl-action="retirer" aria-label="Retirer la ligne '+(i+1)+'">'+pic('croix')+'</button></td></tr>').join('');
   box.innerHTML='<div class="panneau planche">'
     +'<div class="planche-tete"><h3>Planche retour du handling</h3><span class="planche-fin"></span>'
@@ -883,16 +897,18 @@ function renderPlanche(){
     +'<input type="file" accept=".xlsx,.csv" hidden data-pl-fichier>'
     +'<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</button>'
     +(planche.length?'<button class="btn btn-sm svc-danger" data-pl-action="vider">Vider</button>':'')+'</div>'
-    +(src==='planche'?'<p class="mini-note planche-etat ok">La simulation lit cette planche : chaque vol revient à la plonge à son heure d’arrivée à l’unité.</p>'
-      :'<p class="mini-note planche-etat">La simulation ne lit pas cette planche : ses retours viennent '+(src==='j1'?'des départs de la veille (J+1)':'des lignes « retour » du programme de vols')
+    // Une ligne d'état de moins de 12 mots (prompt 45b f) ; le reste est derrière le « ? » de la page.
+    +(src==='planche'?'<p class="mini-note planche-etat ok">Planche utilisée : chaque vol revient à la plonge à son heure.</p>'
+      :'<p class="mini-note planche-etat">Planche non utilisée : la simulation prend '+(src==='j1'?'les départs de la veille':'les retours du programme')
         +'. <button class="btn btn-sm btn-play" data-pl-action="utiliser">Utiliser la planche retour</button> <button class="lien-discret" data-page="rg-simulation">Réglages de la simulation →</button></p>')
     +(planche.length?'<p class="mini-note planche-comparer">Laquelle donne la meilleure journée ? <button class="btn btn-sm" data-comparer-retours>'+pic('echanger')+'Comparer J+1 et planche retour</button></p>':'')
     +'<div class="table-scroll"><table class="planche-table" data-clavier><thead><tr><th>Vol</th><th>Compagnie</th><th>Arrivée à l’unité</th><th>Jour</th>'
-    +CLASSES_PLANCHE.map(([,c])=>'<th title="Passagers de cette classe à bord (facultatif)">'+c+'</th>').join('')+'<th></th></tr></thead><tbody>'
-    +(lignes||'<tr><td colspan="10" class="mini-note">Aucune ligne. « + Ligne » pour saisir, ou « Importer » un classeur (« Excel » donne le modèle).</td></tr>')
+    +'<th class="pl-classes-tete">Classes ramenées</th><th><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
+    +(lignes||'<tr><td colspan="6" class="mini-note">Aucune ligne. « + Ligne » pour saisir ; un classeur s’importe dans « Fichiers ».</td></tr>')
     +'</tbody></table></div>'
-    +'<p class="mini-note">Classes : facultatif. Vides, le vol ramène le matériel des classes que sa compagnie emporte au départ. '
-    +planche.length+(planche.length>1?' lignes.':' ligne.')+'</p></div>';
+    // « Classes : facultatif… » est derrière le « ? » de la page (prompt 45b f) ; le nombre de lignes reste.
+    +'<p class="mini-note">'+planche.length+(planche.length>1?' lignes.':' ligne.')+'</p></div>';
+  const revenir=cas&&box.querySelector(cas);if(revenir)revenir.focus({preventScroll:true});
 }
 function changerPlanche(fn,message){if(Sim.ateliers)Sim.ateliers.changer(()=>{const m=Sim.ateliers.state.materiel;m.planche=(m.planche||[]).slice();fn(m);},message);renderPlanche();}
 function initPlanche(){
@@ -900,6 +916,7 @@ function initPlanche(){
   box.addEventListener('change',e=>{
     const el=e.target;
     if(el.matches('[data-pl-fichier]'))return importerPlanche(el);
+    if(el.matches('[data-pl-classe]'))return cocherClassePlanche(el);
     const champ=el.dataset.plChamp;if(!champ)return;
     const i=+el.closest('tr').dataset.index,v=el.value;
     setTimeout(()=>changerPlanche(m=>{const l={...m.planche[i]};
@@ -916,6 +933,15 @@ function initPlanche(){
     else if(a==='vider'){const n=(Sim.ateliers.state.materiel.planche||[]).length;changerPlanche(m=>{m.planche=[];},'Planche retour vidée'+(n?' : '+n+(n>1?' lignes retirées.':' ligne retirée.'):'.'));}
     else if(a==='utiliser'){changerPlanche(m=>{m.retours='planche';},'La simulation lit maintenant la planche retour.');}
   });
+}
+/** Une case de « Classes ramenées » : cochée, la classe garde son nombre (ou 1) ; décochée, il s'efface. Un pas de l'historique,
+ *  que la notification dit (avec « Annuler ») et que ↶ défait. */
+function cocherClassePlanche(el){
+  const i=+el.closest('tr').dataset.index,k=el.dataset.plClasse,oui=el.checked;
+  const c=(CLASSES_PLANCHE.find(([x])=>x===k)||[])[1],l=(Sim.ateliers.state.materiel.planche||[])[i];if(!c||!l)return;
+  const qui=String(l.vol||'').trim()||'La ligne '+(i+1),nom=nomClassePlanche(c);
+  setTimeout(()=>changerPlanche(m=>{const x={...m.planche[i]};if(oui)x[k]=+x[k]>0?x[k]:1;else delete x[k];m.planche[i]=x;},
+    qui+(oui?' ramène ':' ne ramène plus ')+nom+'.'),0);
 }
 /* La planche retour, en classeur (évolution 22 e) : les gestes de « Fichiers ». Le classeur vide est celui d'une planche vide. */
 function exporterPlanche(vide){

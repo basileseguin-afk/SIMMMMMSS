@@ -143,7 +143,7 @@
         // la barre « Journée de vols ». Évolution 26 (f) : les entrées portent le nom de leur page (« Programme des vols »,
         // « Planche retour ») ; les noms courts d'avant se cherchent toujours (« Aller à… »).
         { id: 'v-programme', jour: true, intro: 'Importez vos vols, puis lisez-les par heure ou jour par jour.' },
-        { id: 'v-planche', jour: true, intro: 'La planche retour du handling : quand chaque vol revient à l’unité, pour la plonge.' }
+        { id: 'v-planche', jour: true, intro: 'Quand chaque vol revient à l’unité, pour la plonge.' }
       ] },
     { id: 'reglages', nom: 'Simulation', bloc: 'regler', ico: 'sablier', couleur: 'var(--c-temps)', titre: false,
       resume: 'Régler, vérifier',

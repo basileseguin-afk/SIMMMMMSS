@@ -71,6 +71,11 @@ body[data-sous="v-planche"] #vols-planche>.planche{flex:0 1 auto;min-height:0;di
 body[data-sous="v-planche"] #vols-planche>.planche>*{flex:none}
 body[data-sous="v-planche"] #vols-planche>.planche>.table-scroll{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .planche-table thead th{position:sticky;top:0;z-index:1;background:var(--ds-surface-2);box-shadow:inset 0 -1px 0 var(--ds-bordure)}
+/* « Classes ramenées » (prompt 45b f) : une case par classe, avec son étiquette, dans une seule colonne. */
+.planche-table .pl-classes{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.planche-table .pl-classe{display:inline-flex;align-items:center;gap:4px;min-height:24px;cursor:pointer}
+.planche-table .pl-classe input{width:16px;height:16px;margin:0;padding:0;border:0;accent-color:var(--ds-accent)}
+.planche-table .pl-classes-tete{width:100%}
 /* Au-dessus du tableau : le titre et ses gestes, puis deux lignes au plus, resserrées. */
 body[data-sous="v-planche"] #vols-planche>.planche{padding-top:10px;padding-bottom:10px}
 body[data-sous="v-planche"] #vols-planche>.planche>p.mini-note{margin:6px 0 0;font-size:var(--ds-t-13)}
