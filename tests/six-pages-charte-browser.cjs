@@ -11,6 +11,7 @@
  *   3. « Détails › Vols » : rien à déplier ; les trois compteurs choisissent ce que montre la liste (« en retard » par
  *      défaut s'il y en a) ; « Chercher un vol » cherche dans tous ; « Que veut dire « prêts avant » ? » est derrière le
  *      « ? » de la page ; la ligne du handling garde ses chiffres ;
+ *   4. « Détails › Stocks et retours » : « Ce qu'une équipe a fini… » est derrière le « ? » de la page, plus sur la page ;
  *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
@@ -23,7 +24,7 @@ const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Les pages du prompt. */
-const PAGES = ['at-repas', 'v-departs'];
+const PAGES = ['at-repas', 'v-departs', 'j-stocks'];
 /** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 80b61d5 : l'unité fictive, la grande. */
 const BASE_80B61D5 = {
   fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
@@ -168,6 +169,16 @@ async function vols(page) {
   assert.match(await aide(page), /Que veut dire « prêts avant » \? Les repas doivent être prêts avant d’être chargés dans l’avion/);
 }
 
+/** 4. « Détails › Stocks et retours ». */
+async function stocks(page) {
+  await nav.aller(page, 'j-stocks'); await attendre(page, 400);
+  const texte = L.net(await page.locator('#journee-stocks').innerText());
+  assert.doesNotMatch(texte, /a fini et que la suivante ne prend que plus tard/, 'la phrase n’est plus sur la page');
+  assert.match(texte, /Les stocks entre les équipes/, 'son titre reste');
+  assert.ok(await page.locator('#journee-stocks .tp-table tbody tr').count() > 0, 'son tableau reste');
+  assert.match(await aide(page), /Ce qu’une équipe a fini et que la suivante ne prend que plus tard attend en stock, comme ce qui est prêt avant le chargement de l’avion\./, 'derrière le « ? »');
+}
+
 /** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
@@ -183,6 +194,7 @@ async function principal() {
       await budget(page, theme, 'fictive');
       await commandes(page, theme);
       await vols(page);
+      await stocks(page);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

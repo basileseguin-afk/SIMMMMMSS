@@ -457,6 +457,11 @@ function majStocks(){
   // Correction 18 (a) : le bouchon suit l'attente d'un arrivage (à une plonge par vol, un vol revenu qui attend son tunnel).
   if(window.OrlyResultatsVue)OrlyResultatsVue.completerStocks(stocks,Sim.ateliers&&Sim.ateliers.resultat,seuilsAlerte().seuils,
     ((typeof reponsesDuJour==='function'&&reponsesDuJour())||{}).plonge);
+  // Prompt 45b (d) : la phrase qui dit ce qu'est un stock (temps.js, commun avec la version 2) passe derrière le « ? » de
+  // la page ; la page garde son titre, son tableau et ses courbes.
+  const sec=stocks&&stocks.querySelector('.tp-sec'),intro=sec&&sec.querySelector(':scope>.tp-titre+p.mini-note');
+  const aide=document.getElementById('page-aide-stocks');
+  if(intro){if(aide)aide.textContent=intro.textContent;intro.remove();}
 }
 /* Un service du plan d'origine retiré de l'unité (Organisation › Services) :
  * il sort de toutes les listes, des liens et du plan, sans être effacé. */
