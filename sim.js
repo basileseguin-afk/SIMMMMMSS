@@ -1853,13 +1853,15 @@ function ceQueGardeLeNavigateur(){
 }
 /* « Remettre l'outil à zéro » (retouche 50b.1) : une question ; puis chaque entrée de l'outil dans ce
  * navigateur (« ory-… », « orly-… », préférences comprises ; pas le tiroir de la version 2) est effacée, et la page se
- * recharge, vide, comme au premier jour. « Tout sauvegarder, puis remettre à zéro » rend d'abord le fichier. */
+ * recharge, vide, comme au premier jour. En deux temps (PROMPT 45a f) : « Tout sauvegarder » télécharge le fichier, la
+ * question reste ouverte et dit l'heure ; « Remettre à zéro » efface ensuite. Avant, l'outil s'effaçait 600 ms après le
+ * début du téléchargement, sans savoir si le fichier était enregistré. */
 async function remettreAZero(){
   if(lectureSeule||!window.OrlyFichiers)return;
   let iso=null;try{iso=localStorage.getItem(CLE_DERNIERE_SAUVEGARDE);}catch(e){iso=null;}
-  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}));
+  const choix=await OrlyFichiers.demanderRemise(document,OrlyFichiers.questionRemise({...ceQueGardeLeNavigateur(),derniere:iso}),
+    {sauvegarder:()=>sauvegardeComplete()===true});
   if(!choix)return;
-  if(choix==='sauver')sauvegardeComplete();
   // Le rechargement ne pose pas de question : ce qui reste à sauvegarder a été proposé juste avant.
   if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sansQuestion();
   const effacer=()=>{
@@ -1870,8 +1872,7 @@ async function remettreAZero(){
     }
     location.reload();
   };
-  // Le fichier part avant le rechargement : le navigateur a le temps de le prendre.
-  if(choix==='sauver')setTimeout(effacer,600);else effacer();
+  effacer();
 }
 /* « Réglages » (évolution 23 e, reglages-page.js) : une liste de sections à gauche, la section choisie à droite. Les
  * panneaux restent ceux d'avant ; le module pose la liste à côté d'eux. */
@@ -4106,7 +4107,8 @@ function moisAppris() {
  * jour affiché. Sans vols, elle n'y est pas : le fichier est celui d'avant, à l'octet près. `sansVols` (« Exporter sans les
  * vols ») : le site seul, c'est-à-dire ce fichier d'avant, même avec des vols chargés.
  * Évolution 32 (f) — les mois appris s'écrivent après les vols, comme eux à part des autres parties ; « Exporter sans les
- * vols » les laisse aussi de côté, et garde les calages gardés (des paramètres). Sans eux, le fichier d'avant. */
+ * vols » les laisse aussi de côté, et garde les calages gardés (des paramètres). Sans eux, le fichier d'avant.
+ * Rend `true` quand un fichier est parti (PROMPT 45a f) ; rien sinon. */
 function sauvegardeComplete({ sansVols = false } = {}) {
   const contenu = {}; let parties = 0;
   PARTIES.forEach(p => {
@@ -4136,13 +4138,14 @@ function sauvegardeComplete({ sansVols = false } = {}) {
     + (sans.length ? ', sans ' + sans.join(' ni ') : '') + '. Ce fichier contient le plan réel : gardez-le hors du dépôt.';
   // Le site seul, alors que des vols ou des mois appris sont chargés : ils ne sont pas dans ce fichier, et l'état de
   // sauvegarde ne bouge pas.
-  if (sans.length) { toast('Sauvegarde sans ' + sans.join(' ni ') + ' téléchargée'); return; }
+  if (sans.length) { toast('Sauvegarde sans ' + sans.join(' ni ') + ' téléchargée'); return true; }
   // La date de la dernière sauvegarde (évolution 22 e) : une préférence de ce navigateur, hors de la sauvegarde.
   try{localStorage.setItem(CLE_DERNIERE_SAUVEGARDE,new Date().toISOString());}catch(e){/* stockage indisponible */}
   // L'état de sauvegarde, dans la barre du haut (correction 24 b) : il ne reste plus de changement à sauvegarder.
   if(window.OrlyEtatSauvegarde)OrlyEtatSauvegarde.sauvegarde();
   majFichiers();
   toast('Sauvegarde complète téléchargée');
+  return true;   // le fichier est parti (« Remettre l'outil à zéro » le demande, PROMPT 45a f)
 }
 
 /** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */

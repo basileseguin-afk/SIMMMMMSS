@@ -259,30 +259,59 @@
       perte: 'Cela ne se défait pas. ' + (date ? 'Votre dernière sauvegarde date ' + date + ' ; ce que vous avez fait depuis serait perdu.'
         : 'Aucune sauvegarde n’a été faite depuis ce navigateur ; tout serait perdu.') };
   }
-  /** Les réponses de la question, dans l'ordre des boutons : la seule pleine d'abord, « Annuler » en dernier. */
+  /**
+   * Les réponses de la question, dans l'ordre des boutons : la seule pleine d'abord, « Annuler » en dernier. La remise
+   * se fait en deux temps (PROMPT 45a f) : « Tout sauvegarder » télécharge le fichier et la question reste ouverte ;
+   * son bouton plein devient alors « Remettre à zéro » (`APRES_SAUVEGARDE`).
+   */
   const REPONSES_REMISE = [
-    { valeur: 'sauver', texte: 'Tout sauvegarder, puis remettre à zéro', plein: true },
+    { valeur: 'sauver', texte: 'Tout sauvegarder', plein: true },
     { valeur: 'effacer', texte: 'Remettre à zéro sans sauvegarder' },
     { valeur: 'non', texte: 'Annuler' }
   ];
+  /** Le second temps : le bouton plein, une fois la sauvegarde téléchargée. */
+  const APRES_SAUVEGARDE = { valeur: 'remettre', texte: 'Remettre à zéro' };
+  /** Ce que la question dit une fois la sauvegarde téléchargée, à l'heure `t` (une Date, l'heure de ce navigateur). */
+  function direTelechargee(t) {
+    return 'Sauvegarde téléchargée à ' + deux(t.getHours()) + ':' + deux(t.getMinutes()) + '. Vérifiez qu’elle est bien enregistrée.';
+  }
   /**
    * La question, la seule fenêtre par-dessus la page (le `dialog.question` des autres questions) : trois boutons. Le
    * clavier commence sur « Annuler » (le geste ne se défait pas) ; Échap annule.
-   * @returns {Promise<'sauver'|'effacer'|null>}
+   * « Tout sauvegarder » appelle `o.sauvegarder()` (vrai : le fichier est parti) et ne ferme pas la question : elle dit
+   * l'heure du téléchargement, son bouton plein devient « Remettre à zéro », le clavier revient sur « Annuler ». Rien
+   * n'est effacé avant un second clic. Sans `o.sauvegarder`, le bouton répond 'sauver' (le geste d'avant).
+   * @param {{sauvegarder?:Function, maintenant?:Function}} [o]  `maintenant` : l'heure (une Date), pour les tests
+   * @returns {Promise<'remettre'|'effacer'|'sauver'|null>}
    */
-  function demanderRemise(doc, textes) {
+  function demanderRemise(doc, textes, o = {}) {
     return new Promise(resolve => {
       const retour = doc.activeElement, d = doc.createElement('dialog');
       d.className = 'question'; d.id = 'question-remise';
       d.setAttribute('aria-labelledby', 'remise-titre'); d.setAttribute('aria-describedby', 'remise-efface remise-perte');
       d.innerHTML = `<form method="dialog"><h2 id="remise-titre">${esc(textes.titre)}</h2>
         <p id="remise-efface">${esc(textes.efface)}</p><p id="remise-perte">${esc(textes.perte)}</p>
+        <p id="remise-sauvee" role="status" hidden></p>
         <div class="question-boutons">${REPONSES_REMISE.map(r => `<button type="submit" class="btn${r.plein ? ' btn-play' : ''}" value="${r.valeur}">${esc(r.texte)}</button>`).join('')}</div></form>`;
       doc.body.appendChild(d);
+      const plein = d.querySelector('[value=sauver]');
+      if (typeof o.sauvegarder === 'function') plein.addEventListener('click', e => {
+        if (plein.value !== 'sauver') return;   // le second temps : « Remettre à zéro » répond
+        e.preventDefault();
+        if (o.sauvegarder() !== true) return;   // rien n'est parti : la question reste telle quelle
+        const t = typeof o.maintenant === 'function' ? o.maintenant() : new Date();
+        // La dernière sauvegarde est celle-ci : la phrase d'avant sur ce qui serait perdu n'a plus cours.
+        d.querySelector('#remise-perte').textContent = 'Cela ne se défait pas.';
+        const dit = d.querySelector('#remise-sauvee'); dit.textContent = direTelechargee(t); dit.hidden = false;
+        d.setAttribute('aria-describedby', 'remise-efface remise-perte remise-sauvee');
+        plein.value = APRES_SAUVEGARDE.valeur; plein.textContent = APRES_SAUVEGARDE.texte;
+        // Le clavier ne reste pas sur un bouton qui efface : il revient sur « Annuler », le temps de vérifier le fichier.
+        d.querySelector('[value=non]').focus();
+      });
       d.addEventListener('close', () => {
         const v = d.returnValue; d.remove();
         if (retour && retour.isConnected && typeof retour.focus === 'function') retour.focus({ preventScroll: true });
-        resolve(v === 'sauver' || v === 'effacer' ? v : null);
+        resolve(v === 'remettre' || v === 'effacer' || v === 'sauver' ? v : null);
       }, { once: true });
       d.showModal();
       d.querySelector('[value=non]').focus();
@@ -302,7 +331,7 @@
   }
 
   const api = { SENS, CLASSEURS, tableau, poser, maj, verrouiller, direSauvegarde, enMo, ceQuiVit, direPlace, questionRemise, REPONSES_REMISE,
-    demanderRemise, estEntreeDeLOutil, entreesAEffacer };
+    APRES_SAUVEGARDE, direTelechargee, demanderRemise, estEntreeDeLOutil, entreesAEffacer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFichiers = api;
 })(typeof window !== 'undefined' ? window : globalThis);
