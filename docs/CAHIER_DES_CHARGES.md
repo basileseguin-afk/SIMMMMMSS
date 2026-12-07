@@ -1949,10 +1949,10 @@ porte sa section ; un seul panneau à côté à la fois.
 
 | La page | Ce qui se repliait ou débordait | Sa place maintenant |
 |---|---|---|
-| Détails › Commandes | Le menu « … » de chaque rangée (« Retirer du programme ») ; les quatre en-têtes à trier ; « Étapes de chaque commande », repliée, et son « ? » ; les commandes à l'heure, repliées | « Retirer » dans la fiche de la commande, ou « Chemins › Commandes exclues et ajoutées » ; « Trier par » (marge, prête avant, prête à, commande), les exceptions toujours d'abord ; deux vues, « Liste · Étapes » ; l'aide des étapes derrière le « ? » ; une rangée annonce les commandes à l'heure. Le nom d'une commande mène à sa fiche. 7 colonnes. |
-| Détails › Vols | Les vols chargés à l'heure, repliés ; la liste « Afficher » et « Tout voir » ; « Que veut dire « prêts avant » ? » ; la phrase du handling | Les trois compteurs (à l'heure, en retard, pas chargés ou sans équipe) choisissent ce que montre la liste, « en retard » d'abord s'il y en a ; « Chercher un vol » cherche dans tous ; l'explication derrière le « ? » ; la ligne du handling en chiffres. |
+| Détails › Commandes | Le menu « … » de chaque rangée (« Retirer du programme ») ; les quatre en-têtes à trier ; « Étapes de chaque commande », repliée, et son « ? » ; les commandes à l'heure, repliées | « Retirer du programme » dans la fiche de la commande, sur toute unité (retouche 45b.1), ou « Chemins › Commandes exclues et ajoutées » ; « Trier par » (marge, prête avant, prête à, commande), les exceptions toujours d'abord ; deux vues, « Liste · Étapes » ; l'aide des étapes derrière le « ? » ; une rangée annonce les commandes à l'heure. Le nom d'une commande mène à sa fiche. 7 colonnes. |
+| Détails › Vols | Les vols chargés à l'heure, repliés ; la liste « Afficher » et « Tout voir » ; « Que veut dire « prêts avant » ? » ; la phrase du handling | Les trois compteurs (à l'heure, en retard, pas chargés ou sans équipe) choisissent ce que montre la liste, « en retard » d'abord s'il y en a ; « Chercher un vol » cherche dans tous ; l'explication derrière le « ? » ; la ligne du handling en chiffres. La liste d'abord, la carte du handling après, et « Le handling ↓ » y mène (retouche 45b.1). |
 | Détails › Stocks et retours | « Ce qu'une équipe a fini et que la suivante ne prend que plus tard… » | Derrière le « ? ». |
-| Programme des vols | « Formats reconnus » ; « Le détail jour par jour » ; « Règles d'import Winrest » ; une ligne de compte rendu de plus de 12 mots | « Formats reconnus » derrière le « ? » ; deux vues du tableau, « Par heure · Jour par jour » ; « Règles d'import » dans un panneau à côté, chaque geste un pas de « Annuler » et de ↶ ↷ ; « 3 jours, du 03/03 au 05/03 : 66 vols, 22 par jour. ». « Winrest » ne se lit plus : « l'export de l'ERP ». |
+| Programme des vols | « Formats reconnus » ; « Le détail jour par jour » ; « Règles d'import Winrest » ; une ligne de compte rendu de plus de 12 mots | « Formats reconnus » derrière le « ? » ; deux vues du tableau, « Par heure · Jour par jour » ; « Règles d'import » dans un panneau à côté, chaque geste un pas de « Annuler » et de ↶ ↷ ; « 3 jours, du 03/03 au 05/03 : 66 vols, 22 par jour. ». « Winrest » ne se lit plus : « l'export de l'ERP ». Le rapport d'import, une ligne et « Voir le rapport », dans un panneau à côté (retouche 45b.1). |
 | Planche retour | Cinq colonnes de classes ; « La simulation ne lit pas cette planche… » ; « Classes : facultatif… » | Une colonne « Classes ramenées », une case par classe avec son étiquette (règle 15) : 6 colonnes ; une ligne d'état de moins de 12 mots (« Planche non utilisée : la simulation prend les départs de la veille. ») ; « Classes : facultatif… » derrière le « ? ». |
 | En direct | « Légende », un coin à déplier sur la toile | Derrière le « ? » : la légende, la phrase sur les réglages, le moteur et la mise en scène, les gestes de la caméra. |
 
@@ -1992,6 +1992,71 @@ porte plus aucune des six pages ; le résultat d'une journée, celui de la base,
 à l'octet près), `tests/direct-legende-browser.cjs` (la légende derrière le
 « ? »), `tests/vols-page.test.cjs` (la vue jour par jour, la ligne du compte
 rendu) et les tests des pages.
+
+### Six pages : la retouche 45b.1
+
+Quatre reprises, sur la même évolution ; aucun calcul ne change, la sauvegarde
+non plus.
+
+**Règle 8 : cinq exceptions décidées.** La phrase de la règle 8 de la charte
+nomme cinq exceptions : la grille de tous les temps ; la Synthèse, à huit
+colonnes ; « Contrôles », où le bouton de chaque point ne compte pas ; la vue
+« Étapes » de « Détails › Commandes », une colonne par service, où le bouton
+de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne
+compte pas. Les mots, les phrases et les sections à déplier de ces pages
+restent au budget. La mesure (`tests/charte-budget-browser.cjs`,
+`EXCEPTIONS` et `HORS_BOUTONS`, que `tests/lire-charte.cjs` reprend) lit les
+deux nouvelles comme « Contrôles ».
+
+**Détails › Vols : la liste d'abord.** Les compteurs, la recherche et la liste
+des vols viennent en premier ; la carte du handling après eux. La page défile
+dans sa zone, la fenêtre non : un seul défilement. À côté des compteurs, le
+lien « Le handling ↓ » mène à la carte et y pose le clavier ; il n'est là que
+s'il y a un handling. Sur l'unité chargée (handling 24 h/24, plus de quinze
+lignes de plan, plus de trente vols, 1 366 × 768), la liste se voit à
+l'ouverture, et le bas de la page s'atteint à la molette
+(`tests/details-vols-charge-browser.cjs`).
+
+**Retirer une commande du programme.** « Retirer du programme » (les rangées
+de « Détails › Commandes » avant le prompt 45b, et « Chemins ») et le
+« Retirer » de la fiche (évolution 28) étaient deux gestes : le premier sort
+la commande du programme (`ateliers.js` `supprimerClasse` : plus aucune
+équipe ne la prépare) ; le second ôte sa classe de la liste de sa compagnie
+(`sim.js` `classeCompagnie` : ses équipes gardent sa préparation) et n'existe
+qu'avec une liste. La fiche porte les deux, nommés à part, chacun avec ce
+qu'il fait en moins de douze mots : « Retirer du programme », sur toute unité,
+avec ou sans liste des compagnies ; « Ôter de la liste », avec une liste. Le
+premier se défait (« Annuler », ↶) ; une commande retirée se remet depuis
+« Chemins », comme avant. Le budget de la fiche, telle qu'elle s'ouvre, ne
+change pas (`tests/commande-retirer-browser.cjs`).
+
+**Le rapport d'import dans un panneau.** Juste après un import de l'export de
+l'ERP, la page ne garde du rapport qu'une ligne de moins de douze mots
+(« Rapport d'import : 30 vols gardés, 15 livraisons écartées. » ; « aucune
+livraison écartée » quand rien ne l'est), suivie de « Voir le rapport ». Le
+bouton ouvre le rapport dans un panneau à côté, comme « Règles d'import » :
+les totaux, « Télécharger le rapport (Excel) », puis chaque liste sous son
+titre, sans repli, qui se lit en défilant ; « Vols gardés par jour et par
+compagnie » dit ses repas en une colonne (« BC 12, YC 124, CREW 6 »), comme
+« Réserves fondues » : le panneau tient sept colonnes au plus ; le classeur
+garde une colonne par classe. Un seul panneau à la fois : le « ? », « Règles
+d'import » et le rapport se ferment l'un l'autre. La ligne reste aussi
+longtemps que le rapport d'avant (jusqu'au prochain import, à ↶, à « Retirer
+les vols » ou à « Charger des vols d'exemple ») ; le panneau se ferme quand la
+page change, et le bouton le rouvre. Le budget de la page est tenu juste après
+l'import (`tests/six-pages-charte-browser.cjs`, sur un export fictif qui
+écarte des livraisons pour chaque raison).
+
+Code : `sim.js` (`initZonesDesPages`, `renderFriseVols`, `allerAuHandling`,
+`montrerRapportImport`, `cacherRapportImport`, `ouvrirRapportImport`,
+`installerPanneauRapport`), `commande-fiche.js` (`retraits`),
+`commandes-page.js` (`retirerDuProgramme`), `import-flights-vue.js`
+(`ligne`, `rapportHTML`), `index.html`, `visuel.css`, `lisible.css`,
+`commandes-page.css`, `import-flights.css` (ses règles mortes ôtées).
+Contrôlé par `tests/details-vols-charge-browser.cjs`,
+`tests/commande-retirer-browser.cjs` (nouveaux),
+`tests/six-pages-charte-browser.cjs`, `tests/charte-budget-browser.cjs`,
+`tests/import-flights-browser.cjs` et les tests des pages.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

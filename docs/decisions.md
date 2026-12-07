@@ -114,6 +114,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-30 — La liste des compagnies se fait sur les réglages de l'unité (ce que ses équipes préparent, ses chemins, ses temps par vol), sans attendre aucun vol ; le programme d'exemple n'y entre jamais. Remplace la règle du même jour (« attendent l'import »).
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
 - 2026-11-30 — « Commandes » montre toutes les classes de la liste, avec ou sans vol le jour affiché ; la fiche d'une commande réunit son chemin, l'équipe et le temps par vol de chaque étape ; le récap des temps n'existe que dans « Commandes ».
+- 2026-12-07 — Une commande se retire du programme depuis sa fiche, sur toute unité, avec ou sans liste des compagnies : « Retirer du programme », plus aucune équipe ne la prépare ; « Annuler » et ↶ le défont ; elle se remet depuis « Chemins ». Avec une liste, la fiche porte aussi « Ôter de la liste » : sa classe quitte la liste de sa compagnie, ses équipes gardent sa préparation. Deux gestes, nommés à part, chacun dit ce qu'il fait.
 - 2026-11-24 — Le tableau de tous les temps et la fiche d'équipe montrent le même champ : une valeur changée ici se lit là-bas.
 - 2026-11-24 — Un temps par vol qui ne sert plus (la commande a quitté le chemin) est retiré.
 - 2026-11-24 — Ce retrait épargne les commandes absentes du programme chargé et les valeurs « toutes compagnies ». [À CONFIRMER]
@@ -142,6 +143,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-23 — Un point de « Contrôles » mène droit à l'endroit qui le règle.
 - 2026-11-19 — Chemins : les fournisseurs sortent du schéma ; « Chemins › Fournisseurs » (« Qui se fournit où ») est le seul endroit où leurs clients se règlent. (remplacée le 2026-12-07)
 - 2026-12-07 — Le tableau « Qui se fournit où » est retiré de « Chemins » : la fiche d'une commande est le seul endroit où ses fournisseurs se règlent.
+- 2026-12-07 — Le rapport d'import de l'export de l'ERP s'ouvre dans un panneau à côté de « Programme des vols », par « Voir le rapport » ; la page n'en garde qu'une ligne (« Rapport d'import : 30 vols gardés, 15 livraisons écartées. ») ; dans le panneau, rien ne se replie ; un seul panneau à la fois.
 - 2026-11-24 — Chemins : « Qui le suit » se lit comme la liste nommée des commandes du chemin ; le chemin par défaut d'une classe sort de l'écran.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
