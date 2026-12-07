@@ -41,10 +41,13 @@ const NEUVES=['mu-commandes','fiche-commande','recap-commandes','rg-calage'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */
-/** `quoi` : le sélecteur de la zone, ou {zone, horsBoutons} — les boutons pris dans `horsBoutons` ne comptent pas. */
-function mesurer(quoi){
-  const selZone=typeof quoi==='string'?quoi:quoi.zone,horsBoutons=typeof quoi==='string'?null:quoi.horsBoutons||null;
-  const zone=document.querySelector(selZone);
+/** `selZone` : le sélecteur de la zone, ou {zone, horsBoutons} — les boutons pris dans `horsBoutons` ne comptent pas.
+ *  Le nom du paramètre reste `selZone` : tests/lire-charte.cjs et tests/commandes-fiche-liste-browser.cjs lisent cette
+ *  fonction dans ce fichier par son texte (sa première ligne, ce nom compris) et la jouent avec un sélecteur seul ;
+ *  tests/charte-fixes-seules-browser.cjs la lit aussi, à la première fois que son nom suit le mot qui la déclare. */
+function mesurer(selZone){
+  const horsBoutons=typeof selZone==='string'?null:selZone.horsBoutons||null;
+  const zone=document.querySelector(typeof selZone==='string'?selZone:selZone.zone);
   if(!zone)return null;
   const vw=innerWidth,vh=innerHeight;
   /** Ce qui se voit : l'élément a une boîte, n'est pas caché, et une part de lui est à l'écran — dans la fenêtre et dans
