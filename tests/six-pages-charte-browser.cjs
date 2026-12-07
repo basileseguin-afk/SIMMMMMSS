@@ -8,7 +8,10 @@
  *      les exceptions toujours d'abord ; 7 colonnes, plus de menu « … » ; le nom d'une commande ouvre sa fiche ;
  *      « Retirer du programme » se trouve dans la fiche (« Retirer ») et dans « Chemins » ; le « ? » de la page dit
  *      comment lire la vue « Étapes » (son ancien « ? ») ;
- *   3. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
+ *   3. « Détails › Vols » : rien à déplier ; les trois compteurs choisissent ce que montre la liste (« en retard » par
+ *      défaut s'il y en a) ; « Chercher un vol » cherche dans tous ; « Que veut dire « prêts avant » ? » est derrière le
+ *      « ? » de la page ; la ligne du handling garde ses chiffres ;
+ *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
 const nav = require('./nav.cjs');
@@ -20,7 +23,7 @@ const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 /** Les pages du prompt. */
-const PAGES = ['at-repas'];
+const PAGES = ['at-repas', 'v-departs'];
 /** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 80b61d5 : l'unité fictive, la grande. */
 const BASE_80B61D5 = {
   fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
@@ -118,7 +121,54 @@ async function commandes(page, theme) {
   void theme;
 }
 
-/** 3. Le résultat d'une journée : celui de la base, à l'octet près. */
+/** Le « ? » de la page ouverte : il s'ouvre à côté ; son texte ; Échap le referme. */
+async function aide(page) {
+  const b = page.locator('#page-aide-btn'); await b.click(); await attendre(page, 150);
+  assert.equal(await b.getAttribute('aria-pressed'), 'true');
+  const t = L.net(await page.locator('#page-aide').innerText());
+  await page.keyboard.press('Escape'); await attendre(page, 100);
+  assert.equal(await page.locator('#page-aide').isVisible(), false);
+  return t;
+}
+
+/** 3. « Détails › Vols ». */
+async function vols(page) {
+  await nav.aller(page, 'v-departs'); await attendre(page, 400);
+  assert.equal(await page.locator('#view-vols details:visible, #view-vols [aria-expanded]:visible').count(), 0, 'rien à déplier');
+  assert.equal(await page.locator('#flight-filter').count(), 0, 'la liste « Afficher » est partie : les compteurs la remplacent');
+  const compteur = g => page.locator('#vols-frise [data-vf-filtre="' + g + '"]');
+  const nb = async g => +(await compteur(g).locator('b').textContent());
+  const lignes = () => page.locator('#flight-rows tr[class^="vol-"]').evaluateAll(trs => trs.map(t => t.className));
+  // « en retard » par défaut s'il y en a, sinon « à l'heure ».
+  const defaut = (await nb('late')) ? 'late' : 'ontime';
+  assert.equal(await compteur(defaut).getAttribute('aria-pressed'), 'true', 'le compteur choisi par défaut : ' + defaut);
+  const attendu = { late: ['vol-late'], ontime: ['vol-ready'], pending: ['vol-pending', 'vol-overdue', 'vol-orphan'] };
+  let total = 0;
+  for (const g of ['ontime', 'late', 'pending']) {
+    await compteur(g).click(); await attendre(page, 200);
+    assert.equal(await compteur(g).getAttribute('aria-pressed'), 'true', g);
+    assert.equal(await page.locator('#vols-frise [aria-pressed="true"]').count(), 1, 'un seul compteur choisi');
+    const l = await lignes(); total += l.length;
+    assert.ok(l.every(c => attendu[g].includes(c)), g + ' : ' + l.join(' '));
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.dataset.vfFiltre), g, 'le clavier reste sur le compteur');
+  }
+  const departs = await page.locator('#vols-frise .vf-vol').count();
+  assert.equal(total, departs, 'les trois compteurs, ensemble : tous les vols');
+  // « Chercher un vol » cherche dans tous les vols, quel que soit le compteur.
+  const un = await page.locator('#vols-frise .vf-vol').first().getAttribute('data-vol');
+  await compteur('pending').click(); await page.locator('#flight-search').fill(un); await attendre(page, 200);
+  assert.ok((await page.locator('#flight-rows').innerText()).includes(un), 'la recherche trouve ' + un);
+  assert.equal(await page.locator('#vols-frise [aria-pressed="true"]').count(), 0, 'pendant une recherche, aucun compteur');
+  await compteur('late').click(); await attendre(page, 150);
+  assert.equal(await page.locator('#flight-search').inputValue(), '', 'un compteur vide la recherche');
+  // La ligne du handling : ses chiffres, sans phrase longue.
+  const h = L.net(await page.locator('#vols-handling .vh-ligne').innerText());
+  assert.match(h, /^Handling « .+ » dès \d\d:\d\d \(jour J\) · \d+ vols? à la fois · pas avant départ − [\d,]+ h$/, h);
+  // « Que veut dire « prêts avant » ? », derrière le « ? ».
+  assert.match(await aide(page), /Que veut dire « prêts avant » \? Les repas doivent être prêts avant d’être chargés dans l’avion/);
+}
+
+/** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
   assert.equal(empreinte(JSON.parse(r)), BASE_80B61D5[unite], unite + ' : le résultat de la journée est celui de 80b61d5');
@@ -132,6 +182,7 @@ async function principal() {
       await resultat(page, 'fictive');
       await budget(page, theme, 'fictive');
       await commandes(page, theme);
+      await vols(page);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

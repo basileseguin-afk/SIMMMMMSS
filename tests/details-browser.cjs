@@ -83,9 +83,12 @@ const tropDeMinutes=texte=>[...String(texte).matchAll(/(\d[\d   ]*) ?min\b/g)
   assert.ok(rangs.slice(coupe+1).some(t=>/à l’heure/.test(t)),'puis les commandes à l’heure, à la vue');
   assert.equal(await page.locator('#at-classes [aria-expanded]').count(),0,'rien à déplier');
   await nav.aller(page,'v-departs');
+  // Prompt 45b (c) : les compteurs choisissent ce que montre la liste ; les vols en retard d'abord, s'il y en a.
   const ordre=await page.locator('#flight-rows tr[class^=vol-]').evaluateAll(trs=>trs.map(t=>t.className));
-  const premierPret=ordre.indexOf('vol-ready');
-  assert.ok(premierPret<0||ordre.slice(0,premierPret).every(c=>c!=='vol-ready'),'les vols en retard d’abord');
+  const enRetard=+(await page.locator('#vols-frise .vf-compte.vf-tard b').textContent());
+  assert.equal(await page.locator('#vols-frise [aria-pressed=true]').getAttribute('data-vf-filtre'),enRetard?'late':'ontime');
+  assert.ok(ordre.length>0&&ordre.every(c=>c===(enRetard?'vol-late':'vol-ready')),'la liste : '+ordre.join(' '));
+  assert.equal(await page.locator('#view-vols [aria-expanded], #view-vols details:visible').count(),0,'rien à déplier');
 
   // 5. Aucune durée en minutes au-delà de 60, dans les pages des résultats (et « Comparer », avec deux essais).
   await nav.aller(page,'j-comparer');await page.locator('#snap-a').click();await attendre();

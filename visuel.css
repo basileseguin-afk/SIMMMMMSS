@@ -490,5 +490,7 @@ body.avec-page-aide #workspace>.workbench{display:none}
 .at-repas-barre .at-trier{display:flex;align-items:center;gap:8px;font-size:var(--ds-t-13);color:var(--ds-texte-2);white-space:nowrap}
 #page-aide-etapes{display:flex;flex-direction:column;gap:8px}
 .at-vers-fiche,#workspace a.at-vers-commandes{display:inline-flex;align-items:center;gap:6px;min-height:24px}
-.at-groupe td{padding:6px 10px;background:var(--ds-surface-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+.at-groupe td,.vol-groupe td{padding:6px 10px;background:var(--ds-surface-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
 @media (max-width:860px){body.avec-page-aide #workspace.app{grid-template-columns:minmax(0,1fr)}}
+/* « Détails › Vols » (prompt 45b c) : la ligne du handling, ses chiffres l'un après l'autre. */
+.vh-ligne{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}

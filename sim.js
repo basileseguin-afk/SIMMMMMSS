@@ -4883,11 +4883,26 @@ function departsSuivis() {
   return [...out.values()].sort((a, b) => a.echeance - b.echeance);
 }
 
-/** « 12 vols chargés » : les vols repliés ; les départs fixes, à part (évolution 27 c : le nombre de vols ne les compte pas). */
-function plieDesVols(liste, charge) {
-  const n = liste.filter(d => !d.fixe).length, f = liste.length - n, tous = n + f;
-  const qui = [n ? n + (n > 1 ? ' vols' : ' vol') : '', f ? f + (f > 1 ? ' départs fixes' : ' départ fixe') : ''].filter(Boolean).join(' et ');
-  return qui + ' ' + (charge ? (tous > 1 ? 'chargés' : 'chargé') : (tous > 1 ? 'prêts' : 'prêt'));
+/* Prompt 45b (c) : « Détails › Vols » ne replie plus rien. Les trois compteurs du haut choisissent ce que montre la
+ * liste : les vols à l'heure, en retard, ou pas chargés (ou sans équipe) ; « en retard » par défaut s'il y en a, sinon
+ * « à l'heure ». Le choix tient pour la visite (`Sim.volsGroupe`). Une recherche cherche dans tous les vols. */
+const GROUPES_DES_VOLS={ontime:['ready'],late:['late'],pending:['pending','overdue','orphan']};
+/** « 12 vols et 1 départ fixe chargés à l'heure » : ce que montre la liste, quand elle porte des départs fixes (les
+ *  compteurs ne les comptent pas, évolution 27 c ; le nombre de vols non plus). */
+function direGroupeDesVols(liste,charge,groupe){
+  const n=liste.filter(d=>!d.fixe).length,f=liste.length-n,pl=n+f>1;
+  const qui=[n?n+(n>1?' vols':' vol'):'',f?f+(f>1?' départs fixes':' départ fixe'):''].filter(Boolean).join(' et ');
+  const etat=groupe==='pending'?(charge?(pl?'pas chargés':'pas chargé'):(pl?'pas prêts':'pas prêt'))+' ou sans équipe'
+    :(charge?(pl?'chargés':'chargé'):(pl?'prêts':'prêt'))+(groupe==='late'?' en retard':' à l’heure');
+  return qui+' '+etat;
+}
+/** Le groupe que montre la liste : celui qu'on a choisi, sinon « en retard » s'il y en a, sinon « à l'heure » ; et, quand
+ *  aucun vol n'est à l'heure non plus, « pas chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
+ *  départs fixes (évolution 27 c) : le choix non plus. */
+function groupeDesVols(tous,etatDe){
+  if(Sim.volsGroupe&&GROUPES_DES_VOLS[Sim.volsGroupe])return Sim.volsGroupe;
+  const a=g=>tous.some(d=>!d.fixe&&GROUPES_DES_VOLS[g].includes(etatDe(d)));
+  return a('late')?'late':a('ontime')||!a('pending')?'ontime':'pending';
 }
 function renderFlights() {
   if (activeView !== 'vols') return;
@@ -4895,7 +4910,6 @@ function renderFlights() {
   // l'heure rejouée dans « La journée ».
   const t = Infinity;
   const search = document.getElementById('flight-search').value.trim().toLowerCase();
-  const filtre = document.getElementById('flight-filter').value;
   // Une classe que personne ne fabrique ne sera jamais prête : ce n'est pas un
   // retard à attendre, c'est un atelier à décrire. On le dit tel quel.
   const orphelines = d => d.classes.filter(c => c.etat.absente);
@@ -4904,21 +4918,11 @@ function renderFlights() {
     : d.retard > 0 ? 'late' : 'ready';
   const mot = { ready: 'Prêt à l’heure', late: 'Prêt en retard', overdue: 'En retard',
     pending: 'Pas encore prêt', orphan: 'Commandes sans équipe' };
-  // Les filtres regroupent : « Non prêts » compte aussi ce qui a dépassé son
-  // échéance, « Terminés » ce qui est sorti, à l'heure ou non.
-  const groupe = { pending: ['pending', 'overdue', 'orphan'], overdue: ['overdue'], ready: ['ready', 'late'], ontime: ['ready'] };
-
-  const lignes = departsSuivis().filter(d => {
-    const e = etatDe(d);
-    return (!search || (d.id + ' ' + d.cie).toLowerCase().includes(search))
-      && (filtre === 'all' || (groupe[filtre] || [filtre]).includes(e));
-  });
-  // Évolution 15 (c) : sans filtre, les exceptions d'abord ; les vols prêts (ou chargés) à l'heure, repliés en une ligne
-  // qui se déplie. En tête, les comptes, les mêmes mots que la Synthèse.
+  const tous = departsSuivis(), groupe = search ? null : groupeDesVols(tous, etatDe);
+  const lignes = tous.filter(d => (search ? (d.id + ' ' + d.cie).toLowerCase().includes(search) : GROUPES_DES_VOLS[groupe].includes(etatDe(d))));
+  // En tête, les comptes, les mêmes mots que la Synthèse (évolution 15 c).
   const r15 = (Sim.ateliers && Sim.ateliers.resultat) || null, comptes = document.getElementById('vols-comptes');
   if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(comptesDuJour(r15), 'vols') : '';
-  const replier = filtre === 'all' && !search, aLHeure = replier ? lignes.filter(d => etatDe(d) === 'ready') : [];
-  const exceptions = replier ? lignes.filter(d => etatDe(d) !== 'ready') : lignes;
 
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   const icoEtat = { ready: 'check', late: 'sablier', overdue: 'alerte', pending: 'chrono', orphan: 'equipe' };
@@ -4933,12 +4937,8 @@ function renderFlights() {
       + '<span class="puce-classe" data-cab="' + escapeHTML(k) + '"></span>' + escapeHTML(nomCab(k))
       + (etat === 'sans' ? '<span class="sr-only"> : pas encore d’équipe</span>' : '') + '</span>';
   };
-  const charge = lignes.some(d => d.handling);
-  const pli = aLHeure.length ? '<tr class="vol-replie"><td colspan="5"><button type="button" class="lien-discret vol-deplier" data-vol-deplier aria-expanded="' + !!Sim.volsDeplies + '">'
-    + (Sim.volsDeplies ? '▾ ' : '▸ ') + plieDesVols(aLHeure, charge) + ' à l’heure</button></td></tr>' : '';
-  const sans = replier && !exceptions.length && aLHeure.length ? '<tr class="vol-sans-exception"><td colspan="5">Aucun vol en retard, pas prêt ou sans équipe.</td></tr>' : '';
-  const html = sans + [...exceptions, ...(pli ? [null] : []), ...(Sim.volsDeplies ? aLHeure : [])].map(d => {
-    if (d === null) return pli;
+  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, lignes.some(d => d.handling), groupe) + '</td></tr>' : '';
+  const html = fixes + lignes.map(d => {
     const e = etatDe(d);
     return '<tr class="vol-' + e + '"><td class="vol-heure">' + hh(d.depart) + '</td>'
       + '<td><strong>' + escapeHTML(d.id) + '</strong><small>' + escapeHTML(d.cie)
@@ -4956,8 +4956,8 @@ function renderFlights() {
         : d.handling && d.handling.etat === 'fenetre' ? '<small>pas le temps de le charger avant ' + hh(d.handling.limite) + '</small>' : '')
       + (d.handling && d.handling.cause && d.fin != null ? '<small>en retard : ' + { commande: 'commande pas prête', chauffeur: 'faute de chauffeur', vehicule: 'faute de véhicule', fenetre: 'fenêtre trop courte' }[d.handling.cause] + '</small>' : '')
       + '</td><td><div class="vol-repas">' + d.classes.map(pastille).join('') + '</div></td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty-state">Aucun départ ne correspond à ces filtres.</td></tr>';
-  renderFriseVols(departsSuivis(), etatDe, mot, icoEtat);
+  }).join('') || '<tr><td colspan="5" class="empty-state">' + (search ? 'Aucun départ ne correspond à cette recherche.' : 'Aucun vol à montrer ici.') + '</td></tr>';
+  renderFriseVols(tous, etatDe, mot, icoEtat, groupe);
   renderHandlingVols();
 
   const body = document.getElementById('flight-rows');
@@ -5119,11 +5119,14 @@ function renderHandlingVols() {
     // Évolution 27 (c) : les comptes de la Synthèse, sans les départs fixes.
     const a = h[0], cv = window.OrlyReponses ? comptesDuJour(r).vols : { suivis: (r.vols || []).length, aHeure: k.volsAHeure || 0, charges: k.volsCharges || 0 }, vus = cv.suivis;
     const sans = (at.state.parcours || []).filter(p => Array.isArray(p.noeuds) && !p.noeuds.includes(a.service)).length;
-    html = '<p><b>Handling : « ' + escapeHTML(a.nom) + ' »</b> — ' + (h.length > 1 ? h.length + ' équipes · ' : '')
-      + (a.handling24h ? '24 h/24, en tournées qui chargent puis déchargent, ' : 'arrive à ' + escapeHTML(a.debut) + ' (jour J), ' + a.simultanes + (a.simultanes > 1 ? ' vols' : ' vol') + ' à la fois, ')
-      + 'pas avant ' + String(Math.round((a.avance ?? 180) / 6) / 10).replace('.', ',') + ' h avant le départ. '
-      + (vus ? '<b>' + cv.aHeure + ' vol' + (cv.aHeure > 1 ? 's' : '') + ' chargé' + (cv.aHeure > 1 ? 's' : '') + ' à l’heure sur ' + vus + '</b>'
-        + (vus - cv.charges ? ', ' + (vus - cv.charges) + ' non chargé' + (vus - cv.charges > 1 ? 's' : '') : '') + '.' : 'Aucun vol suivi.')
+    // Prompt 45b (c) : la phrase du handling devient une ligne de chiffres, chacun en quelques mots ; ce qu'ils veulent dire
+    // est derrière le « ? » de la page. Chargés à l'heure et non chargés se lisent dans les comptes et les compteurs,
+    // juste dessous.
+    const avance = String(Math.round((a.avance ?? 180) / 6) / 10).replace('.', ',') + ' h';
+    const faits = a.handling24h ? ['24 h/24, en tournées qui chargent puis déchargent']
+      : ['dès ' + a.debut + ' (jour J)', a.simultanes + (a.simultanes > 1 ? ' vols' : ' vol') + ' à la fois'];
+    html = '<p class="vh-ligne"><b class="vh-nom">Handling « ' + escapeHTML(a.nom) + ' »' + (h.length > 1 ? ' · ' + h.length + ' équipes' : '') + '</b>'
+      + [...faits, 'pas avant départ − ' + avance, ...(vus ? [] : ['aucun vol suivi'])].map((f, i) => '<span>' + (i ? '· ' : '') + escapeHTML(f) + '</span>').join('')
       + '</p><p class="row-btns"><button class="btn btn-sm" type="button" data-vh-action="regler" data-vh-atelier="' + escapeHTML(a.id) + '">Régler le handling →</button>'
       + (sans ? '<button class="btn btn-sm" type="button" data-vh-action="brancher">L’ajouter aux ' + sans + ' chemin' + (sans > 1 ? 's' : '') + ' qui n’y passent pas</button>' : '')
       + '</p>'
@@ -5155,16 +5158,16 @@ function initHandlingVols() {
 /* La journée des vols en un coup d'œil : trois compteurs qui filtrent, et une
  * frise où chaque avion est posé à son heure de départ, dans la couleur de son
  * état. Personne ne lit douze lignes ; tout le monde voit trois taches rouges. */
-function renderFriseVols(tous, etatDe, mot, icoEtat) {
+function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   const box = document.getElementById('vols-frise'); if (!box) return;
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   if (!tous.length) { box.innerHTML = ''; return; }
   const n = { ready: 0, late: 0, sans: 0 };
   // Les compteurs ne comptent pas les départs fixes (évolution 27 c) ; la frise les pose, comme les vols.
   for (const d of tous) { if (d.fixe) continue; const e = etatDe(d); if (e === 'ready') n.ready++; else if (e === 'late') n.late++; else n.sans++; }
-  const filtre = document.getElementById('flight-filter').value;
-  const compteur = (cle, val, nb, lib, ico) => '<button class="vf-compte vf-' + cle + (filtre === val ? ' actif' : '')
-    + '" data-vf-filtre="' + val + '" aria-pressed="' + (filtre === val) + '">' + (I ? I.ico(ico) : '')
+  // Prompt 45b (c) : chaque compteur choisit ce que montre la liste ; un seul est enfoncé (aucun pendant une recherche).
+  const compteur = (cle, val, nb, lib, ico) => '<button type="button" class="vf-compte vf-' + cle + (groupe === val ? ' actif' : '')
+    + '" data-vf-filtre="' + val + '" aria-pressed="' + (groupe === val) + '">' + (I ? I.ico(ico) : '')
     + '<b>' + nb + '</b><span>' + lib + '</span></button>';
   const t0 = Math.floor((Math.min(...tous.map(d => d.echeance)) - 30) / 60) * 60;
   const t1 = Math.ceil((Math.max(...tous.map(d => d.depart)) + 30) / 60) * 60;
@@ -5188,8 +5191,7 @@ function renderFriseVols(tous, etatDe, mot, icoEtat) {
   box.innerHTML = '<div class="vf-comptes">'
     + compteur('ok', 'ontime', n.ready, (n.ready > 1 ? pret[1] : pret[0]) + ' à l’heure', 'check')
     + compteur('tard', 'late', n.late, (n.late > 1 ? pret[1] : pret[0]) + ' en retard', 'sablier')
-    + compteur('sans', 'pending', n.sans, (n.sans > 1 ? pret[3] : pret[2]) + ' ou sans équipe', 'chrono')
-    + (filtre !== 'all' ? '<button class="vf-tout" data-vf-filtre="all">Tout voir</button>' : '') + '</div>'
+    + compteur('sans', 'pending', n.sans, (n.sans > 1 ? pret[3] : pret[2]) + ' ou sans équipe', 'chrono') + '</div>'
     // L'axe du temps est déclaré : le trait « maintenant » s'y pose, l'heure dessous (ds.js).
     + '<div class="vf-cadre"><svg class="vf-svg vf-points ds-graphique" width="' + L + '" height="' + H + '" style="width:' + L + 'px;height:' + H + 'px" viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="Les départs de la journée, par heure et par état"'
     + ' data-axe="' + t0 + ' ' + t1 + ' ' + x(t0) + ' ' + x(t1) + ' 10 ' + (H - 17) + '" data-axe-etiquette="bas">'
@@ -5235,11 +5237,10 @@ function initWorkbench() {
     if(pa&&!pa.disabled)allerPartie(pa.dataset.versPartie);
   });
   document.getElementById('flight-search').addEventListener('input',renderFlights);
-  document.getElementById('flight-filter').addEventListener('change',renderFlights);
-  // Évolution 15 (c) : les vols à l'heure, repliés en une ligne, se déplient.
-  document.getElementById('flight-rows').addEventListener('click',e=>{if(!e.target.closest('[data-vol-deplier]'))return;Sim.volsDeplies=!Sim.volsDeplies;renderFlights();});
+  // Prompt 45b (c) : un compteur choisit ce que montre la liste (et vide la recherche) ; le clavier reste sur lui.
   document.getElementById('vols-frise').addEventListener('click',e=>{const b=e.target.closest('[data-vf-filtre]');if(!b)return;
-    const f=document.getElementById('flight-filter');f.value=f.value===b.dataset.vfFiltre?'all':b.dataset.vfFiltre;renderFlights();});
+    Sim.volsGroupe=b.dataset.vfFiltre;document.getElementById('flight-search').value='';renderFlights();
+    const n=document.querySelector('#vols-frise [data-vf-filtre="'+Sim.volsGroupe+'"]');if(n)n.focus({preventScroll:true});});
   document.getElementById('csv-template').addEventListener('click',()=>{
     const content='vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\nDEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\nDEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);

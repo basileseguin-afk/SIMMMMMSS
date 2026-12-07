@@ -122,9 +122,9 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   assert.equal(await courant(),'groupe:details','les départs prêts ou en retard sont un résultat : un onglet de « Détails »');
   assert.equal(await page.evaluate(()=>document.body.dataset.partie),'resultats');
   assert.equal(await page.locator('#vols-frise .vf-vol').count(),12,'un avion par départ');
+  // (Prompt 45b c : un compteur choisit ce que montre la liste.)
   await page.locator('.vf-compte.vf-sans').click();await attendre();
-  assert.equal(await page.locator('#flight-filter').inputValue(),'pending','un compteur filtre le tableau');
-  await page.locator('.vf-compte.vf-sans').click();await attendre();
+  assert.equal(await page.locator('.vf-compte.vf-sans').getAttribute('aria-pressed'),'true','un compteur choisit ce que montre le tableau');
   await nav.aller(page,'j-chiffres');
   assert.equal(await page.locator('.chiffres-vide').isVisible(),true,'rien à compter : la synthèse dit par où commencer');
   assert.equal(await page.locator('.chiffres-vide [data-page=mu-pas]').count(),1);

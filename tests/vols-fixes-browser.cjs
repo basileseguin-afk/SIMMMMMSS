@@ -5,16 +5,35 @@
  *   2. « Programme des vols » : le compte ne les compte pas, chacun garde sa ligne, avec le mot « fixe » ;
  *   3. « Vols », l'accueil, l'étape des vols, la Période et « Comparer » comptent les vols seuls.
  * Sans commande fixe, le texte lu de ces pages est celui de d5d2883 : son empreinte, relevée par `textes` sur ce commit,
- * avec la même unité et les mêmes vols (moins le point « 1 client réglé en partie », que l'évolution 33 retire). Unité, vols, compagnies et équipes fictifs. */
+ * avec la même unité et les mêmes vols (moins le point « 1 client réglé en partie », que l'évolution 33 retire). Depuis le
+ * prompt 45b (c), « Vols » ne replie plus les vols à l'heure : les compteurs choisissent ce que montre la liste, et la
+ * ligne du handling dit ses chiffres sans phrase. Le texte lu des autres pages est celui de la base du prompt (80b61d5),
+ * qui lisait celui de d5d2883 ; les lignes de tous les vols, lues compteur par compteur, sont celles de 80b61d5, dépliées.
+ * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),crypto=require('node:crypto');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs'),H=require('./depart-par-compagnie-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const CSV=F.volsDatesCsv(2,'2031-03-03');
-const D5D2883='b134d019175b65213a582c03a61ec16b964caa31e0386eaf719ebc79a00f110d';
+/* L'empreinte de d5d2883 (b134d019…), que ce test comparait jusqu'au prompt 45b, est celle que 80b61d5 rendait. */
 /** Le point de « Contrôles » que d5d2883 montrait, et que l'évolution 33 retire (le texte lu de 3841bc4, la base du 45a). */
 const EN_PARTIE_D5D2883='1 client réglé en partie | Il se fournit chez un fournisseur dans une partie seulement des chemins où il passe. Choisissez « Partout » ou « Nulle part » ; d’ici là, aucun lien ne bouge.';
 const empreinte=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+/** À 80b61d5 (la base du prompt 45b, qui lisait le texte de d5d2883) : le texte lu sans « Vols » (le point « en partie »
+ *  remis), et les lignes de tous les vols de « Vols », dépliées, triées — sans commande fixe, puis avec CANTINE. */
+const SANS_VOLS_80B61D5='e1fd71ef45468053fb83912a2fd99b3f0cd32bf514d9f0bec5aeec531c304980';
+const LIGNES_80B61D5={tousPartent:'8a6d3e8aaf878103a0f0248f58db7adbee072e40255474f2ae6abcf5e588dc9d',cantine:'5c20e7ad784e64a96859d25c3b7d51c0251722e955d1f86dc423bd6750fdf785'};
+/** Les lignes de tous les vols de « Vols » : compteur par compteur (prompt 45b c) ; puis la liste revient à son choix. */
+async function tousLesVols(page){
+  await nav.aller(page,'v-departs');await page.waitForTimeout(300);
+  const lignes=[];
+  for(const g of ['late','pending','ontime']){
+    await page.locator('#vols-frise [data-vf-filtre="'+g+'"]').click();await page.waitForTimeout(150);
+    lignes.push(...await page.evaluate(()=>[...document.querySelectorAll('#flight-rows tr')].filter(tr=>/^vol-(?!groupe)/.test(tr.className)).map(tr=>tr.innerText.replace(/\s+/g,' ').trim())));
+  }
+  await page.evaluate(()=>{Sim.volsGroupe=null;});
+  return lignes;
+}
 
 /** Le texte lu des pages qui montrent un nombre de vols : la Synthèse (et sa courbe), « Programme des vols », « Vols »,
  *  l'accueil, les points de « Contrôles », le choix du jour de la Période. */
@@ -59,7 +78,12 @@ async function principal(){
     // Évolution 33 (PROMPT 45a d) : un client réglé « en partie » n'est plus un point de « Contrôles ». Sur cette unité, ce
     // point était le dernier de la liste ; remis à sa place, le texte lu est celui de d5d2883, mot pour mot.
     assert.ok(!t.controles.some(x=>/réglé en partie|réglés en partie/.test(x)),'plus de point « en partie » (évolution 33)');
-    assert.equal(empreinte({...t,controles:[...t.controles,EN_PARTIE_D5D2883]}),D5D2883,'le texte lu des pages, celui de d5d2883');
+    const {vols,...reste}=t;
+    assert.equal(empreinte({...reste,controles:[...reste.controles,EN_PARTIE_D5D2883]}),SANS_VOLS_80B61D5,'le texte lu des pages, celui de 80b61d5 (et de d5d2883)');
+    // « Vols » (prompt 45b c) : les mêmes comptes, les mêmes compteurs, les chiffres du handling ; les lignes de tous les vols.
+    assert.ok(vols.includes('Vols chargés à l’heure 1 sur 16')&&vols.includes('1 vol chargé à l’heure 15 vols chargés en retard 0 vol pas chargé ou sans équipe'),JSON.stringify(vols.slice(0,3)));
+    assert.ok(vols.includes('Handling « Quais » dès 04:00 (jour J) · 1 vol à la fois · pas avant départ − 3 h'),'les chiffres du handling : '+vols[0]);
+    assert.equal(empreinte((await tousLesVols(page)).sort()),LIGNES_80B61D5.tousPartent,'les lignes de tous les vols, celles de 80b61d5');
     assert.deepEqual(erreurs,[]);site.effacer();await page.close();
   }
 
@@ -90,10 +114,13 @@ async function principal(){
   // Une commande fixe n'a pas d'avion : elle compte parmi les « Commandes sans avion », comme dans la Synthèse.
   assert.equal(deVols('Vols chargés à l’heure'),'Vols chargés à l’heure '+seuls.filter(v=>v.aHeure).length+' sur '+seuls.length+' Commandes sans avion 1','« Vols » : les mêmes comptes que la Synthèse');
   assert.match(synthese,/Commandes sans avion 1/);
-  assert.match(deVols('Handling'),new RegExp(' à l’heure sur '+seuls.length+'\\.'),'le handling : les vols seuls — '+deVols('Handling'));
+  // (Prompt 45b c : la ligne du handling dit ses chiffres ; chargés à l'heure, les vols seuls, dans les comptes, dessus.)
+  assert.match(deVols('Handling'),/^Handling « .+ » dès \d\d:\d\d/,'le handling : '+deVols('Handling'));
   const n=t.vols.find(l=>/ à l’heure .* en retard .* sans équipe$/.test(l)).match(/\d+/g).map(Number);
   assert.equal(n.reduce((a,b)=>a+b,0),seuls.length,'les compteurs de la frise : les vols seuls');
-  assert.equal(t.vols.filter(l=>/^11:30 CANTINE-FIXE CANTINE · \d+ classes? · fixe /.test(l)).length,1,'« Vols » : sa ligne, avec le mot « fixe »');
+  const lignesVols=await tousLesVols(page);
+  assert.equal(lignesVols.filter(l=>/^11:30 CANTINE-FIXE CANTINE · \d+ classes? · fixe /.test(l)).length,1,'« Vols » : sa ligne, avec le mot « fixe »');
+  assert.equal(empreinte([...lignesVols].sort()),LIGNES_80B61D5.cantine,'les lignes de tous les vols, celles de 80b61d5');
   assert.match(t.accueil.join(' '),new RegExp('\\b'+nDeparts+' départs · les vôtres'),'l’accueil');
   assert.match(await page.evaluate(()=>Sim.unite.etapes().find(e=>e.id==='vols').texte),new RegExp('^'+nDeparts+' départs · '),'l’étape des vols (« Contrôles »)');
   const p=await page.evaluate(()=>Sim.periode.description()&&Sim.periode.description().parJour.map(j=>j.departs));
