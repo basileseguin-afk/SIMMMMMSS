@@ -374,6 +374,7 @@
     if (actif.matches('tr[data-co-commande]')) return 'tr[data-co-commande="' + q(x.coCommande) + '"]';
     if (x.rgChamp) return '[data-rg-champ="' + x.rgChamp + '"]' + ['service', 'classe', 'cie', 'atelier'].filter(k => x[k]).map(k => '[data-' + k + '="' + q(x[k]) + '"]').join('');
     if (x.cfChemin !== undefined) return '[data-cf-chemin]';
+    if (x.cfFournisseur) return '[data-cf-fournisseur="' + q(x.cfFournisseur) + '"][data-service="' + q(x.service) + '"]';
     if (x.cfChoisir) return '[data-cf-choisir="' + q(x.cfChoisir) + '"]';
     if (x.cfModele !== undefined) return '[data-cf-modele]';
     if (x.cfAction) return '[data-cf-action="' + x.cfAction + '"]';
@@ -396,8 +397,10 @@
    *   recap()                — le récap des temps des commandes de la liste (`OrlyEchanges.recapManMinutes`) ;
    *   fournisseurs()         — les options des fournisseurs (fournisseurs.js), ou rien ;
    *   chemin(id, pid), equipe(service, id, equipe), copier(source, cible) : ses gestes ;
-   *   ouvrirEquipe(id, service), voirChemin(id), voirFournisseurs() : où mènent ses liens ; « Comparer avec les autres
-   *                            commandes » ouvre le récap des temps, sur sa rangée.
+   *   fournisseur(id, service, fournisseur, oui, commandes) : cocher ou décocher un fournisseur à une étape, pour cette
+   *                            commande seule (évolution 33) ; `commandes` : celles de la liste, pour « Faire pareil » ;
+   *   ouvrirEquipe(id, service), voirChemin(id) : où mènent ses liens ; « Comparer avec les autres commandes » ouvre le
+   *                            récap des temps, sur sa rangée.
    *   Le récap des temps (évolution 28 e) :
    *   recapPanneau()         — le panneau du tableau de tous les temps (reglages.js), gardé hors de l'écran ;
    *   rendreRecap()          — le dessine (reglages.js, que commandes-recap.js fait dessiner par commande).
@@ -582,18 +585,23 @@
       const t = box.querySelector('.co-fiche .cf-titre');
       if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
     }
+    /** Les commandes de la liste, dans son ordre (celles que la page montre). */
+    commandesDeLaListe() {
+      const gs = groupes({ liste: this.a.liste(), classes: this.a.classes(), avis: this.a.avis(), cheminDe: this.a.cheminDe, libelle: id => P().libelleClasse(id),
+        etat: this.a.etat ? this.a.etat() : null, noms: this.a.nomsDesServices ? this.a.nomsDesServices() : {} });
+      return gs.flatMap(g => g.commandes.map(x => x.id));
+    }
     /** Referme la fiche : la liste entière revient ; le clavier, sur la rangée de la commande. */
     fermerFiche() {
       const id = this.fiche && this.fiche.id; this.fiche = null; this.rendre();
       const l = id && this.hote().querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (l) l.focus({ preventScroll: true });
     }
 
-    /** Un lien ou un geste de la fiche : ouvrir une équipe, le chemin, les fournisseurs ; modifier, copier, retirer, comparer. */
+    /** Un lien ou un geste de la fiche : ouvrir une équipe, le chemin ; modifier, copier, retirer, comparer. */
     gesteFiche(el) {
       const f = this.fiche, x = el.dataset; if (!f) return;
       if (x.cfEquipe) return void (this.a.ouvrirEquipe && this.a.ouvrirEquipe(x.cfEquipe, x.service));
       if (x.cfVoirChemin !== undefined) return void (this.a.voirChemin && this.a.voirChemin(f.id));
-      if (x.cfFournisseurs !== undefined) return void (this.a.voirFournisseurs && this.a.voirFournisseurs());
       if (x.cfAction === 'comparer') return this.voir('recap', f.id);
       if (el.disabled || this.verrouille()) return;
       if (x.cfModifier) {
@@ -693,7 +701,7 @@
         const v = e.target.closest('[data-co-vue]');
         if (v) return this.voir(v.dataset.coVue);
         // La fiche d'une commande (évolution 28 d) : un clic sur sa rangée ; ses liens et ses gestes.
-        const cf = e.target.closest('.co-fiche [data-cf-equipe], .co-fiche [data-cf-voir-chemin], .co-fiche [data-cf-fournisseurs], .co-fiche [data-cf-modifier], .co-fiche [data-cf-action]');
+        const cf = e.target.closest('.co-fiche [data-cf-equipe], .co-fiche [data-cf-voir-chemin], .co-fiche [data-cf-modifier], .co-fiche [data-cf-action]');
         if (cf) { if (cf.tagName === 'A') e.preventDefault(); return this.gesteFiche(cf); }
         const rang = e.target.closest('tr[data-co-commande]');
         if (rang && !e.target.closest('a,button,input,select,label')) return this.ouvrirFiche(rang.dataset.coCommande);
@@ -727,6 +735,11 @@
           return;
         }
         if (f && el.dataset.cfModele !== undefined) { f.modele = el.value; return; }
+        // « Se fournit chez » (évolution 33) : pour cette commande seule ; la notification propose de faire pareil.
+        if (f && el.dataset.cfFournisseur && !this.verrouille() && this.a.fournisseur) {
+          this.a.fournisseur(f.id, el.dataset.service, el.dataset.cfFournisseur, el.checked, this.commandesDeLaListe());
+          return this.rendre();
+        }
         if (el.dataset.coClasse && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.classe(p.nom, el.dataset.coClasse, el.checked); return this.rendre(); }
         if (el.dataset.coChamp === 'type-cie' && p && p.genre === 'compagnie' && !this.verrouille()) { this.a.type(p.nom, el.value === 'fixe'); return this.rendre(); }
         // « Part en camion », « Revient à la plonge » (évolution 27 b).

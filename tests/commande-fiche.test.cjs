@@ -93,7 +93,14 @@ test('le modèle : son chemin, qui le suit aussi, ses étapes à compléter, son
   assert.equal(e.cuisine.temps.genre, 'commun');
   assert.equal(e.cuisine.temps.minutes, u.bareme.cuisine['*/BC']);
   assert.equal(e.cuisine.jour, u.bareme.cuisine['*/BC'] * 4, 'sur la journée : le temps par vol × ses vols');
-  assert.deepEqual(e.prepa.fournisseurs, ['magasin'], 'se fournit chez : les fournisseurs de l’étape dans son chemin');
+  // Se fournit chez (évolution 33) : une case par fournisseur de l'unité, cochée s'il fournit l'étape pour elle.
+  const coches = x => Object.fromEntries(x.fournisseurs.map(f => [f.nom, f.oui]));
+  assert.deepEqual(e.prepa.fournisseurs.map(f => f.id), FO.fournisseurs(u.etat, options(u.etat)), 'une case par fournisseur de l’unité, dans son ordre');
+  assert.deepEqual(coches(e.prepa), { magasin: true, appros: false }, 'se fournit chez : le magasin, coché');
+  assert.deepEqual(coches(e.decontam), { magasin: false, appros: true }, 'la réception fournit la décontamination');
+  assert.equal(e.magasin.fournisseurs, null, 'l’étape d’un fournisseur : pas de case');
+  assert.equal(e.appros.fournisseurs, null);
+  assert.equal(e.prepa.pasCommeSonChemin, false);
   assert.equal(m.total.parVol, m.etapes.reduce((s, x) => s + (Number.isFinite(x.temps.minutes) && x.temps.genre !== 'compagnie' ? x.temps.minutes : 0), 0));
   // Une valeur à elle : « propre ».
   u.bareme.cuisine['NORD/BC'] = 50;
@@ -132,6 +139,33 @@ test('le dessin : le choix d’une équipe à une étape à compléter, le champ
   assert.doesNotMatch(CF.html(n, { retirer: false }), /data-cf-action="retirer"/, 'sans liste, pas de « Retirer »');
   // En lecture seule, tout est grisé.
   assert.doesNotMatch(CF.html(n, { verrou: true, copiables: [{ id: 'SUD/BC', libelle: 'SUD · Business' }] }).replace(/<a [^>]*>/g, ''), /<(select|button|input)(?![^>]*disabled)[^>]*data-(cf|rg)-/);
+});
+
+test('« Se fournit chez » (évolution 33) : une case par fournisseur, « — » à l’étape d’un fournisseur, « pas comme son chemin »', () => {
+  const u = unite();
+  const h = m => CF.html(m, {});
+  const avant = h(modeleDe(u, 'EST/YC'));
+  assert.match(avant, /<label class="cf-fournisseur"><input type="checkbox" data-cf-fournisseur="magasin" data-service="prepa"\s+aria-label="magasin fournit prepa pour EST · Économie" checked>magasin<\/label>/);
+  assert.match(avant, /<tr data-cf-etape="magasin"><th scope="row">magasin<\/th>[\s\S]*?<td class="cf-fournit">—<\/td>/, 'l’étape d’un fournisseur : « — »');
+  assert.doesNotMatch(avant, /pas comme son chemin/);
+  assert.equal((avant.match(/<th scope="col">/g) || []).length, 5, 'le tableau garde ses cinq colonnes');
+  // EST/YC ne se fournit plus chez le magasin au Montage : la case décochée, le mot ; le magasin sort de son chemin à elle.
+  u.etat.fournisseursCommandes = { 'EST/YC': { prepa: { magasin: false } } };
+  const m = modeleDe(u, 'EST/YC'), e = Object.fromEntries(m.etapes.map(x => [x.service, x]));
+  assert.deepEqual(e.prepa.fournisseurs.find(f => f.id === 'magasin'), { id: 'magasin', nom: 'magasin', oui: false });
+  assert.equal(e.prepa.pasCommeSonChemin, true);
+  assert.equal(e.preparation.pasCommeSonChemin, false, 'à ses autres étapes : comme son chemin');
+  assert.equal(e.magasin, undefined, 'sans client dans son chemin à elle, le magasin n’est plus une de ses étapes');
+  const apres = h(m);
+  assert.match(apres, /data-cf-fournisseur="magasin" data-service="prepa"\s+aria-label="[^"]*">magasin<\/label>(<label[^]*?<\/label>)?<span class="cf-ecart">pas comme son chemin<\/span>/);
+  assert.doesNotMatch(apres, /class="cf-ecart"[^>]*style|btn-play/, 'un mot, pas une couleur, pas un bouton plein');
+  // Les autres commandes du même chemin : comme avant.
+  assert.equal(Object.fromEntries(modeleDe(u, 'SUD/YC').etapes.map(x => [x.service, x])).prepa.fournisseurs.find(f => f.id === 'magasin').oui, true);
+  // Verrouillé : les cases ne se cochent pas.
+  assert.match(CF.html(m, { verrou: true }), /data-cf-fournisseur="magasin" data-service="prepa"\s+aria-label="[^"]*" disabled>/);
+  // Sans les options des fournisseurs : aucune case.
+  const sans = CF.modele({ etat: u.etat, id: 'EST/YC', commandes: idsDe(u.etat) });
+  assert.ok(sans.etapes.every(x => !x.fournisseurs || !x.fournisseurs.length));
 });
 
 test('un nom venu d’un fichier est échappé', () => {

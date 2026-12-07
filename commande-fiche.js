@@ -6,10 +6,15 @@
  *     « aucun vol ce jour », « fixe : 80 par jour, départ 11:00 ») ;
  *   - « Son chemin », à choisir ; combien d'autres commandes le suivent ; un lien qui l'ouvre dans « Chemins » ;
  *   - une rangée par étape de son chemin, dans l'ordre : l'équipe qui la prépare (ou « Choisir une équipe… », et
- *     l'étape « à compléter »), le temps par vol (le champ même du tableau de tous les temps), les fournisseurs de
- *     l'étape, et ce que l'étape demande sur la journée ;
+ *     l'étape « à compléter »), le temps par vol (le champ même du tableau de tous les temps), ses fournisseurs, et ce
+ *     que l'étape demande sur la journée ;
  *   - le total par vol et sur la journée ; trois gestes : « Copier d'une autre commande », « Retirer », « Comparer avec
  *     les autres commandes ».
+ *
+ * « Se fournit chez » (évolution 33) : la fiche est le seul endroit où les fournisseurs d'une commande se règlent. À
+ * chaque étape qui n'est pas un fournisseur, une case par fournisseur de l'unité, cochée s'il fournit cette étape pour
+ * cette commande (`OrlyFournisseurs.seFournit`) ; une étape réglée autrement que son chemin le dit : « pas comme son
+ * chemin ». Les étapes sont celles du chemin que le calcul lit pour elle (`OrlyJournee.cheminDeLaCommande`).
  *
  * Rien ne se règle autrement qu'ailleurs : le chemin s'écrit comme dans « Chemins » (`OrlyParcours.choisirChemin`),
  * l'équipe comme dans « Chemins » (`OrlyParcours.affecter`), le temps par vol par le champ du tableau de tous les temps
@@ -23,6 +28,7 @@
   const P = () => (NODE ? require('./moteur/production.js') : root.MoteurProduction);
   const PC = () => (NODE ? require('./parcours.js') : root.OrlyParcours);
   const FO = () => (NODE ? require('./fournisseurs.js') : root.OrlyFournisseurs);
+  const J = () => (NODE ? require('./moteur/journee.js') : root.OrlyJournee);
   const CP = () => (NODE ? require('./commandes-page.js') : root.OrlyCommandesPage);
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -127,7 +133,7 @@
    *   id           la commande, « NORD/BC » ;
    *   classe       la commande de la journée, ou rien (aucun vol ce jour) ; fixe : sa commande fixe ({quantite, heure}) ;
    *   ligne        sa ligne du récap des temps ({ cellules, parVol, jour, vols }) ; ligneCie : celle de sa compagnie ;
-   *   noms         { service: son nom } ; fournisseurs : les options de fournisseurs.js (ou rien) ;
+   *   noms         { service: son nom } ; fournisseurs : les options de fournisseurs.js (ou rien : aucune case) ;
    *   trous        les étapes de son chemin où personne ne la prépare (celles de « Contrôles ») ;
    *   commandes    les commandes de la liste (pour compter celles qui suivent le même chemin) ;
    *   constantes   les équipes qui ne dépendent pas des vols (`Sim.ateliers.constantes()`).
@@ -138,15 +144,19 @@
     const flux = pc.fluxDe(etat, id), noms = o.noms || {}, nom = s => noms[s] || s;
     const opts = o.fournisseurs || null;
     const estFournisseur = opts && F ? s => F.estFournisseur(etat, s, opts) : () => false;
-    const clients = flux && opts && F ? F.duChemin(etat, flux, opts).clients : {};
+    // Les fournisseurs de l'unité, dans l'ordre de ses services : une case chacun, à chaque étape qui n'en est pas un.
+    const tous = opts && F ? F.fournisseurs(etat, opts) : [];
+    // Les étapes : celles du chemin que le calcul lit pour elle — le sien, ses fournisseurs réglés comme elle le dit.
+    const vu = flux && J() ? J().cheminDeLaCommande(etat, id) || flux : flux;
     const cellules = (o.ligne && o.ligne.cellules) || {}, cie = (o.ligneCie && o.ligneCie.cellules) || {};
     const trous = new Set(o.trous || []);
-    const etapes = flux ? ordre(flux).map(s => {
+    const etapes = vu ? ordre(vu).map(s => {
       const temps = tempsDeLEtape({ etat, estFournisseur, constantes: o.constantes }, s, cellules[s], cie[s]);
       const c = cellules[s];
       const jour = temps.genre === 'propre' || temps.genre === 'commun' || temps.genre === 'manque' || temps.genre === 'case' ? (c && c.jour != null ? c.jour : null) : null;
+      const fournit = temps.genre === 'fournisseur' ? null : tous.map(f => ({ id: f, nom: nom(f), oui: F.seFournit(etat, id, s, f) }));
       return { service: s, nom: nom(s), equipe: equipeDeLEtape(etat, s, id), aCompleter: trous.has(s), temps, jour,
-        fournisseurs: (clients[s] || []).map(nom) };
+        fournisseurs: fournit, pasCommeSonChemin: !!(fournit && fournit.length) && F.pasCommeSonChemin(etat, id, s) };
     }) : [];
     const autres = flux ? (o.commandes || []).filter(x => x !== id && (pc.fluxDe(etat, x) || {}).id === flux.id).length : 0;
     return { id, cie: cieDe(id), cabine: cabineDe(id), jour: ligneDuJour(o.classe || null, o.fixe || null),
@@ -155,6 +165,17 @@
   }
 
   /* ---- le dessin -------------------------------------------------------------------------------------------- */
+
+  /**
+   * « Se fournit chez » : une case par fournisseur de l'unité, cochée s'il fournit l'étape pour cette commande ; « — »
+   * à l'étape d'un fournisseur, ou sans fournisseur dans l'unité. Une étape réglée autrement que son chemin le dit.
+   */
+  function celluleFournisseurs(e, m, verrou) {
+    if (!e.fournisseurs || !e.fournisseurs.length) return '—';
+    const cases = e.fournisseurs.map(f => `<label class="cf-fournisseur"><input type="checkbox" data-cf-fournisseur="${esc(f.id)}" data-service="${esc(e.service)}"
+      aria-label="${esc(f.nom)} fournit ${esc(e.nom)} pour ${esc(P().libelleClasse(m.id))}"${f.oui ? ' checked' : ''}${verrou ? ' disabled' : ''}>${esc(f.nom)}</label>`).join('');
+    return cases + (e.pasCommeSonChemin ? '<span class="cf-ecart">pas comme son chemin</span>' : '');
+  }
 
   /** Un lien de la fiche : un vrai lien (du texte souligné), qui mène ailleurs sans rien régler. */
   const lien = (attrs, texte, titre) => `<a href="#" class="cf-lien" ${attrs}${titre ? ` title="${esc(titre)}"` : ''}>${esc(texte)}</a>`;
@@ -211,7 +232,7 @@
     const verrou = o.verrou ? ' disabled' : '';
     const rangee = e => `<tr data-cf-etape="${esc(e.service)}"${e.aCompleter ? ' class="cf-trou"' : ''}><th scope="row">${esc(e.nom)}</th>
       <td>${celluleEquipe(e, m, o.verrou)}</td><td class="cf-temps">${celluleTemps(e, m, o)}</td>
-      <td>${e.fournisseurs.length ? lien('data-cf-fournisseurs', e.fournisseurs.join(', '), 'Qui se fournit où : Chemins › Fournisseurs') : '—'}</td>
+      <td class="cf-fournit">${celluleFournisseurs(e, m, o.verrou)}</td>
       <td class="cf-num">${e.jour == null ? '—' : esc(heures(e.jour, 2))}</td></tr>`;
     const table = m.etapes.length
       ? `<table class="cf-table"><caption class="sr-only">Les étapes de son chemin</caption>

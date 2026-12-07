@@ -460,3 +460,15 @@ button.se-afaire-nom,.pg-replier{padding-block:2px;margin-block:-1px}
    jamais au milieu d'une (la pastille et sa classe restent ensemble), et rien n'est coupé à droite. */
 .mu-ordre-cmd{flex-wrap:wrap;max-width:100%;box-sizing:border-box;row-gap:2px;border-radius:13px}
 .mu-ordre-cmd>*{flex:none;white-space:nowrap}
+
+/* ---- Évolution 33 (c) : « Se fournit chez », dans la fiche d'une commande -----------------------------------------
+   Une case par fournisseur de l'unité, son nom à côté ; cochée, elle prend l'accent (la règle des cases, plus haut).
+   « pas comme son chemin » est un mot, sous les cases, sans couleur d'état ni d'accent. */
+.cf-fournit{line-height:1.3}
+.cf-fournisseur{display:inline-flex;align-items:center;gap:6px;min-height:24px;margin-right:12px;white-space:nowrap;cursor:pointer}
+.cf-fournisseur input{flex:none;width:16px;height:16px;margin:0}
+.cf-ecart{display:block;font-size:var(--ds-t-13);font-style:italic;color:var(--ds-texte-2)}
+/* Sa notification : « Faire pareil pour les N autres commandes de … » passe à la ligne, sous le texte et « Annuler »,
+   sur toute la largeur (un lien, comme « Voir « Contrôles » » de l'import). */
+.notif:has(>.notif-aller[data-cf-pareil]){flex-wrap:wrap}
+.notif-aller[data-cf-pareil]{order:1;flex:1 1 100%;min-width:0;margin:0 0 2px -8px;padding:2px 8px;text-align:left;white-space:normal}

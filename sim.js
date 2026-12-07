@@ -1450,6 +1450,43 @@ function cheminDeLaCommande(cmd,pid){
     +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
   return '';
 }
+/**
+ * « Se fournit chez », dans la fiche d'une commande (évolution 33) : `f` fournit l'étape `s` (ou non), pour cette commande
+ * seule. La notification le dit, avec « Annuler » ; s'il y a d'autres commandes de la liste (`ids`) dont le chemin a cette
+ * étape, elle propose aussi « Faire pareil pour les N autres commandes de <service> » — un second geste, qui dit combien
+ * il en a changé.
+ */
+function fournisseurDeLaCommande(cmd,s,f,oui,ids){
+  const at=Sim.ateliers,F=window.OrlyFournisseurs;
+  if(!at||!F||!F.reglerCommande||lectureSeule)return 'Paramétrage verrouillé.';
+  // Un choix qui ne change rien (déjà le sien, ou une boucle refusée) n'est pas un geste.
+  if(!F.reglerCommande(JSON.parse(JSON.stringify(at.state)),cmd,s,f,oui))return '';
+  const noms=nomsDesServices(),nom=x=>noms[x]||x;
+  at.changer(()=>{F.reglerCommande(at.state,cmd,s,f,oui);},
+    MoteurProduction.libelleClasse(cmd)+(oui?' se fournit chez « ':' ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' », pour cette commande seule.');
+  const autres=F.commandesDe(at.state,s,ids||[]).filter(x=>x!==cmd),n=autres.length;
+  const notif=n&&document.querySelector('#notifs .notif[data-cle="cases"]'),fermer=notif&&notif.querySelector('.notif-fermer');
+  if(!fermer)return '';
+  const b=document.createElement('button');
+  b.type='button';b.className='notif-aller';b.dataset.cfPareil=s;
+  b.textContent='Faire pareil pour '+(n>1?'les '+n+' autres commandes':'l’autre commande')+' de '+nom(s);
+  b.addEventListener('click',()=>{fermer.click();unGeste(()=>fournisseurPourToutes(s,f,oui,ids));});
+  fermer.before(b);
+  return '';
+}
+/** « Faire pareil » : `f` fournit l'étape `s` (ou non) dans chaque commande dont le chemin l'a ; la notification dit combien
+ *  de commandes de la liste ont changé, avec « Annuler ». */
+function fournisseurPourToutes(s,f,oui,ids){
+  const at=Sim.ateliers,F=window.OrlyFournisseurs;
+  if(!at||!F||!F.reglerPourToutes||lectureSeule)return 'Paramétrage verrouillé.';
+  const noms=nomsDesServices(),nom=x=>noms[x]||x;
+  const n=F.reglerPourToutes(JSON.parse(JSON.stringify(at.state)),s,f,oui,ids||[]).changees.length;
+  const qui=n>1?n+' commandes de « '+nom(s)+' » ont changé : elles':'1 commande de « '+nom(s)+' » a changé : elle';
+  at.changer(()=>{F.reglerPourToutes(at.state,s,f,oui,ids||[]);},
+    !n?'Aucune commande de « '+nom(s)+' » ne change : toutes '+(oui?'se fournissaient déjà':'ne se fournissaient déjà plus')+' chez « '+nom(f)+' ».'
+      :qui+(oui?' se fourni'+(n>1?'ssent':'t')+' maintenant chez « ':' ne se fourni'+(n>1?'ssent':'t')+' plus chez « ')+nom(f)+' ».');
+  return '';
+}
 /** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
 function equipeDeLaCommande(service,cmd,v){
   if(!Sim.unite||!Sim.unite.choisirEquipe||lectureSeule)return 'Paramétrage verrouillé.';
@@ -1502,9 +1539,10 @@ function initCommandes(){
     recap:recapDeLaListe, constantes:()=>at().constantes(), fournisseurs:()=>(Sim.unite&&Sim.unite.optionsFournisseurs?Sim.unite.optionsFournisseurs():null),
     chemin:(id,pid)=>unGeste(()=>cheminDeLaCommande(id,pid)), equipe:(s,id,v)=>unGeste(()=>equipeDeLaCommande(s,id,v)),
     copier:(source,cible)=>unGeste(()=>copierUneCommande(source,cible)),
+    // « Se fournit chez » (évolution 33) : un fournisseur coché ou décoché à une étape, pour cette commande seule.
+    fournisseur:(id,s,f,oui,ids)=>unGeste(()=>fournisseurDeLaCommande(id,s,f,oui,ids)),
     ouvrirEquipe:id=>{const a=(at().state.ateliers||[]).find(x=>x.id===id);if(a)ouvrirEquipe(a);},
     voirChemin:id=>{const p=PC?PC.fluxDe(at().state,id):null;if(p&&Sim.unite&&Sim.unite.ouvrirFlux)Sim.unite.ouvrirFlux(p.id);},
-    voirFournisseurs:()=>{if(Sim.unite&&Sim.unite.ouvrirFournisseurs)Sim.unite.ouvrirFournisseurs();},
     // Le récap des temps (évolution 28 e) : le panneau du tableau de tous les temps, que la page pose dans sa vue.
     recapPanneau:()=>Sim.tousLesTemps||null, rendreRecap:()=>{if(Sim.reglages)Sim.reglages.rendreRecap();}
   });
