@@ -132,9 +132,8 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 8. La couverture par classe dit ce qui sort et par où.
   await onglet('at-repas');
-  // (évolution 14 d : la colonne « Marge » vient avant « Où elle en est » ; évolution 15 c : les commandes à l'heure,
-  // repliées en une ligne, se déplient.)
-  if(await page.locator('#at-classes .at-deplier[aria-expanded=false]').count()){await page.locator('#at-classes .at-deplier').click();await attendre();}
+  // (évolution 14 d : la colonne « Marge » vient avant « Où elle en est » ; prompt 45b b : les commandes à l'heure
+  // suivent les exceptions, sans rien à déplier.)
   const etats=await page.locator('#at-classes tbody tr:has(th[data-classe])').evaluateAll(rs=>rs.map(r=>r.cells[0].dataset.classe+'|'+r.cells[6].textContent));
   assert.ok(etats.some(t=>t.startsWith('CRL/BC')&&/à l’heure/.test(t)));
   assert.equal(etats.filter(t=>/pas encore d’équipe/.test(t)).length,21,'24 commandes moins les 3 préparées');
@@ -178,15 +177,14 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.selectOption(`[data-at="${cui2}"] [data-at-champ=lot-ajout][data-index="${iLot}"]`,'CRL/YC');await attendre();
   assert.deepEqual((await etat()).ateliers.find(a=>a.id===cui2).lots,[['CRL/BC','CRL/PC','CRL/YC']]);
   await onglet('at-repas');
-  // Évolution 15 (c) : les commandes à l'heure sont repliées ; on les déplie pour les voir toutes.
-  const deplier=async()=>{if(await page.locator('#at-classes .at-deplier[aria-expanded=false]').count()){await page.locator('#at-classes .at-deplier').click();await attendre();}};
-  await deplier();
-  const avantLignes=await page.locator('#at-classes tbody tr').count();
-  // « Retirer » est dans le menu « … » de la ligne (évolution 14 d).
-  const retirer=async id=>{await deplier();await page.locator('#at-classes tbody tr',{has:page.locator(`th[data-classe="${id}"]`)}).locator('.at-menu > summary').click();
-    await page.locator(`[data-at-action=classe-supprimer][data-classe="${id}"]`).click();await attendre();};
+  // Prompt 45b (b) : toutes les commandes se lisent, sans rien à déplier.
+  const nLignes=()=>page.locator('#at-classes tbody tr:has(th[data-classe])').count();
+  const avantLignes=await nLignes();
+  // « Retirer du programme » a quitté le menu « … » de la ligne (prompt 45b b) : il se fait dans la fiche de la commande
+  // ou dans « Chemins › Commandes exclues et ajoutées » (chemins-page-browser.cjs) ; le geste est le même.
+  const retirer=async id=>{await page.evaluate(i=>Sim.ateliers.supprimerClasse(i),id);await attendre();};
   await onglet('at-repas');await retirer('CRL/PC');
-  assert.equal(await page.locator('#at-classes tbody tr').count(),avantLignes-1,'la ligne dispara\u00eet');
+  assert.equal(await nLignes(),avantLignes-1,'la ligne dispara\u00eet');
   assert.deepEqual((await etat()).ateliers.find(a=>a.id===cui2).lots,[['CRL/BC','CRL/YC']],
     'le lien est coup\u00e9 dans le lot, les autres classes restent');
   assert.match(await page.locator('#at-status').textContent(),/CRL\/PC retir\u00e9e/);
@@ -203,7 +201,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 14. Un retrait se rétablit : rien n'est perdu définitivement.
   assert.match(await page.locator('.at-exclues').textContent(),/CRL\/PC/);
   await page.locator('[data-at-action=classe-retablir][data-classe="CRL/PC"]').click();await attendre();
-  assert.equal(await page.locator('#at-classes tbody tr').count(),avantLignes-1,'CRL/PC revient, CRL/YC reste retir\u00e9e');
+  assert.equal(await nLignes(),avantLignes-1,'CRL/PC revient, CRL/YC reste retir\u00e9e');
   assert.ok((await etat()).exclues.includes('CRL/YC'));
   assert.ok(!(await etat()).exclues.includes('CRL/PC'));
 

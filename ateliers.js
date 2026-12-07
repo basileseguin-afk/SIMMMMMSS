@@ -39,6 +39,8 @@
   const clone = x => JSON.parse(JSON.stringify(x));
   /** Un pictogramme de icones.js (exporter, importer, annuler…), au lieu d'un caractère. */
   const pic = (nom, classe) => (root.OrlyIcones ? root.OrlyIcones.ico(nom, classe) : '');
+  /** « Trier par », dans « Détails › Commandes » (prompt 45b b) : les clés de resultats-vue.js `trier`, dans cet ordre. */
+  const TRIS_REPAS = [['marge', 'marge'], ['avant', 'prête avant'], ['a', 'prête à'], ['nom', 'commande']];
   /** Une heure en 24 h (champs.js, étape 7) : un champ texte, plus le champ natif
    *  qui s'affichait « 04:00 AM » selon la langue du navigateur. */
   const HEURE = 'type="text" data-heure inputmode="numeric" maxlength="8" placeholder="hh:mm" autocomplete="off" spellcheck="false"';
@@ -578,7 +580,7 @@
    * ====================================================================*/
 
   /* « Étapes de chaque commande » (évolution 22 c2) n'est plus une page de réglage : le tableau — qui prépare chaque
-   * commande, service par service, et quand — se lit dans « Détails › Commandes », replié sous les commandes. C'est le
+   * commande, service par service, et quand — se lit dans « Détails › Commandes », sa vue « Étapes » (prompt 45b b). C'est le
    * tableau d'avant (sectionTableau, parcours.js, commun avec la version 2). L'éditeur de chemin de cette classe, lui,
    * n'est jamais dessiné : un seul éditeur de chemin dans l'application, celui de « Chemins ». */
   class EtapesCommandes extends PC.EditeurParcours {
@@ -672,7 +674,6 @@
         resultat: () => this.resultat,
         chemin: (cmd, service) => { if (this.a.chemin) this.a.chemin(cmd, service); }
       });
-      document.getElementById('at-etapes').addEventListener('toggle', () => this.rendreEtapes());
       this.rendre(alerte);
     }
 
@@ -1361,11 +1362,9 @@
   <input id="rc-import" type="file" accept=".xlsx" hidden>
 </div>
 <h3 class="at-titre" data-sous="at-repas">Les commandes à préparer <span class="pc-sous">une par compagnie et par classe, pour la journée</span></h3>
+<div id="at-repas-barre" class="at-barre at-repas-barre" data-sous="at-repas"></div>
 <div id="at-classes" data-sous="at-repas"></div>
-<details id="at-etapes" class="at-etapes" data-sous="at-repas">
-  <summary>Étapes de chaque commande <span class="pc-sous">suivre chaque commande, étape par étape</span></summary>
-  <div id="at-etapes-corps" class="pc"></div>
-</details>`;
+<div id="at-etapes" class="at-etapes" data-sous="at-repas"><div id="at-etapes-corps" class="pc"></div></div>`;
     }
 
     lier() {
@@ -1384,9 +1383,19 @@
       // Un seul écouteur pour toute la liste : les cartes sont redessinées à
       // chaque changement, des écouteurs par carte fuiraient.
       hote.addEventListener('click', e => {
+        // Prompt 45b (b) : le nom d'une commande mène à sa fiche, dans « Commandes ».
+        const f = e.target.closest('[data-at-fiche]');
+        if (f) { e.preventDefault(); if (this.a.commande) this.a.commande(f.dataset.atFiche); return; }
         const b = e.target.closest('[data-at-action]'); if (!b) return;
         const id = b.closest('[data-at]')?.dataset.at;
         this.action(b.dataset.atAction, id, b.dataset);
+      });
+      // « Trier par » (prompt 45b b) : la liste des commandes se trie, les exceptions toujours d'abord.
+      hote.addEventListener('change', e => {
+        const t = e.target.closest && e.target.closest('[data-at-tri]'); if (!t) return;
+        this.triRepas = { cle: t.value, sens: 1 };
+        this.rendreClasses(this.resultat);
+        const n = document.querySelector('#at-repas-barre [data-at-tri]'); if (n) n.focus({ preventScroll: true });
       });
       // Le matériel se règle dans une autre vue (Réglages de la simulation) : on
       // l'écoute là où il est, quel que soit l'ordre de construction des vues.
@@ -1586,17 +1595,9 @@
         case 'duree-retirer':
           return this.changer(() => { for (const m of ['durees', 'allers', 'retours', 'volsCamion', 'escale', 'quaiDepart', 'dechargement', 'quaiRetour', 'volsVL', 'quaiParVol', 'dureesVL', 'dechargementVL']) if (a[m]) { const d = { ...a[m] }; delete d[data.cie]; a[m] = d; } },
             'Durée retirée : ' + data.cie + ' prend la durée de toutes les compagnies.');
-        case 'classe-supprimer': return this.supprimerClasse(data.classe);
-        case 'commandes-deplier':
-          // Évolution 15 (c) : les commandes à l'heure, repliées en une ligne, se déplient.
-          this.repasDeplie = !this.repasDeplie;
-          return this.rendreClasses(this.resultat);
-        case 'classe-trier': {
-          // Évolution 14 (d) : un clic sur un en-tête trie ; un second, dans l'autre sens.
-          const t = this.triRepas || { cle: 'marge', sens: 1 };
-          this.triRepas = { cle: data.cle, sens: t.cle === data.cle ? -t.sens : 1 };
-          return this.rendreClasses(this.resultat);
-        }
+        // Prompt 45b (b) : « Retirer du programme » a quitté le menu « … » de chaque rangée (il se fait dans la fiche de la
+        // commande, ou dans « Chemins › Commandes exclues et ajoutées ») ; les en-têtes ne trient plus : « Trier par ».
+        case 'repas-vue': return this.voirRepas(data.vue);
         case 'classe-retablir':  return this.retablirClasse(data.classe);
       }
     }
@@ -1976,7 +1977,8 @@
     /* Ajouter une compagnie, ou les classes qui lui manquent : dans « Commandes » (évolution 26 c), la première page de
      * « Régler ». Là où l'on regardait les commandes (les chemins, la liste des commandes), un lien y mène. */
     formAjout(lieu) {
-      return `<button type="button" class="lien-discret at-vers-commandes" data-page="mu-commandes" data-lieu="${esc(lieu || '')}">Ajouter une compagnie ou une classe : Commandes →</button>`;
+      // Un lien, pas un bouton (prompt 45b b) : il mène à une autre page, et ne compte pas parmi les boutons de la page.
+      return `<a href="#" class="at-vers-commandes" data-page="mu-commandes" data-lieu="${esc(lieu || '')}">Ajouter une compagnie ou une classe : Commandes →</a>`;
     }
 
     /* Le classeur Excel : c'est lui qu'on modifie hors du site, puis qu'on
@@ -2086,19 +2088,38 @@
       if (id === 'at-repas') { this.rendreClasses(r); this.rendreEtapes(); }
     }
 
-    /** « Étapes de chaque commande », sous les commandes : dessiné quand il est déplié seulement (il coûte cher). */
+    /**
+     * « Étapes », la seconde vue de « Détails › Commandes » (prompt 45b b) : dessinée quand elle se voit seulement (elle
+     * coûte cher). Son « ? » (comment lire le tableau) rejoint celui de la page : aucune section à déplier.
+     */
     rendreEtapes() {
-      const d = document.getElementById('at-etapes'), corps = document.getElementById('at-etapes-corps');
-      if (!d || !corps) return;
-      if (d.open) this.etapes.rendre(); else corps.innerHTML = '';
+      const corps = document.getElementById('at-etapes-corps');
+      if (!corps) return;
+      if (this.vueRepas !== 'etapes') { corps.innerHTML = ''; return; }
+      this.etapes.rendre();
+      for (const d of corps.querySelectorAll('.at-titre-aide>details.aide')) d.remove();
     }
 
-    /** Déplier « Étapes de chaque commande » et l'amener en vue (depuis « Chemins »). */
-    ouvrirEtapes() {
-      const d = document.getElementById('at-etapes'); if (!d) return;
-      d.open = true; this.rendreEtapes();
-      if (d.scrollIntoView) d.scrollIntoView({ block: 'start' });
+    /** Ce que dit le « ? » du tableau des étapes (parcours.js, commun avec la version 2) : pour le « ? » de la page. */
+    aideEtapes() {
+      const t = root.document.createElement('template');
+      t.innerHTML = this.etapes.sectionTableau({ ateliers: [], parcours: [] }, []);
+      const a = t.content.querySelector('.aide-corps');
+      return a ? a.innerHTML : '';
     }
+
+    /** « Liste » ou « Étapes » : la vue de « Détails › Commandes » (prompt 45b b). */
+    voirRepas(vue) {
+      this.vueRepas = vue === 'etapes' ? 'etapes' : 'liste';
+      const hote = this.a.hote(); if (hote) hote.dataset.repasVue = this.vueRepas;
+      this.rendreBarreRepas();
+      this.rendreEtapes();
+      const b = hote && hote.querySelector('[data-at-action="repas-vue"][data-vue="' + this.vueRepas + '"]');
+      if (b) b.focus({ preventScroll: true });
+    }
+
+    /** La vue « Étapes », amenée à l'écran (depuis « Chemins » : « Suivre ces commandes dans les résultats »). */
+    ouvrirEtapes() { this.voirRepas('etapes'); }
 
     /* Les indicateurs vivent à un seul endroit, « La journée › Les chiffres ».
      * Ici, une phrase les résume, avec les mêmes mots et le même moment
@@ -3049,19 +3070,34 @@
       finally { e.target.value = ''; }
     }
 
+    /**
+     * La barre de « Détails › Commandes » (prompt 45b b) : les deux vues, « Liste · Étapes », comme « Liste · Récap des
+     * temps » dans « Commandes » ; « Trier par », pour la liste ; le lien vers « Commandes ».
+     */
+    rendreBarreRepas() {
+      const box = document.getElementById('at-repas-barre'); if (!box) return;
+      const vue = this.vueRepas === 'etapes' ? 'etapes' : 'liste', tri = (this.triRepas || {}).cle || 'marge';
+      const vues = `<span class="co-vues at-repas-vues" role="group" aria-label="Vue de la page">${[['liste', 'Liste'], ['etapes', 'Étapes']].map(([v, t]) =>
+        `<button type="button" class="btn btn-sm" data-at-action="repas-vue" data-vue="${v}" aria-pressed="${v === vue}">${t}</button>`).join('')}</span>`;
+      // « Trier par » ne vaut que pour la liste : la feuille le cache sous « Étapes » (lisible.css).
+      const trier = `<label class="at-trier">Trier par <select data-at-tri>${TRIS_REPAS.map(([cle, mot]) =>
+        `<option value="${cle}"${cle === tri ? ' selected' : ''}>${esc(mot)}</option>`).join('')}</select></label>`;
+      box.innerHTML = vues + trier + '<span class="at-barre-fin"></span>' + this.formAjout('commandes');
+    }
+
     rendreClasses(r) {
       const box = document.getElementById('at-classes');
       // Le résultat, commande par commande : celles du calcul (une classe de la liste sans vol ne se calcule pas, 40.1 a).
       const classes = this.classesCalculees, retirees = this.retirees;
       const par = (r && r.parClasse) || {};
-
-      const ajout = '', barre = `<div class="at-barre"><span class="at-barre-fin"></span>${this.formAjout('commandes')}</div>`;
+      const hote = this.a.hote(); if (hote) hote.dataset.repasVue = this.vueRepas === 'etapes' ? 'etapes' : 'liste';
+      this.rendreBarreRepas();
 
       const exclues = retirees.length ? `<p class="at-exclues">Retirées du programme :
         ${retirees.map(c => `<button class="at-chip" data-at-action="classe-retablir" data-classe="${esc(c.id)}" title="Remettre cette commande au programme">${pic('recommencer')}${esc(c.id)}</button>`).join(' ')}</p>` : '';
 
       if (!classes.length) {
-        box.innerHTML = barre + ajout + exclues +
+        box.innerHTML = exclues +
           '<p class="mini-note">Aucune commande à préparer : ni dans le programme de vols, ni ajoutée ici.</p>';
         return;
       }
@@ -3078,33 +3114,26 @@
         for (const id of an.classes || []) if (!pourquoi.has(id)) pourquoi.set(id, t);
       }
       // Évolution 14 (d) : la marge (prête avant − prête à) et sa barre ; triée par défaut de la plus petite à la plus
-      // grande ; « Retirer », un réglage, passe dans le menu « … » de la ligne (resultats-vue.js).
+      // grande (resultats-vue.js). Prompt 45b (b) : le tri se choisit dans « Trier par » ; l'en-tête trié le dit.
       const RV = root.OrlyResultatsVue, tri = this.triRepas || { cle: 'marge', sens: 1 };
       const marges = RV ? classes.map(c => RV.marge(par[c.id])).filter(m => m != null) : [];
       const maxMarge = Math.max(1, ...marges.map(Math.abs));
       const rangees = RV ? RV.trier(classes, par, tri.cle, tri.sens) : classes;
-      const entete = (mot, cle) => {
-        const actif = tri.cle === cle, sens = actif ? (tri.sens > 0 ? 'ascending' : 'descending') : 'none';
-        return `<th scope="col" aria-sort="${sens}"><button type="button" class="at-tri${actif ? ' actif' : ''}" data-at-action="classe-trier" data-cle="${cle}"
-          title="Trier par ${esc(mot.toLowerCase())}">${esc(mot)}<span class="at-tri-sens" aria-hidden="true">${actif ? (tri.sens > 0 ? '▲' : '▼') : ''}</span></button></th>`;
-      };
-      // Évolution 15 (c) : les exceptions d'abord (pas d'équipe, pas finie, en retard d'au moins le seuil) ; les commandes à
-      // l'heure, repliées en une ligne qui se déplie ; en tête, les comptes, les mêmes mots que la Synthèse.
+      const entete = (mot, cle) => `<th scope="col"${cle ? ` aria-sort="${tri.cle === cle ? 'ascending' : 'none'}"` : ''}>${esc(mot)}</th>`;
+      // Évolution 15 (c) : les exceptions d'abord (pas d'équipe, pas finie, en retard d'au moins le seuil) ; en tête, les
+      // comptes, les mêmes mots que la Synthèse. Prompt 45b (b) : les commandes à l'heure suivent, sans rien à déplier.
       const S = root.Sim && root.Sim.seuils ? root.Sim.seuils.lire().seuils : null, seuilRetard = S ? S.retard : 1;
       const exception = c => { const v = par[c.id] || {}; return !!v.absente || v.fin == null || (!v.aHeure && v.retard >= seuilRetard - 1e-9); };
       const enTete = rangees.filter(exception), aLHeure = rangees.filter(c => !exception(c)), presque = aLHeure.filter(c => (par[c.id] || {}).aHeure === false).length;
       const comptes = root.OrlyReponses && root.OrlySyntheseVue && r && r.ok ? root.OrlySyntheseVue.listeDesComptes(root.OrlyReponses.comptes(r), 'commandes') : '';
-      const deplie = !!this.repasDeplie;
-      const replie = aLHeure.length ? `<tbody class="at-replie"><tr><td colspan="8"><button type="button" class="lien-discret at-deplier" data-at-action="commandes-deplier"
-        aria-expanded="${deplie}">${deplie ? '▾' : '▸'} ${aLHeure.length} commande${aLHeure.length > 1 ? 's' : ''} à l’heure${presque
-          ? ', dont ' + presque + ' de moins de ' + esc(P.dureeLisible(seuilRetard)) + ' en retard' : ''}</button></td></tr></tbody>` : '';
-      box.innerHTML = barre + ajout + exclues + comptes + `<table class="at-table at-commandes"><thead><tr>
-        ${entete('Commande', 'nom')}<th scope="col">Passagers</th><th scope="col">Vols</th>
-        ${entete('Prête avant', 'avant')}${entete('Prête à', 'a')}${entete('Marge', 'marge')}<th scope="col">Où elle en est</th>
-        <th scope="col"><span class="sr-only">Actions</span></th>
-        </tr></thead><tbody>` + (enTete.length ? '' : '<tr class="at-sans-exception"><td colspan="8">Aucune commande en retard, pas finie ou sans équipe.</td></tr>') +
-        [...enTete, null, ...(deplie ? aLHeure : [])].map(c => {
-          if (c === null) return '</tbody>' + replie + '<tbody' + (deplie ? '' : ' hidden') + '>';
+      const groupe = aLHeure.length && enTete.length ? `<tr class="at-groupe"><td colspan="7">${aLHeure.length} commande${aLHeure.length > 1 ? 's' : ''} à l’heure${presque
+        ? ', dont ' + presque + ' de moins de ' + esc(P.dureeLisible(seuilRetard)) + ' en retard' : ''}</td></tr>` : '';
+      box.innerHTML = exclues + comptes + `<table class="at-table at-commandes"><thead><tr>
+        ${entete('Commande', 'nom')}${entete('Passagers')}${entete('Vols')}
+        ${entete('Prête avant', 'avant')}${entete('Prête à', 'a')}${entete('Marge', 'marge')}${entete('Où elle en est')}
+        </tr></thead><tbody>` + (enTete.length ? '' : '<tr class="at-sans-exception"><td colspan="7">Aucune commande en retard, pas finie ou sans équipe.</td></tr>') +
+        [...enTete, null, ...aLHeure].map(c => {
+          if (c === null) return groupe;
           const v = par[c.id] || {};
           const etat = v.absente ? '<span class="at-etat neutre">pas encore d’équipe</span>'
             : v.fin == null ? '<span class="at-etat neutre">pas finie</span>' + (pourquoi.has(c.id) ? '<small class="at-pourquoi">' + esc(pourquoi.get(c.id)) + '</small>' : '')
@@ -3118,17 +3147,25 @@
           const m = RV ? RV.marge(v) : null, bm = RV ? RV.barreMarge(m, maxMarge) : null;
           const cellMarge = bm ? `<td class="at-marge" data-marge="${m}"><span class="at-marge-val">${esc(RV.ecrireMarge(m))}</span>`
             + `<span class="at-marge-barre ${bm.signe}" aria-hidden="true"><i style="width:${bm.largeur}%"></i></span></td>` : '<td class="at-marge vide">—</td>';
-          const lib = P.libelleClasse(c.id);
-          return `<tr><th scope="row" data-classe="${esc(c.id)}">${esc(lib)} ${source}</th>
+          return `<tr><th scope="row" data-classe="${esc(c.id)}">${this.lienFiche(c.id)} ${source}</th>
             <td>${horsImport ? '—' : c.pax}</td><td>${horsImport ? '—' : c.vols.length}</td>
-            <td>${horsImport ? '—' : P.hhmm(c.echeance)}</td><td>${v.fin == null ? '—' : P.hhmm(v.fin)}</td>${cellMarge}<td>${etat}</td>
-            <td class="at-ligne-actions"><details class="at-menu"><summary aria-label="Actions pour ${esc(lib)}" title="Actions">…</summary>
-              <div class="at-menu-liste"><button type="button" class="lien-discret" data-at-action="classe-supprimer" data-classe="${esc(c.id)}"
-              title="Retirer ${esc(lib)} et couper ses liens avec les équipes">Retirer du programme</button></div></details></td></tr>`;
+            <td>${horsImport ? '—' : P.hhmm(c.echeance)}</td><td>${v.fin == null ? '—' : P.hhmm(v.fin)}</td>${cellMarge}<td>${etat}</td></tr>`;
         }).join('') + '</tbody></table>';
       // Évolution 23 (g) : le tableau des commandes défile dans son cadre, en-tête figé ; la page, elle, ne défile pas.
       const tableau = box.querySelector(':scope>table.at-commandes');
       if (tableau) { const cadre = document.createElement('div'); cadre.className = 'at-cadre page-zone'; tableau.before(cadre); cadre.appendChild(tableau); }
+    }
+
+    /**
+     * Le nom d'une commande, lien vers sa fiche dans « Commandes » (prompt 45b b, règle 3 de la charte) : la pastille de
+     * sa compagnie et l'étiquette de sa classe, comme le titre de la fiche (pastilles.js).
+     */
+    lienFiche(id) {
+      const lib = P.libelleClasse(id), i = String(id).lastIndexOf('/');
+      if (i < 0) return `<a href="#" class="cf-lien at-vers-fiche" data-at-fiche="${esc(id)}" title="Ouvrir sa fiche : Commandes">${esc(lib)}</a>`;
+      // Le même texte qu'avant (« NORD · Business ») : le point, le trait de pastilles.js entre la pastille et l'étiquette.
+      return `<a href="#" class="cf-lien at-vers-fiche" data-at-fiche="${esc(id)}" title="Ouvrir la fiche de ${esc(lib)} : Commandes">`
+        + `<span class="co-nom">${esc(lib.slice(0, i))}</span><span class="pa-lien"> · </span><span class="co-classe">${esc(lib.slice(i + 3))}</span></a>`;
     }
   }
 

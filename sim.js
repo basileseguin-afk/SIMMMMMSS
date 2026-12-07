@@ -840,6 +840,8 @@ function initAteliers(){
     flux:id=>{if(Sim.unite)Sim.unite.ouvrirFlux(id);},
     // Le chemin d'une commande, sur un service : dans « Chemins » (évolution 22 c), le tableau de cette étape.
     chemin:(cmd,s)=>{if(Sim.unite)Sim.unite.chemin(cmd,s);},
+    // Prompt 45b (b) : le nom d'une commande, dans « Détails › Commandes », ouvre sa fiche (fermée en lecture seule).
+    commande:id=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.ouvrirFiche(id);},
     ouvrirService:id=>{if(Sim.unite)Sim.unite.ouvrir(id);},
     // Un service supprimé encore cité : son nom, pour que les alertes le
     // disent lisiblement, et le geste qui l'efface.
@@ -1729,6 +1731,27 @@ function initEnCeMoment(){
   });
   // Sans choix, l'état suit la page et sa vue : la scène en relief demande plus de place que le plan dessiné.
   if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!choixEnCeMoment)majEnCeMoment();}).observe(document.body,{attributes:true,attributeFilter:['data-sous','data-direct']});
+}
+/* Le « ? » d'une page (prompt 45b) : ce qui s'explique sort de la page, derrière un bouton, dans un panneau à côté
+ * (règles 7 et 8 de la charte) ; la page reste visible. Une page a son aide quand #page-aide porte sa section
+ * (`data-sous`) : le bouton, lui aussi, ne se montre que sur ces pages. Le panneau se referme quand la page change. */
+function pageAAide(sous){const p=document.getElementById('page-aide');return !!(p&&sous&&p.querySelector('.page-aide-corps[data-sous~="'+sous+'"]'));}
+function ouvrirPageAide(oui){
+  const p=document.getElementById('page-aide'),b=document.getElementById('page-aide-btn');if(!p||!b)return;
+  const sous=document.body.dataset.sous,o=!!oui&&pageAAide(sous);
+  // Le « ? » de « Détails › Commandes » dit aussi comment lire la vue « Étapes » : son texte vient du tableau des étapes.
+  const etapes=document.getElementById('page-aide-etapes');
+  if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
+  p.hidden=!o;document.body.classList.toggle('avec-page-aide',o);b.setAttribute('aria-pressed',String(o));
+}
+function initPageAide(){
+  const b=document.getElementById('page-aide-btn'),p=document.getElementById('page-aide');if(!b||!p)return;
+  b.addEventListener('click',()=>ouvrirPageAide(p.hidden));
+  const fermer=()=>{ouvrirPageAide(false);b.focus({preventScroll:true});};
+  document.getElementById('page-aide-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis le « ? ».
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!p.hidden)ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeFilter:['data-sous','data-vue']});
 }
 function majHauteurEntete(){
   const t=document.getElementById('tete-page');
@@ -5206,7 +5229,8 @@ function initWorkbench() {
   });
   document.addEventListener('click',e=>{
     const pg=e.target.closest('[data-page]');
-    if(pg&&!pg.disabled){allerPage(pg.dataset.page,pg.dataset.lieu);return;}
+    // Un lien (<a href="#">) mène à sa page sans toucher à l'adresse (prompt 45b).
+    if(pg&&!pg.disabled){if(pg.tagName==='A')e.preventDefault();allerPage(pg.dataset.page,pg.dataset.lieu);return;}
     const pa=e.target.closest('[data-vers-partie]');
     if(pa&&!pa.disabled)allerPartie(pa.dataset.versPartie);
   });
@@ -5292,7 +5316,7 @@ etape('menu',initOnglets); etape('fichiers',initFichiers); etape('réglages en l
 etape('accueil',initDemarrage);
 etape('annuler',initAnnuler);
 etape('palette',initPalette);
-etape('thème',initTheme); etape('En ce moment',initEnCeMoment);
+etape('thème',initTheme); etape('En ce moment',initEnCeMoment); etape('aide des pages',initPageAide);
 // Après les reprises des données d'avant (elles ne sont pas des gestes) : les portes des réglages se gardent ensuite.
 etape('lecture seule',initLectureSeule);
 etape('couleurs des compagnies',initPastilles);

@@ -337,17 +337,17 @@ function ecarts(avant,apres,chemin='',out=[]){
   /* ---- 11. « Suivre ces commandes dans les résultats » : « Détails › Commandes », le tableau des étapes ------------ */
   await page.locator(`${M} .ch-resultats [data-page="at-repas"]`).click();await attendre(page,400);
   assert.equal(await sous(),'at-repas');
-  assert.equal(await page.locator('#at-etapes').evaluate(d=>d.open),true,'le tableau des étapes est déplié');
+  assert.equal(await page.locator('#at-repas-barre [data-vue="etapes"]').getAttribute('aria-pressed'),'true','la vue « Étapes » (prompt 45b b)');
   assert.ok(await page.locator('#at-etapes .qf-table tbody tr[data-classe]').count()>=10,'une ligne par commande');
   assert.equal(await page.locator('[data-mu-graphe]:visible, .pc-graphe:visible').count(),0,'sans éditeur de chemin : il se lit');
   assert.equal(await page.locator('#at-etapes select:visible, #at-etapes input:not([type=search]):not([type=checkbox]):visible').count(),0,'aucun réglage dans le tableau');
   const cellule=page.locator('#at-etapes [data-qf=aller][data-classe="SUD/YC"][data-service]').first(),serviceVise=await cellule.getAttribute('data-service');
   await cellule.click();await attendre(page,400);
   assert.deepEqual([await sous(),await page.locator(`${M} .ch-etape`).getAttribute('data-ch-etape'),await page.locator(`${M} .ch-etape tr.ch-vise`).getAttribute('data-ch-cmd')],['mu-flux',serviceVise,'SUD/YC'],'une cellule ramène au chemin de la commande, sur son étape');
-  // Replié, le tableau n'est pas dessiné (il coûte cher) ; l'état de la page des commandes ne change pas.
-  await nav.aller(page,'at-repas');await page.locator('#at-etapes>summary').click();await attendre(page,200);
+  // Sous « Liste », le tableau n'est pas dessiné (il coûte cher) ; la liste des commandes revient, comme avant.
+  await nav.aller(page,'at-repas');await page.locator('#at-repas-barre [data-vue="liste"]').click();await attendre(page,200);
   assert.equal(await page.locator('#at-etapes .qf').count(),0);
-  assert.equal(await page.locator('#at-classes table.at-commandes').count(),1,'les commandes, au-dessus, comme avant');
+  assert.equal(await page.locator('#at-classes table.at-commandes').count(),1,'les commandes, comme avant');
 
   /* ---- 12. « Liens entre services » : jamais au menu ; elle s'ouvre depuis les commandes sans chemin ---------------- */
   await nav.aller(page,'mu-flux');await attendre(page,200);

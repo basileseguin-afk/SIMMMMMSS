@@ -196,11 +196,11 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 4. « Étapes de chaque commande » se calcule : une ligne par commande, une colonne par service, dans chaque
   //    cellule l'équipe qui la prépare. (Évolution 22 c : ce n'est plus une page de réglage ; le tableau se lit dans
-  //    « Détails › Commandes », replié sous les commandes, et « Chemins » y mène.)
+  //    « Détails › Commandes », sa vue « Étapes » (prompt 45b b), et « Chemins » y mène.)
   await nav.aller(page,'mu-flux');await attendre();
   await page.locator('#mu-flux .ch-resultats [data-page="at-repas"]').click();await attendre(400);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'at-repas','« Suivre ces commandes dans les résultats » mène à « Détails › Commandes »');
-  assert.equal(await page.locator('#at-etapes').evaluate(d=>d.open),true,'et déplie le tableau des étapes');
+  assert.equal(await page.locator('#at-repas-barre [data-vue="etapes"]').getAttribute('aria-pressed'),'true','et montre la vue « Étapes »');
   const kase=(c,s)=>page.locator(`[data-qf=aller][data-classe="${c}"][data-service=${s}]`);
   assert.match(await kase('AF/BC','cuisine').textContent(),/Cuisine/,'l’équipe figure dans sa cellule, avec ses heures');
   assert.match(await kase('AF/BC','cuisine').textContent(),/\d\d:\d\d–\d\d:\d\d/);
@@ -214,12 +214,12 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-flux');
   assert.equal(await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape'),'cuisine');
   assert.match(await page.locator('#mu-flux .ch-etape tr.ch-vise[data-ch-cmd="FWI/BC"]').innerText(),/à corriger/);
-  // Le tableau se relit : replié, il ne se dessine pas ; déplié, il revient.
+  // Le tableau se relit : sous « Liste », il ne se dessine pas ; sous « Étapes », il revient.
   await nav.aller(page,'at-repas');await attendre();
-  assert.equal(await page.locator('#at-etapes').evaluate(d=>d.open),true,'il reste déplié');
-  await page.locator('#at-etapes>summary').click();await attendre();
-  assert.equal(await page.locator('#at-etapes .qf').count(),0,'replié, il n’est pas dessiné');
-  await page.locator('#at-etapes>summary').click();await attendre();
+  assert.equal(await page.locator('#at-repas-barre [data-vue="etapes"]').getAttribute('aria-pressed'),'true','la vue reste « Étapes »');
+  await page.locator('#at-repas-barre [data-vue="liste"]').click();await attendre();
+  assert.equal(await page.locator('#at-etapes .qf').count(),0,'sous « Liste », il n’est pas dessiné');
+  await page.locator('#at-repas-barre [data-vue="etapes"]').click();await attendre();
   // Filtrer : chercher une compagnie.
   await page.fill('[data-qf=recherche]','AF/');
   assert.ok(await page.locator('tr[data-classe]:visible').count()>0);

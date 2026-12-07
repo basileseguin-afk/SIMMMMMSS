@@ -472,3 +472,23 @@ button.se-afaire-nom,.pg-replier{padding-block:2px;margin-block:-1px}
    sur toute la largeur (un lien, comme « Voir « Contrôles » » de l'import). */
 .notif:has(>.notif-aller[data-cf-pareil]){flex-wrap:wrap}
 .notif-aller[data-cf-pareil]{order:1;flex:1 1 100%;min-width:0;margin:0 0 2px -8px;padding:2px 8px;text-align:left;white-space:normal}
+
+/* ---- Prompt 45b : le « ? » d'une page, son panneau à côté ; les deux vues de « Détails › Commandes » --------------- */
+.page-aide-btn{min-width:32px;justify-content:center;font-weight:var(--ds-g-fort)}
+.page-aide-btn[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+body.avec-page-aide #workspace.app{grid-template-columns:minmax(0,1fr) minmax(300px,30%)}
+body.avec-page-aide #workspace>.workbench{display:none}
+#workspace>.page-aide{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-left:1px solid var(--ds-bordure);
+  background:var(--ds-surface-1);font-size:var(--ds-t-14);color:var(--ds-texte-2);line-height:1.5}
+#workspace>.page-aide[hidden]{display:none}
+.page-aide-fermer{align-self:flex-end}
+.page-aide-corps{display:flex;flex-direction:column;gap:8px}
+.page-aide-corps h2{margin:0;font-size:var(--ds-t-16);color:var(--ds-texte-1)}
+.page-aide-corps h3{margin:8px 0 0;font-size:var(--ds-t-14);color:var(--ds-texte-1)}
+.page-aide-corps p{margin:0}
+.at-repas-barre{margin:0 0 12px;align-items:center}
+.at-repas-barre .at-trier{display:flex;align-items:center;gap:8px;font-size:var(--ds-t-13);color:var(--ds-texte-2);white-space:nowrap}
+#page-aide-etapes{display:flex;flex-direction:column;gap:8px}
+.at-vers-fiche,#workspace a.at-vers-commandes{display:inline-flex;align-items:center;gap:6px;min-height:24px}
+.at-groupe td{padding:6px 10px;background:var(--ds-surface-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+@media (max-width:860px){body.avec-page-aide #workspace.app{grid-template-columns:minmax(0,1fr)}}

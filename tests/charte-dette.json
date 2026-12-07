@@ -4,11 +4,6 @@
   "j-plan": {
    "deplier": 1
   },
-  "at-repas": {
-   "deplier": 6,
-   "boutons": 7,
-   "colonnes": 1
-  },
   "v-departs": {
    "phrases": 1,
    "deplier": 1

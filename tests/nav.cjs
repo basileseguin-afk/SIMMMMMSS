@@ -238,12 +238,12 @@ async function creerChemin(page, c) {
   return true;
 }
 /* « Étapes de chaque commande » : en version 1 (évolution 22 c), ce n'est plus une page ; le tableau se lit dans
- * « Détails › Commandes », replié sous les commandes. En version 2, c'est encore une page. */
+ * « Détails › Commandes », sa vue « Étapes » (prompt 45b b). En version 2, c'est encore une page. */
 async function etapesCommandes(page) {
   if (!(await v1(page))) { await aller(page, 'at-grille'); return; }
   await aller(page, 'at-repas');
-  const d = page.locator('#at-etapes');
-  if (!(await d.evaluate(e => e.open))) await d.locator('> summary').click();
+  const b = page.locator('#at-repas-barre [data-at-action="repas-vue"][data-vue="etapes"]');
+  if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
   await page.waitForTimeout(250);
 }
 /* Le chemin d'une commande, sur un service : en version 1 (évolution 22 c), dans « Chemins » (le chemin, et le tableau

@@ -194,7 +194,8 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   // (Évolution 26 b : l'unité fictive a sa liste des compagnies — ses 17 commandes, dont celles à l'heure, repliées en une
   // ligne ; avant, les compagnies des vols de démonstration s'y ajoutaient.)
   assert.ok(await page.locator('#at-classes table tbody tr').count()>=5,'« Détails › Commandes » montre ses commandes');
-  for(const sel of ['#at-classes .at-vers-commandes','#at-etapes','#at-classes .at-ligne-actions .at-menu'])assert.equal(await page.locator(sel).first().isVisible(),false,sel+' ne se montre plus');
+  // (Prompt 45b b : le menu « … » de chaque rangée n'existe plus ; la vue « Étapes » et son choix se cachent.)
+  for(const sel of ['#at-repas-barre .at-vers-commandes','#at-etapes','#at-repas-barre .at-repas-vues'])assert.equal(await page.locator(sel).first().isVisible(),false,sel+' ne se montre plus');
   await nav.aller(page,'v-departs');await attendre(300);
   assert.equal(await page.locator('[data-vh-action=brancher]:visible').count(),0);
   await nav.aller(page,'j-plan');await attendre(400);
@@ -281,8 +282,8 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
     document.querySelector('#journee-chiffres .bilan-probleme').append(b);const c=getComputedStyle(b,'::after').content;b.remove();return c;}),'none');
   for(const id of REGLER.filter(i=>i!=='u-plan')){await page.evaluate(i=>Sim.onglets.choisir(i),id);await attendre(150);assert.equal(await sous(),id,id+' s’ouvre de nouveau');}
   await nav.aller(page,'at-repas');await attendre(300);
-  assert.equal(await page.locator('#at-classes .at-vers-commandes').isVisible(),true);
-  assert.equal(await page.locator('#at-etapes').isVisible(),true);
+  assert.equal(await page.locator('#at-repas-barre .at-vers-commandes').isVisible(),true);
+  assert.equal(await page.locator('#at-repas-barre .at-repas-vues').isVisible(),true);
   assert.equal(await page.evaluate(()=>Sim.calagePage.verrouille()),false);
   // Un réglage change de nouveau, et se défait.
   const id0=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(x=>x.type==='manuel').id);
