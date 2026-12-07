@@ -137,11 +137,12 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
   assert.deepEqual((await lignes()).map(l=>[l[0],l[1]]),[['09:00','ES1']],'le tableau suit le jour choisi');
   assert.equal(await compte(),'1 départ · journée du 04/03/2031');
 
-  //    L'export de l'ERP, en classeur : reconnu à son onglet « Flights » ; son rapport sous l'import ; ses vols au tableau.
+  //    L'export de l'ERP, en classeur : reconnu à son onglet « Flights » ; la ligne de son rapport sous l'import ; ses vols au tableau.
   r=await importer('export-fictif.xlsx',await classeur([{nom:'Summary',lignes:[['Export fictif']]},{nom:'Flights',lignes:ERP}]),XLSX);
   assert.equal(r.erreur,false,r.texte);
   assert.match(r.texte,/^« [^»]+ »\. Format reconnu : l’export de l’ERP, onglet « Flights »\.\n\d+ jours?, (du|le) [^:]+ : 2 vols/);
-  assert.equal(await page.locator('#winrest-rapport').isVisible(),true,'le rapport de l’export, sous l’import');
+  assert.equal(await page.locator('#winrest-ligne').isVisible(),true,'la ligne du rapport de l’export, sous l’import (retouche 45b.1 d)');
+  assert.match(await page.locator('#winrest-ligne').textContent(),/^Rapport d’import : 2 vols gardés, (aucune livraison écartée|1 livraison écartée|\d+ livraisons écartées)\. Voir le rapport$/);
   assert.deepEqual((await lignes()).map(l=>[l[0],l[1],l[2],l[5]]),[['06:10','SU 200','SDX','80'],['07:30','NR 101','NRD','120']]);
   //    … et en CSV, aux mêmes colonnes.
   r=await importer('export-fictif.csv',ERP_CSV);

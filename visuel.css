@@ -477,15 +477,16 @@ button.se-afaire-nom,.pg-replier{padding-block:2px;margin-block:-1px}
 .page-aide-btn{min-width:32px;justify-content:center;font-weight:var(--ds-g-fort)}
 .page-aide-btn[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
 body.avec-page-aide #workspace.app{grid-template-columns:minmax(0,1fr) minmax(300px,30%)}
-body.avec-page-aide #workspace>.workbench,body.avec-regles-import #workspace>.workbench{display:none}
-/* « Règles d'import » (prompt 45b e) : le même panneau à côté, plus large — ses vols fictifs ont sept colonnes de champs. */
-body.avec-regles-import #workspace.app{grid-template-columns:minmax(0,1fr) minmax(360px,48%)}
+body.avec-page-aide #workspace>.workbench,body.avec-regles-import #workspace>.workbench,body.avec-rapport-import #workspace>.workbench{display:none}
+/* « Règles d'import » (prompt 45b e) : le même panneau à côté, plus large — ses vols fictifs ont sept colonnes de champs.
+   Le rapport d'import (retouche 45b.1 d) : la même largeur, pour ses listes. */
+body.avec-regles-import #workspace.app,body.avec-rapport-import #workspace.app{grid-template-columns:minmax(0,1fr) minmax(360px,48%)}
 .vp-regles-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .vp-regles-tete h2{margin:0;font-size:var(--ds-t-16);color:var(--ds-texte-1)}
 .vp-regles-tete h2:focus{outline:none}
 .vp-regles-tete h2:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px;border-radius:var(--ds-r-1)}
 .vp-regles .wr-regles-corps{padding:0}
-#vp-regles-btn[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+#vp-regles-btn[aria-pressed="true"],#vp-rapport-btn[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
 #workspace>.page-aide{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-left:1px solid var(--ds-bordure);
   background:var(--ds-surface-1);font-size:var(--ds-t-14);color:var(--ds-texte-2);line-height:1.5}
 #workspace>.page-aide[hidden]{display:none}
@@ -499,6 +500,6 @@ body.avec-regles-import #workspace.app{grid-template-columns:minmax(0,1fr) minma
 #page-aide-etapes{display:flex;flex-direction:column;gap:8px}
 .at-vers-fiche,#workspace a.at-vers-commandes{display:inline-flex;align-items:center;gap:6px;min-height:24px}
 .at-groupe td,.vol-groupe td{padding:6px 10px;background:var(--ds-surface-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
-@media (max-width:860px){body.avec-page-aide #workspace.app,body.avec-regles-import #workspace.app{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){body.avec-page-aide #workspace.app,body.avec-regles-import #workspace.app,body.avec-rapport-import #workspace.app{grid-template-columns:minmax(0,1fr)}}
 /* « Détails › Vols » (prompt 45b c) : la ligne du handling, ses chiffres l'un après l'autre. */
 .vh-ligne{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}

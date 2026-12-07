@@ -22,7 +22,11 @@
  *   7. « En direct » : « Légende » ne se déplie plus ; la légende, la phrase et les gestes de la caméra sont derrière le « ? »
  *      de la page, à côté de la vue en relief, qui ne change pas ;
  *   8. tests/charte-dette.json ne porte plus aucune des six pages ;
- *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près.
+ *   9. le résultat d'une journée est celui de la base du prompt (80b61d5), à l'octet près ;
+ *  10. « Programme des vols » juste après l'import d'un export fictif de l'ERP qui écarte des livraisons pour chaque raison
+ *      (retouche 45b.1 d) : le budget tenu ; du rapport, la page ne garde qu'une ligne de moins de 12 mots et « Voir le
+ *      rapport », qui l'ouvre dans un panneau à côté, où rien ne se replie ; un seul panneau à la fois ; la ligne reste
+ *      quand on revient sur la page ; un import sans rien d'écarté le dit ; ↶ retire la ligne.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
 const nav = require('./nav.cjs');
@@ -32,6 +36,10 @@ const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? pa
 const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 const attendre = (page, ms = 250) => page.waitForTimeout(ms);
 const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+
+const T = require('../tableur.js'), Z = require('../classeur-compresse.js');
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const nMots = t => t.split(/\s+/).filter(m => /[\p{L}\p{N}]/u.test(m)).length;
 
 /** Les pages du prompt. */
 const PAGES = ['at-repas', 'v-departs', 'j-stocks', 'v-programme', 'v-planche', 'j-plan'];
@@ -347,6 +355,108 @@ function dette() {
   for (const id of PAGES) assert.equal(d.pages[id], undefined, id + ' n’est plus dans tests/charte-dette.json');
 }
 
+/** Un export fictif de l'ERP (onglet « Flights ») : trois jours, dix vols par jour ; avec `ecarter`, chaque jour une livraison
+ *  écartée pour chaque raison : un statut exclu, un ICAO exclu, un Flight No exclu, sans repas (un seul Guest type, que la
+ *  table ignore), une réserve sans vol. Compagnies, vols et livraisons inventés. */
+async function exportErp(ecarter) {
+  const lignes = [['Date', 'Delivery No', 'Flight No', 'ICAO', 'ETD', 'Statut', 'Guest type', 'Guest qty']];
+  ['2031-03-03', '2031-03-04', '2031-03-05'].forEach((jour, j) => {
+    let n = 0;
+    const L = (vol, icao, etd, statut, ...types) => { n++; for (const [t, q] of types) lignes.push([T.celluleDate(jour), 'L' + (j + 1) + String(n).padStart(2, '0'), vol, icao, etd, statut, t, q]); };
+    L('NR 101', 'NRD', '07:30', 'Delivered', ['ECONOMY', 120], ['BUSINESS', 12]); L('NR 103', 'NRD', '10:15', 'Delivered', ['ECONOMY', 140]);
+    L('NR 107', 'NRD', '16:40', 'Delivered', ['ECONOMY', 110], ['CREW', 6]); L('SU 200', 'SDX', '09:00', 'Delivered', ['ECONOMY', 80], ['CREW', 6]);
+    L('SU 204', 'SDX', '13:30', 'Delivered', ['ECONOMY', 95]); L('ES 300', 'ESX', '11:00', 'Delivered', ['ECONOMY', 130], ['BUSINESS', 8]);
+    L('ES 302', 'ESX', '18:20', 'Delivered', ['ECONOMY', 100]); L('OU 400', 'OUX', '06:50', 'Delivered', ['ECONOMY', 150]);
+    L('OU 402', 'OUX', '20:10', 'Delivered', ['ECONOMY', 90]); L('NR 109', 'NRD', '19:00', 'Delivered', ['ECONOMY', 90]);
+    if (!ecarter) return;
+    L('NR 105', 'NRD', '12:00', 'Cancelled', ['ECONOMY', 50]); L('ZZ 900', 'ZZX', '08:00', 'Delivered', ['ECONOMY', 60]);
+    L('NR 999', 'NRD', '15:00', 'Delivered', ['ECONOMY', 40]); L('ES 309', 'ESX', '21:00', 'Delivered', ['BÉBÉ', 3]);
+    L('OST RESERVE', 'OSX', '05:30', 'Delivered', ['ECONOMY', 5]);
+  });
+  return Buffer.from(await Z.compresser(T.ecrireClasseur([{ nom: 'Summary', lignes: [['Export fictif']] }, { nom: 'Flights', lignes }])));
+}
+/** Les règles d'import de l'export fictif : un ICAO et un Flight No exclus, les codes des compagnies fictives. */
+const REGLES_ERP = { icaoExclus: ['ZZX'], flightNoExclus: ['NR 999'], compagnies: { NRD: 'NORD', SDX: 'SUD', ESX: 'EST', OUX: 'OUEST' } };
+
+/** 10. « Programme des vols » juste après l'import d'un export de l'ERP (retouche 45b.1 d). */
+async function rapportImport(page, theme) {
+  await nav.aller(page, 'v-programme'); await attendre(page, 300);
+  await page.evaluate(r => Sim.winrest.enregistrer({ ...Sim.winrest.regles().regles, ...r }), REGLES_ERP);
+  const importer = async (nom, ecarter) => {
+    await page.locator('#imp-vols').setInputFiles({ name: nom, mimeType: XLSX, buffer: await exportErp(ecarter) });
+    if (await page.locator('dialog.question[open]').waitFor({ timeout: 3000 }).then(() => true, () => false)) await nav.repondre(page);
+    await page.waitForFunction(n => document.getElementById('source-label').textContent === n, nom); await attendre(page, 400);
+  };
+  const ligne = async () => L.net(await page.locator('#winrest-ligne-texte').textContent());
+  const bouton = page.locator('#vp-rapport-btn'), panneau = page.locator('#winrest-rapport-panneau');
+  const ouverts = async () => [await panneau.isVisible(), await page.locator('#winrest-regles').isVisible(), await page.locator('#page-aide').isVisible()];
+  await importer('export-erp-fictif.xlsx', true);
+  // Le budget, juste après l'import ; la fenêtre ne défile pas.
+  const m = await L.mesurer(page, 'v-programme');
+  assert.deepEqual(m.ecart, {}, theme + ', juste après l’import de l’ERP : ' + L.dire('v-programme', m));
+  assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true, 'la fenêtre ne défile pas');
+  // Du rapport, la page garde une ligne de moins de 12 mots, et « Voir le rapport ».
+  assert.equal(await ligne(), 'Rapport d’import : 30 vols gardés, 15 livraisons écartées.');
+  assert.ok(nMots(await ligne()) < 12, 'moins de 12 mots');
+  assert.equal(L.net(await bouton.textContent()), 'Voir le rapport');
+  assert.equal(await bouton.isVisible(), true);
+  assert.equal(await page.locator('#view-vols .wr-totaux, #view-vols .wr-bloc, #view-vols details').count(), 0, 'le rapport n’est plus dans la page');
+  assert.deepEqual(await ouverts(), [false, false, false]);
+  // « Voir le rapport » : le panneau à côté ; la page reste visible ; le clavier y entre.
+  await bouton.click(); await attendre(page, 200);
+  assert.equal(await bouton.getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(await ouverts(), [true, false, false]);
+  const cote = await page.evaluate(() => { const p = document.getElementById('winrest-rapport-panneau').getBoundingClientRect(), v = document.getElementById('view-vols').getBoundingClientRect(); return p.left >= v.right - 1 && v.width > 400; });
+  assert.equal(cote, true, 'à côté de la page, qui reste visible (règle 7)');
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'winrest-rapport-titre', 'le clavier entre dans le panneau');
+  // Rien ne s'y replie : chaque liste a son titre, et le panneau se lit en défilant.
+  assert.equal(await panneau.locator('details, summary, [aria-expanded]').count(), 0, 'rien ne se replie');
+  assert.deepEqual(await panneau.locator('[data-wr-liste-rapport] > h3').allTextContents().then(t => t.map(L.net)),
+    ['Vols gardés par jour et par compagnie (12)', 'Livraisons écartées (15)', 'Points à vérifier (0)', 'Guest types ignorés (1)',
+      'Réserves fondues (0)', 'vol_id suffixés (0)', 'Vols fictifs créés (0)']);
+  assert.ok(await panneau.evaluate(p => p.scrollHeight > p.clientHeight), 'le panneau défile');
+  assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true, 'la fenêtre, non');
+  assert.ok(await panneau.locator('table').evaluateAll(t => t.every(x => x.rows[0].cells.length <= 7)), 'sept colonnes au plus');
+  // Chaque raison d'écarter, dans sa liste ; le classeur du rapport, dans le panneau.
+  assert.deepEqual(await panneau.locator('[data-wr-liste-rapport="ecartees"] tbody tr').evaluateAll(t => [...new Set(t.map(r => r.cells[3].textContent))].sort()),
+    ['Flight No exclu', 'ICAO exclu', 'réserve sans vol', 'sans repas', 'statut « Cancelled »']);
+  assert.equal(L.net(await panneau.locator('[data-wr-action="rapport-classeur"]').textContent()), 'Télécharger le rapport (Excel)');
+  // Un seul panneau à la fois : « Règles d'import », puis le « ? », le ferment ; « Voir le rapport » les ferme.
+  await page.locator('#vp-regles-btn').click(); await attendre(page, 150);
+  assert.deepEqual(await ouverts(), [false, true, false], '« Règles d’import » ferme le rapport');
+  assert.equal(await bouton.getAttribute('aria-pressed'), 'false');
+  await bouton.click(); await attendre(page, 150);
+  assert.deepEqual(await ouverts(), [true, false, false], '« Voir le rapport » ferme les règles');
+  await page.locator('#page-aide-btn').click(); await attendre(page, 150);
+  assert.deepEqual(await ouverts(), [false, false, true], 'le « ? » ferme le rapport');
+  await bouton.click(); await attendre(page, 150);
+  assert.deepEqual(await ouverts(), [true, false, false], '« Voir le rapport » ferme le « ? »');
+  // Échap ou « Fermer » le ferment ; le clavier revient au bouton.
+  await page.keyboard.press('Escape'); await attendre(page, 100);
+  assert.deepEqual(await ouverts(), [false, false, false], 'Échap le ferme');
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'vp-rapport-btn');
+  await bouton.click(); await page.locator('#winrest-rapport-fermer').click(); await attendre(page, 100);
+  assert.equal(await panneau.isVisible(), false, '« Fermer » le ferme');
+  // Aussi longtemps qu'avant : une autre page ferme le panneau ; au retour, la ligne est là, et le bouton le rouvre.
+  await bouton.click(); await nav.aller(page, 'v-planche'); await attendre(page, 200);
+  assert.equal(await panneau.isVisible(), false, 'une autre page le ferme');
+  await nav.aller(page, 'v-programme'); await attendre(page, 300);
+  assert.equal(await ligne(), 'Rapport d’import : 30 vols gardés, 15 livraisons écartées.', 'la ligne reste');
+  await bouton.click(); await attendre(page, 150);
+  assert.equal(await panneau.isVisible(), true);
+  await page.locator('#winrest-rapport-fermer').click();
+  // Un import sans rien d'écarté : la ligne le dit, « Voir le rapport » reste ; le budget tient.
+  await importer('export-erp-sans-ecart.xlsx', false);
+  assert.equal(await ligne(), 'Rapport d’import : 30 vols gardés, aucune livraison écartée.');
+  assert.equal(await bouton.isVisible(), true, '« Voir le rapport » reste');
+  const m2 = await L.mesurer(page, 'v-programme');
+  assert.deepEqual(m2.ecart, {}, theme + ', après un import sans écart : ' + L.dire('v-programme', m2));
+  // ↶ défait l'import : le rapport ne dit plus vrai, la ligne s'en va.
+  await page.locator('#btn-annuler').click(); await attendre(page, 300);
+  assert.equal(await page.locator('#winrest-ligne').isVisible(), false, '↶ retire la ligne');
+  assert.equal(await page.locator('#source-label').textContent(), 'export-erp-fictif.xlsx', 'les vols d’avant sont revenus');
+}
+
 /** 9. Le résultat d'une journée : celui de la base, à l'octet près. */
 async function resultat(page, unite) {
   const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
@@ -367,6 +477,7 @@ async function principal() {
       await programme(page);
       await planche(page);
       await direct(page);
+      await rapportImport(page, theme);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

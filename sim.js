@@ -288,8 +288,8 @@ function rejouerVols(refaire) {
 }
 /** Sous l'import, après ↶ ou ↷ : le compte rendu d'un import défait ne dit plus vrai. */
 function direVolsRevenus(refaire) {
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = refaire ? 'Rétabli : les vols d’après sont revenus.' : 'Annulé : les vols d’avant sont revenus.'; }
 }
 /** Un export enregistré suit les règles d'import : quand elles ont changé, son programme se relit. */
@@ -305,8 +305,8 @@ function relireLExport() {
 function retirerLesVols() {
   if (lectureSeule || aucunVol()) return;
   changerVols({ entree: null, origine: 'aucun', jour: null, data: [] });
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = 'Vols retirés.'; }
   toast('Vols retirés : 0 vol.');
 }
@@ -315,8 +315,8 @@ function retirerLesVols() {
 function chargerLesVolsDExemple() {
   if (lectureSeule || !aucunVol() || !window.OrlyVolsEnregistres) return;
   changerVols({ entree: OrlyVolsEnregistres.dExemple(), origine: 'exemple', jour: null });
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = 'Vols d’exemple chargés.'; }
   toast(OrlyVolsPage.charges({ source: 'exemple', vols: Sim.dataCourante.length })[0] + ' chargés.');
 }
@@ -1781,7 +1781,7 @@ function ouvrirPageAide(oui){
   // Le « ? » de « Détails › Commandes » dit aussi comment lire la vue « Étapes » : son texte vient du tableau des étapes.
   const etapes=document.getElementById('page-aide-etapes');
   if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
-  if(o&&typeof ouvrirReglesImport==='function')ouvrirReglesImport(false);
+  if(o&&typeof ouvrirReglesImport==='function'){ouvrirReglesImport(false);ouvrirRapportImport(false);}
   // Sur « En direct », l'aide prend la place de « En ce moment » et de « Disposer les zones » : un seul panneau à côté
   // (le bouton « En ce moment › » le dit, direct-panneau.js).
   if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
@@ -4441,9 +4441,9 @@ const lireTexteDuFichier=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.o
   rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f);});
 async function importVols(e) {
   const file=e.target.files[0];if(!file)return;
-  const report=document.getElementById('import-report'),box=document.getElementById('winrest-rapport');
+  const report=document.getElementById('import-report');
   const fail=message=>{report.classList.add('error');report.textContent=message;};
-  if(box)box.hidden=true;
+  cacherRapportImport();
   try {
     // Le plus gros fichier qu'on sache lire est l'export de l'ERP (30 Mo) ; le programme, lui, tient en 4 Mo.
     if(file.size>MAX_WINREST)throw new Error('Fichier trop volumineux (30 Mo maximum). Aucune donnée remplacée.');
@@ -4524,6 +4524,7 @@ function installerWinrest(){
   corps.addEventListener('click',e=>{const b=e.target.closest('[data-wr-action]');if(b)agirRegleWinrest(b);});
   document.getElementById('winrest-rapport').addEventListener('click',e=>{if(e.target.closest('[data-wr-action=rapport-classeur]'))telechargerRapportWinrest();});
   installerPanneauRegles();
+  installerPanneauRapport();
 }
 /* « Règles d'import » (prompt 45b e) : un bouton de « Programme des vols » ouvre les règles dans un panneau à côté (règle 7
  * de la charte) ; la page reste visible, son « ? » se ferme. « Fermer » ou Échap le referment, et il se ferme quand la
@@ -4531,7 +4532,7 @@ function installerWinrest(){
 function ouvrirReglesImport(oui){
   const p=document.getElementById('winrest-regles'),b=document.getElementById('vp-regles-btn');if(!p)return;
   const o=!!oui&&document.body.dataset.sous==='v-programme';
-  if(o)ouvrirPageAide(false);
+  if(o){ouvrirPageAide(false);ouvrirRapportImport(false);}
   p.hidden=!o;document.body.classList.toggle('avec-regles-import',o);if(b)b.setAttribute('aria-pressed',String(o));
   if(o)document.getElementById('winrest-regles-titre').focus({preventScroll:true});
 }
@@ -4544,18 +4545,50 @@ function installerPanneauRegles(){
   for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden&&!e.target.closest('input,textarea,select')){e.stopPropagation();fermer();}});
   if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirReglesImport(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
 }
+/* Le rapport d'import (retouche 45b.1 d) : la page n'en garde qu'une ligne, « Rapport d'import : 64 vols gardés, 12
+ * livraisons écartées. », et « Voir le rapport », qui l'ouvre dans un panneau à côté, comme « Règles d'import » : un seul
+ * panneau à la fois (règle 7 de la charte), et rien ne s'y replie. La ligne reste jusqu'au prochain import, à « Annuler »,
+ * « Retirer les vols » ou « Charger des vols d'exemple », comme le rapport avant elle ; le panneau se ferme quand la page
+ * change, et « Voir le rapport » le rouvre. */
+function montrerRapportImport(r){
+  rapportWinrest=r;
+  const box=document.getElementById('winrest-rapport');
+  box.innerHTML=OrlyWinrestVue.rapportHTML(r);
+  if(window.OrlyIcones)box.querySelectorAll('[data-ico]').forEach(x=>{if(!x.firstChild)x.innerHTML=OrlyIcones.ico(x.dataset.ico);});
+  document.getElementById('winrest-ligne-texte').textContent=OrlyWinrestVue.ligne(r)+' ';
+  document.getElementById('winrest-ligne').hidden=false;
+}
+function cacherRapportImport(){
+  const l=document.getElementById('winrest-ligne');if(l)l.hidden=true;
+  ouvrirRapportImport(false);
+}
+function ouvrirRapportImport(oui){
+  const p=document.getElementById('winrest-rapport-panneau'),b=document.getElementById('vp-rapport-btn'),l=document.getElementById('winrest-ligne');if(!p)return;
+  const o=!!oui&&document.body.dataset.sous==='v-programme'&&!!l&&!l.hidden;
+  if(o){ouvrirPageAide(false);ouvrirReglesImport(false);}
+  p.hidden=!o;document.body.classList.toggle('avec-rapport-import',o);if(b)b.setAttribute('aria-pressed',String(o));
+  if(o)document.getElementById('winrest-rapport-titre').focus({preventScroll:true});
+}
+function installerPanneauRapport(){
+  const p=document.getElementById('winrest-rapport-panneau'),b=document.getElementById('vp-rapport-btn');if(!p||!b)return;
+  b.addEventListener('click',()=>ouvrirRapportImport(p.hidden));
+  const fermer=()=>{ouvrirRapportImport(false);b.focus({preventScroll:true});};
+  document.getElementById('winrest-rapport-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis son bouton.
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirRapportImport(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
+}
 /** L'export de l'ERP, reconnu par « Importer des vols » : `feuilles` est déjà lu, `reconnu` dit le format. */
 async function importWinrest(file,feuilles,reconnu){
-  const report=document.getElementById('import-report'),box=document.getElementById('winrest-rapport');
+  const report=document.getElementById('import-report');
   const fail=message=>{report.classList.add('error');report.textContent=message;};
-  box.hidden=true;
+  cacherRapportImport();
   try{
     const {regles,erreur}=reglesWinrest();
     if(erreur)throw new Error('Les règles d’import gardées sont illisibles ('+OrlyWinrestVue.raison(erreur)+') : corrigez-les dans « Règles d’import ». Aucune donnée remplacée.');
     const r=OrlyWinrest.convertir(OrlyWinrest.lignesDeLExport(feuilles),regles,{fichier:file.name});
     // Le rapport se lit même quand rien n'est gardé : il dit pourquoi.
-    rapportWinrest=r.rapport;box.innerHTML=OrlyWinrestVue.rapportHTML(r.rapport);box.hidden=false;
-    if(window.OrlyIcones)box.querySelectorAll('[data-ico]').forEach(x=>{if(!x.firstChild)x.innerHTML=OrlyIcones.ico(x.dataset.ico);});
+    montrerRapportImport(r.rapport);
     if(!r.vols.length)throw new Error('Aucun vol gardé dans « '+file.name+' » : le rapport dit pourquoi. Aucune donnée remplacée.');
     // Le programme daté, lu par le même code qu'un CSV daté.
     const direct=OrlyUI.parseFlights(OrlyWinrest.versCsv(r.vols),{eta:true,spmlParCabine:true,date:true});

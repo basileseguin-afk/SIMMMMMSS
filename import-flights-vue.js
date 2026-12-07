@@ -11,6 +11,10 @@
  *  Depuis le prompt 45b (e) : l'écran dit « l'export de l'ERP », sans le nom du
  *  logiciel ; les règles s'ouvrent dans un panneau à côté de « Programme des
  *  vols », par le bouton « Règles d'import » (sim.js, `ouvrirReglesImport`).
+ *  Depuis la retouche 45b.1 (d) : la page ne garde du rapport qu'une ligne
+ *  (`ligne`) et le bouton « Voir le rapport » ; le rapport s'ouvre dans un
+ *  panneau à côté (sim.js, `ouvrirRapportImport`), où rien ne se replie :
+ *  chaque liste a son titre et se lit en défilant.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -21,35 +25,47 @@
   const dateFr = d => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—');
   const nombre = n => Number(n).toLocaleString('fr-FR');
   const REPAS = ['BC', 'PC', 'YC', 'CREW', 'SPML_BC', 'SPML_PC', 'SPML_YC'];
-  const TETE_REPAS = ['BC', 'PC', 'YC', 'CREW', 'SPML BC', 'SPML PC', 'SPML YC'];
   /** Au plus tant de lignes par liste dans la page ; toutes sont dans le classeur. */
   const MAX_LIGNES = 300;
 
   /* ---- le rapport ------------------------------------------------------------ */
 
-  /** Une liste repliée : son titre et son nombre, puis un tableau (au plus MAX_LIGNES lignes). */
+  /** Une liste du rapport : son titre et son nombre, puis un tableau (au plus MAX_LIGNES lignes). Rien ne se replie : le
+   *  panneau du rapport se lit en défilant (retouche 45b.1 d). */
   function liste(titre, cle, tete, lignes, numeriques = []) {
     const n = lignes.length;
     const corps = n ? '<div class="table-scroll"><table class="wr-table wr-liste"><thead><tr>' + tete.map((t, i) => '<th scope="col"' + (numeriques.includes(i) ? ' class="wr-n"' : '') + '>' + esc(t) + '</th>').join('') + '</tr></thead><tbody>'
       + lignes.slice(0, MAX_LIGNES).map(l => '<tr>' + l.map((c, i) => '<td' + (numeriques.includes(i) ? ' class="wr-n"' : '') + '>' + esc(c) + '</td>').join('') + '</tr>').join('')
       + '</tbody></table></div>' + (n > MAX_LIGNES ? '<p class="mini-note">Les ' + nombre(n - MAX_LIGNES) + ' lignes suivantes sont dans le classeur du rapport.</p>' : '')
       : '<p class="mini-note">Aucune.</p>';
-    return '<details class="wr-bloc" data-wr-liste-rapport="' + cle + '"><summary>' + esc(titre) + ' <span class="wr-compte">(' + nombre(n) + ')</span></summary>' + corps + '</details>';
+    return '<section class="wr-bloc" data-wr-liste-rapport="' + cle + '"><h3 class="wr-sous-titre">' + esc(titre) + ' <span class="wr-compte">(' + nombre(n) + ')</span></h3>' + corps + '</section>';
   }
 
-  /** Le rapport d'un import : les totaux, le bouton du classeur, puis les listes repliées. */
+  /** La ligne que la page garde du rapport, en moins de douze mots : « Rapport d’import : 64 vols gardés, 12 livraisons
+   *  écartées. » ; un import sans rien d'écarté le dit (retouche 45b.1 d). */
+  function ligne(r) {
+    const accord = (n, aucun, un, plusieurs) => (n === 0 ? aucun : n === 1 ? un : nombre(n) + ' ' + plusieurs);
+    return 'Rapport d’import : ' + accord(r.vols, 'aucun vol gardé', '1 vol gardé', 'vols gardés') + ', '
+      + accord(r.ecartees.length, 'aucune livraison écartée', '1 livraison écartée', 'livraisons écartées') + '.';
+  }
+
+  /** Des repas par classe, en clair : « BC 12, YC 124, CREW 6 » ; « 0 » s'il n'y en a aucun. */
+  const repasEnClair = x => REPAS.filter(c => x[c]).map(c => c.replace('_', ' ') + ' ' + nombre(x[c])).join(', ') || '0';
+
+  /** Le rapport d'un import, pour son panneau : les totaux, le bouton du classeur, puis les listes, chacune sous son titre. */
   function rapportHTML(r) {
     const t = E().totaux(r);
     const totaux = '<dl class="wr-totaux">' + t.map(([k, v]) => '<div' + (/^ {2}/.test(k) ? ' class="wr-sous"' : '') + '><dt>' + esc(k.trim()) + '</dt><dd>' + esc(typeof v === 'number' ? nombre(v) : v) + '</dd></div>').join('') + '</dl>';
-    const jours = r.parJour.map(x => [dateFr(x.date), x.compagnie, x.vols, ...REPAS.map(c => x[c])]);
-    return '<h4 class="wr-titre">Rapport d’import de l’export de l’ERP</h4>' + totaux
+    // Les repas d'un jour en une colonne, comme ceux d'une réserve fondue : le panneau tient sept colonnes au plus (règle 8
+    // de la charte) ; le classeur garde une colonne par classe.
+    const jours = r.parJour.map(x => [dateFr(x.date), x.compagnie, x.vols, repasEnClair(x)]);
+    return totaux
       + '<div class="row-btns"><button class="btn" type="button" data-wr-action="rapport-classeur"><span data-ico="telecharger"></span>Télécharger le rapport (Excel)</button></div>'
-      + liste('Vols gardés par jour et par compagnie', 'jours', ['Date', 'Compagnie', 'Vols', ...TETE_REPAS], jours, [2, 3, 4, 5, 6, 7, 8, 9])
+      + liste('Vols gardés par jour et par compagnie', 'jours', ['Date', 'Compagnie', 'Vols', 'Repas'], jours, [2])
       + liste('Livraisons écartées', 'ecartees', ['Date', 'Flight No', 'Delivery No', 'Motif'], r.ecartees.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, x.motif]))
       + liste('Points à vérifier', 'verifier', ['Date', 'Flight No', 'Delivery No', 'À vérifier'], r.aVerifier.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, x.quoi]))
       + liste('Guest types ignorés', 'types', ['Guest type', 'Quantité', 'Livraisons'], r.typesIgnores.map(x => [x.guestType, x.quantite, x.livraisons]), [1, 2])
-      + liste('Réserves fondues', 'reserves', ['Date', 'Flight No', 'Fondue dans', 'Repas'], r.reservesFondues.map(x => [dateFr(x.date), x.flightNo, x.vers,
-        REPAS.filter(c => x.repas[c]).map(c => c.replace('_', ' ') + ' ' + x.repas[c]).join(', ') || '0']))
+      + liste('Réserves fondues', 'reserves', ['Date', 'Flight No', 'Fondue dans', 'Repas'], r.reservesFondues.map(x => [dateFr(x.date), x.flightNo, x.vers, repasEnClair(x.repas)]))
       + liste('vol_id suffixés', 'suffixes', ['Date', 'Flight No', 'vol_id'], r.suffixes.map(x => [dateFr(x.date), x.flightNo, x.volId]))
       + liste('Vols fictifs créés', 'fictifs', ['Date', 'vol_id', 'Flight No', 'Quantité', 'Classe', 'Au programme'],
         r.fictifs.map(x => [dateFr(x.date), x.volId, x.flightNo, x.quantite, x.classe, x.auProgramme ? 'oui' : 'non, à 0']), [3]);
@@ -182,5 +198,5 @@
    *  une phrase qui nomme déjà les règles. Le prompt 45b (e) : l'écran ne nomme pas le logiciel de l'ERP. */
   const raison = m => String(m).replace(/^règles d’import Winrest\s*[,:]?\s*/, '');
 
-  root.OrlyWinrestVue = { rapportHTML, reglesHTML, modifier, agir, champDuRefus, champNomme, selecteur, raison, compagniesDe, MAX_LIGNES };
+  root.OrlyWinrestVue = { rapportHTML, ligne, reglesHTML, modifier, agir, champDuRefus, champNomme, selecteur, raison, compagniesDe, MAX_LIGNES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

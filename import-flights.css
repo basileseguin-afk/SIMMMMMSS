@@ -3,20 +3,23 @@
  *  Sous l'import des vols : le rapport d'import et les règles d'import
  *  (import-flights-vue.js). Les couleurs et les espacements sont ceux du
  *  design system (ds.css) ; le thème sombre suit par les mêmes jetons.
+ *  Retouche 45b.1 (d) : sous l'import, une ligne et « Voir le rapport » ; le
+ *  rapport dans son panneau à côté, ses listes l'une sous l'autre, sans repli.
  * ==========================================================================*/
-.wr-rapport{margin:var(--ds-e-3) 0 0;padding:var(--ds-e-3);border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1)}
-.wr-rapport[hidden]{display:none}
-.wr-titre,.wr-sous-titre{margin:0 0 var(--ds-e-2);font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
-.wr-sous-titre{margin-top:var(--ds-e-3)}
+.wr-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-1) var(--ds-e-2);margin:var(--ds-e-2) 0 0;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.wr-ligne[hidden]{display:none}
+.wr-rapport{display:flex;flex-direction:column;gap:var(--ds-e-3)}
+.wr-rapport>.row-btns{margin:0}
+.wr-sous-titre{margin:var(--ds-e-3) 0 var(--ds-e-2);font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 .wr-totaux{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--ds-e-1) var(--ds-e-3);margin:0 0 var(--ds-e-2)}
 .wr-totaux>div{display:flex;justify-content:space-between;gap:var(--ds-e-2);padding:2px 0;border-bottom:1px solid var(--ds-bordure)}
 .wr-totaux dt{color:var(--ds-texte-2);font-size:var(--ds-t-12)}
 .wr-totaux dd{margin:0;color:var(--ds-texte-1);font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
 .wr-totaux .wr-sous dt{padding-left:var(--ds-e-3);color:var(--ds-texte-3)}
 .wr-totaux .wr-sous dd{font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
-.wr-bloc{margin:var(--ds-e-1) 0 0;border-top:1px solid var(--ds-bordure)}
-.wr-bloc>summary,.wr-regles>summary{cursor:pointer;padding:var(--ds-e-1) 0;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-2)}
-.wr-bloc>summary:focus-visible,.wr-regles>summary:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px;border-radius:var(--ds-r-1)}
+.wr-bloc{padding:var(--ds-e-2) 0 0;border-top:1px solid var(--ds-bordure)}
+.wr-bloc>.wr-sous-titre{margin-top:0}
+.wr-bloc>.mini-note{margin:0}
 .wr-compte{color:var(--ds-texte-3);font-weight:var(--ds-g-normal)}
 /* Les tableaux de l'import : l'allure des tableaux du site (ds.css), sous une classe à eux — la page et ses tests
  * parcourent les tableaux des services (.svc-table) ; ceux-ci n'y entrent pas. */
@@ -28,8 +31,6 @@
 .wr-table tbody tr:hover{background:var(--ds-survol)}
 .wr-liste td,.wr-liste th{white-space:nowrap}
 .wr-n{text-align:right;font-variant-numeric:tabular-nums}
-.wr-regles{margin:var(--ds-e-3) 0 0;border-top:1px solid var(--ds-bordure)}
-.wr-regles-corps{padding:var(--ds-e-2) 0 0}
 .wr-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--ds-e-2) var(--ds-e-3)}
 .wr-champ{display:flex;flex-direction:column;gap:4px;font-size:var(--ds-t-12);color:var(--ds-texte-2)}
 .wr-champ small{color:var(--ds-texte-3);font-weight:var(--ds-g-normal)}
