@@ -3,7 +3,9 @@
  *
  * Sur l'unité fictive (et, pour le budget, la grande unité fictive), un programme daté fictif de trois jours, à
  * 1 366 × 768, dans les deux thèmes :
- *   1. chaque page tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs), sans dette ;
+ *   1. chaque page tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs), sans dette ; la vue
+ *      « Étapes » de « Détails › Commandes » et « Planche retour » à trois lignes le tiennent avec leur exception (le
+ *      bouton de chaque étape, le ✕ de chaque ligne ne comptent pas : retouche 45b.1 a) ;
  *   2. « Détails › Commandes » : deux vues, « Liste · Étapes » ; « Trier par » (marge, prête avant, prête à, commande),
  *      les exceptions toujours d'abord ; 7 colonnes, plus de menu « … » ; le nom d'une commande ouvre sa fiche ;
  *      « Retirer du programme » se trouve dans la fiche (« Retirer ») et dans « Chemins » ; le « ? » de la page dit
@@ -48,7 +50,8 @@ async function ouvrir(browser, unite, theme) {
   return { page, erreurs, site };
 }
 
-/** 1. Le budget de chaque page, sans dette. */
+/** 1. Le budget de chaque page, sans dette ; et celui de la vue « Étapes » de « Détails › Commandes », avec son exception
+ *  (une colonne par service, le bouton de chaque étape hors du compte : retouche 45b.1 a). */
 async function budget(page, theme, unite) {
   for (const id of PAGES) {
     await nav.aller(page, id, { relief: true, panneau: false }); await attendre(page, id === 'j-plan' ? 1200 : 450);
@@ -56,6 +59,14 @@ async function budget(page, theme, unite) {
     assert.deepEqual(m.ecart, {}, theme + ', ' + unite + ' : ' + L.dire(id, m));
     assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true, id + ' : la fenêtre ne défile pas');
   }
+  await nav.aller(page, 'at-repas'); await attendre(page, 300);
+  const vue = v => page.locator('#at-repas-barre [data-at-action="repas-vue"][data-vue="' + v + '"]');
+  await vue('etapes').click(); await attendre(page, 500);
+  const m = await L.mesurer(page, 'at-repas-etapes');
+  assert.deepEqual(m.ecart, {}, theme + ', ' + unite + ', vue « Étapes » : ' + L.dire('at-repas-etapes', m));
+  assert.ok(m.horsBoutons > 0, 'les boutons des étapes, à l’écran, ne comptent pas : ' + m.horsBoutons);
+  assert.ok(m.mesures.colonnes > 7, 'une colonne par service : ' + m.mesures.colonnes);
+  await vue('liste').click(); await attendre(page, 300);
 }
 
 /** 2. « Détails › Commandes ». */
@@ -274,11 +285,11 @@ async function planche(page) {
   await page.evaluate(() => Sim.ateliers.changer(() => { const m = Sim.ateliers.state.materiel;
     m.planche = [{ vol: 'NO101', cie: 'NORD', heure: '09:30', jour: 0, yc: 150 }, { vol: 'SU201', cie: 'SUD', heure: '10:10', jour: 0, bc: 12, yc: 140 }, { vol: 'ES301', cie: 'EST', heure: '11:00', jour: 1 }]; }, 'Une planche fictive.'));
   await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'v-planche'); await attendre(page, 300);
-  // Avec des lignes : le budget, hors le ✕ de chaque ligne (un bouton par ligne, comme avant ; question au rapport).
+  // Avec des lignes : le budget, le ✕ de chaque ligne hors du compte (une exception de la règle 8, retouche 45b.1 a).
   const m = await L.mesurer(page, 'v-planche'), croix = await page.locator('#vols-planche [data-pl-action="retirer"]').count();
   assert.equal(croix, 3);
-  assert.deepEqual(Object.keys(m.ecart).filter(k => k !== 'boutons'), [], 'avec trois lignes : ' + L.dire('v-planche', m));
-  assert.ok(m.mesures.boutons - croix <= 12, 'hors les ✕ des lignes, 12 boutons au plus : ' + L.dire('v-planche', m));
+  assert.deepEqual(m.ecart, {}, 'avec trois lignes : ' + L.dire('v-planche', m));
+  assert.equal(m.horsBoutons, croix, 'seuls les ✕ des lignes ne comptent pas');
   assert.deepEqual(await page.locator('#vols-planche .planche-table thead th').allTextContents().then(t => t.map(L.net)),
     ['Vol', 'Compagnie', 'Arrivée à l’unité', 'Jour', 'Classes ramenées', 'Retirer'], '6 colonnes');
   // Chaque ligne : cinq cases, chacune avec l'étiquette de sa classe ; cochées là où la classe est ramenée.

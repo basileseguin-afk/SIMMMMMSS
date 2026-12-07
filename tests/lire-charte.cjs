@@ -5,10 +5,13 @@
 const fs = require('node:fs'), path = require('node:path');
 const F = require('./plan-rejoue-fictif.cjs');
 const G = require('./grande-unite-fictive.cjs');
+const C = require('./charte-budget-browser.cjs');
 
-/** Le budget de la règle 8 ; la Synthèse a huit colonnes (une exception décidée). */
-const BUDGET = { mots: 150, phrases: 1, deplier: 0, boutons: 12, colonnes: 7 };
-const EXCEPTIONS = { 'j-chiffres': { colonnes: 8 } };
+/** Le budget de la règle 8 et ses exceptions décidées, ceux du test de la charte : la Synthèse, à huit colonnes ; une
+ *  colonne par service pour le récap des temps et la vue « Étapes » de « Détails › Commandes » (écran
+ *  `at-repas-etapes`) ; et les boutons mis à part (`HORS_BOUTONS`) — ceux d'un point de « Contrôles », des étapes de la
+ *  vue « Étapes », le ✕ de chaque ligne de « Planche retour » (retouche 45b.1 a). */
+const { BUDGET, EXCEPTIONS, HORS_BOUTONS } = C;
 /** Le relevé de la base (f61e58e) : ce que les pages montraient avant le PROMPT 43. */
 const BASE = require('./lire-base.attendu.json');
 
@@ -20,10 +23,19 @@ const SOURCE = (() => {
   return m[0].trim();
 })();
 
-/** Les cinq mesures de la page ouverte (dans `#workspace`, à l'écran), et ce qui dépasse le budget de `id`. */
+/** Les cinq mesures de la page ouverte (dans `#workspace`, à l'écran), et ce qui dépasse le budget de `id`. Quand `id`
+ *  met des boutons à part (`HORS_BOUTONS`), ils ne comptent pas, et seulement eux : `horsBoutons` dit combien, et les
+ *  autres mesures sont celles de la page mesurée sans l'exception. */
 async function mesurer(page, id, zone = '#workspace') {
-  const r = await page.evaluate(([src, z]) => (0, eval)('(' + src + ')')(z), [SOURCE, zone]);
+  const jouer = z => page.evaluate(([src, x]) => (0, eval)('(' + src + ')')(x), [SOURCE, z]);
+  const hors = HORS_BOUTONS[id] || null;
+  const r = await jouer(hors ? { zone, horsBoutons: hors } : zone);
   if (!r) throw new Error(id + ' : la page ne se mesure pas');
+  if (hors) {
+    const brut = await jouer(zone);
+    for (const k of Object.keys(BUDGET)) if (k !== 'boutons' && brut.mesures[k] !== r.mesures[k]) throw new Error(id + ' : « ' + k + ' » change quand ' + hors + ' est mis à part');
+    r.horsBoutons = brut.mesures.boutons - r.mesures.boutons;
+  }
   const lim = { ...BUDGET, ...(EXCEPTIONS[id] || {}) }, ecart = {};
   for (const k of Object.keys(BUDGET)) if (r.mesures[k] > lim[k]) ecart[k] = r.mesures[k] - lim[k];
   return { ...r, ecart };
@@ -46,4 +58,4 @@ async function charger(page, nav, url, unite, pageId) {
 /** Un texte, ses blancs ramenés à un. */
 const net = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
-module.exports = { BUDGET, EXCEPTIONS, BASE, SOURCE, mesurer, dire, UNITES, charger, net, G };
+module.exports = { BUDGET, EXCEPTIONS, HORS_BOUTONS, BASE, SOURCE, mesurer, dire, UNITES, charger, net, G };

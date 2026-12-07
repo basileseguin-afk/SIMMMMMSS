@@ -165,6 +165,7 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-26 — Un changement non sauvegardé est une écriture dans une entrée de la sauvegarde ; ce que le calcul écrit de lui-même ne compte pas. [À CONFIRMER]
 - 2026-11-26 — Tout écran nouveau passe d'abord en maquette, dans le même visuel.
 - 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8.
+- 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget.
 
 ## 8. Visuel
 
