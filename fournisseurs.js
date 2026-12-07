@@ -46,6 +46,11 @@
   const NODE = typeof module !== 'undefined' && module.exports && typeof window === 'undefined';
   const P = NODE ? require('./moteur/production.js') : root.MoteurProduction;
   const PC = NODE ? require('./parcours.js') : root.OrlyParcours;
+  /** L'assemblage du calcul (moteur/journee.js) : le chemin d'une commande, ses fournisseurs réglés comme elle le dit. */
+  const J = () => (NODE ? require('./moteur/journee.js') : root.OrlyJournee);
+  const objet = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  /** Une commande : « NORD/BC » (une compagnie, une classe), comme la clé de son chemin (`parcoursClasse`). */
+  const ID_COMMANDE = /^[^/]{1,40}\/[A-Z]+$/;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -235,6 +240,125 @@
     return JSON.stringify([apres.parcours, apres.fournisseurs || null]) !== texte;
   }
 
+  /* ---- les fournisseurs d'une commande (évolution 33) -------------------------------------------------------------
+   * Au départ, une commande se fournit, à chaque étape de son chemin, chez les fournisseurs que ses liens disent.
+   * Cocher ou décocher dans sa fiche vaut pour elle seule : une exception à son chemin, gardée avec l'unité
+   * (`fournisseursCommandes = { commande: { étape: { fournisseur: vrai | faux } } }`), que le calcul lit en assemblant
+   * ses arguments (moteur/journee.js). Seul ce qui s'écarte du chemin se garde. */
+
+  /** Au plus : de commandes réglées, d'étapes réglées par commande, de fournisseurs réglés par étape. */
+  const MAX_COMMANDES = 2000, MAX_ETAPES = 200, MAX_FOURNISSEURS = 50;
+  /** Un nom de service qu'une exception peut porter : ni vide, ni trop long, ni un nom réservé des objets. */
+  const nomPermis = x => !!x && x.length <= 160 && x !== '__proto__' && x !== 'constructor' && x !== 'prototype';
+  /** Le chemin boucle-t-il (une étape attendrait, par ses amonts, sa propre sortie) ? */
+  const boucle = p => P.cycles(P.fournisseurs(P.arcsDuParcours(p)), new Set(P.servicesDuParcours(p))).length > 0;
+  /** Cette exception ferme-t-elle une boucle que le chemin n'a pas ? (un lien ajouté vers l'amont de l'étape) */
+  const fermeUneBoucle = (p, parEtape) => { const q = J().cheminAvecSesFournisseurs(p, parEtape); return !!q && boucle(q) && !boucle(p); };
+
+  /**
+   * Les exceptions, mises au propre : une commande « NORD/BC », une étape de son chemin, un fournisseur, vrai ou faux.
+   * Avec `etat` (ses chemins, déjà validés), ce qui ne change rien part : une commande sans chemin, une étape qui n'est
+   * plus dans son chemin, un choix égal à ce que son chemin dit ; et un lien ajouté qui ferait boucler son chemin.
+   * Au-delà des plafonds, la sauvegarde est refusée, et l'erreur dit lequel.
+   */
+  function lireCommandes(brut, etat) {
+    const out = {};
+    if (!objet(brut)) return out;
+    const cmds = Object.keys(brut).filter(cmd => ID_COMMANDE.test(cmd) && objet(brut[cmd]));
+    if (cmds.length > MAX_COMMANDES) throw new Error('Fournisseurs par commande : au plus ' + MAX_COMMANDES + ' commandes réglées.');
+    for (const cmd of cmds) {
+      const p = etat ? J().cheminSuivi(etat, cmd) : null;
+      if (etat && !p) continue;
+      const services = p ? P.servicesDuParcours(p) : null, liens = p ? new Set(P.arcsDuParcours(p).map(a => cle(a.from, a.to))) : null;
+      const etapes = Object.keys(brut[cmd]).filter(s => nomPermis(s) && objet(brut[cmd][s]));
+      if (etapes.length > MAX_ETAPES) throw new Error('Fournisseurs de ' + cmd + ' : au plus ' + MAX_ETAPES + ' étapes réglées.');
+      const e = {};
+      for (const s of etapes) {
+        if (services && !services.includes(s)) continue;
+        const parF = brut[cmd][s], noms = Object.keys(parF).filter(f => nomPermis(f) && f !== s && typeof parF[f] === 'boolean');
+        if (noms.length > MAX_FOURNISSEURS) throw new Error('Fournisseurs de ' + cmd + ', étape ' + s + ' : au plus ' + MAX_FOURNISSEURS + '.');
+        const g = {};
+        for (const f of noms) {
+          const oui = parF[f];
+          if (liens && liens.has(cle(f, s)) === oui) continue;
+          if (p && oui && fermeUneBoucle(p, { ...e, [s]: { ...g, [f]: true } })) continue;
+          g[f] = oui;
+        }
+        if (Object.keys(g).length) e[s] = g;
+      }
+      if (Object.keys(e).length) out[cmd] = e;
+    }
+    return out;
+  }
+
+  /** Le chemin d'une commande donne-t-il ce lien ? */
+  const cheminDit = (etat, cmd, s, f) => { const p = J().cheminSuivi(etat, cmd); return !!p && P.arcsDuParcours(p).some(a => a.from === f && a.to === s); };
+  /** Ce que la commande dit d'elle-même à cette étape, hors de son chemin : { fournisseur: vrai | faux }. */
+  const exceptions = (etat, cmd, s) => { const e = objet(etat.fournisseursCommandes) && objet(etat.fournisseursCommandes[cmd]) ? etat.fournisseursCommandes[cmd][s] : null; return objet(e) ? e : {}; };
+
+  /** La commande se fournit-elle chez `f` à l'étape `s` ? Ce qu'elle dit, sinon ce que dit son chemin. */
+  function seFournit(etat, cmd, s, f) {
+    const e = exceptions(etat, cmd, s);
+    return typeof e[f] === 'boolean' ? e[f] : cheminDit(etat, cmd, s, f);
+  }
+
+  /** L'étape `s` de la commande est-elle réglée autrement que son chemin (et que les commandes qui le suivent) ? */
+  function pasCommeSonChemin(etat, cmd, s) {
+    const e = exceptions(etat, cmd, s);
+    return Object.keys(e).some(f => typeof e[f] === 'boolean' && e[f] !== cheminDit(etat, cmd, s, f));
+  }
+
+  /**
+   * Cocher (`oui`) ou décocher un fournisseur à une étape, pour cette commande seule. Égal à ce que dit son chemin, le
+   * choix ne se garde pas. Modifie `etat`.
+   * @returns {boolean} l'unité a changé
+   */
+  function reglerCommande(etat, cmd, s, f, oui) {
+    if (!ID_COMMANDE.test(String(cmd)) || !nomPermis(s) || !nomPermis(f) || s === f) return false;
+    const p = J().cheminSuivi(etat, cmd);
+    if (!p || !P.servicesDuParcours(p).includes(s)) return false;
+    // Un lien qui ferait boucler son chemin ne se coche pas (un fournisseur, où rien n'arrive, n'en ferme jamais).
+    if (oui && fermeUneBoucle(p, { ...((etat.fournisseursCommandes || {})[cmd] || {}), [s]: { ...exceptions(etat, cmd, s), [f]: true } })) return false;
+    const avant = JSON.stringify(etat.fournisseursCommandes || null);
+    const tout = objet(etat.fournisseursCommandes) ? { ...etat.fournisseursCommandes } : {};
+    const parEtape = { ...(objet(tout[cmd]) ? tout[cmd] : {}) }, g = { ...(objet(parEtape[s]) ? parEtape[s] : {}) };
+    if (cheminDit(etat, cmd, s, f) === !!oui) delete g[f]; else g[f] = !!oui;
+    if (Object.keys(g).length) parEtape[s] = g; else delete parEtape[s];
+    if (Object.keys(parEtape).length) tout[cmd] = parEtape; else delete tout[cmd];
+    if (Object.keys(tout).length) etat.fournisseursCommandes = tout; else delete etat.fournisseursCommandes;
+    return JSON.stringify(etat.fournisseursCommandes || null) !== avant;
+  }
+
+  /** Les commandes (parmi `commandes`) dont le chemin a l'étape `s`. */
+  function commandesDe(etat, s, commandes) {
+    return (commandes || []).filter(id => { const p = J().cheminSuivi(etat, id); return !!p && P.servicesDuParcours(p).includes(s); });
+  }
+
+  /**
+   * « Faire pareil pour les autres commandes » : `f` fournit l'étape `s` (ou non) dans chaque commande dont le chemin a
+   * cette étape. Le lien s'écrit dans chaque chemin où `s` est une étape (ou en part), comme `regler` ; plus aucune
+   * commande ne s'en écarte, pour ce fournisseur à cette étape. Modifie `etat`.
+   * @param {string[]} commandes  les commandes de la liste, pour dire lesquelles ont changé
+   * @returns {{changees: string[]}} les commandes de la liste dont le choix a changé
+   */
+  function reglerPourToutes(etat, s, f, oui, commandes) {
+    if (!nomPermis(s) || !nomPermis(f) || s === f) return { changees: [] };
+    const avant = new Map(commandesDe(etat, s, commandes).map(id => [id, seFournit(etat, id, s, f)]));
+    regler(etat, f, s, !!oui);
+    const tout = objet(etat.fournisseursCommandes) ? etat.fournisseursCommandes : null;
+    if (tout) {
+      for (const cmd of Object.keys(tout)) {
+        const g = objet(tout[cmd]) ? tout[cmd][s] : null;
+        if (!objet(g) || !Object.prototype.hasOwnProperty.call(g, f)) continue;
+        delete g[f];
+        if (!Object.keys(g).length) delete tout[cmd][s];
+        if (!Object.keys(tout[cmd]).length) delete tout[cmd];
+      }
+      if (!Object.keys(tout).length) delete etat.fournisseursCommandes;
+    }
+    return { changees: [...avant].filter(([id, v]) => v !== seFournit(etat, id, s, f)).map(([id]) => id) };
+  }
+
   /* ---- ce que la page en montre ---------------------------------------------------------------------------------- */
 
   /**
@@ -323,7 +447,8 @@
       <p class="fo-vers"><button type="button" class="lien-fort" data-fo-ouvrir>Régler dans Chemins › Fournisseurs →</button></p></div>`;
   }
 
-  const api = { REGLE, estFournisseur, fournisseurs, releve, etatClient, lire, regler, suivre, tableau, duChemin, enPartie, clientsDe, direPartie, tableauHTML, clientsHTML };
+  const api = { REGLE, estFournisseur, fournisseurs, releve, etatClient, lire, regler, suivre, tableau, duChemin, enPartie, clientsDe, direPartie, tableauHTML, clientsHTML,
+    ID_COMMANDE, lireCommandes, seFournit, pasCommeSonChemin, reglerCommande, commandesDe, reglerPourToutes };
   if (NODE) module.exports = api;
   else root.OrlyFournisseurs = api;
 })(typeof window !== 'undefined' ? window : globalThis);

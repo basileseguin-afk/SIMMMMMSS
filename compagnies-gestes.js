@@ -20,7 +20,9 @@
  *  modèle), ses heures propres et ses débits, ses temps par vol ; et, pour la
  *  compagnie, ses réglages par compagnie, les équipes qui la servent, ses
  *  catégories et le chargement en camion ou non. Les fournisseurs viennent du
- *  chemin : copier le chemin les copie. Une classe que le modèle n'a pas suit
+ *  chemin : copier le chemin les copie ; ceux qu'une commande du modèle règle
+ *  autrement que son chemin (`fournisseursCommandes`, évolution 33) se copient
+ *  avec elle. Une classe que le modèle n'a pas suit
  *  le chemin habituel de sa classe et est marquée « à compléter ». La règle ⚡
  *  d'une équipe (« si NORD a assez de vols ») reste au modèle.
  *
@@ -33,7 +35,9 @@
  *
  *  Après chaque geste, les classes retirées et ajoutées d'avant suivent la
  *  liste (`aligner`) : le code d'avant, qui ne lit pas la liste, lit les mêmes
- *  commandes. Module pur : rien n'est modifié en place ; testé en Node.
+ *  commandes. Une commande ôtée de la liste (sa compagnie retirée, sa classe
+ *  ôtée) emporte ses fournisseurs à elle (évolution 33). Module pur : rien
+ *  n'est modifié en place ; testé en Node.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -128,6 +132,9 @@
       const pc = e.parcoursClasse || {};
       for (const [de, vers] of ids) if (pc[de]) pc[vers] = pc[de];
       if (Object.keys(pc).length) e.parcoursClasse = pc;
+      // Les fournisseurs qu'une commande du modèle règle autrement que son chemin (évolution 33) : la copie les a aussi.
+      const fc = estObjet(e.fournisseursCommandes) ? e.fournisseursCommandes : null;
+      if (fc) for (const [de, vers] of ids) if (estObjet(fc[de])) fc[vers] = clone(fc[de]);
       e.ateliers = (e.ateliers || []).map(a => copierEquipe(a, modele, neuf, ids));
       for (const [service, liste] of Object.entries(e.categories || {}))
         e.categories[service] = (liste || []).map(k => (k && estObjet(k.minutes) && modele in k.minutes ? { ...k, minutes: { ...k.minutes, [neuf]: k.minutes[modele] } } : k));
@@ -164,6 +171,7 @@
     e.exclues = (e.exclues || []).map(id);
     e.ajoutees = (e.ajoutees || []).map(c => ({ ...c, cie: cie(c.cie) }));
     if (estObjet(e.parcoursClasse)) e.parcoursClasse = renommerCles(e.parcoursClasse, id);
+    if (estObjet(e.fournisseursCommandes)) e.fournisseursCommandes = renommerCles(e.fournisseursCommandes, id);
     e.ateliers = (e.ateliers || []).map(a => renommerEquipe(a, ancien, neuf));
     for (const [service, liste] of Object.entries(e.categories || {}))
       e.categories[service] = (liste || []).map(k => (k && estObjet(k.minutes) ? { ...k, minutes: renommerCles(k.minutes, cie) } : k));
@@ -201,22 +209,41 @@
     return { ...etat, compagnies: [...liste.filter(x => x.nom !== c.nom), c] };
   }
 
-  /** Retirer une compagnie de la liste. Ses réglages restent (ses vols, s'il y en a, ne comptent plus) : « Annuler » la rend. */
-  function retirerDeLaListe(etat, vols, nomBrut) {
-    const n = nom(nomBrut);
-    return { ...etat, compagnies: listeDe(etat, vols).filter(c => c.nom !== n) };
+  /**
+   * L'état `e` (une copie), sans les fournisseurs propres (évolution 33) des commandes que `part` désigne : une commande
+   * retirée emporte ses choix. Une liste vidée part, comme `valider` la laisse ; sans rien à retirer, `e` tel quel.
+   */
+  function sansLesFournisseursDe(e, part) {
+    const fc = estObjet(e.fournisseursCommandes) ? e.fournisseursCommandes : null;
+    if (!fc || !Object.keys(fc).some(part)) return e;
+    const garde = Object.fromEntries(Object.entries(fc).filter(([id]) => !part(id)));
+    if (Object.keys(garde).length) return { ...e, fournisseursCommandes: garde };
+    const { fournisseursCommandes, ...reste } = e;
+    return reste;
   }
 
-  /** Ajouter ou ôter une classe d'une compagnie de la liste ; ôtée, elle n'est plus « à compléter ». */
-  function classe(etat, vols, nomBrut, cabine, dedans) {
+  /**
+   * Retirer une compagnie de la liste. Ses réglages restent (ses vols, s'il y en a, ne comptent plus) : « Annuler » la rend.
+   * Ses commandes emportent leurs fournisseurs à elles (évolution 33).
+   */
+  function retirerDeLaListe(etat, vols, nomBrut) {
     const n = nom(nomBrut);
-    return { ...etat, compagnies: listeDe(etat, vols).map(c => {
+    return sansLesFournisseursDe({ ...etat, compagnies: listeDe(etat, vols).filter(c => c.nom !== n) }, id => couper(id)[0] === n);
+  }
+
+  /**
+   * Ajouter ou ôter une classe d'une compagnie de la liste ; ôtée, elle n'est plus « à compléter », et emporte ses
+   * fournisseurs à elle (évolution 33).
+   */
+  function classe(etat, vols, nomBrut, cabine, dedans) {
+    const n = nom(nomBrut), part = id => !dedans && id === P().idClasse(n, cabine);
+    return sansLesFournisseursDe({ ...etat, compagnies: listeDe(etat, vols).map(c => {
       if (c.nom !== n) return c;
       const classes = P().CABINES.filter(x => (x === cabine ? dedans : c.classes.includes(x)));
       const aCompleter = (c.aCompleter || []).filter(x => classes.includes(x) && (dedans || x !== cabine));
       const { aCompleter: _, ...reste } = c;
       return { ...reste, classes, ...(aCompleter.length ? { aCompleter } : {}) };
-    }) };
+    }) }, part);
   }
 
   /** « C'est complet » : la classe d'une compagnie n'est plus à compléter. */

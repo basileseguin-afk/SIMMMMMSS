@@ -3951,8 +3951,9 @@ function capturer(slot, silencieux) {
   snaps[slot] = OrlyComparaison.capturer(r, {
     source: titreDesVols(),
     ateliers: JSON.parse(JSON.stringify(Sim.ateliers.state.ateliers)),
-    // L'état que le calcul lit (évolution 26 b) : avec une liste des compagnies, ses classes retirées et ajoutées.
-    etat: (({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees})=>JSON.parse(JSON.stringify({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees})))(Sim.ateliers.etatPourLeCalcul()),
+    // L'état que le calcul lit (évolution 26 b) : avec une liste des compagnies, ses classes retirées et ajoutées ; et les
+    // fournisseurs propres à une commande (évolution 33) — sans eux, la même empreinte qu'avant.
+    etat: (({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees,fournisseursCommandes})=>JSON.parse(JSON.stringify({parcours,parcoursCabine,parcoursClasse,materiel,exclues,ajoutees,fournisseursCommandes})))(Sim.ateliers.etatPourLeCalcul()),
     vols: JSON.parse(JSON.stringify(flights)),
     reglages: Sim.reglages ? Sim.reglages.pourMoteur() : { delaiChargement: CFG.loadDelay },
     liaisons: liaisonsServices(),

@@ -276,6 +276,90 @@
     return ids.length ? { baremeRepris: ids } : {};
   }
 
+  /* ----------------------------------------------------------------------
+   *  Les fournisseurs d'une commande (évolution 33)
+   *
+   *  Une commande se fournit, à chaque étape de son chemin, chez les
+   *  fournisseurs que ses liens disent ; elle peut s'en écarter, pour elle
+   *  seule : l'exception de la commande à son chemin (décision du 24/11),
+   *  gardée dans l'état des équipes (`fournisseursCommandes`) :
+   *
+   *      { 'NORD/YC': { prepa: { magasin: false, reception: true } } }
+   *
+   *  « Le montage de NORD · Économie ne se fournit pas chez le magasin, et se
+   *  fournit à la réception. » Le calcul lit les liens d'un chemin à deux
+   *  endroits : le moteur (les amonts d'une étape) et les cinq réponses (ce
+   *  qu'une étape a attendu), chacun sur ses arguments. L'exception se lit
+   *  donc ici, en les assemblant : une commande qui s'écarte de son chemin
+   *  reçoit, dans les arguments seulement, son chemin à elle — le sien, ses
+   *  liens de fournisseurs réglés comme elle le dit — et rien d'autre ne
+   *  change. Sans exception, les arguments sont ceux d'avant, champ par champ.
+   * --------------------------------------------------------------------*/
+
+  /**
+   * Le chemin `p` d'une commande, avec ses exceptions (`parEtape` : { étape: { fournisseur: vrai | faux } }) : un lien
+   * « fournisseur → étape » ajouté (vrai) ou retiré (faux), seulement aux étapes du chemin. Un fournisseur qui y avait des
+   * liens et n'en a plus en sort ; un fournisseur ajouté y entre. Rend `null` quand rien ne change.
+   */
+  function cheminAvecSesFournisseurs(p, parEtape) {
+    if (!p || !objet(parEtape)) return null;
+    const services = P().servicesDuParcours(p), arcs = P().arcsDuParcours(p);
+    const liens = arcs.map(a => ({ de: a.from, vers: a.to }));
+    const a = (de, vers) => liens.findIndex(l => l.de === de && l.vers === vers);
+    const retires = new Set();
+    let change = false;
+    for (const s of Object.keys(parEtape).sort()) {
+      if (!services.includes(s) || !objet(parEtape[s])) continue;
+      for (const f of Object.keys(parEtape[s]).sort()) {
+        const oui = parEtape[s][f];
+        if (typeof oui !== 'boolean' || !f || f === s) continue;
+        const i = a(f, s);
+        if (oui && i < 0) { liens.push({ de: f, vers: s }); change = true; }
+        else if (!oui && i >= 0) { liens.splice(i, 1); retires.add(f); change = true; }
+      }
+    }
+    if (!change) return null;
+    const avaient = new Set(arcs.flatMap(x => [x.from, x.to])), ont = new Set(liens.flatMap(l => [l.de, l.vers]));
+    const noeuds = services.filter(s => !(retires.has(s) && avaient.has(s) && !ont.has(s)))
+      .concat(liens.map(l => l.de).filter((s, i, t) => !services.includes(s) && t.indexOf(s) === i));
+    const { branches, ...reste } = p;
+    return { ...reste, noeuds, liens };
+  }
+
+  /** Le chemin que suit une commande, comme le moteur le lit : le sien, sinon celui de sa classe ; ou rien. */
+  function cheminSuivi(etat, cmd) {
+    const i = String(cmd).lastIndexOf('/'), liste = Array.isArray(etat && etat.parcours) ? etat.parcours : [];
+    const id = ((etat && etat.parcoursClasse) || {})[cmd] || (i > 0 ? ((etat && etat.parcoursCabine) || {})[String(cmd).slice(i + 1)] : null);
+    return (id && liste.find(p => p && p.id === id)) || null;
+  }
+
+  /** Le chemin d'une commande, ses fournisseurs réglés comme elle le dit : son chemin à elle, ou celui qu'elle suit. */
+  function cheminDeLaCommande(etat, cmd) {
+    const base = cheminSuivi(etat, cmd), exc = objet(etat && etat.fournisseursCommandes) ? etat.fournisseursCommandes[cmd] : null;
+    return (base && cheminAvecSesFournisseurs(base, exc)) || base;
+  }
+
+  /**
+   * Les chemins et le chemin de chaque commande, tels que le calcul les lit : chaque commande qui s'écarte de son chemin
+   * a le sien (identifiant et nom « chemin · commande »), à la suite des autres. Sans exception, l'état lui-même.
+   */
+  function cheminsDuCalcul(etat) {
+    const exc = etat && etat.fournisseursCommandes;
+    if (!objet(exc)) return etat;
+    const liste = Array.isArray(etat.parcours) ? etat.parcours : [], ids = new Set(liste.map(p => p && p.id));
+    const parcours = liste.slice(), parcoursClasse = { ...(etat.parcoursClasse || {}) };
+    let n = 0;
+    for (const cmd of Object.keys(exc).sort()) {
+      const base = cheminSuivi(etat, cmd), p = base && cheminAvecSesFournisseurs(base, exc[cmd]);
+      if (!p) continue;
+      let id = base.id + ' · ' + cmd;
+      while (ids.has(id)) id += '+';
+      // Son nom dit la commande : une anomalie du chemin (une boucle) nomme celui de la commande, pas deux fois le même.
+      ids.add(id); parcours.push({ ...p, id, nom: (base.nom || base.id) + ' · ' + cmd }); parcoursClasse[cmd] = id; n++;
+    }
+    return n ? { ...etat, parcours, parcoursClasse } : etat;
+  }
+
   /**
    * Les arguments de `simuler` depuis l'état relu de l'unité.
    * @param unite { etat, zones, base, flux, modele } — les cases (ory-ateliers-v1),
@@ -300,12 +384,14 @@
     synchroniser(etat, classes);
     // Un robot que le calcul a fait (évolution 9) part de son effectif saisi : un jour où il ne se calcule pas, c'est lui qui vaut.
     for (const a of etat.ateliers || []) if (a.type === 'robot' && Number.isInteger(a.personnesSaisies)) a.personnes = a.personnesSaisies;
+    // Les fournisseurs propres à une commande (évolution 33) : son chemin à elle, dans les arguments ; sans exception, rien.
+    const chemins = cheminsDuCalcul(etat);
     return {
       vols, classes,
       ateliers: etat.ateliers, liaisons, materiel: etat.materiel,
       bareme: r.bareme, rendement: r.rendement, regime: r.regime, heuresSup: r.heuresSup, delaiChargement,
-      parcours: etat.parcours, parcoursCabine: etat.parcoursCabine,
-      parcoursClasse: etat.parcoursClasse,
+      parcours: chemins.parcours, parcoursCabine: etat.parcoursCabine,
+      parcoursClasse: chemins.parcoursClasse,
       // Les services qui travaillent par catégories propres (l'armement).
       categories: etat.categories || {},
       // Les compagnies sans chargement par camion, et c'est voulu (évolution 21 e) : elles ne lèvent plus l'avis. Seulement s'il y en a.
@@ -465,7 +551,8 @@
     argumentsDeLaJournee, argumentsDeLUnite, uniteDeLaSauvegarde, jouer, volsDuFichier, volsDecales,
     servicesDeLUnite, liaisonsDeLUnite, fantomesDeLUnite, nomDeService, estRetire, reglagesDuModele, famillesDeLUnite,
     classesDuProgramme, synchroniser, lotsAtelier, effectifConstant, effectifImpose, parVols,
-    servicesCalcules, servicesImposes, servicesDeRobots, CONSTANTS, NOMS_CONSTANTS, DELAI_CHARGEMENT, delaiDe, fondre
+    servicesCalcules, servicesImposes, servicesDeRobots, CONSTANTS, NOMS_CONSTANTS, DELAI_CHARGEMENT, delaiDe, fondre,
+    cheminAvecSesFournisseurs, cheminSuivi, cheminDeLaCommande, cheminsDuCalcul
   };
   if (enNode) module.exports = api;
   else root.OrlyJournee = api;

@@ -514,6 +514,10 @@
     // sauvegarde d'avant), rien ne change ; elle sert au service coché qui n'est encore dans aucun chemin.
     const FOURNISSEURS = fournisseursModule();
     const fournisseurs = FOURNISSEURS ? FOURNISSEURS.lire(brut.fournisseurs) : {};
+    // Les fournisseurs propres à une commande (évolution 33) : { commande: { étape: { fournisseur: vrai | faux } } }, ce qui
+    // s'écarte de son chemin, réglé dans sa fiche. Le calcul le lit en assemblant ses arguments (moteur/journee.js). Ce qui
+    // ne change plus rien part : une commande sans chemin, une étape sortie du sien, un choix redevenu celui du chemin.
+    const fournisseursCommandes = FOURNISSEURS && FOURNISSEURS.lireCommandes ? FOURNISSEURS.lireCommandes(brut.fournisseursCommandes, { parcours, parcoursCabine, parcoursClasse }) : {};
     return { schema: 'ory-ateliers', version: 1, ateliers, exclues, ajoutees, materiel,
       parcours, parcoursCabine, parcoursClasse, ...(Object.keys(categories).length ? { categories } : {}),
       ...(Object.keys(effectifs).length ? { effectifs } : {}), ...(Object.keys(encadrement).length ? { encadrement } : {}),
@@ -522,7 +526,8 @@
       ...(Object.keys(surfaces).length ? { surfaces } : {}), ...(Object.keys(partages).length ? { partages } : {}), ...(disposition ? { disposition } : {}),
       ...(Object.keys(attentes).length ? { attentes } : {}), ...(Object.keys(rayonnages).length ? { rayonnages } : {}),
       ...(Object.keys(postes).length ? { postes } : {}), ...(sansChargement.length ? { sansChargement } : {}),
-      ...(Object.keys(fournisseurs).length ? { fournisseurs } : {}), ...(compagnies ? { compagnies } : {}) };
+      ...(Object.keys(fournisseurs).length ? { fournisseurs } : {}),
+      ...(Object.keys(fournisseursCommandes).length ? { fournisseursCommandes } : {}), ...(compagnies ? { compagnies } : {}) };
   }
   /** Les fournisseurs et leurs clients (fournisseurs.js, évolution 24 a) ; sans ce module, la page d'avant. */
   function fournisseursModule() { return root.OrlyFournisseurs || (enNode ? require('./fournisseurs.js') : null); }

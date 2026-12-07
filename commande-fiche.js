@@ -239,8 +239,8 @@
   const PAR_COMMANDE = ['minutes', 'debits'];
 
   /**
-   * La commande `cible` prend le chemin de `source`, ses équipes à chaque étape et ses temps : les mêmes, étape par
-   * étape. Un temps égal à la valeur de toutes les compagnies de sa classe la suit (comme le champ du tableau de tous
+   * La commande `cible` prend le chemin de `source`, ses fournisseurs à chaque étape (évolution 33), ses équipes à chaque
+   * étape et ses temps : les mêmes, étape par étape. Un temps égal à la valeur de toutes les compagnies de sa classe la suit (comme le champ du tableau de tous
    * les temps) ; sinon il devient le sien. Les étapes hors de son nouveau chemin gardent leurs temps.
    * @param {{etat:object, bareme:object, complet:object, detail?:object}} x  l'unité, le barème (`Sim.reglages.etat`),
    *   le barème complet (`baremeComplet()`, les salles reprennent celui de leur service) et le mode de saisie par service
@@ -253,6 +253,10 @@
     const flux = pc.fluxDe(etat, source), propre = pc.cheminDe(etat, source);
     const habituel = (etat.parcoursCabine || {})[cabineDe(cible)];
     pc.choisirChemin(etat, cible, propre ? propre.id : flux && flux.id !== habituel ? flux.id : '');
+    // 1 bis. Ses fournisseurs : ce que la source règle autrement que son chemin, la cible le règle de même (évolution 33).
+    const fc = etat.fournisseursCommandes && typeof etat.fournisseursCommandes === 'object' ? etat.fournisseursCommandes : {};
+    if (fc[source]) fc[cible] = clone(fc[source]); else delete fc[cible];
+    if (Object.keys(fc).length) etat.fournisseursCommandes = fc; else delete etat.fournisseursCommandes;
     // 2. Les équipes : la cible est là où est la source, et nulle part ailleurs ; ses réglages d'équipe la suivent.
     for (const a of etat.ateliers || []) {
       if (!fabrique(a)) continue;
