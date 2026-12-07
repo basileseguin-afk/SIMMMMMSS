@@ -1949,12 +1949,14 @@ async function remettreAZero(){
 function initZonesDesPages(){
   // « Période » : son tableau et le calage sur le réel, dans une zone.
   zonePage('journee-periode');
-  // « Détails › Vols » : la frise, les filtres et le tableau des vols dans une zone ; le handling et les comptes au-dessus.
-  const vols=document.getElementById('view-vols'),frise=document.getElementById('vols-frise');
-  if(vols&&frise&&!document.getElementById('vols-zone')){
+  // « Détails › Vols » : toute la page dans une zone, qui défile (retouche 45b.1 b) — les comptes, les compteurs, la
+  // recherche et la liste des vols d'abord, la carte du handling ensuite (son plan des chauffeurs peut être long). Plus de
+  // zone propre à la liste, qui tombait à 0 px quand le handling, au-dessus, prenait toute la hauteur.
+  const vols=document.getElementById('view-vols'),comptes=document.getElementById('vols-comptes');
+  if(vols&&comptes&&!document.getElementById('vols-zone')){
     const zone=document.createElement('div');zone.id='vols-zone';zone.className='page-zone';zone.dataset.sous='v-departs';
-    const dedans=[...vols.children].filter(c=>(c.dataset.sous||'').split(' ').includes('v-departs')&&c.id!=='vols-handling'&&c.id!=='vols-comptes');
-    frise.before(zone);for(const c of dedans)zone.appendChild(c);
+    const dedans=[...vols.children].filter(c=>(c.dataset.sous||'').split(' ').includes('v-departs'));
+    comptes.before(zone);for(const c of dedans)zone.appendChild(c);
   }
 }
 function initReglagesPage(){
@@ -5218,6 +5220,12 @@ function renderHandlingVols() {
   }
   if (box.innerHTML !== html) box.innerHTML = html;
 }
+/** « Le handling ↓ » (retouche 45b.1 b) : la carte du handling, sous la liste des vols, dans l'écran et au clavier. */
+function allerAuHandling() {
+  const box = document.getElementById('vols-handling'); if (!box || !box.firstChild) return;
+  box.scrollIntoView({ block: 'start' });
+  box.focus({ preventScroll: true });
+}
 function initHandlingVols() {
   const box = document.getElementById('vols-handling'); if (!box) return;
   box.addEventListener('click', e => {
@@ -5269,10 +5277,13 @@ function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   const pas = [1, 2, 3, 4, 6, 12].find(k => W / Math.max(1, heures.length - 1) * k >= 44) || 12;
   // Évolution 15 (c) : les mêmes mots que la Synthèse — un vol que le handling charge est « chargé », sinon « prêt ».
   const pret = tous.some(d => d.handling) ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
+  // Retouche 45b.1 (b) : la carte du handling est sous la liste ; un lien y mène, près des compteurs, s'il y a un handling.
+  const handling = !!(Sim.ateliers && Sim.ateliers.state.ateliers.some(a => a.type === 'handling'));
   box.innerHTML = '<div class="vf-comptes">'
     + compteur('ok', 'ontime', n.ready, (n.ready > 1 ? pret[1] : pret[0]) + ' à l’heure', 'check')
     + compteur('tard', 'late', n.late, (n.late > 1 ? pret[1] : pret[0]) + ' en retard', 'sablier')
-    + compteur('sans', 'pending', n.sans, (n.sans > 1 ? pret[3] : pret[2]) + ' ou sans équipe', 'chrono') + '</div>'
+    + compteur('sans', 'pending', n.sans, (n.sans > 1 ? pret[3] : pret[2]) + ' ou sans équipe', 'chrono')
+    + (handling ? '<a class="vf-vers-handling" href="#vols-handling" data-vh-aller>Le handling ↓</a>' : '') + '</div>'
     // L'axe du temps est déclaré : le trait « maintenant » s'y pose, l'heure dessous (ds.js).
     + '<div class="vf-cadre"><svg class="vf-svg vf-points ds-graphique" width="' + L + '" height="' + H + '" style="width:' + L + 'px;height:' + H + 'px" viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="Les départs de la journée, par heure et par état"'
     + ' data-axe="' + t0 + ' ' + t1 + ' ' + x(t0) + ' ' + x(t1) + ' 10 ' + (H - 17) + '" data-axe-etiquette="bas">'
@@ -5319,7 +5330,10 @@ function initWorkbench() {
   });
   document.getElementById('flight-search').addEventListener('input',renderFlights);
   // Prompt 45b (c) : un compteur choisit ce que montre la liste (et vide la recherche) ; le clavier reste sur lui.
-  document.getElementById('vols-frise').addEventListener('click',e=>{const b=e.target.closest('[data-vf-filtre]');if(!b)return;
+  document.getElementById('vols-frise').addEventListener('click',e=>{
+    // « Le handling ↓ » : la page défile jusqu'à la carte du handling, qui prend le focus ; l'adresse ne change pas.
+    if(e.target.closest('[data-vh-aller]')){e.preventDefault();allerAuHandling();return;}
+    const b=e.target.closest('[data-vf-filtre]');if(!b)return;
     Sim.volsGroupe=b.dataset.vfFiltre;document.getElementById('flight-search').value='';renderFlights();
     const n=document.querySelector('#vols-frise [data-vf-filtre="'+Sim.volsGroupe+'"]');if(n)n.focus({preventScroll:true});});
   document.getElementById('csv-template').addEventListener('click',()=>{
