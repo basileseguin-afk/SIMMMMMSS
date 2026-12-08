@@ -67,7 +67,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   const fiche=page.locator(`[data-at="${id}"]`);
   assert.equal(await fiche.locator('[data-at-champ=type]').inputValue(),'handling');
   assert.equal(await fiche.locator('[data-at-champ=jour]').count(),0,'pas de choix du jour : le handling travaille le jour J');
-  assert.match(await fiche.innerText(),/le jour J des vols/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/le jour J des vols/);   // (PROMPT 45c d : ou derrière le « ? »)
   await fiche.locator('[data-at-champ=avance]').fill('2');await fiche.locator('[data-at-champ=avance]').dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).avance,id),120,'saisi en heures, gardé en minutes');
   // Chaque compagnie des vols a sa ligne : sa durée se saisit directement.
@@ -96,7 +96,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).fill('3');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(()=>Sim.ateliers.resultat.vols.find(v=>v.cie==='AF'&&v.chauffeurs).chauffeurs),3,'réglable');
-  assert.match(await fiche.innerText(),/récupère les trolleys prêts dans la CF départ/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/récupère les trolleys prêts dans la CF départ/);   // (PROMPT 45c d : ou derrière le « ? »)
   // Le camion (retour d'usage : « chauffeurs par camion, vols par camion, et le temps = aller sur
   // la piste + charger l'avion + revenir à l'unité ») : chaque partie se règle, le total se lit.
   const champ=async(sel,v)=>{await page.locator(`[data-at="${id}"] ${sel}`).fill(String(v));await page.locator(`[data-at="${id}"] ${sel}`).dispatchEvent('change');await attendre();};

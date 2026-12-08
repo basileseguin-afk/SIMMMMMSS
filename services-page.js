@@ -841,7 +841,69 @@
       // Les postes de travail d'un robot rejoignent alors son minimum, en tête : les deux bornes de son effectif se lisent ensemble.
       const min = enTete && enTete.querySelector('[data-at-champ="personnesMin"]'), max = bloc.querySelector('details.mu-plus .at-champs > label [data-at-champ="personnesMax"]');
       if (min && max) { const l = max.closest('label'); l.classList.add('mu-eq-pers'); min.closest('label').after(l); }
+      const aide = [];
+      this.ficheEquipeAuBudget(bloc, a, aide, s);
+      this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
+    }
+
+    /**
+     * La fiche d'une équipe tient le budget de la charte (PROMPT 45c d) : la grille « Ce qu'elle prépare » reste, case par
+     * case — les noms des compagnies et des classes, en tête de ses rangées et de ses colonnes, sont des étiquettes, plus
+     * des boutons qui cochent toute une rangée ; « Dans l'ordre : » devient une ligne de texte ; plus rien ne se replie
+     * (« Plus de réglages », « Arrêt programmé » : leurs titres, leur contenu dessous ; « n réglages ne jouent pas ici » :
+     * une ligne) ; les explications vont derrière le « ? » (`aide`). Rien ne change de ce qui se règle.
+     */
+    ficheEquipeAuBudget(bloc, a, aide, s) {
+      const A = root.OrlyFichesAide, d = root.document;
+      // Aucun chemin ne passe par son service : l'alerte tient sur une ligne, avec son bouton ; son détail, derrière le « ? ».
+      const af = bloc.querySelector(':scope > .mu-aucun-flux > p');
+      if (af && A.mots(af.textContent) >= A.LONGUE) {
+        aide.push({ titre: 'Aucun chemin', html: af.innerHTML });
+        af.textContent = 'Aucun chemin ne passe par ' + (s ? s.nom : 'ce service') + '.';
+      }
+      // Les « ? » de la fiche (le handling : comment il charge les vols) : leur texte rejoint la phrase qui les porte, qui
+      // part derrière le « ? » de la page.
+      for (const x of [...bloc.querySelectorAll('details.aide')]) {
+        const c = x.querySelector('.aide-corps'), s = d.createElement('span');
+        s.innerHTML = ' ' + (c ? c.innerHTML : ''); x.replaceWith(s);
+      }
+      A.replisEnAide(bloc, aide, 'details.nj');
+      // « Plus de réglages », « Arrêt programmé » : un titre, et ce qu'ils portaient, dessous.
+      for (const x of [...bloc.querySelectorAll('details.mu-plus, details.at-arrets')]) {
+        const plus = x.matches('.mu-plus'), sec = d.createElement('section'), s = x.querySelector(':scope > summary');
+        for (const k of x.attributes) if (k.name !== 'open') sec.setAttribute(k.name, k.value);
+        sec.classList.add(plus ? 'se-plus' : 'se-arrets');
+        const t = d.createElement(plus ? 'h3' : 'h4'); t.className = 'se-sous-titre';
+        if (plus) { t.textContent = 'Plus de réglages'; const r = s && s.querySelector('.mu-regles'); if (r) t.append(' ', r); }
+        else t.textContent = A.net(s ? s.textContent : 'Arrêt programmé');
+        sec.appendChild(t);
+        for (const c of [...x.childNodes]) if (c !== s) sec.appendChild(c);
+        x.replaceWith(sec);
+      }
+      // La grille : une case à la fois (décision du chef de projet) ; les têtes de rangée et de colonne, des étiquettes.
+      for (const b of [...bloc.querySelectorAll('.mu-grille button.mu-tout')]) {
+        const s = d.createElement('span'); s.className = 'mu-tout se-etiquette'; s.innerHTML = b.innerHTML; b.replaceWith(s);
+      }
+      // « Ce qu'elle prépare : cochez ses commandes. » ; comment l'ordre se fait, derrière le « ? ».
+      const q = bloc.querySelector(':scope > .mu-question');
+      if (q) {
+        const dit = q.querySelector('small');
+        if (dit) aide.push({ titre: 'Ce qu’elle prépare', html: 'Cochez ses commandes une à une ; ' + A.esc(A.net(dit.textContent).replace(/^cochez ; /, '')) + '.' });
+        q.textContent = 'Ce qu’elle prépare : cochez ses commandes.';
+      }
+      // « Dans l'ordre : » : une ligne de texte, sans rien à cliquer ; l'ordre entier, derrière le « ? ».
+      const o = bloc.querySelector(':scope > .mu-ordre');
+      if (o) {
+        const lots = (a ? a.lots : []).filter(l => l.length).map(l => l.map(c => PC.etiquette(c)).join(' + '));
+        const { garde, reste } = A.quelques(lots, A.ALERTE - 2);
+        const p = d.createElement('p'); p.className = 'mu-ordre se-ordre';
+        p.textContent = 'Dans l’ordre : ' + garde.join(', ') + (reste ? ' et ' + pl(reste, 'autre') : '') + '.';
+        o.replaceWith(p);
+        if (reste) aide.push({ titre: 'Dans l’ordre', html: lots.map((l, i) => (i + 1) + '. ' + A.esc(l)).join(' ; ') + '.' });
+      }
+      A.sortirExplications(bloc, aide, { titre: 'L’équipe' });
+      return aide;
     }
 
     /* Les gestes de la page : ouvrir une équipe, revenir au service, les services supprimés, les résultats. */
@@ -899,7 +961,8 @@
         if (c) for (const x of c.querySelectorAll('small,select,option,input,.unite')) x.remove();
         const t = A.net(n.textContent); if (t) l.push({ titre: (c && A.net(c.textContent)) || 'Réglages avancés', html: A.esc(t) });
       }
-      // « n réglages ne jouent pas ici » : chaque réglage grisé, sa valeur et sa raison.
+      // « n réglages ne jouent pas ici » (la fiche d'un service, jouent-vue.js pour une équipe) : chaque réglage grisé, sa
+      // valeur et sa raison.
       for (const n of f.querySelectorAll('.nj-hote')) {
         const t = n.querySelector('.nj-ligne'), lis = [...n.querySelectorAll('.nj-detail li')];
         if (t && lis.length) l.push({ titre: A.net(t.textContent).replace(/\.$/, ''), html: lis.map(li => {
@@ -907,7 +970,7 @@
           return '<b>' + A.esc(A.net(c ? c.textContent : '')) + '</b> ' + A.esc(i ? i.value : '') + ' : ' + A.esc(A.net(r ? r.textContent : ''));
         }).join('<br>') });
       }
-      const nom = (f.querySelector('.mu-nom input') || {}).value || '';
+      const nom = (f.querySelector(f.dataset.seVue === 'equipe' ? '.se-equipe [data-at-champ="nom"]' : '.mu-nom input') || {}).value || '';
       return A.aideHTML(l, nom ? 'La fiche de « ' + nom + ' »' : '');
     }
   }

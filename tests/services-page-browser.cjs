@@ -165,7 +165,9 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} .se-fiche article[data-at]`).evaluateAll(as=>new Set(as.map(a=>a.dataset.at)).size),1,'elle seule');
   assert.match(await page.locator(`${M} .se-retour`).innerText(),/←\s*Cuisine froide/i,'un retour au service');
   // Tous ses réglages : ceux de la fiche du service d'avant, et ceux qui ne se réglaient que dans « Équipes une par une ».
-  await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] details.mu-plus > summary`).click();await attendre(page);
+  // (PROMPT 45c d : « Plus de réglages » ne se replie plus : un titre, ses réglages dessous.)
+  assert.equal(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] details`).count(),0,'rien ne se replie dans la fiche de l’équipe');
+  assert.match(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] section.mu-plus > h3`).innerText(),/^Plus de réglages/);
   const champs=await page.locator(`${M} .se-fiche [data-at-champ]`).evaluateAll(es=>[...new Set(es.filter(e=>e.getBoundingClientRect().width>0).map(e=>e.dataset.atChamp))]);
   for(const c of ['nom','debut','jour','effectif','service','type','ordreSouple','poste','regime','presence-contrat','lot-nouveau'])assert.ok(champs.includes(c),'le champ « '+c+' » : '+champs.join(' '));
   assert.ok(await page.locator(`${M} table[data-mu-equipe="${cu1}"] [data-mu-cocher]`).count()>5,'sa grille : ce qu’elle prépare');
@@ -246,7 +248,7 @@ function ecarts(avant,apres,chemin='',out=[]){
    ['son poste avec pauses',async p=>{await nav.equipe(p,cu[0]);await plusDe(p,cu[0]);await p.locator(`${M} [data-at="${cu[0]}"] [data-at-champ=regime]`).first().setChecked(true);await attendre(p);}],
    ['sa présence',async p=>{await nav.equipe(p,cu[0]);await plusDe(p,cu[0]);await saisir(p,`${M} [data-at="${cu[0]}"] [data-at-champ=presence]`,450);}],
    ['un arrêt programmé de plus',async p=>{await nav.equipe(p,cu[0]);await plusDe(p,cu[0]);
-     const d=p.locator(`${M} [data-at="${cu[0]}"] details.at-arrets`).first();if(!(await d.evaluate(x=>x.open))){await d.locator('> summary').click();await attendre(p,150);}
+     const d=p.locator(`${M} [data-at="${cu[0]}"] details.at-arrets`).first();if(await d.count()&&!(await d.evaluate(x=>x.open))){await d.locator('> summary').click();await attendre(p,150);}
      await p.locator(`${M} [data-at="${cu[0]}"] [data-at-action=pause-ajouter]`).first().click();await attendre(p);}],
    ['les superviseurs du service',async p=>{await nav.service(p,'cuisine');await nav.section(p,'avance');await saisir(p,`${M} [data-mu-encadrement=cuisine]`,2);}],
    ['un temps par vol du service',async p=>{await nav.service(p,'dotation');await nav.section(p,'temps');await saisir(p,`${M} .rg-fiche input[data-rg-champ=heures][data-cle="*/BC"]`,'0.8');}],

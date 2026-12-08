@@ -187,7 +187,11 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(await ap.count(),1,version+' : les personnes des appros se saisissent');
    await ap.fill('2');await ap.dispatchEvent('change');await attendre();
    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='appros').map(a=>[a.type,a.personnes])),[['dispo',2]]);
-   assert.match(await page.locator(`${M} .at-pers-jour + .mini-note`).first().innerText(),/2 × 8 h de présence \(dont 1 h de pause\) = 16 h de présence,\s+14 h de travail/);
+   // (v1, PROMPT 45c d : la note est derrière le « ? » de la page, avec les autres explications de la fiche.)
+   const notePresence=version==='v1'?await (async()=>{await page.locator('#page-aide-btn').click();await attendre();
+     const t=await page.locator('#page-aide').innerText();await page.locator('#page-aide-btn').click();await attendre();return t;})()
+     :await page.locator(`${M} .at-pers-jour + .mini-note`).first().innerText();
+   assert.match(notePresence,/2 × 8 h de présence \(dont 1 h de pause\) = 16 h de présence,\s+14 h de travail/);
    assert.match(await page.locator(`${M} .at-carte, ${M} .mu-carte`).first().innerText(),/2 pers\. sur la journée/);
    assert.equal(await page.evaluate(()=>(Sim.ateliers.resultat.effectifs||{})[Sim.ateliers.state.ateliers.find(a=>a.service==='appros').id]),undefined,'jamais calculé');
 
@@ -211,7 +215,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(eh.personnes,Math.ceil(eh.hommeMinutes/(eh.poste*eh.rendement)-1e-9));
    assert.equal(eh.poste,420,'un poste de 8 h dont 1 h de pause : 7 h de travail');
    assert.equal((await equipe(ht.id)).personnes,eh.personnes);
-   assert.match(await page.locator(`${M} [data-at="${ht.id}"] .at-appui-note`).innerText(),new RegExp(eh.vols+' vols?'));
+   // (v1, PROMPT 45c d : une note de la fiche d'une équipe, si elle est longue, est derrière le « ? » : nav.note la lit.)
+   assert.match(await nav.note(page,page.locator(`${M} [data-at="${ht.id}"] .at-appui-note`)),new RegExp(eh.vols+' vols?'));
    // Effectif constant : elle reprend l'effectif saisi.
    await nav.choisirEffectif(page,'plonge','fixe');
    assert.equal((await equipe(ht.id)).personnes,1,version+' : constant, l’effectif saisi revient');

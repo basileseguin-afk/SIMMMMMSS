@@ -39,7 +39,8 @@ const UNITE=()=>{
  const ouvrir=async()=>{await nav.reglagesEquipe(page,'nuit');await attendre();};
  const fiche=()=>page.locator('[data-at="nuit"]');
  const choisir=async(sel,val)=>{await fiche().locator(sel).selectOption(val);await attendre();};
- const bilan=()=>fiche().locator('.at-bilan-sale').innerText();
+ // (PROMPT 45c d : le bilan, une phrase longue, se lit derrière le « ? » de la page : nav.note le lit.)
+ const bilan=()=>nav.note(page,fiche().locator('.at-bilan-sale'));
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);

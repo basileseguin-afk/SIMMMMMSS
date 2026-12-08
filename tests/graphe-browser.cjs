@@ -49,11 +49,13 @@ const VolsExemple=require('./vols-exemple.cjs');
   await choisir(bc);
   assert.equal(await page.locator(`${Z} [data-noeud=prepa]`).evaluate(n=>n.classList.contains('ton-ok')),true,'le nœud a son équipe');
   assert.match(await page.locator(`${Z} [data-noeud=prepa] .gr-sous`).textContent(),/^1\/1 préparée/,'le nœud dit ce qui est préparé');
-  // L'équipe est dans le tableau de son service ; sa fiche dit ses commandes, et chacune mène à son chemin.
+  // L'équipe est dans le tableau de son service ; sa fiche dit ses commandes (PROMPT 45c d : une ligne de texte ; le
+  // chemin d'une commande s'ouvre par « Chemins »).
   await nav.service(page,'prepa');await attendre();
   assert.match(await page.locator('#mu-services .se-equipes').textContent(),/Montage TX BC/,'l’équipe est dans le tableau de son service');
   await nav.equipe(page,kase.id);
-  await page.locator(`#mu-services [data-at="${kase.id}"] [data-mu-chemin="TX/BC"]`).first().click();await attendre();
+  assert.match(await page.locator(`#mu-services [data-at="${kase.id}"] .mu-ordre`).innerText(),/^Dans l’ordre : TX BC\.$/);
+  await nav.cheminDe(page,'TX/BC','prepa');
   assert.equal(await sous(),'mu-flux','sa commande mène à son chemin, dans « Chemins »');
   assert.equal(await page.locator(`${M} .ch-fiche [data-mu-flux-nom]`).inputValue(),'Complet TX BC');
 
@@ -172,8 +174,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.locator(`${Z} [data-noeud=prepa]`).evaluate(n=>n.classList.contains('sel')),true,'le service cliqué est choisi');
   assert.equal(await rang('TX/BC').evaluate(tr=>tr.classList.contains('ch-vise')),true);
   await nav.equipe(page,kase.id);await attendre();
-  assert.equal(await page.locator(`#mu-services [data-at="${kase.id}"] .mu-ordre [data-mu-chemin]`).count(),2,'l’équipe dit ses deux commandes');
-  await page.locator(`#mu-services [data-at="${kase.id}"] .mu-ordre [data-mu-chemin="TX/YC"]`).click();await attendre();
+  assert.match(await page.locator(`#mu-services [data-at="${kase.id}"] .mu-ordre`).innerText(),/TX BC.*TX YC|TX YC.*TX BC/,'l’équipe dit ses deux commandes');
+  await nav.cheminDe(page,'TX/YC','prepa');
   assert.equal(await sous(),'mu-flux');
   assert.equal(await rang('TX/YC').evaluate(tr=>tr.classList.contains('ch-vise')),true,'sa commande, en évidence dans le tableau de l’étape');
 

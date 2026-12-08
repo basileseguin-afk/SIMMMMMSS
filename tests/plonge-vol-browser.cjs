@@ -25,7 +25,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   const ciesRet=await page.evaluate(()=>[...new Set(Sim.ateliers.a.vols().filter(v=>v.sens==='RET').map(v=>v.cie))].sort());
   assert.ok(ciesRet.length>0,'des vols reviennent');
   for(const c of ciesRet)assert.equal(await fiche.locator(`[data-at-champ=duree][data-cie="${c}"]`).count(),1,c+' a sa ligne');
-  assert.match(await fiche.innerText(),/2 tunnels tournent/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/2 tunnels tournent/);   // (PROMPT 45c d : ou derrière le « ? »)
 
   // 2. Le calcul : chaque vol revenu est lavé, au temps de sa compagnie.
   const c0=ciesRet[0];
@@ -47,7 +47,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   const rapides=await page.evaluate(()=>Sim.ateliers.resultat.lots.filter(l=>l.retourVol&&l.vitesse===2).map(l=>[l.cie,l.duree]));
   assert.ok(rapides.length,'le tunnel rapide lave des vols');
   for(const [cie,d] of rapides)assert.equal(d,(cie===c0?45:30)/2,'en deux fois moins de temps');
-  assert.match(await fiche.innerText(),/dans un tunnel normal \(×1\)/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/dans un tunnel normal \(×1\)/);   // (PROMPT 45c d : ou derrière le « ? »)
 
   // 3. Le tableau des équipes de son service le dit. (Évolution 22 b : « Horaires des équipes », qui le disait avec le
   //    nombre de vols lavés — un résultat —, a quitté l'écran.)

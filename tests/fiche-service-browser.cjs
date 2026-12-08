@@ -114,10 +114,13 @@ const VolsExemple=require('./vols-exemple.cjs');
     await nav.equipe(page,'m1');
     assert.equal(await page.locator(`${M} .se-fiche`).getAttribute('data-se-vue'),'equipe');
    }
-   const plus=page.locator(`${M} article.mu-equipe[data-at="m1"] details.mu-plus > summary`);
-   assert.match(await plus.innerText(),/1 pause/,V+'la ligne repliée dit la pause');
-   assert.equal(await page.locator(`${M} article.mu-equipe[data-at="m1"] [data-at-action=cond-ajouter]`).isVisible(),false,V+'⚡ est dans « Plus de réglages »');
-   await plus.click();await attendre();
+   // (v1, PROMPT 45c d : « Plus de réglages » ne se replie plus : son titre dit la pause, ses réglages sont dessous.)
+   const plus=page.locator(`${M} article.mu-equipe[data-at="m1"] details.mu-plus > summary, ${M} article.mu-equipe[data-at="m1"] section.mu-plus > h3`);
+   assert.match(await plus.innerText(),/1 pause/,V+'la ligne repliée (v1 : son titre) dit la pause');
+   if(!v1){
+    assert.equal(await page.locator(`${M} article.mu-equipe[data-at="m1"] [data-at-action=cond-ajouter]`).isVisible(),false,V+'⚡ est dans « Plus de réglages »');
+    await plus.click();await attendre();
+   }
    assert.equal(await page.locator(`${M} article.mu-equipe[data-at="m1"] [data-at-action=cond-ajouter]`).isVisible(),true);
    // v1 : ce qui ne se réglait que dans « Équipes une par une » y est aussi — le service de l'équipe, son type.
    if(v1)assert.deepEqual([await page.locator(`${M} article.mu-equipe[data-at="m1"] [data-at-champ=service]`).inputValue(),await page.locator(`${M} article.mu-equipe[data-at="m1"] [data-at-champ=type]`).inputValue()],['prepa','manuel'],V+'son service et son type, dans sa fiche');
@@ -129,7 +132,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    const af=grille.locator('[data-mu-cocher="AF/YC"]');
    await af.hover();await attendre(150);
    const anneau=sel=>grille.locator(sel).evaluate(e=>getComputedStyle(e.closest('label')).boxShadow);
-   const ligne=await grille.locator('tbody tr').filter({has:page.locator('[data-mu-ligne="AF"]')}).locator('td.mu-c label').evaluateAll(l=>l.map(e=>getComputedStyle(e).boxShadow));
+   // (v1, PROMPT 45c d : la tête de la rangée est une étiquette, plus un bouton : la rangée se trouve par son texte.)
+   const ligne=await grille.locator('tbody tr').filter({has:page.locator('th',{hasText:/^\s*AF\s*$/})}).locator('td.mu-c label').evaluateAll(l=>l.map(e=>getComputedStyle(e).boxShadow));
    assert.ok(ligne.every(b=>b&&b!=='none'),V+'la ligne survolée s’éclaire');
    const colonne=await grille.locator('tbody tr').evaluateAll(trs=>trs.map(tr=>{const c=[...tr.children].find(x=>x.querySelector&&x.querySelector('[data-mu-cocher$="/YC"]'));return c?getComputedStyle(c.querySelector('label')).boxShadow:'—';}));
    assert.ok(colonne.filter(b=>b!=='—').every(b=>b!=='none'),V+'la colonne survolée aussi');

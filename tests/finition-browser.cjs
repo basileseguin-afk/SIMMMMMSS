@@ -10,8 +10,9 @@
  *      boutons radio. Les deux de « Services et équipes » : « Voir ce service dans les résultats → » et « Régler dans
  *      la fiche d’une commande → » (évolution 33 ; avant, « Régler dans Chemins › Fournisseurs → »). Le lien
  *      d'évitement, caché tant qu'il n'a pas le focus, fait 24 px quand il l'a.
- *   4. « Dans l'ordre », sur la fiche d'une équipe, à 1 366 et à 1 024 px : rien ne dépasse à droite ; un lot trop long
- *      passe à la ligne entre deux commandes, jamais au milieu d'une.
+ *   4. « Dans l'ordre », sur la fiche d'une équipe, à 1 366 et à 1 024 px : rien ne dépasse à droite. Depuis le PROMPT
+ *      45c (d), une ligne de texte, sans rien à cliquer (avant : une étiquette par commande, cliquable) : elle tient sur
+ *      une ligne à 1 366 px.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -52,20 +53,12 @@ const PETITES=()=>{
   }
   return [...new Set(vues)];
 };
-/** Dans la page : « Dans l'ordre » — ce qui dépasse, les commandes coupées, les lots sur plusieurs lignes. */
+/** Dans la page : « Dans l'ordre » — son texte, ce qui s'y clique, s'il dépasse de la fiche, sur combien de lignes. */
 const ORDRE=()=>{
-  const o=document.querySelector('#mu-services .mu-ordre'),q=o.getBoundingClientRect();
-  const lots=[...o.querySelectorAll('.mu-ordre-cmd')];
-  const cmds=lots.flatMap(l=>[...l.querySelectorAll(':scope > button, :scope > span')]);
-  const milieu=e=>{const r=e.getBoundingClientRect();return r.top+r.height/2;};
-  return {lots:lots.length,commandes:cmds.length,
-    depassent:lots.filter(l=>{const r=l.getBoundingClientRect();return r.right>q.right+0.5||r.left<q.left-0.5;}).length,
-    hors:cmds.filter(c=>{const r=c.getBoundingClientRect(),l=c.closest('.mu-ordre-cmd').getBoundingClientRect();return r.right>l.right+0.5||r.left<l.left-0.5;}).length,
-    // Une commande coupée : elle tient sur plus d'une ligne, ou sa pastille et sa classe ne sont pas à la même hauteur.
-    coupees:cmds.filter(c=>c.getClientRects().length!==1||c.getBoundingClientRect().height>30||[...c.querySelectorAll('.pa-cie,.pa-classe')].some(x=>Math.abs(milieu(x)-milieu(c))>4)).length,
-    surPlusieursLignes:lots.filter(l=>new Set([...l.querySelectorAll(':scope > button, :scope > span')].map(c=>Math.round(milieu(c)))).size>1).length,
-    cibles:Math.min(...cmds.filter(c=>c.tagName==='BUTTON').map(c=>Math.round(c.getBoundingClientRect().height))),
-    pastilles:o.querySelectorAll('.pa-cie').length};
+  const o=document.querySelector('#mu-services .mu-ordre'),f=o.closest('.se-equipe').getBoundingClientRect(),r=o.getBoundingClientRect();
+  const s=getComputedStyle(o),ligne=parseFloat(s.lineHeight)||parseFloat(s.fontSize)*1.4;
+  return {texte:o.textContent.trim(),gestes:o.querySelectorAll('button,a,input,select').length,
+    depasse:r.right>f.right+0.5||r.left<f.left-0.5,lignes:Math.round(r.height/ligne)};
 };
 
 (async()=>{
@@ -111,20 +104,19 @@ const ORDRE=()=>{
    await nav.aller(page,'mu-services');await nav.equipe(page,'mo');await attendre();
    await page.locator(M+' .mu-ordre').scrollIntoViewIfNeeded();
    const o=await page.evaluate(ORDRE),L=' (à '+largeur+' px)';
-   assert.ok(o.lots>=3&&o.commandes>=8&&o.pastilles>=8,'« Dans l’ordre » liste les lots de l’équipe, pastilles comprises'+L+' : '+JSON.stringify(o));
-   assert.deepEqual([o.depassent,o.hors],[0,0],'rien ne dépasse à droite'+L);
-   assert.equal(o.coupees,0,'aucune commande n’est coupée : sa pastille et sa classe restent sur une ligne'+L);
-   assert.ok(o.cibles>=24,'une commande est une cible de 24 px'+L+' : '+o.cibles);
+   assert.match(o.texte,/^Dans l’ordre : .+\.$/,'« Dans l’ordre » : une ligne de texte'+L+' : '+JSON.stringify(o));
+   assert.equal(o.gestes,0,'rien à cliquer'+L);
+   assert.equal(o.depasse,false,'rien ne dépasse à droite'+L);
    return o;
   };
   const etroit=await ordre(1024);
-  assert.ok(etroit.surPlusieursLignes>=1,'à 1 024 px, un lot trop long passe à la ligne (entre deux commandes)');
   await s.fermer();
 
   /* ---- la suite à 1 366 × 768, avec un programme daté (la page « Période » est au menu) ----------------------------- */
   s=await ouvrir(1366,{csv:F.volsDatesCsv(3,'2031-03-03')});page=s.page;
   const large=await ordre(1366);
-  bilan.push('« Dans l’ordre » : '+large.lots+' lots, '+large.commandes+' commandes, rien de coupé ('+large.surPlusieursLignes+' lot sur deux lignes à 1 366 px, '+etroit.surPlusieursLignes+' à 1 024 px)');
+  assert.equal(large.lignes,1,'à 1 366 px, « Dans l’ordre » tient sur une ligne : '+JSON.stringify(large));
+  bilan.push('« Dans l’ordre » : une ligne de texte, rien à cliquer ('+large.lignes+' ligne à 1 366 px, '+etroit.lignes+' à 1 024 px)');
 
   /* ---- 2. une valeur inhabituelle se dit ---------------------------------------------------------------------------- */
   const notifs=()=>page.evaluate(NOTIFS);

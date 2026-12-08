@@ -61,7 +61,8 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   // (La fiche de l'équipe s'ouvre d'un clic sur sa ligne du tableau « Ses équipes » — évolution 22 b.)
   await nav.equipe(page,equipeCuisine);
   const plus=page.locator(`#mu-services article.mu-equipe[data-at="${equipeCuisine}"] details.mu-plus`);
-  if(!(await plus.evaluate(d=>d.open)))await plus.locator('> summary').click();await attendre();
+  // (PROMPT 45c d : « Plus de réglages » ne se replie plus.)
+  if(await plus.count()&&!(await plus.evaluate(d=>d.open)))await plus.locator('> summary').click();await attendre();
   const contrat=page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first();
   await contrat.fill('tard');await contrat.press('Tab');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),undefined,'une heure illisible est refusée');

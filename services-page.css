@@ -169,3 +169,12 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 .se-onglet-corps[data-se-corps="avance"] p.site-rayonnages:not(:has(:not(small))){display:none}
 .se-fiche .fa-ligne{margin:8px 0 0;color:var(--ds-texte-2)}
 .at-actions .se-vers-temps{display:inline-flex;align-items:center;min-height:var(--ds-h-compact)}
+/* La fiche d'une équipe (PROMPT 45c d) : les têtes de la grille sont des étiquettes, plus des boutons ; « Dans l'ordre : »,
+   une ligne de texte ; « Plus de réglages » et « Arrêt programmé », des titres, leur contenu dessous. */
+.se-equipe .mu-grille .se-etiquette{cursor:default;border-color:transparent;background:none}
+.se-equipe .mu-grille .se-etiquette:hover{border-color:transparent;background:none}
+.se-equipe .se-ordre{display:block;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.se-equipe .se-plus{margin-top:14px;padding-top:10px;border-top:1px solid var(--ds-bordure)}
+.se-equipe .se-sous-titre{margin:0 0 6px;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.se-equipe .se-sous-titre .mu-regles{margin-left:8px;font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.se-equipe .se-arrets>.se-sous-titre{margin-bottom:4px}

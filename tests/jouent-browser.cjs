@@ -59,8 +59,8 @@ function sauvegarde(){
     await page.waitForSelector(`#mu-services .se-equipe > article[data-at="${id}"]`);
     return page.locator(`#mu-services .se-equipe > article[data-at="${id}"]`).first();};
   /** Ce que dit la ligne sous une fiche : { n (le compte annoncé), lignes: [[libellé, valeur, raison, grisé ?]] } ; null sans ligne. */
-  // (PROMPT 45c c : dans la fiche d'un service, la ligne ne se déplie plus ; ce qu'elle dépliait est derrière le « ? » de la
-  // page, qui le lit dans la fiche : on le lit au même endroit.)
+  // (PROMPT 45c c, d : dans « Services et équipes » — la fiche d'un service, puis celle d'une équipe —, la ligne ne se
+  // déplie plus ; ce qu'elle dépliait est derrière le « ? » de la page, qui le lit dans la fiche : on le lit au même endroit.)
   const ligne=async fiche=>{
     const d=fiche.locator(':scope > .nj-hote details.nj, :scope > .nj-hote > details.nj').first();
     if(!(await d.count()))return null;

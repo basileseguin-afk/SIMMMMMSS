@@ -13,6 +13,10 @@
  *      ses équipes » tient sur une ligne ; chaque chose qui se repliait se retrouve (un onglet, une liste de choix, le
  *      « ? ») ; les alertes tiennent sur une ligne ; l'onglet vaut pour la visite ; un lien venu d'ailleurs (Chemins,
  *      Contrôles, « Aller à… », une ancienne page) ouvre le bon onglet ;
+ *   4. la fiche d'une équipe : la grille « Ce qu'elle prépare » reste, une case à la fois (les noms des compagnies et
+ *      des classes, en tête, sont des étiquettes) ; « Dans l'ordre : » est une ligne de texte, sans rien à cliquer ; plus
+ *      rien ne se replie (« Plus de réglages », « Arrêt programmé », « n réglages ne jouent pas ici ») ; ce qui en sort
+ *      est derrière le « ? » ;
  *   9. tests/charte-dette.json ne porte plus aucune des pages du prompt ;
  *  10. le résultat d'une journée est celui de la base du prompt (9950d91), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
@@ -215,13 +219,77 @@ async function liensVersServices(page) {
   assert.equal(await page.locator('#mu-services .se-fiche').getAttribute('data-se-vue'), 'equipe', '« Aller à… » ouvre la fiche de l’équipe');
 }
 
+/* ---- la fiche d'une équipe ----------------------------------------------------------------------------------------- */
+
+/** 1, 2. La fiche de chaque équipe, comme elle s'ouvre. */
+async function budgetEquipes(page, ou, verifierAtteinte) {
+  const ids = await page.evaluate(() => Sim.ateliers.state.ateliers.map(a => a.id));
+  let vues = 0;
+  for (const id of ids) {
+    await nav.equipe(page, id); await sansNotifs(page);
+    if (await page.locator('#mu-services .se-fiche').getAttribute('data-se-vue') !== 'equipe') continue;
+    assert.equal(await page.locator('#mu-services .se-fiche details:visible').count(), 0, ou + ', ' + id + ' : rien ne se replie');
+    await auBudget(page, 'fiche-equipe', ou + ', équipe ' + id);
+    if (verifierAtteinte) await atteignable(page, '#mu-services', ou + ', équipe ' + id);
+    vues++;
+  }
+  assert.ok(vues >= Math.min(ids.length, 10), vues + ' fiches d’équipe mesurées');
+}
+
+/** 4. La fiche d'une équipe : la grille reste, case par case ; « Dans l'ordre » est une ligne de texte ; ce qui se
+ *  repliait se retrouve (« Plus de réglages », « Arrêt programmé », « n réglages ne jouent pas ici », le « ? » du
+ *  handling). */
+async function equipes(page) {
+  await nav.aller(page, 'j-chiffres');
+  await nav.equipe(page, 'cu1');
+  const f = '#mu-services .se-equipe';
+  assert.equal(L.net(await page.locator(f + ' .mu-question').innerText()), 'Ce qu’elle prépare : cochez ses commandes.');
+  assert.equal(await page.locator(f + ' table.mu-grille [data-mu-cocher]').count() > 5, true, 'la grille « Ce qu’elle prépare » reste');
+  assert.equal(await page.locator(f + ' .mu-grille button, ' + f + ' [data-mu-ligne], ' + f + ' [data-mu-col]').count(), 0, 'plus de bouton qui coche toute une rangée ou une colonne');
+  assert.deepEqual(await page.locator(f + ' .mu-grille thead .se-etiquette').evaluateAll(es => es.map(e => e.textContent.trim())), ['BC', 'PC', 'YC', 'CREW', 'SPML'], 'les classes : des étiquettes');
+  assert.ok(await page.locator(f + ' .mu-grille tbody .se-etiquette').count() >= 4, 'les compagnies : des étiquettes');
+  // Une case se coche, une seule ; « Annuler » la défait.
+  const libre = page.locator(f + ' td.mu-c:not(.ailleurs) [data-mu-cocher]:not(:disabled):not(:checked)').first();
+  const cmd = await libre.getAttribute('data-mu-cocher');
+  const avant = await page.evaluate(() => JSON.stringify(Sim.ateliers.state.ateliers.find(a => a.id === 'cu1').lots));
+  await page.locator(f + ` [data-mu-cocher="${cmd}"]`).click(); await attendre(page, 300);
+  const apres = await page.evaluate(() => Sim.ateliers.state.ateliers.find(a => a.id === 'cu1').lots.flat());
+  assert.ok(apres.includes(cmd) && apres.length === JSON.parse(avant).flat().length + 1, 'une case coche une commande, une seule');
+  await page.locator('#btn-annuler').click(); await attendre(page, 300);
+  assert.equal(await page.evaluate(() => JSON.stringify(Sim.ateliers.state.ateliers.find(a => a.id === 'cu1').lots)), avant, '« Annuler » la défait');
+  // « Dans l'ordre : » : une ligne de texte, rien à cliquer ; « cliquez une commande pour voir son chemin » est partie.
+  const ordre = page.locator(f + ' .mu-ordre');
+  assert.match(L.net(await ordre.innerText()), /^Dans l’ordre : .+\.$/);
+  assert.equal(await ordre.locator('button, a, [data-mu-chemin]').count(), 0, 'rien à cliquer');
+  assert.ok(nMots(await ordre.innerText()) < 12, 'une ligne de moins de douze mots');
+  assert.doesNotMatch(await page.locator('#mu-services .se-fiche').innerText(), /cliquez une commande pour voir son chemin/);
+  // Ce qui se repliait : « Plus de réglages » et « Arrêt programmé », des titres, leurs réglages dessous.
+  assert.match(L.net(await page.locator(f + ' section.mu-plus > h3').innerText()), /^Plus de réglages/);
+  for (const s of ['[data-at-action=cond-ajouter]', '[data-at-champ=presence-contrat]', '[data-at-action=pause-ajouter]'])
+    assert.equal(await page.locator(f + ' ' + s).first().isVisible(), true, 'Plus de réglages : ' + s);
+  assert.match(L.net(await page.locator(f + ' section.at-arrets > h4').innerText()), /^Arrêt programmé/);
+  // Le « ? » de la page dit ce qui est sorti de la fiche : comment se fait l'ordre, ce qu'est un arrêt programmé.
+  const a1 = await aide(page);
+  assert.match(a1, /La fiche de « Cuisine froide nuit »/);
+  assert.match(a1, /Ce qu’elle prépare Cochez ses commandes une à une ; l’ordre suit les départs, la plus pressée d’abord\./);
+  assert.match(a1, /Arrêt programmé Les pauses de l’équipe sont déjà prises en compte plus haut\./);
+  // La plonge : « n réglages ne jouent pas ici » (se dépliait), une ligne ; chaque réglage et sa raison, derrière le « ? ».
+  await nav.equipe(page, 'pl1');
+  const nj = L.net(await page.locator(f + ' .nj-ligne').innerText());
+  assert.match(nj, /^\d+ réglages? ne jou\w+ pas ici\.$/);
+  assert.ok((await aide(page)).includes(nj.replace(/\.$/, '')), 'son détail, derrière le « ? »');
+  // Le handling : son « ? » (comment il charge les vols) est derrière celui de la page.
+  await nav.equipe(page, 'h');
+  assert.match(await aide(page), /strictement dans l’ordre des départs/);
+}
+
 /* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
 
 /** 9. La dette ne porte plus les pages du prompt. */
 function dette() {
   const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'charte-dette.json'), 'utf8'));
   const restent = PAGES.filter(p => d.pages[p]);
-  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
+  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
 }
 
 /** 10. Le résultat d'une journée : celui de la base, à l'octet près. */
@@ -238,7 +306,8 @@ async function principal() {
       const { page, erreurs, site } = await ouvrir(browser, 'fictive', theme);
       await resultat(page, 'fictive');
       await budgetServices(page, theme + ', fictive', false);
-      if (theme === 'clair') { await services(page); await liensVersServices(page); }
+      await budgetEquipes(page, theme + ', fictive', false);
+      if (theme === 'clair') { await services(page); await liensVersServices(page); await equipes(page); }
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
@@ -246,6 +315,7 @@ async function principal() {
       const { page, erreurs, site } = await ouvrir(browser, 'grande', 'clair');
       await resultat(page, 'grande');
       await budgetServices(page, 'clair, grande', true);
+      await budgetEquipes(page, 'clair, grande', true);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

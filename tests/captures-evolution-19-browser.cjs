@@ -84,7 +84,7 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
     /* ---- une fiche de plonge, par vol puis au débit ---------------------------------------------------- */
     const ouvrir=async id=>{await nav.reglagesEquipe(page,id);
       const sel=`#mu-services .se-equipe > article[data-at="${id}"]`;
-      await page.waitForSelector(sel+' > .nj-hote details.nj');
+      await page.waitForSelector(sel+' > .nj-hote details.nj',{state:'attached'});
       // On cadre sur « Comment se compte le lavage ? » : le choix, les tunnels, les durées, puis la ligne discrète.
       await page.locator(sel+' [data-at-champ="plonge-mode"]').first().evaluate(e=>{const z=e.closest('.view,#view-ateliers')||document.scrollingElement;
         e.scrollIntoView({block:'start'});for(let p=e.parentElement;p;p=p.parentElement)if(p.scrollTop>0){p.scrollTop=Math.max(0,p.scrollTop-90);break;}});
@@ -93,7 +93,9 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
     const champALEcran=(fiche,champ)=>fiche.locator(`[data-at-champ="${champ}"]`).evaluateAll(es=>es.some(e=>{if(e.closest('.nj-hote')||e.offsetParent===null)return false;
       const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
     const visibles=(fiche,champ)=>fiche.locator(`[data-at-champ="${champ}"]`).evaluateAll(es=>es.filter(e=>!e.closest('.nj-hote')&&e.offsetParent!==null).length);
-    const ligne=fiche=>fiche.locator(':scope > .nj-hote details.nj > summary').innerText();
+    // (PROMPT 45c d : dans « Services et équipes », la ligne ne se déplie plus : « n réglages ne jouent pas ici. »)
+    const ligne=async fiche=>{const p=fiche.locator(':scope > .nj-hote > .nj-ligne');
+      return p.count().then(n=>n?p.innerText().then(t=>t.trim().replace(/\.$/,'')):fiche.locator(':scope > .nj-hote details.nj > summary').innerText());};
     let fiche=await ouvrir('pl1');
     await poserTheme();
     assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='pl1').parVol),true,V+'la plonge lave par vol');

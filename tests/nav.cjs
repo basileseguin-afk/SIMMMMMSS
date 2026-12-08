@@ -156,7 +156,8 @@ async function equipe(page, id, depuis) {
   if (neuf) { await section(page, 'equipes'); await page.locator(`#mu-services .se-equipes .se-eq-nom[data-se-equipe="${id}"]`).click(); await page.waitForTimeout(200); }
 }
 /* Tous les réglages d'une équipe, à l'écran — ce que montrait sa carte dépliée dans « Équipes une par une ».
- * Version 1 (évolution 22 b) : sa fiche dans « Services et équipes », « Plus de réglages » déplié. Version 2 (gelée) :
+ * Version 1 (évolution 22 b) : sa fiche dans « Services et équipes », « Plus de réglages » déplié (PROMPT 45c d : il ne
+ * se replie plus, ses réglages sont sous son titre). Version 2 (gelée) :
  * sa carte, dépliée, dans « Équipes une par une ». Rend le sélecteur de sa fiche. */
 async function reglagesEquipe(page, id) {
   if (await v1(page)) {
@@ -260,11 +261,18 @@ async function tousLesTemps(page) {
 /* Le texte du « ? » de la page, ses blancs ramenés à un : il s'ouvre, se lit, se referme (s'il était fermé). Ce qu'une
  * fiche sort d'elle-même pour tenir le budget de la charte (PROMPT 45c) s'y lit. */
 async function aidePage(page) {
+  if (!(await page.locator('#page-aide-btn').count()) || !(await page.locator('#page-aide-btn').isVisible())) return '';
   const ouvert = await page.evaluate(() => { const a = document.getElementById('page-aide'); return !!a && !a.hidden; });
   if (!ouvert) { await page.locator('#page-aide-btn').click(); await page.waitForTimeout(200); }
   const t = (await page.locator('#page-aide').innerText()).replace(/\s+/g, ' ').trim();
   if (!ouvert) { await page.locator('#page-aide-btn').click(); await page.waitForTimeout(100); }
   return t;
+}
+/* Le texte d'une note de fiche : à sa place s'il y est ; sinon (PROMPT 45c : sortie de la fiche pour tenir le budget de la
+ * charte), ce que dit le « ? » de la page. */
+async function note(page, loc) {
+  if (await loc.count()) return loc.first().innerText();
+  return aidePage(page);
 }
 async function retour(page) {
   const b = page.locator('#mu-services [data-se-retour]');
@@ -405,4 +413,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

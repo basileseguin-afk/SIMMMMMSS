@@ -27,7 +27,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.ok(a.debut>=m.fin-1e-9,'un lot à la fois sur la ligne');
   assert.ok(a.attenteLigne>0,'l’attente de la ligne est comptée');
   await ouvrir('ra');
-  assert.match(await fiche('ra','.at-ligne-robot').innerText(),/partagée avec « Robot matin »[\s\S]*Attend la ligne/);
+  assert.match((await fiche('ra','.at-ligne-robot').innerText())+' '+await nav.aidePage(page),/partagée avec « Robot matin »[\s\S]*Attend la ligne/);   // (PROMPT 45c d : ou derrière le « ? »)
 
   // 2. L'arrêt de la ligne, ajouté dans une fiche, vaut pour les deux équipes.
   await fiche('ra','[data-at-action=arret-ligne-ajouter]').click();await attendre();
