@@ -31,6 +31,12 @@
  * (`direPlace`) ; la question de « Remettre l'outil à zéro »
  * (`questionRemise`, `demanderRemise`) et ce qu'elle efface
  * (`estEntreeDeLOutil`, `entreesAEffacer`).
+ *
+ * PROMPT 45c (g) : la page a deux vues, « Sauvegarde » et « Classeurs Excel »
+ * (`VUES`, `vueDuLieu`, `poserVues`, `montrerVue`) ; un lien venu d'ailleurs
+ * (`data-lieu="classeurs"`) ouvre les classeurs. Ce que l'outil garde dans ce
+ * navigateur se dit en une rangée (`direGarde`). Dans le tableau, un classeur
+ * vide est un lien ; « Importer » et « Exporter » restent des boutons.
  */
 (function (root) {
   'use strict';
@@ -91,15 +97,21 @@
         SENS.map(s => `<td data-fi-sens="${s.id}">${(c[s.id] || []).length ? '' : SANS_OBJET}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  /** Un bouton prend le mot de sa colonne (ou le sien) et nomme son classeur ; son pictogramme reste. */
-  function nommer(e, doc, mot, classeur) {
-    const ico = e.querySelector && e.querySelector('svg');
+  /**
+   * Un bouton prend le mot de sa colonne (ou le sien) et nomme son classeur ; son pictogramme reste. `lien` : il se lit
+   * comme un lien (un classeur vide, PROMPT 45c g), sans pictogramme.
+   */
+  function nommer(e, doc, mot, classeur, lien) {
+    const ico = !lien && e.querySelector && e.querySelector('svg');
     e.textContent = '';
     if (ico) e.appendChild(ico);
     e.appendChild(doc.createTextNode(mot));
     e.setAttribute('aria-label', mot + ' : ' + classeur.nom);
-    // Dans le tableau, tous les boutons ont la même taille (un lien discret, un grand bouton y deviennent un petit bouton).
-    if (e.classList) { e.classList.remove('lien-discret', 'btn-play'); e.classList.add('btn', 'btn-sm'); }
+    if (!e.classList) return;
+    // Un classeur vide : un lien discret (texte foncé souligné, charte règle 13).
+    if (lien) { e.classList.remove('btn', 'btn-sm', 'btn-play'); e.classList.add('lien-discret'); return; }
+    // Dans le tableau, les autres boutons ont la même taille (un lien discret, un grand bouton y deviennent un petit bouton).
+    e.classList.remove('lien-discret', 'btn-play'); e.classList.add('btn', 'btn-sm');
   }
 
   /**
@@ -138,13 +150,13 @@
           const b = doc.createElement('button');
           b.type = 'button'; b.className = 'btn btn-sm'; if (x.id) b.id = x.id;
           if (x.declenche) b.dataset.fiDeclenche = x.declenche; else b.dataset.fiGeste = x.geste;
-          nommer(b, doc, mot, c);
+          nommer(b, doc, mot, c, s.id === 'vide');
           cellule.appendChild(b); pose++;
           continue;
         }
         const e = doc.getElementById(x.id);
         if (!e) continue;
-        if (e.tagName === 'BUTTON') nommer(e, doc, mot, c);
+        if (e.tagName === 'BUTTON') nommer(e, doc, mot, c, s.id === 'vide');
         cellule.appendChild(e); pose++;
       }
       if (!pose) cellule.innerHTML = SANS_OBJET;
@@ -330,8 +342,57 @@
     return l.filter(k => k !== 'ory-revision').concat(l.filter(k => k === 'ory-revision'));
   }
 
+  /**
+   * Ce que l'outil garde dans ce navigateur, en une rangée de la vue « Sauvegarde » (PROMPT 45c g) : « Ce que l'outil
+   * garde dans ce navigateur : l'unité, les vols chargés et 2 calages. »
+   * @param {{vols?:boolean, mois?:number, calages?:number}} o
+   */
+  function direGarde(o = {}) {
+    return 'Ce que l’outil garde dans ce navigateur : ' + ceQuiVit(o) + '.';
+  }
+
+  /* ---- les deux vues de la page (PROMPT 45c g) ------------------------------------------------------------------- */
+
+  /** Les vues de « Fichiers », dans l'ordre de la barre : [clé, titre, identifiant de son panneau]. */
+  const VUES = [['sauvegarde', 'Sauvegarde', 'fi-sauvegarde'], ['classeurs', 'Classeurs Excel', 'fichiers-classeurs']];
+  /** La vue d'un endroit demandé par un lien : « classeurs » ouvre les classeurs ; tout autre, la sauvegarde. */
+  const vueDuLieu = lieu => (VUES.some(v => v[0] === lieu) ? lieu : VUES[0][0]);
+
+  /**
+   * Montre la vue `k` dans `hote` (le bloc de la page) : son panneau se montre, l'autre se cache ; la barre la presse.
+   * @returns {string} la vue montrée
+   */
+  function montrerVue(hote, k) {
+    if (!hote || !hote.querySelector) return null;
+    const vue = vueDuLieu(k);
+    for (const [cle, , id] of VUES) { const p = hote.querySelector('#' + id); if (p) p.hidden = cle !== vue; }
+    for (const b of hote.querySelectorAll('[data-fi-vue]')) b.setAttribute('aria-pressed', String(b.dataset.fiVue === vue));
+    hote.dataset.fiMontre = vue;
+    return vue;
+  }
+
+  /**
+   * Pose la barre des vues en tête de `hote`, une fois (la barre de « Liste · Étapes », fiches-aide.js), et montre la
+   * sauvegarde. Un clic sur la barre change de vue ; le clavier reste sur son bouton.
+   */
+  function poserVues(hote, doc) {
+    if (!hote || !doc || hote.querySelector('.fi-vues')) return;
+    const FA = root.OrlyFichesAide;
+    if (!FA || !FA.barre) return;
+    const t = doc.createElement('template');
+    t.innerHTML = FA.barre(VUES.map(v => [v[0], v[1]]), VUES[0][0], 'data-fi-vue', 'Ce que montre la page');
+    const barre = t.content.firstElementChild;
+    barre.classList.add('fi-vues');
+    hote.insertBefore(barre, hote.firstChild);
+    barre.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-fi-vue]'); if (!b) return;
+      montrerVue(hote, b.dataset.fiVue); b.focus();
+    });
+    montrerVue(hote, VUES[0][0]);
+  }
+
   const api = { SENS, CLASSEURS, tableau, poser, maj, verrouiller, direSauvegarde, enMo, ceQuiVit, direPlace, questionRemise, REPONSES_REMISE,
-    APRES_SAUVEGARDE, direTelechargee, demanderRemise, estEntreeDeLOutil, entreesAEffacer };
+    APRES_SAUVEGARDE, direTelechargee, demanderRemise, estEntreeDeLOutil, entreesAEffacer, direGarde, VUES, vueDuLieu, montrerVue, poserVues };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFichiers = api;
 })(typeof window !== 'undefined' ? window : globalThis);

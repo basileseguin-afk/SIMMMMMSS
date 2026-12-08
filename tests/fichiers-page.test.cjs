@@ -123,3 +123,27 @@ test('retouche 50b.1 : la question de la remise à zéro, ses trois réponses ; 
   for (const k of F.entreesAEffacer([...vrai.keys()])) g.removeItem(k);
   assert.deepEqual([...vrai.keys()].sort(), ['autre-site', 'ory-v2:ateliers']);
 });
+
+test('PROMPT 45c (g) : deux vues, « Sauvegarde » et « Classeurs Excel » ; un lien « classeurs » ouvre les classeurs', () => {
+  assert.deepEqual(F.VUES.map(v => [v[0], v[1]]), [['sauvegarde', 'Sauvegarde'], ['classeurs', 'Classeurs Excel']]);
+  assert.equal(F.vueDuLieu('classeurs'), 'classeurs');
+  for (const l of [undefined, null, '', 'sauvegarde', 'autre']) assert.equal(F.vueDuLieu(l), 'sauvegarde', String(l));
+  // Sans page, rien ne casse.
+  assert.equal(F.montrerVue(null, 'classeurs'), null);
+  assert.doesNotThrow(() => F.poserVues(null, null));
+  // Une page simulée : le panneau de la vue se montre, l'autre se cache, la barre la presse.
+  const panneaux = { 'fi-sauvegarde': { hidden: false }, 'fichiers-classeurs': { hidden: false } };
+  const boutons = ['sauvegarde', 'classeurs'].map(k => ({ dataset: { fiVue: k }, pressed: null, setAttribute(a, v) { this.pressed = v; } }));
+  const hote = { dataset: {}, querySelector: s => panneaux[s.slice(1)] || null, querySelectorAll: () => boutons };
+  assert.equal(F.montrerVue(hote, 'classeurs'), 'classeurs');
+  assert.deepEqual([panneaux['fi-sauvegarde'].hidden, panneaux['fichiers-classeurs'].hidden, boutons.map(b => b.pressed), hote.dataset.fiMontre],
+    [true, false, ['false', 'true'], 'classeurs']);
+  assert.equal(F.montrerVue(hote, 'n’importe quoi'), 'sauvegarde');
+  assert.deepEqual([panneaux['fi-sauvegarde'].hidden, panneaux['fichiers-classeurs'].hidden], [false, true]);
+});
+
+test('PROMPT 45c (g) : ce que l’outil garde dans ce navigateur, en une rangée', () => {
+  assert.equal(F.direGarde(), 'Ce que l’outil garde dans ce navigateur : l’unité.');
+  assert.equal(F.direGarde({ vols: true }), 'Ce que l’outil garde dans ce navigateur : l’unité et les vols chargés.');
+  assert.equal(F.direGarde({ vols: true, mois: 6, calages: 1 }), 'Ce que l’outil garde dans ce navigateur : l’unité, les vols chargés, 6 mois passés et 1 calage.');
+});

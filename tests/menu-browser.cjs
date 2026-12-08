@@ -156,8 +156,9 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   await nav.aller(page,'at-planning');
   assert.equal(await page.locator('#at-export').isVisible(),false,'pas d’import ni d’export des équipes dans les résultats');
   assert.equal(await page.locator('#at-planning').isVisible(),true);
-  // Le classeur des temps par vol s'exporte depuis « Fichiers » (évolution 22 b) : son bouton y dit son classeur.
-  await nav.aller(page,'u-sauvegarde');
+  // Le classeur des temps par vol s'exporte depuis « Fichiers » (évolution 22 b) : son bouton y dit son classeur
+  // (PROMPT 45c g : dans la vue « Classeurs Excel »).
+  await nav.classeurs(page);
   assert.equal(await page.locator('#rg-export').isVisible(),true);
   assert.equal(await page.locator('#fi-classeurs tr[data-classeur=equipes-chemins] #at-export').isVisible(),true,'le classeur des équipes et des chemins aussi');
   assert.equal(await page.locator('#fi-classeurs tr[data-classeur=equipes-chemins] #at-export').getAttribute('title'),'Les équipes, ce qu’elles préparent et les chemins, dans un classeur Excel','un export dit ce qu’il contient');
@@ -248,7 +249,11 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   assert.equal(await courant(),'fichiers','« Fichiers » dit qu’on y est ; aucune autre entrée n’est ouverte');
   assert.equal(await page.locator('#ariane-partie').textContent(),'Fichiers');
   assert.equal(await page.locator('#menu [data-sous-onglet]:not(:visible)').count(),0,'le menu reste entier');
-  assert.equal(await page.locator('#model-limits').isVisible(),true);
+  // PROMPT 45c (g) : les limites du calcul sont derrière le « ? » de la page ; le tableau des classeurs, dans sa vue.
+  await page.locator('#page-aide-btn').click();await attendre();
+  assert.equal(await page.locator('#page-aide #model-limits').isVisible(),true);
+  await page.locator('#page-aide-btn').click();await attendre();
+  await page.locator('#panel-donnees [data-fi-vue="classeurs"]').click();await attendre();
   // (Évolution 22 e : l'export des liens est une ligne du tableau des classeurs ; leurs outils d'édition ne suivent pas.)
   assert.equal(await page.locator('#fi-classeurs tr[data-classeur=liens] #fc-export').isVisible(),true);
   assert.equal(await page.locator('#so-outils [data-vue-outils=flux]').isVisible(),false,'les outils des liens ne suivent pas dans « Fichiers »');

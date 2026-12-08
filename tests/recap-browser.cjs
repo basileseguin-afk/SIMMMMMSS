@@ -26,7 +26,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   // Le classeur « Temps par vol, vue d'ensemble », exporté depuis « Fichiers ».
   const fichier=path.join(os.tmpdir(),'recap-'+process.pid+'.xlsx');
   const exporter=async()=>{
-    await nav.aller(page,'u-sauvegarde');
+    await nav.classeurs(page);   // (PROMPT 45c g : la vue « Classeurs Excel »)
     const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-classeurs tr[data-classeur=temps] #rg-recap-export').click()]);
     await dl.saveAs(fichier);return T.lireClasseur(fs.readFileSync(fichier));
   };

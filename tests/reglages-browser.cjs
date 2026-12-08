@@ -128,8 +128,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await valeur('*/BC'),70);
 
   // 8. Le barème s'exporte en Excel et se réimporte : c'est ainsi qu'une étude arrive en bloc. (Depuis « Fichiers »,
-  //    évolution 22 b ; « Remettre les temps par vol d'exemple » est dans « Réglages de la simulation ».)
-  await nav.aller(page,'u-sauvegarde');await attendre();
+  //    évolution 22 b, vue « Classeurs Excel » depuis le PROMPT 45c g ; « Remettre les temps par vol d'exemple » est dans
+  //    « Réglages de la simulation ».)
+  await nav.classeurs(page);await attendre();
   const dl=await Promise.all([page.waitForEvent('download'),page.locator('#rg-export').click()]);
   assert.match(dl[0].suggestedFilename(),/^ory-bareme-.*\.xlsx$/);
   const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-'));

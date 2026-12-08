@@ -62,8 +62,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 3. (Chercher une compagnie, une équipe ou un service dans la vue d'ensemble : la liste des services, à gauche, la
   //    remplace — un service, ses équipes.)
 
-  // 4. Le fichier de paramétrage : exporté, modifié dans « Excel », réimporté — depuis « Fichiers ».
-  await nav.aller(page,'u-sauvegarde');
+  // 4. Le fichier de paramétrage : exporté, modifié dans « Excel », réimporté — depuis « Fichiers » (sa vue « Classeurs
+  //    Excel », PROMPT 45c g).
+  await nav.classeurs(page);
   const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-classeurs tr[data-classeur=equipes] #rc-export').click()]);
   const fichier=path.join(os.tmpdir(),'cases-'+process.pid+'.xlsx');await dl.saveAs(fichier);
   const feuilles=await T.lireClasseur(fs.readFileSync(fichier));

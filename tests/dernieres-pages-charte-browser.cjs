@@ -28,7 +28,13 @@
  *      « Contrôles » : la phrase de la page tient en moins de douze mots, celle d'avant est derrière le « ? » ; « N autres
  *      informations » ne se déplie plus, tous les points se lisent, chaque colonne défile dans sa zone ; leurs textes
  *      sont ceux du registre ; sans point bloquant, la page tient encore le budget ;
- *   9. tests/charte-dette.json ne porte plus aucune des pages du prompt ;
+ *   7. « Fichiers » : la phrase de la page ; deux vues, « Sauvegarde » et « Classeurs Excel » ; « Sauvegarde » : les quatre
+ *      boutons, trois rangées (la dernière sauvegarde, la place prise, ce que l'outil garde), une ligne d'alerte de moins
+ *      de douze mots, la version servie ; un seul « ? », qui porte ce que disaient ses quatre replis et la carte « Ce que
+ *      le calcul ne sait pas faire » ; « Classeurs Excel » : le même tableau, un classeur vide est un lien, « Importer »
+ *      et « Exporter » des boutons de rangée, une phrase de moins de douze mots ; un lien venu d'ailleurs ouvre les
+ *      classeurs ; la vue vaut pour la visite ;
+ *   9. tests/charte-dette.json ne porte plus aucune page (`pages` est vide) ;
  *  10. le résultat d'une journée est celui de la base du prompt (9950d91), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto'), fs = require('node:fs');
@@ -498,13 +504,92 @@ async function controles(page) {
   await page.evaluate(() => Sim.unite.rendrePas()); await attendre(page, 150);
 }
 
+/* ---- « Fichiers » ----------------------------------------------------------------------------------------------- */
+
+const VUES_FICHIERS = [['sauvegarde', 'Sauvegarde'], ['classeurs', 'Classeurs Excel']];
+const vueFichiers = async (page, k) => { await page.locator(`#panel-donnees [data-fi-vue="${k}"]`).click(); await attendre(page, 200); };
+
+/** 1, 2, 7. Les deux vues de « Fichiers » au budget. */
+async function budgetFichiers(page, ou, verifierAtteinte) {
+  await nav.aller(page, 'u-sauvegarde'); await attendre(page, 300); await sansNotifs(page);
+  for (const [k, t] of VUES_FICHIERS) {
+    await vueFichiers(page, k);
+    await auBudget(page, 'u-sauvegarde', ou + ', Fichiers › ' + t);
+    if (verifierAtteinte) await atteignable(page, '#panel-donnees', ou + ', Fichiers › ' + t);
+  }
+  await vueFichiers(page, 'sauvegarde');
+}
+
+/** 7. « Fichiers » : la phrase, les deux vues, ce que porte chacune, le seul « ? », les liens venus d'ailleurs. */
+async function fichiers(page) {
+  await nav.aller(page, 'u-sauvegarde'); await attendre(page, 300);
+  assert.equal(L.net(await page.locator('#view-intro').innerText()), 'Sauvegardez votre travail, ou passez par Excel.');
+  assert.deepEqual(await page.locator('#panel-donnees [data-fi-vue]').evaluateAll(bs => bs.map(b => [b.dataset.fiVue, b.textContent.trim(), b.getAttribute('aria-pressed')])),
+    [['sauvegarde', 'Sauvegarde', 'true'], ['classeurs', 'Classeurs Excel', 'false']], 'deux vues ; la page s’ouvre sur la sauvegarde');
+  // « Sauvegarde » : les quatre boutons, puis trois rangées, la ligne d'alerte, la version servie ; plus rien ne se replie.
+  const v = await page.evaluate(() => {
+    const z = document.getElementById('fi-sauvegarde'), net = t => t.replace(/\s+/g, ' ').trim();
+    return { boutons: [...z.querySelectorAll('.row-btns > button')].map(b => net(b.textContent)),
+      rangees: [...z.querySelectorAll('ul.fi-rangees > li')].map(l => l.id),
+      alerte: net(z.querySelector('.fi-alerte').textContent), version: net(z.querySelector('#rg-version').textContent),
+      replis: document.querySelectorAll('#panel-donnees details').length, ordre: [...z.children].map(c => ['row-btns', 'fi-rangees', 'fi-alerte', 'rg-version'].find(k => c.classList.contains(k)) || c.tagName.toLowerCase()) };
+  });
+  assert.deepEqual(v.boutons, ['Tout sauvegarder', 'Exporter sans les vols', 'Restaurer un fichier', 'Remettre l’outil à zéro']);
+  assert.deepEqual(v.rangees, ['sauvegarde-date', 'sauvegarde-place', 'sauvegarde-garde'], 'la dernière sauvegarde, la place prise, ce que l’outil garde');
+  assert.match(await page.locator('#sauvegarde-garde').innerText(), /^Ce que l’outil garde dans ce navigateur : l’unité/);
+  assert.equal(v.alerte, 'Ce fichier contient le plan réel : ne le publiez pas.');
+  assert.ok(nMots(v.alerte) < 12, 'la ligne d’alerte tient en moins de douze mots');
+  assert.match(v.version, /^Version servie : [0-9a-f]{4,}$/);
+  assert.equal(v.replis, 0, 'plus rien ne se replie');
+  assert.deepEqual(v.ordre.filter(c => ['row-btns', 'fi-rangees', 'fi-alerte', 'rg-version'].includes(c)), ['row-btns', 'fi-rangees', 'fi-alerte', 'rg-version'], 'dans cet ordre');
+  // Un seul « ? » : ce que disaient les quatre replis, la carte des limites, les phrases d'avant.
+  assert.equal(await page.locator('#page-aide-btn').isVisible(), true, 'le « ? » de la page, seul : rien ne se replie plus');
+  const t = await aide(page);
+  for (const x of ['Tout sauvegarder ou restaurer un fichier ; et, classeur par classeur : importer, exporter, classeur vide à remplir.',
+    'Sauvegardez avant de fermer, et à chaque étape importante de votre tracé.',
+    'Ce fichier contient le plan réel de l’unité : gardez-le hors du dépôt public.',
+    'Où vivent vos données ?', 'Un seul fichier les réunit tous.', 'Comment se passe la restauration ?',
+    'La restauration est refusée en entier si une partie est invalide', 'Site et fichier local : deux stockages',
+    'ne partagent pas le même stockage', 'Ce que le calcul ne sait pas faire', 'C’est un prototype : il sert à comparer des essais entre eux',
+    'Les limites connues', 'Temps par vol non calibrés', 'Calcul sans aléa', 'aucun temps pour changer de compagnie',
+    'Un classeur par ligne : exportez-le, modifiez-le dans Excel, réimportez-le.', 'Une équipe, un service ou un temps par vol se règle aussi un par un']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
+  // « Classeurs Excel » : le même tableau ; un classeur vide est un lien ; une phrase de moins de douze mots.
+  await vueFichiers(page, 'classeurs');
+  const p = L.net(await page.locator('#fichiers-classeurs > p').innerText());
+  assert.equal(p, 'Exportez un classeur, modifiez-le dans Excel, puis réimportez-le.');
+  assert.ok(nMots(p) < 12);
+  const c = await page.evaluate(() => ({ lignes: [...document.querySelectorAll('#fi-classeurs tbody tr')].map(r => r.dataset.classeur),
+    vides: [...document.querySelectorAll('#fi-classeurs td[data-fi-sens="vide"] button')].map(b => b.matches('.lien-discret:not(.btn)')),
+    gestes: [...document.querySelectorAll('#fi-classeurs td:is([data-fi-sens="importer"],[data-fi-sens="exporter"]) button:not([data-page])')].map(b => b.matches('.btn')) }));
+  assert.deepEqual(c.lignes, ['vols', 'retours', 'equipes-chemins', 'horaires', 'equipes', 'temps', 'etude', 'journee', 'periode', 'liens', 'apprentissage'], 'le même tableau');
+  assert.ok(c.vides.length === 4 && c.vides.every(Boolean), 'les classeurs vides sont des liens');
+  assert.ok(c.gestes.length >= 15 && c.gestes.every(Boolean), '« Importer » et « Exporter » restent des boutons');
+  // La vue vaut pour la visite ; une nouvelle visite s'ouvre sur la sauvegarde.
+  await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'u-sauvegarde'); await attendre(page, 200);
+  assert.equal(await page.locator('#panel-donnees [data-fi-vue="sauvegarde"]').getAttribute('aria-pressed'), 'true');
+  // Un lien venu d'ailleurs ouvre « Classeurs Excel » : « Importer ou exporter : Fichiers → » (Services et équipes, Chemins), la
+  // page elle-même (`lieu`).
+  for (const depuis of ['mu-services', 'mu-flux']) {
+    await nav.aller(page, depuis); await attendre(page, 300);
+    const lien = page.locator('.vers-fichiers:visible').first();
+    assert.equal(L.net(await lien.innerText()), 'Importer ou exporter : Fichiers →', depuis + ' : son lien');
+    await lien.click(); await attendre(page, 300);
+    assert.equal(await page.evaluate(() => document.body.dataset.sous), 'u-sauvegarde');
+    assert.equal(await page.locator('#panel-donnees [data-fi-vue="classeurs"]').getAttribute('aria-pressed'), 'true', depuis + ' : le lien ouvre « Classeurs Excel »');
+    assert.equal(await page.locator('#fichiers-classeurs').isVisible(), true);
+  }
+  await page.evaluate(() => Sim.onglets.choisir('u-sauvegarde', false, false, 'classeurs')); await attendre(page, 200);
+  assert.equal(await page.locator('#panel-donnees [data-fi-vue="classeurs"]').getAttribute('aria-pressed'), 'true');
+  await vueFichiers(page, 'sauvegarde');
+}
+
 /* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
 
 /** 9. La dette ne porte plus les pages du prompt. */
 function dette() {
   const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'charte-dette.json'), 'utf8'));
-  const restent = PAGES.filter(p => d.pages[p]);
-  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe', 'mu-flux', 'rg-simulation', 'mu-pas'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
+  assert.deepEqual(PAGES.filter(p => d.pages[p]), [], 'la dette ne porte plus les pages du prompt');
+  assert.deepEqual(d.pages, {}, '« pages » est vide');
 }
 
 /** 10. Le résultat d'une journée : celui de la base, à l'octet près. */
@@ -525,21 +610,25 @@ async function principal() {
       await budgetChemins(page, theme + ', fictive', false);
       await budgetReglages(page, theme + ', fictive', false);
       await budgetControles(page, theme + ', fictive', false);
+      await budgetFichiers(page, theme + ', fictive', false);
       if (theme === 'clair') {
         await services(page); await liensVersServices(page); await equipes(page); await chemins(page); await pointsAnciens(page);
-        await reglages(page); await controles(page);
+        await reglages(page); await controles(page); await fichiers(page);
       }
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
-    {
-      const { page, erreurs, site } = await ouvrir(browser, 'grande', 'clair');
-      await resultat(page, 'grande');
-      await budgetServices(page, 'clair, grande', true);
-      await budgetEquipes(page, 'clair, grande', true);
-      await budgetChemins(page, 'clair, grande', true);
-      await budgetReglages(page, 'clair, grande', true);
-      await budgetControles(page, 'clair, grande', true);
+    // La grande unité, dans les deux thèmes ; tout s'atteint à la souris (vérifié dans le thème clair : le thème ne
+    // change ni les tailles ni les places).
+    for (const theme of ['clair', 'sombre']) {
+      const { page, erreurs, site } = await ouvrir(browser, 'grande', theme), ou = theme + ', grande', atteinte = theme === 'clair';
+      if (theme === 'clair') await resultat(page, 'grande');
+      await budgetServices(page, ou, atteinte);
+      await budgetEquipes(page, ou, atteinte);
+      await budgetChemins(page, ou, atteinte);
+      await budgetReglages(page, ou, atteinte);
+      await budgetControles(page, ou, atteinte);
+      await budgetFichiers(page, ou, atteinte);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

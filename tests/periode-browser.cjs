@@ -280,7 +280,7 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   await importer('vols-dates-2.csv',CSV.replace(/,NORD,GROS,DEP,06:10,/g,',NORD,GROS,DEP,06:20,'));
   assert.equal(await etat(),'a-relancer');
   // À relancer : le classeur de la période attend le nouveau calcul.
-  await nav.aller(page,'u-sauvegarde');await attendre(300);
+  await nav.classeurs(page);await attendre(300);   // (PROMPT 45c g : la vue « Classeurs Excel »)
   assert.equal(await page.locator('#fi-periode').isDisabled(),true);
   assert.match(await page.locator('#fi-classeurs tr[data-classeur=periode] .fi-raison').innerText(),/À relancer d’abord/);
   assert.equal(await page.locator('#journee-periode .vers-fichiers').count(),0,'la page Période n’y mène plus tant que la période est à relancer');
@@ -293,7 +293,7 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   assert.ok(!(await pagesResultats()).includes('j-periode'));
   await verifier(null,null,'sans date : la journée d’aujourd’hui');
   // Sans programme daté, la journée s'exporte, comme avant ; la période n'a rien à exporter, et le dit.
-  await nav.aller(page,'u-sauvegarde');await attendre(300);
+  await nav.classeurs(page);await attendre(300);
   assert.equal(path.basename(await telecharger(()=>page.locator('#fi-journee-json').click())),'newrest-orly-journee.json');
   assert.equal(await page.locator('#fi-periode').isDisabled(),true);
   assert.equal(await page.locator('#fi-classeurs tr[data-classeur=periode] .fi-raison').innerText(),'Aucune période simulée.');

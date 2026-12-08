@@ -162,7 +162,9 @@
     { id: 'fichier', nom: 'Fichiers', ancien: 'Sauvegarde', ico: 'boite', couleur: 'var(--c-unite)', cache: true, bas: true,
       resume: 'Votre travail dans un fichier',
       pages: [
-        { id: 'u-sauvegarde', court: 'Fichiers', intro: 'Tout sauvegarder ou restaurer un fichier ; et, classeur par classeur : importer, exporter, classeur vide à remplir.' }
+        // PROMPT 45c (g) : deux vues, « Sauvegarde » et « Classeurs Excel » (fichiers-page.js) ; la phrase d'avant est derrière
+        // le « ? » (index.html).
+        { id: 'u-sauvegarde', court: 'Fichiers', intro: 'Sauvegardez votre travail, ou passez par Excel.' }
       ] }
   ];
   const CLE = 'ory-menu-pages';

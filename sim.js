@@ -1847,7 +1847,8 @@ function initOnglets(){
       // « Terminer » le plan ramène alors à elle.
       if(id==='j-plan'&&lieu==='plat'){choisirVueDirect('plat');Sim.pageAvantPlan='j-plan:plat';return;}
       if(id==='at-repas'&&lieu==='etapes'&&Sim.ateliers&&Sim.ateliers.ouvrirEtapes)return Sim.ateliers.ouvrirEtapes();
-      if(id==='u-sauvegarde'&&lieu==='classeurs'){const t=document.getElementById('fichiers-classeurs');if(t)t.scrollIntoView({block:'start'});return;}
+      // PROMPT 45c (g) : « Importer ou exporter : Fichiers → » ouvre la vue « Classeurs Excel » (avant : le tableau, plus bas).
+      if(id==='u-sauvegarde'){if(window.OrlyFichiers&&OrlyFichiers.montrerVue)OrlyFichiers.montrerVue(document.getElementById('panel-donnees'),lieu);return;}
       // « Ajouter une première compagnie » (l'accueil d'une unité vide, évolution 26 f) : le panneau d'ajout, ouvert.
       if(id==='mu-commandes'&&lieu==='ajout'&&Sim.commandes&&!lectureSeule){Sim.commandes.ouvrirAjout();return;}
       // Le récap des temps (évolution 28 e) : « Temps par vol », « Temps par vol par service », l'entrée de « Services ».
@@ -1934,6 +1935,9 @@ function majFichiers(){
   // La place que l'outil prend dans ce navigateur (retouche 50b.1), relue à chaque ouverture de la page.
   const place=document.getElementById('sauvegarde-place');
   if(place&&window.OrlyFichiers&&window.OrlyMoisAppris)place.textContent=OrlyFichiers.direPlace({caracteres:OrlyMoisAppris.place(localStorage).total});
+  // Ce que l'outil garde dans ce navigateur (PROMPT 45c g) : une rangée de la vue « Sauvegarde ».
+  const garde=document.getElementById('sauvegarde-garde');
+  if(garde&&window.OrlyFichiers&&OrlyFichiers.direGarde)garde.textContent=OrlyFichiers.direGarde(ceQueGardeLeNavigateur());
 }
 /* Ce que l'outil garde dans ce navigateur (retouche 50b.1) : les vols chargés, les mois passés, les calages (la question de la remise). */
 function ceQueGardeLeNavigateur(){
@@ -1988,6 +1992,15 @@ function initReglagesPage(){
 function initFichiers(){
   const hote=document.getElementById('fi-classeurs');
   if(hote&&window.OrlyFichiers)OrlyFichiers.poser(hote,document,OrlyFichiers.CLASSEURS,gestesFichiers());
+  // PROMPT 45c (g) : deux vues, « Sauvegarde » et « Classeurs Excel ». La vue choisie vaut pour la visite : quitter la page
+  // ramène la sauvegarde.
+  const donnees=document.getElementById('panel-donnees');
+  if(donnees&&window.OrlyFichiers&&OrlyFichiers.poserVues){
+    OrlyFichiers.poserVues(donnees,document);
+    if(typeof MutationObserver==='function')new MutationObserver(r=>{
+      if(r.some(x=>x.oldValue==='u-sauvegarde')&&document.body.dataset.sous!=='u-sauvegarde')OrlyFichiers.montrerVue(donnees,'sauvegarde');
+    }).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous']});
+  }
   // Les boutons d'import et d'export ont quitté la tête des pages (évolution 22 e) : chacune garde un lien vers « Fichiers ».
   const liens=document.querySelector('#so-outils [data-vue-outils=flux], #view-flux .fc-actions');
   if(liens&&!liens.querySelector('.vers-fichiers'))liens.insertAdjacentHTML('beforeend','<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</button>');
@@ -4830,9 +4843,10 @@ function installerCentreReglages() {
   const simHoraires=document.getElementById('rg-sim-horaires');
   if(simHoraires&&horaires)simHoraires.appendChild(horaires);
   // La version servie aide à diagnostiquer un cache périmé : elle n'a rien à
-  // faire au milieu des réglages, elle rejoint les limites du calcul.
-  const version=document.getElementById('rg-version'),limites=document.getElementById('model-limits');
-  if(version&&limites){delete version.dataset.sous;limites.appendChild(version);}
+  // faire au milieu des réglages. PROMPT 45c (g) : elle finit la vue « Sauvegarde » de « Fichiers » (avant : les limites
+  // du calcul, qui sont derrière le « ? »).
+  const version=document.getElementById('rg-version'),sauvegarde=document.getElementById('fi-sauvegarde');
+  if(version&&sauvegarde){delete version.dataset.sous;sauvegarde.appendChild(version);}
 }
 function showView(name) {
   if(editMode && name!=='plan')return;

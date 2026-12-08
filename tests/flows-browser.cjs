@@ -53,7 +53,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('#fc-list article').first().locator('[data-field=label]').fill('<img src=x onerror=alert(1)>');await page.locator('#fc-list article').first().locator('[data-action=reverse]').click();
   assert.equal(await page.locator('#fc-list article').count(),3,'blur does not swallow reverse click');assert.equal(await page.locator('#fc-list img').count(),0);
   await page.reload();await nav.vue(page,'flux');assert.equal(await page.evaluate(()=>Sim.flows.state.flows.length),old+8);
-  await nav.aller(page,'u-sauvegarde');   // (évolution 22 e : l'export et l'import des liens sont dans « Fichiers »)
+  await nav.classeurs(page);   // (évolution 22 e : l'export et l'import des liens sont dans « Fichiers », vue « Classeurs Excel »)
   const download=page.waitForEvent('download');await click('#fc-export');const d=await download;const exported=fs.readFileSync(await d.path(),'utf8');
   await page.locator('#fc-import').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"schema":"ory-flows","version":99}')});await page.waitForFunction(()=>document.getElementById('fc-status').textContent.includes('Import refusé'));assert.match(await page.locator('#fc-status').innerText(),/Import refusé/);
   assert.equal(await page.evaluate(()=>Sim.flows.state.flows.length),old+8);

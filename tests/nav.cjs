@@ -253,8 +253,8 @@ async function ajouterChemin(page) {
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
 }
 /* « Points à regarder ici », sur la page « Chemins » : depuis le PROMPT 45c (e), une ligne, et ses points dans
- * « Contrôles ». `pointsAnciens` rend le texte des points de « Contrôles » (tous lus : les informations repliées se
- * déplient) ; `gesteAncien` y fait le geste d'un point (« Passer au handling par vol »…), qui se faisait dans la boîte. */
+ * « Contrôles ». `pointsAnciens` rend le texte des points de « Contrôles » (tous lus ; depuis le PROMPT 45c f, rien ne
+ * s'y replie) ; `gesteAncien` y fait le geste d'un point (« Passer au handling par vol »…), qui se faisait dans la boîte. */
 async function pointsAnciens(page) {
   await aller(page, 'mu-pas'); await page.waitForTimeout(250);
   await page.locator('#mu-pas details').evaluateAll(ds => ds.forEach(d => { d.open = true; }));
@@ -369,16 +369,23 @@ async function lectureLiens(page) {
   if (await d.count() && !(await d.evaluate(e => e.open))) await d.locator('> summary').click();
   await page.waitForTimeout(200);
 }
+/* « Fichiers », vue « Classeurs Excel » (PROMPT 45c g : la page a deux vues ; on y arrive sur « Sauvegarde »). En
+ * version 2, la page « Fichiers » seule. */
+async function classeurs(page) {
+  await aller(page, 'u-sauvegarde'); await page.waitForTimeout(150);
+  const b = page.locator('#panel-donnees [data-fi-vue="classeurs"]');
+  if (await b.count() && (await b.getAttribute('aria-pressed')) !== 'true') { await b.click(); await page.waitForTimeout(150); }
+}
 /* Un bouton d'import ou d'export : en version 1 (évolution 22 e), il est rangé dans le tableau de « Fichiers ». S'il
  * n'est pas à l'écran, on y va. (En version 2, il est en tête de sa page : rien à faire.) */
 async function versFichiers(page, sel) {
   if (await page.locator(sel).first().isVisible().catch(() => false)) return;
-  if (await page.evaluate(s => !!document.querySelector('#fi-classeurs ' + s), sel)) { await aller(page, 'u-sauvegarde'); await page.waitForTimeout(200); }
+  if (await page.evaluate(s => !!document.querySelector('#fi-classeurs ' + s), sel)) await classeurs(page);
 }
 /* Exporter la journée en JSON : en version 1 (évolution 22 e), sur sa ligne dans « Fichiers » ; en version 2, « Exporter
  * les résultats », en tête de la Synthèse. Celui qui appelle attend le téléchargement. */
 async function exporterJournee(page) {
-  if (await v1(page)) { await aller(page, 'u-sauvegarde'); await page.waitForTimeout(200); await page.locator('#fi-journee-json').click(); return; }
+  if (await v1(page)) { await classeurs(page); await page.waitForTimeout(50); await page.locator('#fi-journee-json').click(); return; }
   await aller(page, 'j-chiffres'); await page.locator('#btn-export').click();
 }
 /* Exporter un classeur de résultats (Excel) : en version 1 (évolution 22 e), sur sa ligne dans « Fichiers » — puis on
@@ -386,7 +393,7 @@ async function exporterJournee(page) {
 async function exporterDepuisFichiers(page, ici, avant) {
   if (!(await v1(page))) { await page.locator(avant).click(); return; }
   const page0 = await page.evaluate(() => document.body.dataset.sous);
-  await aller(page, 'u-sauvegarde'); await page.waitForTimeout(200);
+  await classeurs(page); await page.waitForTimeout(50);
   await page.locator(ici).click();
   await aller(page, page0); await page.waitForTimeout(200);
 }
@@ -441,4 +448,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

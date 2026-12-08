@@ -369,8 +369,9 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.deepEqual([await heure(),await temps()],['03:15',54],'puis le temps par vol');
 
   /* ---- 10. leurs classeurs Excel restent, dans « Fichiers » -------------------------------------------------------- */
-  await nav.aller(page,'u-sauvegarde');
-  // (Évolution 22 e : le tableau porte tous les classeurs ; ceux des pages d'avant y gardent leur ligne et leurs boutons.)
+  await nav.classeurs(page);
+  // (Évolution 22 e : le tableau porte tous les classeurs ; ceux des pages d'avant y gardent leur ligne et leurs boutons.
+  // PROMPT 45c g : dans la vue « Classeurs Excel » de « Fichiers ».)
   assert.deepEqual(await page.locator('#fi-classeurs tbody tr').evaluateAll(ts=>ts.filter(t=>['equipes','temps','etude'].includes(t.dataset.classeur)).map(t=>[t.dataset.classeur,t.querySelector('th').firstChild.textContent,
     [...t.querySelectorAll('td')].map(td=>[...td.querySelectorAll('button')].map(b=>[b.id,b.textContent.trim(),b.getAttribute('aria-label')]))])),[
     ['equipes','Équipes et horaires',[[['rc-import-btn','Importer','Importer : Équipes et horaires']],[['rc-export','Exporter','Exporter : Équipes et horaires']],[]]],

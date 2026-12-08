@@ -1,15 +1,17 @@
 /* « Fichiers » (version 1, évolution 22 e) — tous les classeurs au même endroit, sur l'unité fictive.
- *   1. En haut, « Tout sauvegarder » et « Restaurer un fichier », la date de la dernière sauvegarde, et les limites du
- *      calcul. La date est une préférence du navigateur : elle n'entre pas dans le fichier de sauvegarde.
- *   2. Dessous, le tableau des classeurs : une ligne par classeur, trois colonnes — « Importer », « Exporter »,
- *      « Classeur vide à remplir » ; « sans objet » pour un sens qui n'existe pas.
+ *   1. La vue « Sauvegarde » : « Tout sauvegarder » et « Restaurer un fichier », la date de la dernière sauvegarde ; les
+ *      limites du calcul, derrière le « ? » de la page (PROMPT 45c g). La date est une préférence du navigateur : elle
+ *      n'entre pas dans le fichier de sauvegarde.
+ *   2. La vue « Classeurs Excel » : le tableau des classeurs, une ligne par classeur, trois colonnes — « Importer »,
+ *      « Exporter », « Classeur vide à remplir » ; « sans objet » pour un sens qui n'existe pas. Un classeur vide est un
+ *      lien (PROMPT 45c g).
  *   3. Chaque export d'aujourd'hui se fait depuis « Fichiers », et donne le même fichier : son nom, ses feuilles ; pour
  *      les vols, la planche retour et les liens, le même contenu que le bouton d'avant, resté en version 2 (gelée).
  *   4. Chaque import se fait depuis « Fichiers », et donne le même état : un classeur exporté, relu, ne change rien ;
  *      la planche importée est celle du fichier.
  *   5. Un geste qui ne peut pas se faire est grisé, et dit pourquoi ; un classeur vide a ses en-têtes, sans ligne.
  *   6. Plus aucun bouton d'import ou d'export en tête des autres pages : chacune garde un seul lien discret vers
- *      « Fichiers », qui mène au tableau. L'import des vols reste aussi sur « Programme ».
+ *      « Fichiers », qui ouvre la vue « Classeurs Excel ». L'import des vols reste aussi sur « Programme ».
  * Unité, vols, compagnies et équipes fictifs. (Les imports et les exports eux-mêmes, classeur par classeur, sont
  * éprouvés par excel, vols-page, planche, flows, periode, journee… — depuis « Fichiers », avec les mêmes valeurs.) */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
@@ -42,18 +44,23 @@ const TABLE='#fi-classeurs';
   const v1=await ouvrir(URL_V1),page=v1.page;
   await attendre(page,400);
 
-  /* ---- 1. en haut : tout sauvegarder, restaurer un fichier, la date de la dernière sauvegarde, les limites --------- */
+  /* ---- 1. la vue « Sauvegarde » : tout sauvegarder, restaurer un fichier, la date de la dernière sauvegarde ; les limites ---- */
   assert.equal(await page.locator('#view-title').textContent(),'Fichiers');
   assert.deepEqual(await page.locator('#sauvegarde-export, #sauvegarde-import-btn').allInnerTexts().then(t=>t.map(x=>x.trim())),['Tout sauvegarder','Restaurer un fichier']);
   assert.equal(await page.locator('#sauvegarde-date').innerText(),'Aucune sauvegarde faite depuis ce navigateur.');
-  assert.equal(await page.locator('#model-limits').isVisible(),true,'les limites du calcul, comme aujourd’hui');
+  // PROMPT 45c (g) : la page s'ouvre sur « Sauvegarde » ; les limites du calcul sont derrière le « ? » de la page.
+  assert.deepEqual(await page.locator('#panel-donnees [data-fi-vue]').evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-pressed')])),
+    [['Sauvegarde','true'],['Classeurs Excel','false']]);
+  assert.deepEqual([await page.locator('#fi-sauvegarde').isVisible(),await page.locator('#fichiers-classeurs').isVisible()],[true,false]);
+  assert.equal(await page.locator('#model-limits').isVisible(),false);
+  await page.locator('#page-aide-btn').click();await attendre(page,200);
+  assert.equal(await page.locator('#page-aide #model-limits').isVisible(),true,'les limites du calcul, derrière le « ? »');
+  await page.locator('#page-aide-btn').click();await attendre(page,150);
   assert.match(await page.locator('#model-limits').evaluate(e=>e.textContent),/Temps par vol non calibrés[\s\S]*Calcul sans aléa/);
   // Retouche 49.1 (h) : la page dit que la règle d'enchaînement joue (évolution 31), en une ligne, avec les mots du métier.
   const limites=await page.locator('#model-limits .limits-list li').evaluateAll(l=>l.map(e=>e.textContent));
   assert.equal(limites.length,6,'une ligne de plus, rien d’autre');
   assert.deepEqual(limites.filter(t=>t.includes('enchaîne')),['Une équipe enchaîne les commandes d’une même compagnie quand cela ne met rien en retard. Le calcul ne compte aucun temps pour changer de compagnie : cela change l’ordre et les heures de fin, pas le nombre de personnes.']);
-  // Le tableau est sous la sauvegarde.
-  assert.equal(await page.evaluate(()=>document.getElementById('sauvegarde-export').getBoundingClientRect().bottom<=document.getElementById('fi-classeurs').getBoundingClientRect().top),true);
   const sauve=await telecharger(page,()=>page.locator('#sauvegarde-export').click());
   assert.match(sauve.nom,/^ory-sauvegarde-\d{4}-\d\d-\d\d\.json$/);
   await attendre(page);
@@ -67,6 +74,8 @@ const TABLE='#fi-classeurs';
   assert.ok(await page.evaluate(()=>!!localStorage.getItem('ory-ui-derniere-sauvegarde')));
 
   /* ---- 2. le tableau des classeurs ------------------------------------------------------------------------------- */
+  await page.locator('#panel-donnees [data-fi-vue="classeurs"]').click();await attendre(page,150);
+  assert.deepEqual([await page.locator('#fi-sauvegarde').isVisible(),await page.locator('#fichiers-classeurs').isVisible()],[false,true]);
   assert.deepEqual(await page.locator(`${TABLE} thead th`).allInnerTexts().then(t=>t.map(x=>x.trim().toLowerCase())),['classeur','importer','exporter','classeur vide à remplir']);
   const lignes=await page.locator(`${TABLE} tbody tr`).evaluateAll(trs=>trs.map(tr=>[tr.dataset.classeur,tr.querySelector('th').firstChild.textContent.trim(),
     ...[...tr.querySelectorAll('td')].map(td=>[...td.querySelectorAll('button')].map(b=>b.textContent.trim()).join(' + ')||td.textContent.trim())]));
@@ -84,10 +93,14 @@ const TABLE='#fi-classeurs';
     // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans « Calage » (tests/calage-controles-browser.cjs).
     ['apprentissage','Classeur d’apprentissage','Dans Calage →','sans objet','Classeur vide']],'une ligne par classeur, un sens par colonne');
   // Chaque bouton nomme son classeur ; chaque ligne dit ce que le classeur contient.
-  for(const b of await page.locator(`${TABLE} tbody button:not(.lien-discret)`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-label')||'',b.closest('tr').querySelector('th').firstChild.textContent.trim()])))
+  for(const b of await page.locator(`${TABLE} tbody button:not([data-page])`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-label')||'',b.closest('tr').querySelector('th').firstChild.textContent.trim()])))
     assert.equal(b[1],b[0]+' : '+b[2],'le bouton nomme son classeur');
   // Le lien vers « Calage » (évolution 32) se nomme par son geste, sans sa flèche.
-  assert.deepEqual(await page.locator(`${TABLE} tbody button.lien-discret`).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Importer dans Calage : Classeur d’apprentissage']);
+  assert.deepEqual(await page.locator(`${TABLE} tbody button[data-page]`).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Importer dans Calage : Classeur d’apprentissage']);
+  // PROMPT 45c (g) : un classeur vide est un lien ; « Importer » et « Exporter » restent des boutons.
+  assert.deepEqual(await page.locator(`${TABLE} td[data-fi-sens="vide"] button`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.classList.contains('lien-discret'),b.classList.contains('btn')])),
+    [['Un jour (CSV)',true,false],['Programme daté (CSV)',true,false],['Classeur vide',true,false],['Classeur vide',true,false]]);
+  assert.equal(await page.locator(`${TABLE} td:is([data-fi-sens="importer"],[data-fi-sens="exporter"]) button:not([data-page]):not(.btn)`).count(),0);
   assert.equal(await page.locator(`${TABLE} tbody th small`).count(),11);
   assert.ok(await page.locator(`${TABLE} *`).evaluateAll(es=>Math.min(...es.filter(e=>e.children.length===0&&e.textContent.trim()&&e.getBoundingClientRect().width>0).map(e=>parseFloat(getComputedStyle(e).fontSize))))>=13,'texte de 13 px au moins');
 
@@ -161,7 +174,7 @@ const TABLE='#fi-classeurs';
   await choixPlanche.setFiles(fichierPlanche);
   await page.waitForFunction(()=>(Sim.ateliers.state.materiel.planche||[]).length===2);
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.materiel.planche.map(l=>[l.vol,l.cie,l.heure])),[['RET01','NORD','08:30'],['RET02','SUD','10:15']],'la planche importée d’ici est celle du fichier');
-  await nav.aller(page,'u-sauvegarde');await attendre(page);
+  await nav.classeurs(page);await attendre(page);
   assert.equal(await page.locator('#fi-planche-export').isDisabled(),false,'remplie, elle s’exporte');
   assert.equal(await page.locator(`${cellule('retours','exporter')} .fi-raison`).count(),0);
   const plancheV1=await telecharger(page,()=>page.locator('#fi-planche-export').click());
@@ -218,6 +231,7 @@ const TABLE='#fi-classeurs';
   await page.locator('.vers-fichiers:visible').click();await attendre(page,400);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'u-sauvegarde');
   assert.equal(await page.evaluate(()=>{const t=document.getElementById('fichiers-classeurs').getBoundingClientRect();return t.top>=0&&t.top<innerHeight;}),true,'le tableau est à l’écran');
+  assert.equal(await page.locator('#panel-donnees [data-fi-vue="classeurs"]').getAttribute('aria-pressed'),'true','le lien ouvre la vue « Classeurs Excel » (PROMPT 45c g)');
   // « Sauvegarde et limites », son nom d'avant, se cherche toujours.
   await nav.aller(page,'j-chiffres');
   await page.keyboard.press('Control+k');await page.waitForSelector('dialog.palette [role=option]');

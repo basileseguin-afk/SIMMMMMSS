@@ -4,8 +4,6 @@
 .fi-classeurs th[scope="row"] small{display:block;margin-top:2px;font-size:var(--ds-t-13);font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
 .fi-classeurs td{vertical-align:middle;white-space:nowrap}
 .fi-classeurs .fi-sans{font-size:var(--ds-t-13);color:var(--ds-texte-3)}
-/* Le tableau prend toute la largeur de la page, sous la sauvegarde et les limites (trois colonnes). */
-#fichiers-classeurs{column-span:all}
 #fichiers-classeurs .mini-note{margin:0 0 10px}
 
 /* Évolution 22 (e) : trois colonnes — « Importer », « Exporter », « Classeur vide à remplir » ; plusieurs boutons dans
@@ -13,21 +11,31 @@
 .fi-classeurs td[data-fi-sens]{white-space:normal}
 .fi-classeurs td[data-fi-sens] .btn{margin:2px 6px 2px 0}
 .fi-classeurs td .fi-raison{display:block;margin-top:2px;color:var(--ds-texte-2);font-size:var(--ds-t-13);font-weight:var(--ds-g-normal)}
-#sauvegarde-date{margin:6px 0 0}
 /* Le lien discret vers « Fichiers », là où étaient les boutons d'import et d'export. */
 .vers-fichiers{font-size:var(--ds-t-13);white-space:nowrap}
 
-/* La page tient dans l'écran d'un portable (1 366 × 768) : la sauvegarde et les limites en haut, côte à côte ; le
-   tableau des classeurs prend la hauteur qui reste, et défile seul, ses en-têtes en vue. */
+/* La page tient dans l'écran d'un portable (1 366 × 768). PROMPT 45c (g) : deux vues, « Sauvegarde » et « Classeurs
+   Excel », sous leur barre ; une seule se montre (fichiers-page.js `montrerVue`). Le tableau des classeurs prend la
+   hauteur qui reste, et défile seul, ses en-têtes en vue. (Avant : la sauvegarde et les limites en haut, côte à côte,
+   le tableau dessous.) */
 body[data-sous="u-sauvegarde"] #view-flux:not([hidden]){display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}
 body[data-sous="u-sauvegarde"] #view-flux>*{flex:none}
-body[data-sous="u-sauvegarde"] #view-flux>#panel-donnees{flex:1 1 0;min-height:0;columns:auto;display:grid;
-  grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto minmax(180px,1fr);gap:12px 16px}
-/* Retouche 50b.1 : avec « Remettre l'outil à zéro », la sauvegarde a quatre boutons ; à 1 366 px, ils tiennent sur une
-   ligne quand elle prend deux tiers de la largeur (les limites, un tiers). Plus étroit, la rangée passe à la ligne. */
-body[data-sous="u-sauvegarde"] #view-flux>#panel-donnees{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+body[data-sous="u-sauvegarde"] #view-flux>#panel-donnees{flex:1 1 0;min-height:0;columns:auto;display:flex;flex-direction:column;gap:12px}
 body[data-sous="u-sauvegarde"] #panel-donnees>.panneau{margin:0;break-inside:auto}
-#panel-donnees>#fichiers-classeurs{grid-column:1/-1;min-height:0;display:flex;flex-direction:column}
+#panel-donnees>.fi-vues{flex:none;display:flex;flex-wrap:wrap;margin:0}
+#panel-donnees>#fi-sauvegarde{flex:none}
+#panel-donnees>#fichiers-classeurs{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+#panel-donnees>.fi-vue[hidden]{display:none}
+/* « Sauvegarde » : les quatre boutons, puis trois rangées dans un cadre — la dernière sauvegarde, la place prise, ce que
+   l'outil garde ; l'état d'une sauvegarde ou d'une restauration quand il y en a un ; la ligne d'alerte ; la version. */
+.fi-rangees{list-style:none;margin:8px 0;padding:0;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2)}
+.fi-rangees>li{margin:0;padding:6px 12px;color:var(--ds-texte-2)}
+.fi-rangees>li+li{border-top:1px solid var(--ds-bordure)}
+#sauvegarde-etat:empty{display:none}
+.fi-alerte{margin:0}
+#fi-sauvegarde>.rg-version{margin:6px 0 0}
+/* « Classeurs Excel » : un classeur vide est un lien ; « Importer » et « Exporter » restent des boutons. */
+.fi-classeurs td[data-fi-sens="vide"] .lien-discret{display:inline-block;margin:2px 14px 2px 0}
 #fichiers-classeurs>#fi-classeurs{flex:1 1 0;min-height:0;overflow:auto}
 #fi-classeurs .table-scroll{overflow:visible}
 #fi-classeurs .fi-classeurs thead th{position:sticky;top:0;z-index:1;background:var(--ds-surface-2)}
@@ -50,7 +58,6 @@ body[data-sous="u-sauvegarde"] #panel-donnees>.panneau .mini-note{margin:0 0 4px
 body[data-sous="u-sauvegarde"] #panel-donnees>.panneau .row-btns{margin:2px 0}
 body[data-sous="u-sauvegarde"] #panel-donnees .import-report{margin:4px 0;padding:4px 10px}
 body[data-sous="u-sauvegarde"] #panel-donnees details.aide.bloc{margin:2px 0 0}
-#sauvegarde-date{margin:2px 0 0}
 #fichiers-classeurs .mini-note{margin:0 0 6px}
 #fi-classeurs .fi-classeurs thead th{white-space:nowrap;padding-block:7px}
 #fi-classeurs .fi-classeurs tbody :is(th,td){padding-block:6px}
