@@ -100,11 +100,12 @@ function classeur(dossier){
   aJour(await etat(calage.id),'après une actualisation');
 
   /* ==== 2. une règle d'import changée : à refaire ; remise : à jour ==== */
-  /** Les ICAO exclus, changés dans leur section de « Programme des vols », comme à la main. */
+  /** Les ICAO exclus, changés dans leur panneau de « Programme des vols », comme à la main. */
   const changer=async valeur=>{
     await nav.aller(page,'v-programme');
     const section=page.locator('#winrest-regles');
-    if(!await section.evaluate(d=>d.open))await section.locator('summary').click();
+    // Les règles s'ouvrent dans un panneau à côté de la page, par leur bouton (prompt 45b e).
+    if(await section.isHidden())await page.locator('#vp-regles-btn').click();
     const champ='#winrest-regles [data-wr-liste=icaoExclus]';
     await page.fill(champ,valeur);await page.dispatchEvent(champ,'change');await page.waitForTimeout(150);
   };

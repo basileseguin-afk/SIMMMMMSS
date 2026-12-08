@@ -56,11 +56,14 @@ const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),J=F.heureDuPicAttendue(sa
   assert.equal(await page.locator('#bilan-14d .bilan-cle').filter({hasText:'Commande la plus en retard'}).locator('.bilan-v').textContent(),'aucune');
   await page.evaluate(()=>document.getElementById('bilan-14d').remove());
 
-  // 2. Heure de chaque commande : la marge et son tri ; « Retirer » dans le menu.
+  // 2. Heure de chaque commande : la marge et son tri ; « Trier par » (prompt 45b b).
   await nav.aller(page,'at-repas');await attendre();
-  // Évolution 15 (c) : les exceptions d'abord, les commandes à l'heure repliées ; on déplie, et le tri vaut dans chaque groupe.
-  if(await page.locator('#at-classes .at-deplier[aria-expanded=false]').count()){await page.locator('#at-classes .at-deplier').click();await attendre();}
-  const groupes=await page.locator('#at-classes tbody').evaluateAll(bs=>bs.map(b=>[...b.querySelectorAll('tr')].filter(tr=>tr.querySelector('th[data-classe]')).map(tr=>tr.querySelector('.at-marge').dataset.marge)).filter(g=>g.length));
+  // Évolution 15 (c) : les exceptions d'abord, puis les commandes à l'heure (prompt 45b b : sans rien à déplier, une
+  // rangée « N commandes à l'heure » les sépare) ; le tri vaut dans chaque groupe.
+  const parGroupe=cle=>page.locator('#at-classes tbody').evaluate((b,k)=>{const g=[[]];
+    for(const tr of b.querySelectorAll('tr')){if(tr.classList.contains('at-groupe'))g.push([]);else if(tr.querySelector('th[data-classe]'))g[g.length-1].push(k==='nom'?tr.querySelector('th').dataset.classe:tr.querySelector('.at-marge').dataset.marge);}
+    return g.filter(x=>x.length);},cle);
+  const groupes=await parGroupe('marge');
   const lignes=await page.locator('#at-classes tbody tr:has(th[data-classe])').evaluateAll(trs=>trs.map(tr=>({id:tr.querySelector('th').dataset.classe,
     marge:tr.querySelector('.at-marge').dataset.marge,texte:tr.querySelector('.at-marge').textContent.trim(),
     barre:tr.querySelector('.at-marge-barre i')&&getComputedStyle(tr.querySelector('.at-marge-barre i')).backgroundColor})));
@@ -80,19 +83,15 @@ const sauvegarde=F.sauvegardeFictive(),CSV=F.volsCsv(),J=F.heureDuPicAttendue(sa
    assert.deepEqual(av,[...av].sort((a,b)=>a-b),'de la plus petite marge à la plus grande, dans chaque groupe');
    assert.ok(g.indexOf(null)<0||g.slice(g.indexOf(null)).every(m=>m==null),'les commandes sans marge à la fin de leur groupe');
   }
-  assert.equal(await page.locator('#at-classes th[aria-sort="ascending"]').textContent().then(t=>t.trim()),'Marge▲');
-  await page.locator('#at-classes [data-at-action=classe-trier][data-cle=marge]').click();await attendre();
-  const inverses=await page.locator('#at-classes tbody').evaluateAll(bs=>bs.map(b=>[...b.querySelectorAll('.at-marge')].map(x=>x.dataset.marge).filter(m=>m!==undefined).map(Number)).filter(g=>g.length));
-  for(const g of inverses)assert.deepEqual(g,[...g].sort((a,b)=>b-a),'un second clic : de la plus grande à la plus petite');
-  await page.locator('#at-classes [data-at-action=classe-trier][data-cle=marge]').click();await attendre();
-  // « Retirer » n'est plus à la vue : il est dans le menu « … » de la ligne.
-  const premier=lignes[0].id,retirer=page.locator(`#at-classes [data-at-action=classe-supprimer][data-classe="${premier}"]`);
-  assert.equal(await retirer.isVisible(),false,'« Retirer » ne se voit pas d’emblée');
-  const menu=page.locator('#at-classes tbody tr',{has:page.locator(`th[data-classe="${premier}"]`)}).locator('.at-menu > summary');
-  assert.match(await menu.getAttribute('aria-label'),/^Actions pour /);
-  await menu.click();await attendre(100);
-  assert.equal(await retirer.isVisible(),true,'le menu « … » l’ouvre');
-  await menu.click();
+  assert.equal(await page.locator('#at-classes th[aria-sort="ascending"]').textContent().then(t=>t.trim()),'Marge');
+  assert.equal(await page.locator('#at-repas-barre [data-at-tri]').inputValue(),'marge','« Trier par » : la marge, par défaut');
+  await page.selectOption('#at-repas-barre [data-at-tri]','nom');await attendre();
+  assert.equal(await page.locator('#at-classes th[aria-sort="ascending"]').textContent().then(t=>t.trim()),'Commande');
+  for(const g of await parGroupe('nom'))assert.deepEqual(g,[...g].sort((a,b)=>a.localeCompare(b)),'par commande, dans chaque groupe');
+  await page.selectOption('#at-repas-barre [data-at-tri]','marge');await attendre();
+  // « Retirer du programme » a quitté la page (prompt 45b b) : plus de menu « … », plus de colonne « Actions ».
+  assert.equal(await page.locator('#at-classes .at-menu, #at-classes [data-at-action=classe-supprimer]').count(),0,'plus de menu « … »');
+  assert.equal(await page.locator('#at-classes thead th').count(),7,'7 colonnes');
 
   // 3. Étapes de chaque commande : les en-têtes et la première colonne restent à la vue.
   //    (Évolution 22 c : le tableau se lit dans « Détails › Commandes », déplié sous les commandes.)

@@ -66,24 +66,19 @@ const REGLAGES=['partages','disposition','attentes','rayonnages'];
      return dessinee();};
    /** Sous 1 500 px de large, « En ce moment » est replié à l'ouverture de la page : les captures de la scène le montrent ainsi. */
    const portable=largeur<1500;
-   /** Replie ou déplie la légende (repliée, elle ne cache rien d'une zone vue de près). */
-   const legende=async ouverte=>{
-     if(await page.evaluate(()=>document.getElementById('direct-coin').open)!==ouverte)await page.locator('#direct-coin > summary').click();
-     await page.waitForFunction(o=>document.getElementById('direct-coin').open===o,ouverte);};
-   /** Cadre la scène sur un service : choisi à côté de la scène, puis « Cadrer » (sur un portable, « En ce moment » replié ensuite) ; la légende repliée. */
+   /** Cadre la scène sur un service : choisi à côté de la scène, puis « Cadrer » (sur un portable, « En ce moment » replié ensuite). */
    const cadrerSur=async service=>{
-     await legende(false);
      await enCeMoment(true);
      await page.locator(`#direct-panneau-corps .dq-personnes [data-direct-service="${service}"]`).click();
      await page.waitForFunction(s=>Sim.direct.etatVue().selection===s&&!!document.querySelector(`#direct-panneau-corps .dp-detail[data-service="${s}"]`),service);
      if(portable)await enCeMoment(false);
      return bouton('cadrer');};
    const decadrer=async()=>{await enCeMoment(true);await page.locator('#direct-panneau-corps [data-direct-retour]').click();await page.waitForFunction(()=>!Sim.direct.etatVue().selection);
-     if(portable)await enCeMoment(false);await legende(true);return bouton('tout');};
-   /** La légende, dans son coin : visible, et sans passer sur la barre de la scène. */
-   const legendeEtBarre=async mot=>{const [leg,cmd]=await Promise.all([page.locator('#direct-coin').boundingBox(),page.locator('#direct-cmd').boundingBox()]);
-     assert.ok(leg&&cmd,mot+' : la légende et la barre sont là');
-     assert.ok(leg.x+leg.width<=cmd.x+0.5||leg.y+leg.height<=cmd.y+0.5||cmd.y+cmd.height<=leg.y+0.5,mot+' : la légende ne passe pas sur la barre');};
+     if(portable)await enCeMoment(false);return bouton('tout');};
+   /** Sur la toile, la barre de la scène seule : la légende est derrière le « ? » de la page (prompt 45b g). */
+   const legendeEtBarre=async mot=>{const [coin,cmd,vue]=await Promise.all([page.locator('#direct-coin').count(),page.locator('#direct-cmd').boundingBox(),page.locator('#direct-legende').isVisible()]);
+     assert.ok(cmd,mot+' : la barre est là');
+     assert.deepEqual([coin,vue],[0,false],mot+' : pas de légende sur la toile');};
    /** La zone d'un service est à l'écran, entière. */
    const zoneALEcran=async(id,mot)=>{const b=await page.evaluate(id=>{const v=Sim.direct,z=v.site.zones.find(q=>q.id===id),e=v.etatVue(),c=[[z.x,z.y],[z.x+z.w,z.y],[z.x,z.y+z.h],[z.x+z.w,z.y+z.h]].map(p=>v.ecranDe(p[0],p[1],0));
        return {coins:c,w:e.ecran.w,h:e.ecran.h};},id);
@@ -158,19 +153,15 @@ const REGLAGES=['partages','disposition','attentes','rayonnages'];
     assert.deepEqual(await panneau.locator('.dd-colonne').evaluateAll(l=>l.map(c=>[...c.querySelectorAll('li.dd-zone')].map(z=>z.dataset.ddZone))),DISPOSITION.colonnes,V+'chaque colonne, ses zones de haut en bas');
     assert.deepEqual(await panneau.locator('.dd-rangees li.dd-zone').evaluateAll(l=>l.map(z=>z.dataset.ddZone)),['plonge','quais'],V+'les deux rangées du bas');
     assert.equal(await page.locator('#dd-pastille').isVisible(),false,V+'rien à signaler : pas de nombre sur le bouton');
-    // Le panneau tient dans la page. Sur un portable, la toile est étroite : la légende laisse la place au site qu'on
-    // dispose ; sur un grand écran elle reste dans son coin, sans passer sur la barre.
+    // Le panneau tient dans la page ; la toile n'a que sa barre (la légende est derrière le « ? » de la page).
     const bp=await panneau.boundingBox();
     assert.ok(bp.x>=0&&bp.x+bp.width<=largeur+0.5&&bp.width>=260,V+'le panneau est dans la page');
-    const toile=await page.evaluate(()=>document.getElementById('direct-toile').clientWidth);
-    if(toile<=980)assert.equal(await page.locator('#direct-coin').isVisible(),false,V+'toile étroite ('+toile+' px) : pas de légende sur le site qu’on dispose');
-    else await legendeEtBarre(V+'le panneau ouvert');
+    await legendeEtBarre(V+'le panneau ouvert');
     const e3=await bouton('tout');
     tient(e3,V+'le panneau ouvert');
     await capturer('3-panneau-disposer-les-zones');
     await page.locator('#dd-fermer').click();
     await page.waitForFunction(()=>!document.body.classList.contains('direct-dispose'));
-    assert.equal(await page.locator('#direct-coin').isVisible(),true,V+'le panneau fermé : la légende revient');
     await enCeMoment(!portable);
     await regler(()=>{Sim.ateliers.regleDisposition(null,'');});
     assert.equal(JSON.stringify(await siteRegle()),auto,V+'« Revenir à la disposition automatique » : le site d’avant');

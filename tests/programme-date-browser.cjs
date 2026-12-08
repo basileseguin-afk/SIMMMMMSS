@@ -36,16 +36,16 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   const csv=path.join(dossier,'vols-dates.csv');fs.writeFileSync(csv,CSV);
   await page.locator('#imp-vols').setInputFiles(csv);
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='vols-dates.csv');
-  // (Évolution 23 f : le compte rendu tient en deux lignes ; le détail jour par jour — les phrases d'avant — est replié.)
+  // (Évolution 23 f : le compte rendu tient en deux lignes. Prompt 45b e : la période en moins de 12 mots ; le détail jour par
+  // jour est la seconde vue du tableau.)
   assert.deepEqual(await page.locator('#import-report .vp-cr-ligne').allTextContents(),['« vols-dates.csv ». Format reconnu : le CSV daté (un programme sur plusieurs jours).',
-    'Du 02/11/2026 au 04/11/2026 : 3 jours, 3 vols (2 départs, 1 retour), de 1 à 2 par jour. 1 jour sans vol : 03/11.']);
-  assert.equal(await page.locator('#import-report .vp-cr-detail').evaluate(d=>d.open),false);
-  await page.locator('#import-report .vp-cr-detail>summary').click();
-  const rapport=await page.locator('#import-report').innerText();
-  assert.match(rapport,/3 lignes importées\. 2 départs et 1 retours\./);
-  assert.match(rapport,/Programme daté : du 02\/11\/2026 au 04\/11\/2026, 3 jours\./);
-  assert.match(rapport,/02\/11 : 2 · 03\/11 : 0 · 04\/11 : 1/);
-  assert.match(rapport,/Aucun vol le 03\/11 : jour sans vol ou oubli \?/);
+    '3 jours, du 02/11 au 04/11 : 3 vols. De 1 à 2 par jour. 1 jour sans vol : 03/11.']);
+  assert.equal(await page.locator('#import-report details').count(),0,'rien à déplier');
+  await page.locator('#vp-vues [data-vp-vue="jours"]').click();
+  assert.deepEqual(await page.locator('#vp-tableau tbody tr').evaluateAll(t=>t.map(r=>[...r.cells].map(c=>c.textContent))),
+    [['lun. 02/11/2026 journée montrée','1','1','2'],['mar. 03/11/2026 sans vol','0','0','0'],['mer. 04/11/2026','1','0','1']]);
+  assert.equal(await page.locator('#vp-compte').textContent(),'3 jours · 2 départs · 1 retour');
+  await page.locator('#vp-vues [data-vp-vue="heure"]').click();
   assert.equal(await page.locator('#import-report.error').count(),0,'sans bloquer');
   assert.deepEqual(await page.evaluate(()=>Sim.dataCourante.map(v=>v.date)),['2026-11-02','2026-11-02','2026-11-04']);
 

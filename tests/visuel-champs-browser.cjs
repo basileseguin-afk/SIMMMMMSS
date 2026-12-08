@@ -139,7 +139,8 @@ const contraste=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+0
 
     /* ---- 5. les commandes d'une vue ---------------------------------------------------------------------------------- */
     await nav.aller(page,'v-departs');await attendre();
-    for(const [sel,quoi] of [['#periode-jour','le jour affiché'],['#flight-filter','le filtre des vols']]){
+    // (Prompt 45b c : la liste « Afficher » des vols est partie ; les compteurs la remplacent.)
+    for(const [sel,quoi] of [['#periode-jour','le jour affiché']]){
       a=await allure(sel);
       assert.notEqual(a.valeur,'',V+quoi+' porte un choix');
       assert.deepEqual([a.fond,a.graisse],[j['ds-surface-1'],'400'],V+quoi+' n’est pas une donnée : le fond de carte');

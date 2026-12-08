@@ -58,13 +58,28 @@ body[data-sous="at-repas"] #at-classes>*{flex:none}
 body[data-sous="at-repas"] #at-classes>.at-cadre{flex:0 1 auto}
 .at-cadre>.at-commandes{width:100%}
 .at-cadre>.at-commandes thead th{position:sticky;top:0;z-index:1;background:var(--ds-surface-2);box-shadow:inset 0 -1px 0 var(--ds-bordure)}
-/* « Étapes de chaque commande », dépliée, défile dans son cadre. */
-body[data-sous="at-repas"] #view-ateliers>#at-etapes[open]{flex:0 1 auto;min-height:0;max-height:60%;overflow:auto}
+/* Prompt 45b (b) : deux vues, « Liste » et « Étapes » ; « Étapes » défile dans son cadre. En lecture seule, la liste
+   seule : les étapes y sont cachées (lecture-seule.css), le choix des vues aussi. */
+body[data-sous="at-repas"]:not([data-lecture="seule"]) #view-ateliers[data-repas-vue="etapes"]>#at-classes,
+body[data-sous="at-repas"] #view-ateliers:not([data-repas-vue="etapes"])>#at-etapes{display:none}
+body[data-sous="at-repas"] #view-ateliers[data-repas-vue="etapes"]>#at-etapes{flex:1 1 0;min-height:0;overflow:auto;margin:0;padding:0;border-top:0}
+body:not([data-lecture="seule"]) #view-ateliers[data-repas-vue="etapes"] .at-trier,body[data-lecture="seule"] .at-repas-vues{display:none}
+body[data-lecture="seule"] .at-vers-fiche{pointer-events:none;color:inherit;text-decoration:none}
 
-/* Détails › Vols : le handling et les comptes en tête ; la frise, les filtres et le tableau dans la zone. */
+/* Détails › Vols (retouche 45b.1 b) : toute la page dans sa zone, qui défile — les comptes, les compteurs, la recherche
+ * et la liste des vols d'abord, la carte du handling ensuite ; « Le handling ↓ », à droite des compteurs, y mène. */
 body[data-sous="v-departs"] #view-vols:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
 body[data-sous="v-departs"] #view-vols>*{flex:none}
-body[data-sous="v-departs"] #view-vols>#vols-zone{flex:1 1 0}
+body[data-sous="v-departs"] #view-vols>#vols-zone{flex:1 1 0;padding-bottom:16px}
+body[data-sous="v-departs"] #view-vols:not([hidden]){padding-bottom:0}
+#vols-zone>.vols-handling{margin-top:var(--ds-e-3)}
+#vols-handling:focus{outline:none}
+#vols-handling:focus-visible{outline:2px solid var(--ds-accent);outline-offset:2px}
+/* « Chercher un vol » à côté de son champ, sur une ligne : la première rangée de vol reste dans l'écran à l'ouverture. */
+body[data-sous="v-departs"] .flight-filters label{flex-direction:row;align-items:center;gap:var(--ds-e-3);white-space:nowrap}
+body[data-sous="v-departs"] .flight-table thead th{white-space:nowrap}
+body[data-sous="v-departs"] .flight-table :is(th,td){padding-top:10px;padding-bottom:10px}
+.vf-comptes>.vf-vers-handling{margin-left:auto;display:inline-flex;align-items:center;min-height:24px;font-size:var(--ds-t-13);color:var(--ds-texte-1);text-decoration:underline;white-space:nowrap}
 
 /* Détails › Stocks et retours, › Heures sup et renforts ; Période : la page est une fiche, qui défile dans sa zone. */
 body[data-sous="j-stocks"] #journee-stocks,body[data-sous="j-details"] #journee-details,body[data-sous="j-periode"] #journee-periode{display:flex;flex-direction:column;overflow:hidden}

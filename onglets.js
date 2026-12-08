@@ -107,8 +107,8 @@
         { id: 'at-planning', court: 'Planning', sansIntro: true, intro: 'Qui travaille quand : toute l’unité sur un écran, une ligne par service, de l’amont vers l’aval ; un clic déplie ses équipes ; un jour à la fois, trois zooms, l’axe des heures toujours visible.' },
         { id: 'j-periode', intro: 'La période jour après jour : les personnes, le besoin exact, les heures sup et les retards de chaque service.' },
         // « Détails » (évolution 15 c) : quatre pages en onglets internes, une seule entrée au menu (GROUPES).
-        { id: 'at-repas', groupe: 'details', intro: 'Chaque commande : les exceptions d’abord ; celles qui sont à l’heure se déplient.' },
-        { id: 'v-departs', groupe: 'details', intro: 'Chaque vol : les exceptions d’abord ; ceux qui sont chargés à l’heure se déplient.' },
+        { id: 'at-repas', groupe: 'details', intro: 'Chaque commande, les exceptions d’abord.' },
+        { id: 'v-departs', groupe: 'details', intro: 'Chaque vol, les exceptions d’abord.' },
         { id: 'j-stocks', groupe: 'details', intro: 'Ce qui attend entre deux services, et les retours des vols à la plonge.' },
         { id: 'j-details', groupe: 'details', intro: 'Les heures supplémentaires et les renforts, équipe par équipe.' },
         { id: 'j-comparer', court: 'Comparer', intro: 'Retenez deux essais et voyez ce qui a bougé.' }
@@ -142,8 +142,8 @@
         // `jour` (évolution 23 b) : hors du bloc « Lire », une page où le jour d'un programme daté compte — elle porte
         // la barre « Journée de vols ». Évolution 26 (f) : les entrées portent le nom de leur page (« Programme des vols »,
         // « Planche retour ») ; les noms courts d'avant se cherchent toujours (« Aller à… »).
-        { id: 'v-programme', jour: true, intro: 'Les vols de la journée : importez les vôtres, le tableau les montre par heure de départ.' },
-        { id: 'v-planche', jour: true, intro: 'La planche retour du handling : quand chaque vol revient à l’unité, pour la plonge.' }
+        { id: 'v-programme', jour: true, intro: 'Importez vos vols, puis lisez-les par heure ou jour par jour.' },
+        { id: 'v-planche', jour: true, intro: 'Quand chaque vol revient à l’unité, pour la plonge.' }
       ] },
     { id: 'reglages', nom: 'Simulation', bloc: 'regler', ico: 'sablier', couleur: 'var(--c-temps)', titre: false,
       resume: 'Régler, vérifier',

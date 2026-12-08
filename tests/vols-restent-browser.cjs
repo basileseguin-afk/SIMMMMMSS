@@ -94,7 +94,8 @@ const memes=(a,b,quoi)=>{const ecarts=[...new Set([...Object.keys(a),...Object.k
   assert.equal(JSON.parse(brut.entree).source,'export','un export s’enregistre en fiches');
   assert.ok(/ NRD/.test(brut.ids)&&!/ NORD/.test(brut.ids),'avant la règle : les codes du fichier');
   assert.match(brut.compte,/^0 départs/,'aucun vol rattaché à la liste : ses compagnies ne portent pas ces codes');
-  await page.locator('#winrest-regles').evaluate(d=>{d.open=true;});
+  // Les règles d'import s'ouvrent dans un panneau à côté de la page, par leur bouton (prompt 45b e).
+  await page.locator('#vp-regles-btn').click();
   await page.locator('#winrest-regles [data-wr-compagnies]').fill(CODES);
   await page.locator('#winrest-regles [data-wr-compagnies]').dispatchEvent('change');await page.waitForTimeout(500);
   const regle={...await vols(page),r:await resultat(page)};
@@ -144,7 +145,7 @@ const memes=(a,b,quoi)=>{const ecarts=[...new Set([...Object.keys(a),...Object.k
   let p=nav2.pages()[0]||await nav2.newPage();suivre(p,erreurs);
   const site2=await F.charger(p,nav,URL_V1,{pageId:'v-programme'});
   await pret(p);
-  await p.locator('#winrest-regles').evaluate(d=>{d.open=true;});
+  await p.locator('#vp-regles-btn').click();
   await p.locator('#winrest-regles [data-wr-compagnies]').fill(CODES);
   await p.locator('#winrest-regles [data-wr-compagnies]').dispatchEvent('change');await p.waitForTimeout(300);
   const mois=X.lignes();

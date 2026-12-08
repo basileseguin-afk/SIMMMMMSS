@@ -64,7 +64,7 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 4. La liste des commandes de « Détails » mène à « Commandes » (évolution 26 c).
   await nav.aller(page,'at-repas');
-  await page.locator('#at-classes .at-vers-commandes').click();await attendre();
+  await page.locator('#at-repas-barre .at-vers-commandes').click();await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-commandes');
 
   assert.deepEqual(errors,[],'aucune erreur de page');

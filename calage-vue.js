@@ -121,7 +121,7 @@
           : `<p>Le détail se calcule, jour après jour.</p>
         <div class="ca-progression"><progress data-ca-progression max="${k ? k.app.total : 1}" value="${k ? k.app.fait : 0}" aria-label="Le détail du groupe"></progress>
           <span data-ca-progression-texte role="status">${k ? k.app.fait + ' jours sur ' + k.app.total : ''}</span></div>`}
-        <div class="ca-actions">${simple(pg.erreurGroupe ? 'Retour au calage' : 'Arrêter', 'data-ca-retour="calage"')}</div></div>`;
+        <div class="ca-actions">${simple(pg.erreurGroupe ? 'Retour au calage' : 'Arrêter', 'data-ca-retour="calage" data-ca-arreter')}</div></div>`;
     }
 
     htmlGroupe(c, g, r) {

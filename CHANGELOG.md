@@ -5,6 +5,98 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-07 — Retouche 45b.1 : cinq exceptions à la règle 8 ; « Détails › Vols », la liste d'abord ; retirer une commande depuis sa fiche ; le rapport d'import dans un panneau
+
+Aucun calcul ne change ; la sauvegarde non plus ; `moteur/` et `v2/` ne
+changent pas.
+
+- **(a) Règle 8 : cinq exceptions décidées.** `docs/CHARTE_INTERFACE.md` :
+  la vue « Étapes » de « Détails › Commandes » (le bouton de chaque étape ne
+  compte pas) et « Planche retour » (le ✕ de chaque ligne ne compte pas)
+  s'ajoutent ; `docs/decisions.md` les date. La mesure les lit comme
+  « Contrôles » (`tests/charte-budget-browser.cjs` `EXCEPTIONS`,
+  `HORS_BOUTONS` ; `tests/lire-charte.cjs` les reprend).
+- **(b) Détails › Vols.** Les compteurs, la recherche et la liste d'abord, la
+  carte du handling après ; la page défile dans sa zone, la fenêtre non ;
+  « Le handling ↓ » y mène (`sim.js` `initZonesDesPages`, `allerAuHandling`,
+  `index.html`, `lisible.css`). Avec un handling 24 h/24, la liste tombait à
+  0 px. Test : `tests/details-vols-charge-browser.cjs` (nouveau).
+- **(c) Retirer une commande du programme.** La fiche porte « Retirer du
+  programme » sur toute unité, avec ou sans liste des compagnies (le geste
+  d'avant le prompt 45b : plus aucune équipe ne la prépare ; « Annuler »,
+  ↶), et « Ôter de la liste » avec une liste (l'ancien « Retirer » de la
+  fiche) ; chacun dit ce qu'il fait (`commande-fiche.js` `retraits`,
+  `commandes-page.js` `retirerDuProgramme`, `commandes-page.css`). Test :
+  `tests/commande-retirer-browser.cjs` (nouveau).
+- **(d) Le rapport d'import dans un panneau.** Sous l'import, une ligne
+  (« Rapport d'import : 30 vols gardés, 15 livraisons écartées. ») et « Voir
+  le rapport », qui l'ouvre dans un panneau à côté : les totaux, le classeur,
+  chaque liste sous son titre, sans repli ; les repas d'un jour en une
+  colonne. Un seul panneau à la fois (`sim.js` `montrerRapportImport`,
+  `ouvrirRapportImport`, `import-flights-vue.js` `ligne`, `index.html`,
+  `visuel.css`, `import-flights.css`, dont les règles mortes partent).
+  Tests : `tests/six-pages-charte-browser.cjs` (le budget juste après un
+  import qui écarte des livraisons pour chaque raison),
+  `tests/import-flights-browser.cjs`, `tests/vols-page-browser.cjs`.
+- **(e) Documents.** `docs/decisions.md` (le retrait d'une commande, le
+  rapport en panneau), `docs/CAHIER_DES_CHARGES.md` (« Six pages : la
+  retouche 45b.1 »), README.
+
+`accueil.html` ne change que par l'empreinte de `visuel.css`.
+
+---
+
+## 2026-12-07 — Prompt 45b : évolution 34, six pages tiennent le budget de la charte
+
+« Détails » (Commandes, Vols, Stocks et retours), « Programme des vols »,
+« Planche retour » et « En direct » tiennent le budget de la règle 8, sans
+dette, dans les deux thèmes ; rien de ce qui se repliait ne se perd. Aucun
+calcul ne change ; la sauvegarde non plus ; `moteur/` et `v2/` ne changent
+pas. (a) est une lecture, sans commit.
+
+- **(b) Détails › Commandes.** Le menu « … » et la colonne « Actions »
+  partent (7 colonnes) : une commande se retire dans sa fiche (« Retirer »)
+  ou dans « Chemins ». Le nom d'une commande mène à sa fiche. Deux vues,
+  « Liste · Étapes » ; « Trier par » remplace les en-têtes à trier, les
+  exceptions d'abord. Le « ? » d'une page naît : un bouton de l'en-tête, un
+  panneau à côté (`sim.js` `ouvrirPageAide`, `index.html`, `visuel.css`).
+  Fichiers : `ateliers.js`, `sim.js`, `index.html`, `visuel.css`,
+  `lisible.css`, `onglets.js`.
+- **(c) Détails › Vols.** Les trois compteurs choisissent ce que montre la
+  liste (`groupeDesVols`) ; « Afficher » et « Tout voir » partent ;
+  « Que veut dire « prêts avant » ? » derrière le « ? » ; la ligne du
+  handling en chiffres.
+- **(d) Stocks et retours.** « Ce qu'une équipe a fini… » derrière le « ? »
+  (`temps.js`, commun avec la version 2, n'est pas touché).
+- **(e) Programme des vols.** « Formats reconnus » derrière le « ? » ;
+  « Par heure · Jour par jour » (`vols-page.js` `parJour`, `compteParJour`,
+  `tableauParJour`) ; « Règles d'import » dans un panneau à côté, chaque
+  geste un pas de « Annuler » et de ↶ ↷ (`garderPasRegles`) ; le compte
+  rendu en une ligne de moins de 12 mots ; « Winrest » ne se lit plus
+  (`import-flights-vue.js` `raison`).
+- **(f) Planche retour.** Une colonne « Classes ramenées », une case par
+  classe avec son étiquette (6 colonnes) ; une classe cochée garde son
+  nombre ou écrit 1 ; une ligne d'état de moins de 12 mots ; « Classes :
+  facultatif… » derrière le « ? » (`sim.js` `cocherClassePlanche`,
+  `vols-page.css`).
+- **(g) En direct.** « Légende » ne se déplie plus : la légende, la phrase et
+  les gestes de la caméra sont derrière le « ? », à côté de la vue en relief,
+  qui ne change pas ; un seul panneau à côté (`direct-panneau.js`,
+  `direct.css`, `sim.js`).
+- **(h) Calage.** « Arrêter », dans le détail d'un groupe, prend son propre
+  attribut (`data-ca-arreter`, `calage-vue.js`) ;
+  `tests/calage-groupe-browser.cjs` vise le seul lien de retour.
+- **(i) Documents.** `docs/decisions.md` : les deux lignes du 2026-11-19 sur
+  les fournisseurs portent « (remplacée le 2026-12-07) ».
+  `docs/CAHIER_DES_CHARGES.md` : évolution 34. README.
+
+`tests/charte-dette.json` perd les six pages (`--reecrire`). Tests :
+`tests/six-pages-charte-browser.cjs` (nouveau), `tests/vols-page.test.cjs` ;
+`tests/direct-legende-browser.cjs` réécrit ; les tests des pages suivent.
+`accueil.html` ne change que par l'empreinte de `visuel.css`.
+
+---
+
 ## 2026-12-07 — Prompt 45a : évolution 33, les fournisseurs se règlent commande par commande
 
 Décisions du 07/12 (`docs/decisions.md`, sections 4, 6 et 7). (a) est une

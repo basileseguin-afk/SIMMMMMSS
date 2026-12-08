@@ -59,17 +59,15 @@ const TEXTE_MIN=13,DESSIN_MIN=12,TOLERANCE=0.05;   // pages-menu-browser.cjs, le
 const dette=JSON.parse(fs.readFileSync(path.join(__dirname,'charte-dette.json'),'utf8')).pages||{};
 const appeler=(page,src,arg)=>page.evaluate('('+src+')('+(arg===undefined?'':JSON.stringify(arg))+')');
 /**
- * Deux écarts d'avant la retouche, que les tests cités ne voient pas : ils jouent sur d'autres journées (focus-browser,
- * sur une unité vide, où le Planning n'a pas sa barre ; charte-budget-browser, sur des vols dont certains partent en
- * retard). Ils se montrent aussi avec des vols, tous à l'heure : le contrôle de la fin le vérifie. Ils ne se corrigent
- * que dans des fichiers que la retouche ne touche pas (la feuille du visuel, la page « Détails › Vols »).
- *   - « Détails › Vols » : quand rien n'est en retard, la ligne « ▸ … chargé(s) à l'heure » se voit à l'écran ; elle
- *     compte comme une section à déplier : 2, pour une dette de 1.
+ * Un écart d'avant la retouche, que les tests cités ne voient pas : il joue sur une autre journée (focus-browser, sur
+ * une unité vide, où le Planning n'a pas sa barre). Il se montre aussi avec des vols, tous à l'heure : le contrôle de la
+ * fin le vérifie. Il ne se corrige que dans un fichier que la retouche ne touche pas (la feuille du visuel).
  *   - Planning : les pastilles de sa barre (le jour, les trois zooms) n'ont pas d'anneau au focus (visuel.css les
  *     dessine sans ombre, et cette règle l'emporte sur celle du focus).
+ * (Le second, « Détails › Vols » à 2 sections à déplier quand rien n'est en retard, part avec le prompt 45b c : la page
+ * ne replie plus rien ; le contrôle de la fin vérifie qu'elle n'en a plus aucune.)
  */
-const CONNUS=[/^1366 × 768, thème (clair|sombre), v-departs — BUDGET : deplier 2 \(budget 0, dette 1\)/,
-  /^1 440 × 900, thème (clair|sombre), at-planning — FOCUS : sans anneau — button\.btn\.btn-sm(\.pg-onglet)?$/];
+const CONNUS=[/^1 440 × 900, thème (clair|sombre), at-planning — FOCUS : sans anneau — button\.btn\.btn-sm(\.pg-onglet)?$/];
 const connu=m=>CONNUS.some(re=>re.test(m));
 
 (async()=>{
@@ -161,7 +159,7 @@ const connu=m=>CONNUS.some(re=>re.test(m));
    const site=await F.charger(page,nav,URL_V1,{csv:F.volsSansRetardCsv(),pageId:'v-departs'});
    await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.onglets);await page.waitForTimeout(450);
    const b=await appeler(page,M.budget,'#workspace');
-   assert.equal(b.mesures.deplier,2,'avec des vols tous à l’heure, « Détails › Vols » a aussi deux sections à déplier : '+JSON.stringify(b.detail.deplier));
+   assert.equal(b.mesures.deplier,0,'avec des vols tous à l’heure, « Détails › Vols » n’a plus rien à déplier (prompt 45b c) : '+JSON.stringify(b.detail.deplier));
    await page.setViewportSize({width:1440,height:900});await nav.aller(page,'at-planning');
    await page.evaluate(()=>{document.activeElement&&document.activeElement.blur();});
    const aussi=new Set();
@@ -171,8 +169,8 @@ const connu=m=>CONNUS.some(re=>re.test(m));
   assert.ok(focus>LIRE.length*2*10,'le parcours au clavier atteint bien les éléments ('+focus+')');
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   console.log('charte-fixes-seules-browser : ok — à 0 vol avec une commande fixe, les '+LIRE.length+' pages de « Lire », dans les deux thèmes ('+vus+' vues) : '
-    +'les mesures de pages-menu (aux deux tailles), caramel-action, finition, focus, defilement et charte-budget tiennent, sauf deux écarts d’avant la retouche, qui se voient aussi avec des vols tous à l’heure '
-    +'(« Détails › Vols » : 2 sections à déplier pour une dette de 1 ; Planning : ses pastilles, le jour et les zooms, sans anneau au focus). '
+    +'les mesures de pages-menu (aux deux tailles), caramel-action, finition, focus, defilement et charte-budget tiennent, sauf un écart d’avant la retouche, qui se voit aussi avec des vols tous à l’heure '
+    +'(Planning : ses pastilles, le jour et les zooms, sans anneau au focus). '
     +'Mesures (mots, phrases, à déplier, boutons, colonnes) : '+Object.entries(budgets).map(([id,m])=>id+' '+[m.mots,m.phrases,m.deplier,m.boutons,m.colonnes].join('/')).join(' ; '));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

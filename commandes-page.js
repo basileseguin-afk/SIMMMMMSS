@@ -606,7 +606,8 @@
       const l = id && this.hote().querySelector('tr[data-co-commande="' + CSS.escape(id) + '"]'); if (l) l.focus({ preventScroll: true });
     }
 
-    /** Un lien ou un geste de la fiche : ouvrir une équipe, le chemin ; modifier, copier, retirer, comparer. */
+    /** Un lien ou un geste de la fiche : ouvrir une équipe, le chemin ; modifier, copier, retirer (du programme, ou de la
+     *  liste), comparer. */
     gesteFiche(el) {
       const f = this.fiche, x = el.dataset; if (!f) return;
       if (x.cfEquipe) return void (this.a.ouvrirEquipe && this.a.ouvrirEquipe(x.cfEquipe, x.service));
@@ -629,8 +630,9 @@
         if (refus && s2 && C && C.refuser) C.refuser(s2, refus);
         return;
       }
+      if (x.cfAction === 'retirer-programme') return this.retirerDuProgramme(f.id);
       if (x.cfAction === 'retirer') {
-        // « Retirer » : le geste du panneau de la compagnie, qui ôte sa classe de la liste.
+        // « Ôter de la liste » : le geste du panneau de la compagnie, qui ôte sa classe de la liste.
         const i = f.id.lastIndexOf('/'), cie = f.id.slice(0, i);
         const refus = this.a.classe(cie, f.id.slice(i + 1), false);
         if (!refus) this.fiche = null;
@@ -639,6 +641,22 @@
         if (r && C && C.refuser) { C.refuser(r, refus); return r.focus({ preventScroll: true }); }
         const b = this.hote().querySelector('[data-co-ouvrir="' + CSS.escape(cie) + '"]'); if (b) b.focus({ preventScroll: true });
       }
+    }
+
+    /**
+     * « Retirer du programme » (retouche 45b.1 c), depuis la fiche, sur toute unité : le geste des rangées de « Détails ›
+     * Commandes » d'avant le prompt 45b et de « Chemins » (ateliers.js `supprimerClasse`), un pas de l'historique
+     * (« Annuler », ↶). L'adaptateur de la page ne le porte pas : il se prend à l'unité, `Sim.ateliers`. La fiche se ferme ;
+     * le clavier va à la rangée de sa compagnie, ou au haut de la liste.
+     */
+    retirerDuProgramme(id) {
+      const at = root.Sim && root.Sim.ateliers; if (!at || typeof at.supprimerClasse !== 'function') return;
+      this.fiche = null;
+      at.supprimerClasse(id);
+      this.rendre();
+      const cie = id.slice(0, id.lastIndexOf('/')), box = this.hote();
+      const b = box && (box.querySelector('[data-co-ouvrir="' + CSS.escape(cie) + '"]') || box.querySelector('tr[data-co-commande]'));
+      if (b) b.focus({ preventScroll: true });
     }
 
     /**

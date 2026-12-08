@@ -3,8 +3,8 @@
  *
  * Constat d'avant : après un import daté, le compte rendu écrivait le nombre de vols de chaque jour en une longue phrase,
  * et repoussait le tableau des vols sous l'écran.
- *   1. Le compte rendu tient en deux lignes : le fichier ; la période, le nombre de jours et de vols, la fourchette par
- *      jour. Le détail jour par jour est replié ; déplié, il porte les phrases d'avant.
+ *   1. Le compte rendu tient en deux lignes : le fichier ; la période, le nombre de jours et de vols, combien par jour
+ *      (prompt 45b e : en moins de 12 mots). Le détail jour par jour est la seconde vue du tableau, « Jour par jour ».
  *   2. À 1 366 × 768, les six premiers vols du jour se voient sans défiler ; la fenêtre et la page ne défilent pas.
  *   3. Le tableau des vols du jour occupe le reste de l'écran, jusqu'à la carte « Couleurs des compagnies » qui finit la
  *      page (repliée : une ligne — évolution 25 d), et défile dans son cadre, en-tête figé.
@@ -49,34 +49,30 @@ const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   await attendre(500);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'v-programme');
 
-  /* ---- 1. le compte rendu : deux lignes ; le détail jour par jour replié -------------------------------------------- */
+  /* ---- 1. le compte rendu : deux lignes ; le détail jour par jour, seconde vue du tableau (prompt 45b e) ------------- */
   let cr=await rapport();
   assert.equal(cr.erreur,false);
   assert.equal(cr.lignes.length,2,'deux lignes');
   assert.equal(cr.lignes[0].texte,'« vols-trente-jours.csv ». Format reconnu : le CSV daté (un programme sur plusieurs jours).','la première : le fichier, et son format');
-  assert.match(cr.lignes[1].texte,/^Du 03\/03\/2031 au 01\/04\/2031 : 30 jours, \d+ vols \(\d+ départs, \d+ retours\), (\d+|de \d+ à \d+) par jour\.$/,'la deuxième : la période, les jours, les vols, la fourchette par jour');
+  assert.match(cr.lignes[1].texte,/^30 jours, du 03\/03 au 01\/04 : \d+ vols(, \d+ par jour\.|\. De \d+ à \d+ par jour\.)$/,'la deuxième : les jours, la période, les vols, combien par jour');
   const total=await page.evaluate(()=>({lignes:Sim.dataCourante.length,departs:Sim.dataCourante.filter(v=>v.sens==='DEP').length,retours:Sim.dataCourante.filter(v=>v.sens==='RET').length}));
-  assert.ok(cr.lignes[1].texte.includes('30 jours, '+total.lignes+' vols ('+total.departs+' départs, '+total.retours+' retours)'),'ses nombres sont ceux du programme importé');
+  assert.ok(cr.lignes[1].texte.startsWith('30 jours, du 03/03 au 01/04 : '+total.lignes+' vols'),'ses nombres sont ceux du programme importé');
   for(const l of cr.lignes)assert.ok(l.hauteur<=l.ligne+2,'chaque ligne tient sur une ligne d’écran ('+l.hauteur+' px) : '+l.texte);
   assert.ok(cr.taille>=13,'le compte rendu fait 13 px au moins');
-  // Le détail jour par jour : replié ; ce qui se voit ne porte aucun nombre par jour.
-  assert.deepEqual([cr.repli.titre,cr.repli.ouvert],['Le détail jour par jour',false]);
-  assert.doesNotMatch(cr.visible,/\d\d\/\d\d : \d+ · /,'replié : le jour par jour ne se voit pas');
+  // Rien à déplier ; ce qui se voit ne porte aucun nombre par jour.
+  assert.equal(cr.repli,null,'plus de repli');
+  assert.doesNotMatch(cr.visible,/\d\d\/\d\d : \d+ · /,'le jour par jour n’est pas dans le compte rendu');
   let m=await mesure('#vp-tableau .vp-cadre','#vp-tableau tbody tr');
-  assert.ok(m.rapport<=100,'le compte rendu, replié, fait '+m.rapport+' px de haut (141 avant, pour trente jours)');
-  // Déplié : les phrases d'avant, mot pour mot — les lignes importées, la période, un nombre par jour.
-  await page.locator('#import-report .vp-cr-detail>summary').click();await attendre(150);
-  cr=await rapport();
-  assert.equal(cr.repli.ouvert,true);
-  assert.equal(cr.repli.phrases[0],total.lignes+' lignes importées. '+total.departs+' départs et '+total.retours+' retours.');
-  assert.equal(cr.repli.phrases[1],'Programme daté : du 03/03/2031 au 01/04/2031, 30 jours.');
-  assert.match(cr.repli.phrases[2],/^Vols par jour : .* — 03\/03 : \d+ · 04\/03 : \d+ · /);
-  assert.equal((cr.repli.phrases[2].match(/\d\d\/\d\d : \d+/g)||[]).length,30,'un nombre par jour, pour les trente jours');
-  assert.match(cr.visible,/03\/03 : \d+ · 04\/03 : \d+/,'déplié : il se voit');
-  // Même déplié, le tableau garde ses six vols à l'écran.
+  assert.ok(m.rapport<=100,'le compte rendu fait '+m.rapport+' px de haut (141 avant, pour trente jours)');
+  // « Jour par jour » : un jour par ligne, ses départs et ses retours — ceux du programme importé.
+  await page.locator('#vp-vues [data-vp-vue="jours"]').click();await attendre(150);
+  const jours=await page.locator('#vp-tableau tbody tr').evaluateAll(t=>t.map(r=>[...r.cells].slice(1).map(c=>+c.textContent)));
+  assert.equal(jours.length,30,'une ligne par jour, pour les trente jours');
+  assert.deepEqual([jours.reduce((s,j)=>s+j[0],0),jours.reduce((s,j)=>s+j[1],0)],[total.departs,total.retours],'les départs et les retours du programme');
+  assert.ok(jours.every(j=>j[2]===j[0]+j[1]),'les vols de chaque jour : ses départs et ses retours');
   m=await mesure('#vp-tableau .vp-cadre','#vp-tableau tbody tr');
-  assert.ok(m.vues>=6&&m.fenetre<=0,'le détail déplié : encore '+m.vues+' vols à l’écran, la fenêtre ne défile pas');
-  await page.locator('#import-report .vp-cr-detail>summary').click();await attendre(150);
+  assert.ok(m.vues>=6&&m.fenetre<=0,'jour par jour : '+m.vues+' jours à l’écran, la fenêtre ne défile pas');
+  await page.locator('#vp-vues [data-vp-vue="heure"]').click();await attendre(150);
 
   /* ---- 2. à 1 366 × 768, les six premiers vols du jour se voient sans défiler ---------------------------------------- */
   m=await mesure('#vp-tableau .vp-cadre','#vp-tableau tbody tr');
@@ -119,20 +115,23 @@ const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
   await attendre(400);
   cr=await rapport();
   assert.equal(cr.lignes.length,2);
-  assert.match(cr.lignes[1].texte,/^Du 03\/03\/2031 au 01\/04\/2031 : 30 jours, \d+ vols .* par jour\. 1 jour sans vol : 12\/03\.$/);
+  assert.match(cr.lignes[1].texte,/^30 jours, du 03\/03 au 01\/04 : \d+ vols.* par jour\. 1 jour sans vol : 12\/03\.$/);
   assert.equal(cr.alerte,'1 jour sans vol : 12/03.');
   assert.match(cr.visible,/1 jour sans vol : 12\/03\./,'le jour sans vol se lit sans rien déplier');
-  assert.ok(cr.repli.phrases.includes('Aucun vol le 12/03 : jour sans vol ou oubli ?'),'et le détail garde la phrase d’avant');
+  await page.locator('#vp-vues [data-vp-vue="jours"]').click();await attendre(150);
+  assert.equal(await page.locator('#vp-tableau tbody tr[data-jour="2031-03-12"] th').textContent(),'mer. 12/03/2031 sans vol','et « Jour par jour » le marque');
+  await page.locator('#vp-vues [data-vp-vue="heure"]').click();await attendre(150);
   for(const l of cr.lignes)assert.ok(l.hauteur<=l.ligne+2,'toujours deux lignes d’écran');
   m=await mesure('#vp-tableau .vp-cadre','#vp-tableau tbody tr');
   assert.ok(m.vues>=6&&m.fenetre<=0&&m.page<=1);
-  // Un programme sans date : le fichier, puis la phrase d'avant ; rien à replier ; pas de barre du jour.
+  // Un programme sans date : le fichier, puis la phrase d'avant ; rien à replier ; pas de barre du jour ; pas de « Jour par jour ».
   await F.importerVols(page,nav,site.fichier,'vols-sans-date.csv',F.volsCsv());
   await attendre(400);
   cr=await rapport();
   assert.deepEqual([cr.lignes.length,cr.repli],[2,null]);
   assert.equal(cr.lignes[0].texte,'« vols-sans-date.csv ». Format reconnu : le modèle CSV (les vols d’une journée).');
   assert.match(cr.lignes[1].texte,/^\d+ lignes importées\. \d+ départs et \d+ retours\.$/);
+  assert.equal(await page.locator('#vp-vues').isHidden(),true,'sans date, une seule vue');
   m=await mesure('#vp-tableau .vp-cadre','#vp-tableau tbody tr');
   assert.ok(m.vues>=6&&m.fenetre<=0&&m.page<=1,'sans date : six vols à l’écran, rien ne défile');
   // Un fichier refusé : le refus se lit, et le tableau reste à l'écran.
@@ -174,6 +173,6 @@ const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await site.effacer();
-  console.log('programme-ecran-browser : ok — après un import daté de trente jours, le compte rendu tient en deux lignes (le fichier ; la période, 30 jours, '+total.lignes+' vols, la fourchette par jour) et son détail jour par jour est replié ; à 1 366 × 768, les six premiers vols du jour se voient sans défiler, le tableau va jusqu’au bas de l’écran et défile dans son cadre, en-tête figé ; un jour sans vol se lit sur la deuxième ligne ; « Retours » suit la même forme (quarante lignes : six à l’écran, le reste dans le cadre).');
+  console.log('programme-ecran-browser : ok — après un import daté de trente jours, le compte rendu tient en deux lignes (le fichier ; 30 jours, la période, '+total.lignes+' vols, combien par jour) et le détail jour par jour est la seconde vue du tableau ; à 1 366 × 768, les six premiers vols du jour se voient sans défiler, le tableau va jusqu’au bas de l’écran et défile dans son cadre, en-tête figé ; un jour sans vol se lit sur la deuxième ligne ; « Retours » suit la même forme (quarante lignes : six à l’écran, le reste dans le cadre).');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

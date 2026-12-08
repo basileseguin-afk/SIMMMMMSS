@@ -8,7 +8,9 @@
  *   - une rangée par étape de son chemin, dans l'ordre : l'équipe qui la prépare (ou « Choisir une équipe… », et
  *     l'étape « à compléter »), le temps par vol (le champ même du tableau de tous les temps), ses fournisseurs, et ce
  *     que l'étape demande sur la journée ;
- *   - le total par vol et sur la journée ; trois gestes : « Copier d'une autre commande », « Retirer », « Comparer avec
+ *   - le total par vol et sur la journée ; ses gestes : « Copier d'une autre commande », « Retirer du programme » (sur
+ *     toute unité), « Ôter de la liste » (avec la liste des compagnies), chacun dit en quelques mots ce qu'il fait
+ *     (retouche 45b.1 c), « Comparer avec
  *     les autres commandes ».
  *
  * « Se fournit chez » (évolution 33) : la fiche est le seul endroit où les fournisseurs d'une commande se règlent. À
@@ -226,7 +228,8 @@
    *   modele?:string, retirer?:boolean}} o
    *   modifier : les étapes dont on a demandé « modifier » ; selectChemin : la liste de ses chemins (OrlyParcours.selectChemin) ;
    *   copiables : les autres commandes de la liste, pour « Copier d'une autre commande », et `modele` celle qui y est
-   *   choisie ; retirer : faux sans liste des compagnies (« Retirer » la ferait)
+   *   choisie ; retirer : faux sans liste des compagnies — « Ôter de la liste » n'y est pas, « Retirer du programme »
+   *   y est toujours (retouche 45b.1 c)
    */
   function html(m, o = {}) {
     const verrou = o.verrou ? ' disabled' : '';
@@ -249,9 +252,26 @@
       <p class="cf-total">Total par vol <b>${esc(heures(m.total.parVol || 0))}</b> · Sur la journée <b>${esc(heures(m.total.jour || 0, 2))}</b></p>
       <p class="cf-gestes">${copiables.length ? `<label>Copier d’une autre commande <select data-cf-modele${verrou}>${copiables.map(c => `<option value="${esc(c.id)}"${c.id === o.modele ? ' selected' : ''}>${esc(c.libelle)}</option>`).join('')}</select></label>
         <button type="button" class="btn btn-sm" data-cf-action="copier"${verrou}>Copier</button>` : ''}
-        ${o.retirer === false ? '' : `<button type="button" class="btn btn-sm" data-cf-action="retirer"${verrou} title="Ôter cette classe de la liste de ${esc(m.cie)}">Retirer</button>`}
         ${lien('data-cf-action="comparer"', 'Comparer avec les autres commandes')}</p>
+      ${retraits(o.retirer !== false, verrou)}
     </article>`;
+  }
+
+  /**
+   * Ses deux façons de la retirer (retouche 45b.1 c), chacune avec ce qu'elle fait, en moins de douze mots :
+   *   « Retirer du programme » : le geste des rangées d'avant le prompt 45b et de « Chemins » (ateliers.js
+   *   `supprimerClasse`) — plus aucune équipe ne la prépare ; avec la liste, elle en sort aussi ;
+   *   « Ôter de la liste » (avec la liste seulement) : sa classe quitte la liste de sa compagnie ; les équipes gardent sa
+   *   préparation, qui revient avec elle.
+   * Une commande retirée se remet depuis « Chemins » (ou « Détails › Commandes ») ; avec la liste, aussi en recochant sa
+   * classe.
+   */
+  function retraits(avecListe, verrou) {
+    const geste = (action, mot, dit) => `<p class="cf-retrait"><button type="button" class="btn btn-sm" data-cf-action="${action}"${verrou}>${mot}</button>
+      <span class="cf-note" data-cf-dit="${action}">${dit}</span></p>`;
+    return `<div class="cf-retraits">${geste('retirer-programme', 'Retirer du programme', avecListe
+      ? 'Sort de la liste ; aucune équipe ne la prépare plus.' : 'Sort du programme ; aucune équipe ne la prépare plus.')}${avecListe
+      ? geste('retirer', 'Ôter de la liste', 'Sort de la liste ; ses équipes gardent sa préparation.') : ''}</div>`;
   }
 
   /* ---- « Copier d'une autre commande » ---------------------------------------------------------------------- */

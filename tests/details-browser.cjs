@@ -73,18 +73,22 @@ const tropDeMinutes=texte=>[...String(texte).matchAll(/(\d[\d   ]*) ?min\b/g)
   assert.deepEqual({...commandes,...vols},synthese,'la Synthèse et les pages de détail disent la même chose');
   assert.ok(Object.keys(commandes).every(q=>/^Commandes (de repas|d’équipement)/.test(q)),'un compteur dit son périmètre : '+Object.keys(commandes));
 
-  // 4. Commandes et Vols : les exceptions d'abord ; le reste replié en une ligne, qui se déplie.
+  // 4. Commandes et Vols : les exceptions d'abord. Prompt 45b (b) : les commandes à l'heure suivent, sans rien à déplier ;
+  // une rangée les annonce.
   await nav.aller(page,'at-repas');
-  const etats=await page.locator('#at-classes tbody:first-of-type tr .at-etat').allTextContents();
-  assert.ok(etats.length>0&&etats.every(t=>!/à l’heure/.test(t)),'les exceptions d’abord : '+etats.join(', '));
-  const pli=page.locator('#at-classes .at-deplier');
-  assert.match(await pli.textContent(),/^▸ \d+ commandes? à l’heure/);
-  await pli.click();await attendre();
-  assert.ok(await page.locator('#at-classes .at-etat.ok').count()>0,'dépliées : les commandes à l’heure');
+  const rangs=await page.locator('#at-classes tbody tr').evaluateAll(trs=>trs.map(t=>t.classList.contains('at-groupe')?'|':((t.querySelector('.at-etat')||{}).textContent||'')));
+  const coupe=rangs.indexOf('|'),etats=rangs.slice(0,coupe);
+  assert.ok(coupe>0&&etats.every(t=>!/à l’heure/.test(t)),'les exceptions d’abord : '+etats.join(', '));
+  assert.match(await page.locator('#at-classes .at-groupe').textContent(),/^\d+ commandes? à l’heure/);
+  assert.ok(rangs.slice(coupe+1).some(t=>/à l’heure/.test(t)),'puis les commandes à l’heure, à la vue');
+  assert.equal(await page.locator('#at-classes [aria-expanded]').count(),0,'rien à déplier');
   await nav.aller(page,'v-departs');
+  // Prompt 45b (c) : les compteurs choisissent ce que montre la liste ; les vols en retard d'abord, s'il y en a.
   const ordre=await page.locator('#flight-rows tr[class^=vol-]').evaluateAll(trs=>trs.map(t=>t.className));
-  const premierPret=ordre.indexOf('vol-ready');
-  assert.ok(premierPret<0||ordre.slice(0,premierPret).every(c=>c!=='vol-ready'),'les vols en retard d’abord');
+  const enRetard=+(await page.locator('#vols-frise .vf-compte.vf-tard b').textContent());
+  assert.equal(await page.locator('#vols-frise [aria-pressed=true]').getAttribute('data-vf-filtre'),enRetard?'late':'ontime');
+  assert.ok(ordre.length>0&&ordre.every(c=>c===(enRetard?'vol-late':'vol-ready')),'la liste : '+ordre.join(' '));
+  assert.equal(await page.locator('#view-vols [aria-expanded], #view-vols details:visible').count(),0,'rien à déplier');
 
   // 5. Aucune durée en minutes au-delà de 60, dans les pages des résultats (et « Comparer », avec deux essais).
   await nav.aller(page,'j-comparer');await page.locator('#snap-a').click();await attendre();
@@ -92,7 +96,6 @@ const tropDeMinutes=texte=>[...String(texte).matchAll(/(\d[\d   ]*) ?min\b/g)
   await nav.aller(page,'j-comparer');await page.locator('#snap-b').click();await attendre();
   for(const id of ['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-stocks','j-details','j-comparer']){
    await nav.aller(page,id);await attendre(300);
-   if(id==='at-repas'&&await page.locator('#at-classes .at-deplier[aria-expanded=false]').count())await page.locator('#at-classes .at-deplier').click();
    const texte=await page.locator('#workspace').innerText(),infos=await page.evaluate(()=>[...document.querySelectorAll('#at-planning [data-info]')].map(e=>e.dataset.info).join('\n'));
    assert.deepEqual(tropDeMinutes(texte+'\n'+(id==='at-planning'?infos:'')),[],id+' : une durée de plus d’une heure s’écrit en heures');
    assert.doesNotMatch(texte,/\d+,\d+ heures de travail/,id+' : pas d’heures décimales');

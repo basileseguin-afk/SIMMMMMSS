@@ -117,7 +117,9 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 4. Les départs disent « chargé à », la synthèse compte les vols.
   await nav.aller(page,'v-departs');
-  assert.match(await page.locator('#vols-handling').innerText(),/Handling : « .+ »[\s\S]*chargés? à l’heure sur/);
+  // (Prompt 45b c : la ligne du handling dit ses chiffres ; chargés à l'heure se lit dans les comptes, dessous.)
+  assert.match(await page.locator('#vols-handling').innerText(),/Handling « .+ »[\s\S]*à la fois[\s\S]*pas avant départ − \d/);
+  assert.match(await page.locator('#vols-comptes').innerText(),/Vols chargés à l’heure\s+\d+ sur \d+/);
   // Les chemins qui n'y passent pas encore le reçoivent d'un geste, sans seconde case.
   const sans=await page.evaluate(()=>Sim.ateliers.state.parcours.filter(p=>!p.noeuds.includes(H)).length);
   if(sans){await page.locator('[data-vh-action=brancher]').click();await attendre();}
@@ -130,9 +132,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.evaluate(()=>Sim.unite.equipeOuverte),id);
   assert.equal(await page.locator(`#mu-services .se-equipe [data-at="${id}"]`).first().isVisible(),true);
   await nav.aller(page,'v-departs');
-  // Évolution 15 (c) : les vols chargés à l'heure sont repliés en une ligne ; on la déplie.
-  if(await page.locator('#flight-rows [data-vol-deplier][aria-expanded=false]').count()){await page.locator('#flight-rows [data-vol-deplier]').click();await attendre();}
-  assert.match(await page.locator('#flight-rows').innerText(),/chargé à \d\d:\d\d/);
+  // Prompt 45b (c) : les compteurs choisissent ce que montre la liste ; les vols chargés, à l'heure ou en retard.
+  const charges=[];for(const g of ['ontime','late']){await page.locator(`#vols-frise [data-vf-filtre=${g}]`).click();await attendre();charges.push(await page.locator('#flight-rows').innerText());}
+  assert.match(charges.join('\n'),/chargé à \d\d:\d\d/);
   await nav.aller(page,'j-chiffres');
   // Le texte de la page, pas son rendu : le libellé s'affiche en petites capitales (15/10).
   assert.match(await page.locator('#bilan-journee').textContent(),/Vols chargés à l’heure/);
@@ -155,7 +157,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('[data-vh-action=brancher]').click();await attendre();
   const apres=await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service===H).map(a=>({type:a.type,debut:a.debut,lots:a.lots})));
   assert.deepEqual(apres,[{type:'handling',debut:'04:30',lots:[]}]);
-  assert.match(await page.locator('#vols-handling').innerText(),/Handling : « .+ »/);
+  assert.match(await page.locator('#vols-handling').innerText(),/Handling « .+ »/);
   assert.ok(await page.evaluate(()=>Sim.ateliers.resultat.vols.length>0),'les vols sont suivis');
   // 7. Même chose depuis l'Organisation, là où l'on travaille les chemins.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.push({id:'vieux-TX',nom:'CF départ food TX',service:H,type:'manuel',

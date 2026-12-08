@@ -175,8 +175,9 @@
     const enRelief = () => body.dataset.sous === 'j-plan' && body.dataset.direct === 'relief';
     const ouvert = () => !body.classList.contains('sans-en-ce-moment');
     const poser = (nom, v) => { if (v == null) { if (b.hasAttribute(nom)) b.removeAttribute(nom); } else if (b.getAttribute(nom) !== v) b.setAttribute(nom, v); };
+    // L'aide de la page ouverte (le « ? », prompt 45b g) prend la place du panneau : le bouton le dit fermé.
     const marquer = () => {
-      const o = ouvert(), relief = enRelief();
+      const o = ouvert() && !body.classList.contains('avec-page-aide'), relief = enRelief();
       poser('aria-expanded', relief ? null : String(o)); poser('aria-pressed', relief ? String(o) : null);
       const titre = relief ? (o ? 'Fermer le panneau « En ce moment »' : 'Ouvrir le panneau « En ce moment » : ce que fait chaque service à cette heure')
         : o ? 'Replier « En ce moment » : le plan prend toute la largeur' : 'Déplier « En ce moment » : ce que fait chaque service à cette heure';

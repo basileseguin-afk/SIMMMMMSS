@@ -1,7 +1,8 @@
 /* Banc d'essai, évolution 13 (c) — l'export Winrest dans la page (Vols ›
  * Programme des vols), sur un export fictif (compagnies, vols et livraisons
- * inventés, une colonne de prix) : l'import à côté de celui des vols ; le
- * rapport sous l'import (les totaux, puis les listes repliées) ; un Flight No
+ * inventés, une colonne de prix) : l'import à côté de celui des vols ; sous
+ * l'import, une ligne et « Voir le rapport », qui ouvre le rapport dans un
+ * panneau à côté (les totaux, puis les listes, sans repli : retouche 45b.1 d) ; un Flight No
  * et un Guest type piégés qui restent du texte ; le classeur du rapport,
  * compressé, sans prix ; les règles d'import (une exclusion, un code
  * compagnie, un vol fictif, un refus sous le champ) ; le réimport, avec la
@@ -46,36 +47,44 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   await page.waitForTimeout(200);
   await nav.aller(page,'v-programme');
 
-  // 1. L'import : celui des vols — un seul bouton, qui reconnaît l'export (évolution 19 e) ; ses règles dans le même panneau.
+  // 1. L'import : celui des vols — un seul bouton, qui reconnaît l'export (évolution 19 e) ; le bouton de ses règles dans le
+  // même panneau, qui les ouvre dans un panneau à côté (prompt 45b e). « Formats reconnus » est dans le « ? » de la page.
   const champ=page.locator('#imp-vols');
   assert.equal(await champ.getAttribute('accept'),'.xlsx,.csv,.txt');
   assert.equal(await page.locator('#imp-winrest').count(),0,'plus de second bouton pour l’export');
-  assert.match(await page.evaluate(()=>document.getElementById('imp-vols').closest('.panneau').textContent),/Importer des vols[\s\S]*L’export de l’ERP \(Winrest\)/);
-  assert.equal(await page.evaluate(()=>!!document.getElementById('imp-vols').closest('.panneau').querySelector('#winrest-regles')),true,'les règles d’import dans le même panneau que l’import des vols');
-  assert.equal(await page.locator('#winrest-rapport').isHidden(),true,'pas de rapport avant un import');
+  assert.match(await page.locator('#page-aide [data-sous="v-programme"]').textContent(),/L’export de l’ERP : l’onglet « Flights »/);
+  assert.equal(await page.evaluate(()=>document.getElementById('imp-vols').closest('.panneau').querySelector('#vp-regles-btn').textContent),'Règles d’import','le bouton des règles dans le même panneau que l’import des vols');
+  assert.equal(await page.evaluate(()=>document.getElementById('winrest-regles').parentElement.id),'workspace','les règles dans un panneau à côté de la page');
+  assert.equal(await page.locator('#winrest-ligne').isHidden(),true,'pas de rapport avant un import');
+  assert.equal(await page.evaluate(()=>document.getElementById('winrest-rapport-panneau').parentElement.id),'workspace','le rapport dans un panneau à côté de la page');
+  assert.equal(await page.evaluate(()=>document.getElementById('imp-vols').closest('.panneau').contains(document.getElementById('vp-rapport-btn'))),true,'« Voir le rapport » sous l’import');
 
-  // 2. Un export fictif : le programme daté chargé, le rapport sous l'import (vols de démonstration : pas de question).
+  // 2. Un export fictif : le programme daté chargé ; sous l'import, une ligne et « Voir le rapport », qui ouvre le rapport
+  // dans son panneau (vols de démonstration : pas de question).
   await importer('export-fictif.xlsx',await classeur(LIGNES));
-  await page.waitForSelector('#winrest-rapport:not([hidden])');
+  await page.waitForSelector('#winrest-ligne:not([hidden])');
+  assert.equal(await page.locator('#winrest-ligne-texte').textContent(),'Rapport d’import : 5 vols gardés, 3 livraisons écartées. ');
+  assert.equal(await page.locator('#winrest-rapport-panneau').isHidden(),true,'le panneau, fermé');
+  await page.locator('#vp-rapport-btn').click();
+  assert.equal(await page.locator('#winrest-rapport').isVisible(),true,'« Voir le rapport » l’ouvre');
   assert.deepEqual(await vols(),[['2026-03-02','NR 101','NRD',124,12,0],['2026-03-02','SU 200','SDX',80,0,6],['2026-03-02','NR 101-2','NRD',90,0,0],
     ['2026-03-03','NR 101','NRD',100,0,0],['2026-03-03','SU 200','SDX',70,0,0]]);
-  assert.match(await page.locator('#import-report').textContent(),/5 lignes importées[\s\S]*02\/03\/2026|5 lignes importées/);
+  assert.match(await page.locator('#import-report').textContent(),/2 jours, du 02\/03 au 03\/03 : 5 vols\. De 2 à 3 par jour\./);
   const r1=await rapport();
   assert.match(r1,/export-fictif\.xlsx/);
   assert.match(r1,/Période couverte\s*du 02\/03\/2026 au 03\/03\/2026 \(2 jours\)/);
   assert.match(r1,/Lignes lues\s*12/);assert.match(r1,/Livraisons\s*9/);
   assert.match(r1,/Vols gardés \(acceptés\)\s*5/);assert.match(r1,/Livraisons écartées \(rejetées\)\s*3/);
   assert.match(r1,/statut « Cancelled »\s*2/);assert.match(r1,/sans repas\s*1/);
-  // Les listes, repliées ; le texte du fichier reste du texte.
-  assert.equal(await page.locator('#winrest-rapport details.wr-bloc').count(),7);
+  // Les listes, chacune sous son titre, sans repli ; le texte du fichier reste du texte.
+  assert.equal(await page.locator('#winrest-rapport section.wr-bloc > h3').count(),7);
   // Ses tableaux ont leur classe : ceux des services (.svc-table), que la page et ses tests parcourent, ne changent pas.
   assert.equal(await page.locator('#winrest-rapport .svc-table, #winrest-regles .svc-table').count(),0);
-  assert.equal(await page.locator('#winrest-rapport details.wr-bloc[open]').count(),0,'les listes sont repliées');
+  assert.equal(await page.locator('#winrest-rapport details, #winrest-rapport summary').count(),0,'rien ne se replie');
   assert.equal(await page.locator('#winrest-rapport img, #winrest-rapport b').count(),0);
   assert.ok(r1.includes(PIEGE)&&r1.includes('<B>BÉBÉ</B>'),'le Flight No et le Guest type piégés se lisent tels quels');
   assert.equal(await page.evaluate(()=>window.__piege),undefined);
   assert.ok(!/987|4321|price|amount|prix|montant/i.test(r1),'aucun prix');
-  await page.locator('#winrest-rapport [data-wr-liste-rapport=reserves] > summary').click();
   assert.match(await page.locator('#winrest-rapport [data-wr-liste-rapport=reserves]').textContent(),/NRD RESERVE\s*NR 101\s*YC 4/);
 
   // 3. Le classeur du rapport : compressé comme ceux de la correction 16 (c), relu, sans prix.
@@ -88,11 +97,13 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   assert.equal(feuilles.find(f=>f.nom==='Écartées').lignes.length,4);
   assert.ok(!/987|4321/.test(JSON.stringify(feuilles)),'aucun prix dans le classeur');
 
-  // 4. Les règles d'import : repliées ; une exclusion, un code compagnie, un vol fictif ; un refus sous le champ.
+  // 4. Les règles d'import : dans un panneau à côté, fermé ; une exclusion, un code compagnie, un vol fictif ; un refus sous le champ.
   const regles=page.locator('#winrest-regles');
-  assert.equal(await regles.evaluate(d=>d.open),false,'la section est repliée');
-  assert.match(await regles.locator('summary').textContent(),/Règles d’import Winrest/);
-  await regles.locator('summary').click();
+  assert.equal(await regles.isHidden(),true,'le panneau est fermé');
+  assert.match(await regles.locator('h2').textContent(),/^Règles d’import$/);
+  await page.locator('#vp-regles-btn').click();
+  assert.equal(await regles.isVisible(),true,'le bouton ouvre le panneau');
+  assert.equal(await page.locator('#winrest-rapport-panneau').isHidden(),true,'un seul panneau à la fois : le rapport se ferme');
   await changer('#winrest-regles [data-wr-liste=icaoExclus]','SDX');
   assert.deepEqual((await garde()).regles.icaoExclus,['SDX'],'enregistrée');
   await changer('#winrest-regles [data-wr-compagnies]','NRD = NORD');
@@ -192,7 +203,7 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   // 8. Les couleurs du design system, en clair et en sombre.
   const couleurs=()=>page.evaluate(()=>{const cs=getComputedStyle(document.documentElement),c=v=>{const d=document.createElement('i');d.style.color=cs.getPropertyValue(v);document.body.append(d);const x=getComputedStyle(d).color;d.remove();return x;};
     return {dd:getComputedStyle(document.querySelector('#winrest-rapport .wr-totaux dd')).color,texte1:c('--ds-texte-1'),
-      resume:getComputedStyle(document.querySelector('#winrest-regles > summary')).color,texte2:c('--ds-texte-2')};});
+      resume:getComputedStyle(document.querySelector('#winrest-regles .wr-champ')).color,texte2:c('--ds-texte-2')};});
   const clair=await couleurs();
   assert.deepEqual([clair.dd,clair.resume],[clair.texte1,clair.texte2]);
   await page.evaluate(()=>{document.documentElement.dataset.theme='sombre';});await page.waitForTimeout(100);
@@ -204,11 +215,12 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   await page.evaluate(()=>{document.documentElement.dataset.theme='';});
   await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({schema:'ory-import-winrest',version:9,regles:{}})),K);
   await page.reload();await page.waitForTimeout(300);await nav.aller(page,'v-programme');
-  await page.locator('#winrest-regles > summary').click();
+  await page.locator('#vp-regles-btn').click();
   assert.match(await page.locator('#winrest-regles .wr-alerte').textContent(),/version 9 inconnue/);
   const avantIllisible=await vols();
   await importer('export-fictif.xlsx',await classeur(LIGNES));
-  await page.waitForFunction(()=>/règles d’import Winrest gardées sont illisibles/.test(document.getElementById('import-report').textContent));
+  await page.waitForFunction(()=>/règles d’import gardées sont illisibles/.test(document.getElementById('import-report').textContent));
+  assert.doesNotMatch(await page.locator('#import-report').textContent(),/Winrest/,'le nom du logiciel ne se dit pas');
   assert.deepEqual(await vols(),avantIllisible);
   // Une modification les remplace par des règles valides, et l'alerte s'en va.
   await changer('#winrest-regles [data-wr-mot]','SPARE');
@@ -216,6 +228,6 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   assert.equal(await page.locator('#winrest-regles .wr-alerte').count(),0);
 
   assert.deepEqual(errors,[]);
-  console.log('Import Winrest browser passed: import next to the flights import, report (totals, collapsed lists, escaped text), compressed report workbook, rules (exclusion, airline code, fictive flight, refusals), reimport with question, refusals, 50 000 lines, DS colors.');
+  console.log('Import Winrest browser passed: import next to the flights import, report line and side panel (totals, titled lists, escaped text), compressed report workbook, rules (exclusion, airline code, fictive flight, refusals), reimport with question, refusals, 50 000 lines, DS colors.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

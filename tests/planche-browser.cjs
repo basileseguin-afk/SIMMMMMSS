@@ -23,7 +23,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await nav.aller(page,'v-planche');
   assert.equal(await page.evaluate(()=>document.body.dataset.partie),'donnees');
   assert.match(await page.locator('#vols-planche').textContent(),/Aucune ligne/);
-  assert.match(await page.locator('.planche-etat').textContent(),/ne lit pas cette planche/,'la simulation lit encore le programme');
+  assert.equal(await page.locator('.planche-etat').evaluate(p=>p.firstChild.textContent),'Planche non utilisée : la simulation prend les retours du programme. ','la simulation lit encore le programme');
   // Le tableau prend toute la largeur : aucune colonne coupée.
   const largeurs=await page.evaluate(()=>{const b=document.getElementById('vols-planche'),p=b.querySelector('.planche');
     return [b.getBoundingClientRect().width,p.getBoundingClientRect().width];});
@@ -35,8 +35,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   await ecrire('[data-index="0"] [data-pl-champ=cie]','af');
   await ecrire('[data-index="0"] [data-pl-champ=heure]','09:30');
   await page.selectOption('[data-index="0"] [data-pl-champ=jour]','-1');await attendre();
-  await ecrire('[data-index="0"] [data-pl-champ=yc]','150');
-  assert.deepEqual((await etat()).planche,[{vol:'AF1080',cie:'AF',heure:'09:30',jour:-1,yc:150}],'la compagnie s’écrit en capitales');
+  // « Classes ramenées » (prompt 45b f) : une case par classe ; cochée, la classe s'écrit (1 : le calcul ne lit que « plus de 0 »).
+  await page.locator('[data-index="0"] [data-pl-classe=yc]').check();await attendre();
+  assert.deepEqual((await etat()).planche,[{vol:'AF1080',cie:'AF',heure:'09:30',jour:-1,yc:1}],'la compagnie s’écrit en capitales');
   // Une deuxième ligne reprend la compagnie et l'heure de la précédente.
   await page.locator('[data-pl-action=ajouter]').click();await attendre();
   assert.deepEqual((await etat()).planche[1],{vol:'',cie:'AF',heure:'09:30',jour:0});
@@ -69,7 +70,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 4. « Utiliser la planche retour » : la simulation la lit, et la page le dit.
   await page.locator('[data-pl-action=utiliser]').click();await attendre();
   assert.equal((await etat()).retours,'planche');
-  assert.match(await page.locator('.planche-etat').textContent(),/La simulation lit cette planche/);
+  assert.equal(await page.locator('.planche-etat').textContent(),'Planche utilisée : chaque vol revient à la plonge à son heure.');
   // Le moteur la lit telle quelle : l'heure d'arrivée, le jour, sans délai ajouté.
   const retours=await page.evaluate(()=>MoteurProduction.retoursDeVols(
     [{id:'AF1080',cie:'AF',sens:'DEP',std:400,bc:12,yc:150}],Sim.ateliers.state.materiel,true).map(r=>[r.vol,r.t]));

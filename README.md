@@ -381,7 +381,7 @@ sous l’écran. Maintenant :
 - la page ne défile plus : le tableau des vols du jour occupe le reste de
   l’écran et défile dans son cadre, en-tête figé. À 1 366 × 768, les six
   premiers vols du jour se voient sans défiler ; « Formats reconnus » est à
-  la suite des boutons ;
+  la suite des boutons (depuis l’évolution 34, derrière le « ? » de la page) ;
 - « Retours » suit la même forme : la planche défile dans son cadre, en-tête
   figé, sous deux lignes au plus.
 
@@ -1054,7 +1054,9 @@ le rouge ne sert qu’aux retards.
      est positive, couleur critique si elle est négative ; triées par défaut de
      la plus petite marge à la plus grande (un clic sur un en-tête trie
      autrement). « Retirer du programme », un réglage, est dans le menu « … »
-     de la ligne.
+     de la ligne (depuis l’évolution 34 : « Trier par » trie, et une commande se
+     retire dans sa fiche, « Retirer du programme », sur toute unité depuis la
+     retouche 45b.1, ou dans « Chemins »).
    - *Étapes de chaque commande* (version 1, évolution 22 c : ce n’est plus
      une page ni un réglage ; le tableau se lit dans « Détails › Commandes »,
      replié sous les commandes, sous son nom, et « Chemins » y mène par « Suivre ces commandes dans les résultats » ;
@@ -1730,7 +1732,8 @@ Sur un portable (1 366 × 768), la scène passe avant ce qui l'entoure :
   côté). Vu de trois quarts, un site rectangulaire touche ses marges du côté
   qui le limite — la hauteur sur une toile large ; les commandes de la
   caméra se posent dans un coin, par-dessus.
-- **La légende se pose dans un coin de la toile**, en bas à gauche, et se
+- **La légende se pose dans un coin de la toile** (jusqu’à l’évolution 34 :
+  depuis, elle est derrière le « ? » de la page), en bas à gauche, et se
   replie d'un clic sur son titre (évolution 19, retouche ; elle tenait sur une
   ligne au-dessus de la scène, dépliée par « Tout lire ») : les personnes, ce
   qui circule, la tranche d'un chariot, la note et les gestes de la caméra. Le
@@ -2750,7 +2753,11 @@ qui se réglait dans « Chemins » puis dans chaque équipe : son chemin, une
 rangée par étape (l’équipe qui la prépare, ou « à compléter » ; le temps par
 vol, le même champ que partout ailleurs ; les fournisseurs ; la journée), les
 totaux, et trois gestes : « Copier d’une autre commande », « Retirer »,
-« Comparer avec les autres commandes ».
+« Comparer avec les autres commandes ». Depuis la retouche 45b.1, deux gestes
+la retirent, nommés à part : « Retirer du programme », sur toute unité (plus
+aucune équipe ne la prépare ; ↶ le défait, « Chemins » la remet), et « Ôter
+de la liste », avec une liste des compagnies (l’ancien « Retirer » : sa classe
+quitte la liste, ses équipes gardent sa préparation).
 
 **Le récap des temps** (évolution 28 e) : « Commandes » a deux vues, « Liste »
 et « Récap des temps ». Le récap est le tableau de tous les temps par vol,
@@ -3053,6 +3060,42 @@ Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Les fournisseurs se
 règlent commande par commande (version 1, évolution 33) ». Les captures de
 contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 
+## Six pages tiennent le budget de la charte (évolution 34)
+
+« Détails » (Commandes, Vols, Stocks et retours), « Programme des vols »,
+« Planche retour » et « En direct » tiennent le budget de la règle 8 de la
+charte, sans dette, dans les deux thèmes ; rien de ce qui se repliait ne se
+perd. Aucun calcul ne change ; la sauvegarde non plus.
+
+- **Le « ? » d’une page** : ce qui s’explique sort de la page, dans un panneau
+  à côté (Échap ou « Fermer » le referme) — l’aide de la vue « Étapes »,
+  « Que veut dire « prêts avant » ? », la phrase des stocks, « Formats
+  reconnus », « Classes : facultatif… », la légende d’« En direct ».
+- **Détails › Commandes** : deux vues, « Liste · Étapes » ; « Trier par »
+  (marge, prête avant, prête à, commande), les exceptions d’abord ; le nom
+  d’une commande mène à sa fiche ; plus de menu « … » : « Retirer du
+  programme » est dans la fiche, sur toute unité, ou dans « Chemins ».
+- **Détails › Vols** : les trois compteurs choisissent ce que montre la liste
+  (« en retard » d’abord) ; « Chercher un vol » cherche dans tous ; la ligne du
+  handling se lit en chiffres. Depuis la retouche 45b.1 : la liste d’abord, la
+  carte du handling après, « Le handling ↓ » y mène ; la page défile dans sa
+  zone, la fenêtre non.
+- **Programme des vols** : « Par heure · Jour par jour » ; « Règles d’import »
+  dans un panneau à côté, chaque geste défait par « Annuler » ou ↶ ; le compte
+  rendu en une ligne courte ; « Winrest » ne se lit plus (« l’export de
+  l’ERP »). Depuis la retouche 45b.1, le rapport d’import de l’export tient en
+  une ligne (« Rapport d’import : 30 vols gardés, 15 livraisons écartées. »)
+  et « Voir le rapport », qui l’ouvre dans un panneau à côté, sans repli.
+- **Planche retour** : une colonne « Classes ramenées », une case par classe
+  avec son étiquette (une classe cochée garde son nombre, ou 1) ; une ligne
+  d’état courte dit si la simulation lit la planche.
+- **En direct** : « Légende » ne se déplie plus dans le coin de la toile ; elle
+  est derrière le « ? », à côté de la vue en relief, qui ne change pas.
+
+Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Six pages tiennent le
+budget de la charte (version 1, évolution 34) ». Le contrôle :
+`node tests/six-pages-charte-browser.cjs`.
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -3102,7 +3145,7 @@ contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 | `moteur/calage-formes.js` | Le catalogue de formes du calage (v1, banc d’essai, évolution 17 a) : « puissance », « logarithme », « plancher », « plafond » — une fiche par forme (ses variables, son ajustement par moindres carrés sur une grille, ses bornes, les paramètres gardés, sa formule en clair) |
 | `moteur/import-flights.js` | L’export « Flights » de Winrest lu tel quel : ses lignes et les règles d’import donnent le programme de vols daté et le rapport d’import ; pour la page et pour `outils/importer-flights.cjs` ([le banc d’essai](docs/BANC_ESSAI.md), § 14 ; [les formats](docs/FORMATS_EXCEL.md), § 7) ; évolution 32 (g) : le regroupement des livraisons (`livraisonsDe`, `lireQte`, `typeDe`) exporté, `vols-enregistres.js` s’en sert |
 | `echanges-import-flights.js` | Le classeur du rapport d’import Winrest, le même depuis la page et depuis l’outil |
-| `import-flights-vue.js`, `import-flights.css` | L’export Winrest dans la page (Vols › Programme des vols) : le rapport d’import et la section « Règles d’import Winrest » |
+| `import-flights-vue.js`, `import-flights.css` | L’export Winrest dans la page (Vols › Programme des vols) : le rapport d’import et la section « Règles d’import Winrest » ; depuis la retouche 45b.1, sous l’import une ligne et « Voir le rapport », le rapport dans un panneau à côté, ses listes sans repli |
 | `outils/importer-flights.cjs` | Lire l’export Winrest hors du navigateur : `node outils/importer-flights.cjs EXPORT.xlsx [sauvegarde.json] [--rapport rapport.json] [--xlsx rapport.xlsx] > programme.csv` ; le programme au format du CSV daté, que `simuler-periode` lit tel quel ; les règles de la sauvegarde, sinon les défauts |
 | `outils/caler-periode.cjs` | Comparer une période simulée au réel et la caler, ligne par ligne, hors du navigateur : `node outils/caler-periode.cjs periode.json reel.csv correspondance.json [--xlsx calage.xlsx]` ; d’un rejeu, la comparaison du rejeu ; `--travail sauvegarde.json vols-dates.csv planning.csv`, le calage du travail |
 | `outils/apprendre-calage.cjs` | Apprendre un calage hors du navigateur (évolution 32 d) : `node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance c.json] [--sans-enchainer] > calage.json` rend `{ calage, rapport, verdict }` ; `--modele modele.xlsx` écrit le classeur standard vide |
@@ -3216,7 +3259,7 @@ contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 | `tests/import-flights.test.cjs` | L’export « Flights » de Winrest lu tel quel (v1, banc d’essai, évolution 13 a, `moteur/import-flights.js`), sur des exports fictifs calculés à la main : chaque règle de 1 à 12 (les colonnes par leur en-tête, une livraison = un vol, la Guest qty comptée une fois, la table des Guest types, les statuts, ICAO et Flight No exclus, les codes compagnie, le vol_id et « -2 », le vol sans repas, les réserves fondues ou orphelines, les vols fictifs aux lignes annulées, le tri et les colonnes du CSV daté) ; le rapport d’import ; les points à vérifier ; aucun prix dans la sortie ; les refus qui nomment la colonne ou la ligne ; 50 000 lignes en moins de 10 s |
 | `tests/import-flights-regles.test.cjs` | Les règles d’import Winrest gardées (v1, banc d’essai, évolution 13 b) : la clé `ory-import-winrest-v1` et son enveloppe (schéma, version, règles complètes) ; l’aller-retour à l’identique ; une enveloppe ou une règle invalide refusée, nommée ; la clé dans « Tout sauvegarder », retirée à la restauration si elle manque |
 | `tests/import-flights-sauvegarde-browser.cjs` | Les règles d’import Winrest dans « Tout sauvegarder » et « Restaurer » : les défauts sans clé, l’enveloppe enregistrée, une règle invalide ou inconnue qui refuse la sauvegarde entière sans rien remplacer, la restauration à l’identique, une sauvegarde d’avant qui rend les défauts, une clé abîmée lue comme les défauts |
-| `tests/import-flights-browser.cjs` | L’export Winrest dans la page (v1, banc d’essai, évolution 13 c), sur un export fictif : l’export importé par « Importer des vols » (un seul bouton depuis l’évolution 19 e), le programme daté chargé, le rapport (les totaux, les listes repliées, le texte piégé qui reste du texte, aucun prix), le classeur du rapport compressé, les règles d’import (exclusion, code compagnie, vol fictif, Guest type, refus sous le champ), le réimport et sa question, les refus, 50 000 lignes en moins de 10 s, les couleurs en clair et en sombre |
+| `tests/import-flights-browser.cjs` | L’export Winrest dans la page (v1, banc d’essai, évolution 13 c), sur un export fictif : l’export importé par « Importer des vols » (un seul bouton depuis l’évolution 19 e), le programme daté chargé, le rapport (une ligne et « Voir le rapport » sous l’import, puis son panneau à côté depuis la retouche 45b.1 : les totaux, les listes sans repli, le texte piégé qui reste du texte, aucun prix), le classeur du rapport compressé, les règles d’import (exclusion, code compagnie, vol fictif, Guest type, refus sous le champ), le réimport et sa question, les refus, 50 000 lignes en moins de 10 s, les couleurs en clair et en sombre |
 | `tests/import-flights-classeur.test.cjs` | Le classeur du rapport d’import Winrest (évolution 13 c, `echanges-import-flights.js`) : les totaux de la page et du Lisez-moi, une feuille par liste, de vraies dates Excel, aucun prix, un rapport vide |
 | `tests/importer-flights.test.cjs` | L’outil `outils/importer-flights.cjs` (évolution 13 d), sur un export fictif tiré de l’unité fictive des tests : le CSV daté du module avec les règles de la sauvegarde, `simuler-periode` qui le lit tel quel, les défauts sans sauvegarde ou avec une sauvegarde d’avant, `--rapport` et `--xlsx` (compressé), aucun prix, les refus (appel, option sans valeur ou répétée, sortie qui écraserait l’export ou la sauvegarde, colonne manquante, règle forgée, fichier trop gros, rien de gardé) |
 | `tests/indicateurs-periode.test.cjs` | Les indicateurs de charge sur une période (évolution 12 b) : une équipe à J−1 au jour des vols − 1, un jour de travail qui réunit J−1 et J ; par équipe et par jour de travail ; un jour incomplet hors des moyennes, la somme sur la période égale à celle des jours, le plus haut pic ; sans indicateurs dans les extraits, le bilan d’avant champ par champ ; le débit du handling sur la période, une mise à disposition sans objet ; deux mois, une période vide ; 60 journées de 50 vols en moins de 2 s |
@@ -3284,7 +3327,10 @@ contrôle : `ORY_CAPTURES=… node tests/captures-prompt-45a-browser.cjs`.
 | `tests/site-rayonnages.test.cjs` | Des rayonnages et des postes dans la même zone (v1, évolution 20 d), sans navigateur : sans le réglage, le site de référence et ses îlots, champ par champ ; avec, des rayonnages au fond de la zone, les tables de ses équipes devant, les deux dessinés, sans chevauchement, la moitié de la profondeur au plus, une place minimale plus grande ; des chariots, une machine, une équipe sans poste, une équipe aux rayonnages ; les tunnels et la ligne robotisée devant les rayonnages ; le magasin seul, l’entrepôt d’aujourd’hui quel que soit le poste de ses équipes ; une zone partagée ; un site disposé, une part de surface minuscule, une zone de moins d’un mètre de profondeur ; 200 unités tirées d’une graine fixe, des réglages au hasard : jamais un îlot sur une machine ni hors de sa zone ; le réglage gardé par la sauvegarde. |
 | `tests/site-rayonnages-browser.cjs` | La case « Des rayonnages dans sa zone » dans la fiche d’un service (v1, évolution 20 d), sur l’unité fictive : non cochée par défaut, après la part de surface et la zone partagée ; le magasin sans case ; cochée, des rayonnages au fond de la zone et les tables devant, dans la scène ; la journée inchangée ; « Annuler » et « Rétablir » (la case se remet à jour) ; un service dont la zone a déjà des rayonnages par un autre ; le magasin seul, inchangé ; le rechargement, « Tout sauvegarder » et « Restaurer », une sauvegarde d’avant ; la version 2 sans cette case. |
 | `tests/non-regression-20.test.cjs` | La non-régression de l’évolution 20 (v1, partie e), sans navigateur : avec ses quatre réglages (zone partagée, disposition, zone d’attente du chargement, rayonnages), le JSON des outils d’une journée et d’une période et chaque feuille de leurs classeurs sont ceux d’une sauvegarde sans réglage ; sur la journée fictive du plan rejoué, le même résultat, les mêmes indicateurs, les mêmes réponses ; une sauvegarde d’avant se relit sans aucun de ces réglages et donne le site de référence ; les réglages jouent (un autre site), sans rien changer d’autre à l’état des équipes ni à ce que le calcul lit. |
-| `tests/direct-legende-browser.cjs` | La légende ne cache pas la scène (v1, correction 21 d), à 1 366 × 768 et 1 920 × 1 080, sur l’unité fictive : repliée à l’ouverture sous 1 500 px de large (son seul titre, dans le coin), dépliée au-delà ; l’état d’ouverture n’est pas gardé ; le choix de l’utilisateur (un clic, Entrée) est retenu et revient après un rechargement ; dépliée, jamais plus de 20 % de la toile — « En ce moment » replié ou ouvert, et dans une fenêtre de 1 024 × 560 —, dans la toile. |
+| `tests/direct-legende-browser.cjs` | La légende d’« En direct » (v1, évolution 34 ; un coin à déplier depuis la correction 21 d), à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes, sur l’unité fictive : plus rien à déplier ni sur la toile que la barre de la caméra ; le « ? » de la page ouvre la légende à côté de la toile (les personnes, ce qui circule, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ». |
+| `tests/six-pages-charte-browser.cjs` | Évolution 34 (v1) : « Détails » (Commandes, Vols, Stocks et retours), « Programme des vols », « Planche retour » et « En direct » tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; ce qui se repliait est à sa place nouvelle (le « ? », « Liste · Étapes », « Trier par », les compteurs, « Par heure · Jour par jour », « Règles d’import » et ses gestes défaits, « Classes ramenées », la légende) ; `tests/charte-dette.json` ne porte plus aucune des six pages ; le résultat d’une journée est celui de la base du prompt, à l’octet près. Retouche 45b.1 : la vue « Étapes » et la planche à trois lignes tiennent le budget avec leur exception ; « Programme des vols » le tient juste après l’import d’un export fictif de l’ERP qui écarte des livraisons pour chaque raison, son rapport en une ligne et dans un panneau à côté. |
+| `tests/details-vols-charge-browser.cjs` | « Détails › Vols » sur une unité chargée (v1, retouche 45b.1 b) : la grande unité fictive, son handling 24 h/24 et ses chauffeurs calculés, deux thèmes, 1 366 × 768 : les compteurs et la première rangée dans l’écran, le budget tenu ; chaque compteur à la souris ; la dernière rangée et le bas du plan des chauffeurs à la molette ; « Le handling ↓ » (souris, clavier), absent sans handling ; « Détails › Commandes » et « Stocks et retours » atteints jusqu’en bas. Il échoue sur 57e16a7. |
+| `tests/commande-retirer-browser.cjs` | Retirer une commande du programme depuis sa fiche (v1, retouche 45b.1 c) : sur l’unité fictive sans liste des compagnies, chaque commande de « Détails › Commandes » se retire depuis sa fiche, puis se remet depuis « Chemins » ; « Annuler », ↶ et ↷ ; avec une liste, « Retirer du programme » et « Ôter de la liste », nommés à part, chacun avec ce qu’il fait ; le budget de la fiche, telle qu’elle s’ouvre, sur les deux unités. |
 | `tests/captures-correction-21-browser.cjs` | Les captures de contrôle de la correction 21 (v1), sur l’unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 : deux services d’une même zone avec chacun des lots en attente (une seule file, aucun recouvrement) ; un site disposé, à l’ouverture (l’angle de l’évolution 21 f) ; le poste de travail réglé pour tout un service ; la légende à l’ouverture, puis dans l’autre état (dépliée : 20 % de la toile au plus). Chaque capture vérifiée et gardée hors du dépôt (`$ORY_CAPTURES`). Dans la page : le résultat, les indicateurs et les réponses de la journée identiques avant, pendant et après. |
 | `tests/captures-disposition-browser.cjs` | Les captures de contrôle de la disposition du site (v1, évolution 20 e), sur l’unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 : la disposition automatique ; quatre colonnes et deux rangées du bas ; le panneau « Disposer les zones » ouvert (sur un portable, la légende s’efface) ; une zone partagée ; une zone avec rayonnages et tables. Chaque capture vérifiée (sa taille, ce qu’elle montre, la page sur la largeur) et gardée hors du dépôt (`$ORY_CAPTURES`). Dans la page : le résultat, les indicateurs, les réponses et l’export de la journée identiques sans réglage, avec tous, et une fois retirés. |
 | `tests/site-zones-browser.cjs` | Le choix « Dans la vue en direct, partage la zone de » dans la fiche d’un service (v1, évolution 20 a), sur l’unité fictive : l’annexe rattachée dans la zone de son service, une seule ligne robotisée ; une zone pour deux services, la journée inchangée, chaque service à sa ligne à côté de la scène ; la boucle refusée sous le champ ; « Annuler », le rechargement, « Tout sauvegarder » et « Restaurer », une sauvegarde d’avant ; la version 2 sans ce champ |

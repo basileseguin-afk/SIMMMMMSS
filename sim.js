@@ -288,8 +288,8 @@ function rejouerVols(refaire) {
 }
 /** Sous l'import, après ↶ ou ↷ : le compte rendu d'un import défait ne dit plus vrai. */
 function direVolsRevenus(refaire) {
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = refaire ? 'Rétabli : les vols d’après sont revenus.' : 'Annulé : les vols d’avant sont revenus.'; }
 }
 /** Un export enregistré suit les règles d'import : quand elles ont changé, son programme se relit. */
@@ -305,8 +305,8 @@ function relireLExport() {
 function retirerLesVols() {
   if (lectureSeule || aucunVol()) return;
   changerVols({ entree: null, origine: 'aucun', jour: null, data: [] });
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = 'Vols retirés.'; }
   toast('Vols retirés : 0 vol.');
 }
@@ -315,8 +315,8 @@ function retirerLesVols() {
 function chargerLesVolsDExemple() {
   if (lectureSeule || !aucunVol() || !window.OrlyVolsEnregistres) return;
   changerVols({ entree: OrlyVolsEnregistres.dExemple(), origine: 'exemple', jour: null });
-  const report = document.getElementById('import-report'), box = document.getElementById('winrest-rapport');
-  if (box) box.hidden = true;
+  const report = document.getElementById('import-report');
+  cacherRapportImport();
   if (report) { report.classList.remove('error'); report.textContent = 'Vols d’exemple chargés.'; }
   toast(OrlyVolsPage.charges({ source: 'exemple', vols: Sim.dataCourante.length })[0] + ' chargés.');
 }
@@ -457,6 +457,11 @@ function majStocks(){
   // Correction 18 (a) : le bouchon suit l'attente d'un arrivage (à une plonge par vol, un vol revenu qui attend son tunnel).
   if(window.OrlyResultatsVue)OrlyResultatsVue.completerStocks(stocks,Sim.ateliers&&Sim.ateliers.resultat,seuilsAlerte().seuils,
     ((typeof reponsesDuJour==='function'&&reponsesDuJour())||{}).plonge);
+  // Prompt 45b (d) : la phrase qui dit ce qu'est un stock (temps.js, commun avec la version 2) passe derrière le « ? » de
+  // la page ; la page garde son titre, son tableau et ses courbes.
+  const sec=stocks&&stocks.querySelector('.tp-sec'),intro=sec&&sec.querySelector(':scope>.tp-titre+p.mini-note');
+  const aide=document.getElementById('page-aide-stocks');
+  if(intro){if(aide)aide.textContent=intro.textContent;intro.remove();}
 }
 /* Un service du plan d'origine retiré de l'unité (Organisation › Services) :
  * il sort de toutes les listes, des liens et du plan, sans être effacé. */
@@ -840,6 +845,8 @@ function initAteliers(){
     flux:id=>{if(Sim.unite)Sim.unite.ouvrirFlux(id);},
     // Le chemin d'une commande, sur un service : dans « Chemins » (évolution 22 c), le tableau de cette étape.
     chemin:(cmd,s)=>{if(Sim.unite)Sim.unite.chemin(cmd,s);},
+    // Prompt 45b (b) : le nom d'une commande, dans « Détails › Commandes », ouvre sa fiche (fermée en lecture seule).
+    commande:id=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.ouvrirFiche(id);},
     ouvrirService:id=>{if(Sim.unite)Sim.unite.ouvrir(id);},
     // Un service supprimé encore cité : son nom, pour que les alertes le
     // disent lisiblement, et le geste qui l'efface.
@@ -856,9 +863,23 @@ function initAteliers(){
  *  simulation) le dit. Elle vit dans l'état des ateliers (materiel.planche).
  * ==========================================================================*/
 const CLASSES_PLANCHE=[['bc','BC'],['pc','PC'],['yc','YC'],['crew','CREW'],['spml','SPML']];
+/* « Classes ramenées » (prompt 45b f) : une colonne, une case par classe, avec son étiquette (règle 15 de la charte), au lieu
+ * de cinq colonnes de nombres. Le calcul ne lit d'une classe que « plus de 0 » (moteur/production.js, `retoursDeVols`) :
+ * une case cochée garde le nombre saisi ou importé, ou en écrit 1 ; décochée, elle l'efface. Le résultat ne change pas. */
+const nomClassePlanche=c=>(MoteurProduction.NOM_CABINE&&MoteurProduction.NOM_CABINE[c])||c;
+function classesDeLaLigne(l,i){
+  return '<div class="pl-classes" role="group" aria-label="Classes ramenées, ligne '+(i+1)+'">'+CLASSES_PLANCHE.map(([k,c])=>{
+    const nom=nomClassePlanche(c);
+    return '<label class="pl-classe"><input type="checkbox" data-pl-classe="'+k+'"'+(+l[k]>0?' checked':'')+' aria-label="'+escapeHTML(nom+', ligne '+(i+1))+'">'
+      +'<span class="pa-classe" data-cab="'+c+'">'+escapeHTML(nom)+'</span></label>';}).join('')+'</div>';
+}
 function renderPlanche(){
   const box=document.getElementById('vols-planche');if(!box||!Sim.ateliers)return;
-  if(box.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+  // Un champ en cours de saisie n'est pas redessiné ; une case de « Classes ramenées » l'est (« Annuler », ↶ la changent
+  // pendant qu'elle a le clavier), et le clavier y revient.
+  const actif=document.activeElement,cas=box.contains(actif)&&actif.matches('[data-pl-classe]')
+    ?'tr[data-index="'+actif.closest('tr').dataset.index+'"] [data-pl-classe="'+actif.dataset.plClasse+'"]':null;
+  if(!cas&&box.contains(actif)&&actif.matches('input'))return;
   const m=Sim.ateliers.state.materiel,planche=m.planche||[],src=MoteurProduction.sourceRetours(m);
   // Un vol qui revient après minuit arrive le lendemain (J+1).
   const jours=j=>[-1,0,1].map(k=>'<option value="'+k+'"'+(k===(j||0)?' selected':'')+'>'+(k>0?'J+'+k:k?'J'+k:'J')+'</option>').join('');
@@ -867,7 +888,7 @@ function renderPlanche(){
     +'<td><input data-pl-champ="cie" value="'+escapeHTML(l.cie||'')+'" maxlength="40" aria-label="Compagnie, ligne '+(i+1)+'"></td>'
     +'<td><input type="text" data-heure inputmode="numeric" maxlength="8" placeholder="hh:mm" autocomplete="off" spellcheck="false" data-pl-champ="heure" value="'+escapeHTML(l.heure)+'" aria-label="Arrivée à l’unité, ligne '+(i+1)+'"></td>'
     +'<td><select data-pl-champ="jour" aria-label="Jour, ligne '+(i+1)+'">'+jours(l.jour)+'</select></td>'
-    +CLASSES_PLANCHE.map(([k,c])=>'<td><input type="number" min="0" data-pl-champ="'+k+'" value="'+(l[k]??'')+'" placeholder="—" aria-label="'+c+', ligne '+(i+1)+'"></td>').join('')
+    +'<td>'+classesDeLaLigne(l,i)+'</td>'
     +'<td><button class="lien-discret" data-pl-action="retirer" aria-label="Retirer la ligne '+(i+1)+'">'+pic('croix')+'</button></td></tr>').join('');
   box.innerHTML='<div class="panneau planche">'
     +'<div class="planche-tete"><h3>Planche retour du handling</h3><span class="planche-fin"></span>'
@@ -876,16 +897,18 @@ function renderPlanche(){
     +'<input type="file" accept=".xlsx,.csv" hidden data-pl-fichier>'
     +'<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</button>'
     +(planche.length?'<button class="btn btn-sm svc-danger" data-pl-action="vider">Vider</button>':'')+'</div>'
-    +(src==='planche'?'<p class="mini-note planche-etat ok">La simulation lit cette planche : chaque vol revient à la plonge à son heure d’arrivée à l’unité.</p>'
-      :'<p class="mini-note planche-etat">La simulation ne lit pas cette planche : ses retours viennent '+(src==='j1'?'des départs de la veille (J+1)':'des lignes « retour » du programme de vols')
+    // Une ligne d'état de moins de 12 mots (prompt 45b f) ; le reste est derrière le « ? » de la page.
+    +(src==='planche'?'<p class="mini-note planche-etat ok">Planche utilisée : chaque vol revient à la plonge à son heure.</p>'
+      :'<p class="mini-note planche-etat">Planche non utilisée : la simulation prend '+(src==='j1'?'les départs de la veille':'les retours du programme')
         +'. <button class="btn btn-sm btn-play" data-pl-action="utiliser">Utiliser la planche retour</button> <button class="lien-discret" data-page="rg-simulation">Réglages de la simulation →</button></p>')
     +(planche.length?'<p class="mini-note planche-comparer">Laquelle donne la meilleure journée ? <button class="btn btn-sm" data-comparer-retours>'+pic('echanger')+'Comparer J+1 et planche retour</button></p>':'')
     +'<div class="table-scroll"><table class="planche-table" data-clavier><thead><tr><th>Vol</th><th>Compagnie</th><th>Arrivée à l’unité</th><th>Jour</th>'
-    +CLASSES_PLANCHE.map(([,c])=>'<th title="Passagers de cette classe à bord (facultatif)">'+c+'</th>').join('')+'<th></th></tr></thead><tbody>'
-    +(lignes||'<tr><td colspan="10" class="mini-note">Aucune ligne. « + Ligne » pour saisir, ou « Importer » un classeur (« Excel » donne le modèle).</td></tr>')
+    +'<th class="pl-classes-tete">Classes ramenées</th><th><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
+    +(lignes||'<tr><td colspan="6" class="mini-note">Aucune ligne. « + Ligne » pour saisir ; un classeur s’importe dans « Fichiers ».</td></tr>')
     +'</tbody></table></div>'
-    +'<p class="mini-note">Classes : facultatif. Vides, le vol ramène le matériel des classes que sa compagnie emporte au départ. '
-    +planche.length+(planche.length>1?' lignes.':' ligne.')+'</p></div>';
+    // « Classes : facultatif… » est derrière le « ? » de la page (prompt 45b f) ; le nombre de lignes reste.
+    +'<p class="mini-note">'+planche.length+(planche.length>1?' lignes.':' ligne.')+'</p></div>';
+  const revenir=cas&&box.querySelector(cas);if(revenir)revenir.focus({preventScroll:true});
 }
 function changerPlanche(fn,message){if(Sim.ateliers)Sim.ateliers.changer(()=>{const m=Sim.ateliers.state.materiel;m.planche=(m.planche||[]).slice();fn(m);},message);renderPlanche();}
 function initPlanche(){
@@ -893,6 +916,7 @@ function initPlanche(){
   box.addEventListener('change',e=>{
     const el=e.target;
     if(el.matches('[data-pl-fichier]'))return importerPlanche(el);
+    if(el.matches('[data-pl-classe]'))return cocherClassePlanche(el);
     const champ=el.dataset.plChamp;if(!champ)return;
     const i=+el.closest('tr').dataset.index,v=el.value;
     setTimeout(()=>changerPlanche(m=>{const l={...m.planche[i]};
@@ -909,6 +933,15 @@ function initPlanche(){
     else if(a==='vider'){const n=(Sim.ateliers.state.materiel.planche||[]).length;changerPlanche(m=>{m.planche=[];},'Planche retour vidée'+(n?' : '+n+(n>1?' lignes retirées.':' ligne retirée.'):'.'));}
     else if(a==='utiliser'){changerPlanche(m=>{m.retours='planche';},'La simulation lit maintenant la planche retour.');}
   });
+}
+/** Une case de « Classes ramenées » : cochée, la classe garde son nombre (ou 1) ; décochée, il s'efface. Un pas de l'historique,
+ *  que la notification dit (avec « Annuler ») et que ↶ défait. */
+function cocherClassePlanche(el){
+  const i=+el.closest('tr').dataset.index,k=el.dataset.plClasse,oui=el.checked;
+  const c=(CLASSES_PLANCHE.find(([x])=>x===k)||[])[1],l=(Sim.ateliers.state.materiel.planche||[])[i];if(!c||!l)return;
+  const qui=String(l.vol||'').trim()||'La ligne '+(i+1),nom=nomClassePlanche(c);
+  setTimeout(()=>changerPlanche(m=>{const x={...m.planche[i]};if(oui)x[k]=+x[k]>0?x[k]:1;else delete x[k];m.planche[i]=x;},
+    qui+(oui?' ramène ':' ne ramène plus ')+nom+'.'),0);
 }
 /* La planche retour, en classeur (évolution 22 e) : les gestes de « Fichiers ». Le classeur vide est celui d'une planche vide. */
 function exporterPlanche(vide){
@@ -1169,7 +1202,7 @@ function ajouterDepuisLImport(code){
   Sim.commandes.ouvrirAjout({nom:code,cabines:n?n.classes:[]});
   return true;
 }
-const QUI_REGLE='« Règles d’import Winrest » (Programme des vols)';
+const QUI_REGLE='« Règles d’import » (Programme des vols)';
 /** « La rattacher à… » : la règle « code = compagnie » s'écrit dans les codes compagnie des règles d'import, et se montre. */
 function rattacherCode(code,nom){
   if(!code||!nom||lectureSeule)return false;
@@ -1199,15 +1232,18 @@ function ecrireReglesImport(regles,phrase,suivre=true){
   const avant=reglesImportBrutes();
   try{enregistrerReglesWinrest(regles);}
   catch(err){toast('Refusé : '+(window.OrlyWinrestVue?OrlyWinrestVue.raison(err.message):err.message));return false;}
-  histoireRegles.avant.push({brut:avant});histoireRegles.apres.length=0;histoireRegles.version++;
-  if(window.OrlyNotif)OrlyNotif.marquer('regles-import');
+  garderPasRegles(avant);
   if(suivre)suivreReglesImport(true);else redessinerReglesImport();
   if(phrase)toast(phrase);
   return true;
 }
-/** Les règles changées à la main, dans leur section : un « Annuler » d'un geste d'avant ne les efface pas — sa notification
- *  dit qu'il n'y a plus rien à annuler ici ; ↶ et ↷, en haut, non plus (retouche 40.1 d). */
-function reglesChangeesALaMain(){ histoireRegles.version++; histoireRegles.avant.length=0; histoireRegles.apres.length=0; if(window.OrlyNotif)OrlyNotif.bouger(); }
+/** Les règles changées à la main, dans leur panneau (prompt 45b e) : un pas de l'historique, comme un geste de « Contrôles » —
+ *  « Annuler » de sa notification, ↶ et ↷ en haut de « Programme des vols » le défont et le refont (règle 19 de la charte).
+ *  `avant` : les règles telles qu'écrites avant la modification. Jusqu'ici (retouche 40.1 d), elles ne se défaisaient pas. */
+function garderPasRegles(avant){
+  histoireRegles.avant.push({brut:avant});histoireRegles.apres.length=0;histoireRegles.version++;
+  if(window.OrlyNotif)OrlyNotif.marquer('regles-import');
+}
 /** Des règles écrites, remises telles quelles (rien : les règles par défaut). */
 function poserReglesImport(brut){try{if(brut===null)localStorage.removeItem(CLE_WINREST);else localStorage.setItem(CLE_WINREST,brut);}catch(e){/* stockage indisponible */}}
 function defaireReglesImport(){
@@ -1712,7 +1748,10 @@ function enCeMomentParDefaut(){
 }
 function majEnCeMoment(){appliquerEnCeMoment(choixEnCeMoment?choixEnCeMoment!=='replie':enCeMomentParDefaut());}
 /* Ouvre « En ce moment » pour la visite (un service vient d'être choisi : son détail doit se voir). */
-function ouvrirEnCeMoment(){choixEnCeMoment='ouvert';appliquerEnCeMoment(true);}
+function ouvrirEnCeMoment(){fermerAideDuDirect();choixEnCeMoment='ouvert';appliquerEnCeMoment(true);}
+/* Un seul panneau à côté (prompt 45b g) : sur « En direct », un geste qui ouvre « En ce moment » ou « Disposer les zones »
+ * referme l'aide de la page, qui le cachait. */
+function fermerAideDuDirect(){if(document.body.classList.contains('avec-page-aide')&&document.body.dataset.sous==='j-plan')ouvrirPageAide(false);}
 function appliquerEnCeMoment(ouvert){
   document.body.classList.toggle('sans-en-ce-moment',!ouvert);
   const b=document.getElementById('btn-en-ce-moment');if(!b)return;
@@ -1724,12 +1763,42 @@ function initEnCeMoment(){
   try{const c=localStorage.getItem(CLE_EN_CE_MOMENT);choixEnCeMoment=c==='ouvert'||c==='replie'?c:null;}catch(e){/* stockage indisponible : selon l'écran */}
   majEnCeMoment();
   b.addEventListener('click',()=>{
-    const o=document.body.classList.contains('sans-en-ce-moment');choixEnCeMoment=o?'ouvert':'replie';appliquerEnCeMoment(o);
+    // L'aide ouverte cache le panneau : le bouton le rouvre (et referme l'aide) au lieu de le replier.
+    const o=document.body.classList.contains('sans-en-ce-moment')||document.body.classList.contains('avec-page-aide');fermerAideDuDirect();
+    choixEnCeMoment=o?'ouvert':'replie';appliquerEnCeMoment(o);
     try{localStorage.setItem(CLE_EN_CE_MOMENT,choixEnCeMoment);}catch(e){/* le choix vaut pour la visite */}
   });
   // Sans choix, l'état suit la page et sa vue : la scène en relief demande plus de place que le plan dessiné.
   if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!choixEnCeMoment)majEnCeMoment();}).observe(document.body,{attributes:true,attributeFilter:['data-sous','data-direct']});
 }
+/* Le « ? » d'une page (prompt 45b) : ce qui s'explique sort de la page, derrière un bouton, dans un panneau à côté
+ * (règles 7 et 8 de la charte) ; la page reste visible. Une page a son aide quand #page-aide porte sa section
+ * (`data-sous`) : le bouton, lui aussi, ne se montre que sur ces pages. Le panneau se referme quand la page change. */
+function pageAAide(sous){const p=document.getElementById('page-aide');return !!(p&&sous&&p.querySelector('.page-aide-corps[data-sous~="'+sous+'"]'));}
+function ouvrirPageAide(oui){
+  const p=document.getElementById('page-aide'),b=document.getElementById('page-aide-btn');if(!p||!b)return;
+  const sous=document.body.dataset.sous,o=!!oui&&pageAAide(sous);
+  // Le « ? » de « Détails › Commandes » dit aussi comment lire la vue « Étapes » : son texte vient du tableau des étapes.
+  const etapes=document.getElementById('page-aide-etapes');
+  if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
+  if(o&&typeof ouvrirReglesImport==='function'){ouvrirReglesImport(false);ouvrirRapportImport(false);}
+  // Sur « En direct », l'aide prend la place de « En ce moment » et de « Disposer les zones » : un seul panneau à côté
+  // (le bouton « En ce moment › » le dit, direct-panneau.js).
+  if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
+  p.hidden=!o;document.body.classList.toggle('avec-page-aide',o);b.setAttribute('aria-pressed',String(o));
+}
+function initPageAide(){
+  const b=document.getElementById('page-aide-btn'),p=document.getElementById('page-aide');if(!b||!p)return;
+  b.addEventListener('click',()=>ouvrirPageAide(p.hidden));
+  const fermer=()=>{ouvrirPageAide(false);b.focus({preventScroll:true});};
+  document.getElementById('page-aide-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis le « ? ».
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirPageAide(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue','data-direct']});
+}
+/** La page a changé : un attribut de la page (`data-sous`, `data-vue`) a pris une autre valeur — le même posé à nouveau,
+ *  comme le fait « Annuler », ne compte pas. */
+const pageChangee=r=>r.some(x=>x.oldValue!==document.body.getAttribute(x.attributeName));
 function majHauteurEntete(){
   const t=document.getElementById('tete-page');
   if(!t||!t.offsetParent)return;
@@ -1880,12 +1949,14 @@ async function remettreAZero(){
 function initZonesDesPages(){
   // « Période » : son tableau et le calage sur le réel, dans une zone.
   zonePage('journee-periode');
-  // « Détails › Vols » : la frise, les filtres et le tableau des vols dans une zone ; le handling et les comptes au-dessus.
-  const vols=document.getElementById('view-vols'),frise=document.getElementById('vols-frise');
-  if(vols&&frise&&!document.getElementById('vols-zone')){
+  // « Détails › Vols » : toute la page dans une zone, qui défile (retouche 45b.1 b) — les comptes, les compteurs, la
+  // recherche et la liste des vols d'abord, la carte du handling ensuite (son plan des chauffeurs peut être long). Plus de
+  // zone propre à la liste, qui tombait à 0 px quand le handling, au-dessus, prenait toute la hauteur.
+  const vols=document.getElementById('view-vols'),comptes=document.getElementById('vols-comptes');
+  if(vols&&comptes&&!document.getElementById('vols-zone')){
     const zone=document.createElement('div');zone.id='vols-zone';zone.className='page-zone';zone.dataset.sous='v-departs';
-    const dedans=[...vols.children].filter(c=>(c.dataset.sous||'').split(' ').includes('v-departs')&&c.id!=='vols-handling'&&c.id!=='vols-comptes');
-    frise.before(zone);for(const c of dedans)zone.appendChild(c);
+    const dedans=[...vols.children].filter(c=>(c.dataset.sous||'').split(' ').includes('v-departs'));
+    comptes.before(zone);for(const c of dedans)zone.appendChild(c);
   }
 }
 function initReglagesPage(){
@@ -2020,7 +2091,8 @@ function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importe
 const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
-  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo'],'u-sauvegarde':['vo'],
+  // « Programme des vols » : les vols, et les règles d'import de son panneau (prompt 45b e).
+  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo','ri'],'u-sauvegarde':['vo'],
   // « Appliquer au barème » (page « Calage ») touche aussi les temps par vol et les cases : un seul pas.
   'rg-calage':['ca','rg','at']};
 const ordreGestes={faits:[],defaits:[]};
@@ -3316,7 +3388,6 @@ function installerPlanRejoue() {
  *  (direct-vue.js) ; « À plat », le plan dessiné de l'unité. La scène lit la
  *  journée (journeeLue) à l'heure rejouée : elle ne calcule rien.
  * ==========================================================================*/
-const CLE_LEGENDE_DIRECT = 'ory-ui-direct-legende';
 /* « Plein écran » (évolution 19, retouche) : la scène prend toute la fenêtre — le menu et l'en-tête sont masqués ; le
  * bouton reste avec les commandes de la caméra, et Échap en sort. Ce n'est pas le plein écran du navigateur : la page
  * reste dans sa fenêtre. Quitter la page « En direct », ou passer « À plat », en sort aussi. */
@@ -3348,7 +3419,7 @@ function disposerLesZones(ouvert) {
   document.body.classList.toggle('direct-dispose', oui);
   b.setAttribute('aria-expanded', String(oui));
   // Le volet s'ouvre pour le panneau, le temps qu'il sert ; refermé, « En ce moment » retrouve son état.
-  if (oui) { appliquerEnCeMoment(true); if (Sim.disposer) Sim.disposer.rendre(); } else majEnCeMoment();
+  if (oui) { fermerAideDuDirect(); appliquerEnCeMoment(true); if (Sim.disposer) Sim.disposer.rendre(); } else majEnCeMoment();
   // « Annuler » et « Rétablir » suivent le panneau : ouverts sur ses gestes, refermés avec lui.
   majAnnuler();
 }
@@ -3417,24 +3488,8 @@ function retracerLePlan() {
 function initDirect() {
   const hote = document.getElementById('direct');
   if (!hote || !window.OrlyDirectVue || !window.OrlySite) return;
-  // La légende se pose dans un coin de la toile (évolution 19, retouche). Sans choix retenu, elle s'ouvre dépliée sur un
-  // grand écran et repliée sous 1 500 px de large (correction 21 d) : sur un portable, elle ne cache pas la scène. On la
-  // déplie ou on la replie d'un geste ; ce choix est retenu dans ce navigateur, comme celui de « En ce moment ».
-  const coin = document.getElementById('direct-coin');
-  if (coin) {
-    let choix = null;
-    try { const c = localStorage.getItem(CLE_LEGENDE_DIRECT); choix = c === 'ouverte' || c === 'repliee' ? c : null; } catch (e) { /* stockage indisponible : selon l'écran */ }
-    coin.open = choix ? choix === 'ouverte' : !window.matchMedia || matchMedia('(min-width: ' + LARGEUR_EN_CE_MOMENT.relief + 'px)').matches;
-    // Seul un geste sur son titre (un clic, Entrée, Espace) est un choix : l'état pris à l'ouverture ne s'enregistre pas.
-    let geste = false;
-    const titre = coin.querySelector('summary');
-    if (titre) titre.addEventListener('click', () => { geste = true; });
-    coin.addEventListener('toggle', () => {
-      if (!geste) return;
-      geste = false;
-      try { localStorage.setItem(CLE_LEGENDE_DIRECT, coin.open ? 'ouverte' : 'repliee'); } catch (e) { /* le choix vaut pour la visite */ }
-    });
-  }
+  // La légende de la scène (prompt 45b g) n'est plus un coin à déplier sur la toile : elle est derrière le « ? » de la page,
+  // dans son panneau à côté (#page-aide, section « j-plan »). Ses id restent : la tranche d'un chariot s'y écrit (`dire`).
   initPleinEcran();
   initDisposer();
   Sim.direct = OrlyDirectVue.creer(hote, {
@@ -3959,6 +4014,7 @@ function initControles() {
   document.addEventListener('click', e => { if (e.target.closest('[data-comparer-retours]')) comparerRetours(); });
   document.getElementById('imp-vols').addEventListener('change', importVols);
   { const q=document.getElementById('vp-recherche'); if(q)q.addEventListener('input', renderVolsDuJour); }
+  { const v=document.getElementById('vp-vues'); if(v)v.addEventListener('click',e=>{const b=e.target.closest('[data-vp-vue]');if(b)choisirVueDesVols(b.dataset.vpVue);}); }
   // (Le menu des modèles — évolution 19 e — a rejoint « Fichiers », colonne « Classeur vide à remplir » : évolution 22 e.)
   installerWinrest();
   document.getElementById('exp-vols').addEventListener('click', exporterVols);
@@ -4081,7 +4137,7 @@ const PARTIES = [
   { cle:'ory-calage-v1',    nom:'calage sur le réel',      valider:r => window.OrlyReel.validerReglages(r) },
   // Les règles d'import de l'export Winrest (évolution 13 b) : absentes d'une sauvegarde (une sauvegarde d'avant), elles
   // sont retirées à la restauration, et les règles par défaut reviennent.
-  { cle:'ory-import-winrest-v1', nom:'règles d’import Winrest', valider:r => window.OrlyWinrest.lireEnveloppe(r), siAbsente:'retirer' },
+  { cle:'ory-import-winrest-v1', nom:'règles d’import', valider:r => window.OrlyWinrest.lireEnveloppe(r), siAbsente:'retirer' },
   // Les seuils d'alerte des résultats (évolution 15 a) : absents d'une sauvegarde d'avant, ils sont retirés, et les défauts reviennent.
   { cle:'ory-seuils-v1',    nom:'seuils d’alerte',         valider:r => window.OrlyReponses.lireEnveloppe(r), siAbsente:'retirer' },
   // Les couleurs choisies pour les compagnies (évolution 25 d) : un rang de couleur par compagnie, que le calcul ne lit pas.
@@ -4188,8 +4244,9 @@ async function restaurerSauvegarde(e) {
       if (part === undefined) { if (p.siAbsente === 'retirer') aRetirer.push(p.cle); continue; }
       if (p.activite) continue;   // les mois appris : à part, plus bas
       try { p.valider(JSON.parse(JSON.stringify(part))); }
-      // Un message qui nomme déjà sa partie (« règles d’import Winrest, … ») ne la répète pas.
-      catch (err) { throw new Error(err.message.startsWith(p.nom) ? err.message : p.nom + ' — ' + err.message); }
+      // Un message qui nomme déjà sa partie (« règles d’import, … ») ne la répète pas. Le module des règles (moteur/, que le
+      // prompt 45b ne touche pas) nomme l'ERP de son nom : l'écran dit « règles d’import », sans lui.
+      catch (err) { const m = err.message.replace(/^règles d’import Winrest/, 'règles d’import'); throw new Error(m.startsWith(p.nom) ? m : p.nom + ' — ' + m); }
       // Les stockages vides non rattachés du plan ne sont pas restaurés (évolution 19 c) : l'avis le dit.
       const menage = p.cle === CLE_PLAN && window.OrlyPlanMenage ? OrlyPlanMenage.sansStockagesVides(part) : { plan: part, retires: 0 };
       stockagesRetires += menage.retires;
@@ -4206,8 +4263,8 @@ async function restaurerSauvegarde(e) {
     // Une vraie question : la restauration remplace tout, et ne se défait pas.
     if (!await OrlyNotif.demander('Le plan, les équipes, les chemins et les réglages enregistrés dans ce navigateur seront remplacés par ceux de la sauvegarde ('
       + aEcrire.length + (aEcrire.length > 1 ? ' parties' : ' partie') + ').'
-      // Une sauvegarde d'avant, sans les règles d'import Winrest : elles reviennent aux défauts, et la question le dit.
-      + (aRetirer.includes(CLE_WINREST) ? ' Elle n’a pas de règles d’import Winrest : les règles d’import Winrest par défaut reviennent.' : '')
+      // Une sauvegarde d'avant, sans les règles d'import : elles reviennent aux défauts, et la question le dit.
+      + (aRetirer.includes(CLE_WINREST) ? ' Elle n’a pas de règles d’import : les règles d’import par défaut reviennent.' : '')
       + (aRetirer.includes(CLE_SEUILS) ? ' Elle n’a pas de seuils d’alerte : les seuils par défaut reviennent.' : '')
       // Des couleurs de compagnies choisies ici, et aucune dans la sauvegarde : elles s'effacent, et la question le dit.
       + (aRetirer.includes(CLE_COULEURS) && localStorage.getItem(CLE_COULEURS) ? ' Elle n’a pas de couleurs de compagnies : les couleurs automatiques reviennent.' : '')
@@ -4384,9 +4441,9 @@ const lireTexteDuFichier=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.o
   rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f);});
 async function importVols(e) {
   const file=e.target.files[0];if(!file)return;
-  const report=document.getElementById('import-report'),box=document.getElementById('winrest-rapport');
+  const report=document.getElementById('import-report');
   const fail=message=>{report.classList.add('error');report.textContent=message;};
-  if(box)box.hidden=true;
+  cacherRapportImport();
   try {
     // Le plus gros fichier qu'on sache lire est l'export de l'ERP (30 Mo) ; le programme, lui, tient en 4 Mo.
     if(file.size>MAX_WINREST)throw new Error('Fichier trop volumineux (30 Mo maximum). Aucune donnée remplacée.');
@@ -4408,8 +4465,7 @@ async function importVols(e) {
 }
 /**
  * Le compte rendu d'un import de vols réussi (évolution 23 f, vols-page.js) : deux lignes — le fichier et son format ; la
- * période, les jours, les vols, la fourchette par jour — puis le détail jour par jour, replié : le tableau des vols reste
- * à l'écran. Le détail porte les phrases d'avant, mot pour mot.
+ * période, les jours, les vols, combien par jour. Le détail jour par jour est la seconde vue du tableau (prompt 45b e).
  */
 function direImport(report,reconnu,entree,data){
   const nom=entree.fichier,texte=remplacerProgramme(entree,data);
@@ -4420,7 +4476,7 @@ function direImport(report,reconnu,entree,data){
   if(!window.OrlyVolsPage||!OrlyVolsPage.compteRendu){report.textContent=reconnu+'\n'+texte;return;}
   if(ra)direRattachement(rattachement);
   report.innerHTML=OrlyVolsPage.compteRenduHTML(OrlyVolsPage.compteRendu({fichier:nom,reconnu,lignes:data.length,departs:data.filter(f=>f.sens==='DEP').length,
-    retours:data.filter(f=>f.sens==='RET').length,periode:OrlyPeriode.decrire(data),detail:texte.split('\n'),...(rattachement?{rattachement}:{})}));
+    retours:data.filter(f=>f.sens==='RET').length,periode:OrlyPeriode.decrire(data),...(rattachement?{rattachement}:{})}));
 }
 /** La notification de l'import qui rattache : « 960 vols rattachés, 12 non rattachés », et un bouton vers « Contrôles ».
  *  notifications.js, commun avec la version 2, ne porte pas de lien : le bouton s'ajoute ici, à la notification. */
@@ -4451,6 +4507,9 @@ function remplacerProgramme(entree,data){
  *  « Règles d'import Winrest ». Le calcul est celui de l'outil
  *  (moteur/import-flights.js) ; le programme obtenu remplace le programme daté
  *  comme un import de CSV daté.
+ *  Depuis le prompt 45b (e), l'écran dit « l'export de l'ERP », sans le nom du
+ *  logiciel, et les règles s'ouvrent dans un panneau à côté de la page, par le
+ *  bouton « Règles d'import ».
  * ==========================================================================*/
 /** Ce seul import lit jusqu'à 30 Mo. */
 const MAX_WINREST=30*1024*1024;
@@ -4464,19 +4523,72 @@ function installerWinrest(){
   corps.addEventListener('change',e=>changerRegleWinrest(e.target));
   corps.addEventListener('click',e=>{const b=e.target.closest('[data-wr-action]');if(b)agirRegleWinrest(b);});
   document.getElementById('winrest-rapport').addEventListener('click',e=>{if(e.target.closest('[data-wr-action=rapport-classeur]'))telechargerRapportWinrest();});
+  installerPanneauRegles();
+  installerPanneauRapport();
+}
+/* « Règles d'import » (prompt 45b e) : un bouton de « Programme des vols » ouvre les règles dans un panneau à côté (règle 7
+ * de la charte) ; la page reste visible, son « ? » se ferme. « Fermer » ou Échap le referment, et il se ferme quand la
+ * page change. Un geste du panneau est un pas de l'historique (`garderPasRegles`). */
+function ouvrirReglesImport(oui){
+  const p=document.getElementById('winrest-regles'),b=document.getElementById('vp-regles-btn');if(!p)return;
+  const o=!!oui&&document.body.dataset.sous==='v-programme';
+  if(o){ouvrirPageAide(false);ouvrirRapportImport(false);}
+  p.hidden=!o;document.body.classList.toggle('avec-regles-import',o);if(b)b.setAttribute('aria-pressed',String(o));
+  if(o)document.getElementById('winrest-regles-titre').focus({preventScroll:true});
+}
+function installerPanneauRegles(){
+  const p=document.getElementById('winrest-regles'),b=document.getElementById('vp-regles-btn');if(!p||!b)return;
+  b.addEventListener('click',()=>ouvrirReglesImport(p.hidden));
+  const fermer=()=>{ouvrirReglesImport(false);b.focus({preventScroll:true});};
+  document.getElementById('winrest-regles-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis son bouton ; pas depuis un champ, qui garde son Échap.
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden&&!e.target.closest('input,textarea,select')){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirReglesImport(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
+}
+/* Le rapport d'import (retouche 45b.1 d) : la page n'en garde qu'une ligne, « Rapport d'import : 64 vols gardés, 12
+ * livraisons écartées. », et « Voir le rapport », qui l'ouvre dans un panneau à côté, comme « Règles d'import » : un seul
+ * panneau à la fois (règle 7 de la charte), et rien ne s'y replie. La ligne reste jusqu'au prochain import, à « Annuler »,
+ * « Retirer les vols » ou « Charger des vols d'exemple », comme le rapport avant elle ; le panneau se ferme quand la page
+ * change, et « Voir le rapport » le rouvre. */
+function montrerRapportImport(r){
+  rapportWinrest=r;
+  const box=document.getElementById('winrest-rapport');
+  box.innerHTML=OrlyWinrestVue.rapportHTML(r);
+  if(window.OrlyIcones)box.querySelectorAll('[data-ico]').forEach(x=>{if(!x.firstChild)x.innerHTML=OrlyIcones.ico(x.dataset.ico);});
+  document.getElementById('winrest-ligne-texte').textContent=OrlyWinrestVue.ligne(r)+' ';
+  document.getElementById('winrest-ligne').hidden=false;
+}
+function cacherRapportImport(){
+  const l=document.getElementById('winrest-ligne');if(l)l.hidden=true;
+  ouvrirRapportImport(false);
+}
+function ouvrirRapportImport(oui){
+  const p=document.getElementById('winrest-rapport-panneau'),b=document.getElementById('vp-rapport-btn'),l=document.getElementById('winrest-ligne');if(!p)return;
+  const o=!!oui&&document.body.dataset.sous==='v-programme'&&!!l&&!l.hidden;
+  if(o){ouvrirPageAide(false);ouvrirReglesImport(false);}
+  p.hidden=!o;document.body.classList.toggle('avec-rapport-import',o);if(b)b.setAttribute('aria-pressed',String(o));
+  if(o)document.getElementById('winrest-rapport-titre').focus({preventScroll:true});
+}
+function installerPanneauRapport(){
+  const p=document.getElementById('winrest-rapport-panneau'),b=document.getElementById('vp-rapport-btn');if(!p||!b)return;
+  b.addEventListener('click',()=>ouvrirRapportImport(p.hidden));
+  const fermer=()=>{ouvrirRapportImport(false);b.focus({preventScroll:true});};
+  document.getElementById('winrest-rapport-fermer').addEventListener('click',fermer);
+  // Échap le ferme, depuis le panneau ou depuis son bouton.
+  for(const el of [p,b])el.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){e.stopPropagation();fermer();}});
+  if(typeof MutationObserver==='function')new MutationObserver(r=>{if(!p.hidden&&pageChangee(r))ouvrirRapportImport(false);}).observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-sous','data-vue']});
 }
 /** L'export de l'ERP, reconnu par « Importer des vols » : `feuilles` est déjà lu, `reconnu` dit le format. */
 async function importWinrest(file,feuilles,reconnu){
-  const report=document.getElementById('import-report'),box=document.getElementById('winrest-rapport');
+  const report=document.getElementById('import-report');
   const fail=message=>{report.classList.add('error');report.textContent=message;};
-  box.hidden=true;
+  cacherRapportImport();
   try{
     const {regles,erreur}=reglesWinrest();
-    if(erreur)throw new Error('Les règles d’import Winrest gardées sont illisibles ('+erreur+') : corrigez-les dans « Règles d’import Winrest ». Aucune donnée remplacée.');
+    if(erreur)throw new Error('Les règles d’import gardées sont illisibles ('+OrlyWinrestVue.raison(erreur)+') : corrigez-les dans « Règles d’import ». Aucune donnée remplacée.');
     const r=OrlyWinrest.convertir(OrlyWinrest.lignesDeLExport(feuilles),regles,{fichier:file.name});
     // Le rapport se lit même quand rien n'est gardé : il dit pourquoi.
-    rapportWinrest=r.rapport;box.innerHTML=OrlyWinrestVue.rapportHTML(r.rapport);box.hidden=false;
-    if(window.OrlyIcones)box.querySelectorAll('[data-ico]').forEach(x=>{if(!x.firstChild)x.innerHTML=OrlyIcones.ico(x.dataset.ico);});
+    montrerRapportImport(r.rapport);
     if(!r.vols.length)throw new Error('Aucun vol gardé dans « '+file.name+' » : le rapport dit pourquoi. Aucune donnée remplacée.');
     // Le programme daté, lu par le même code qu'un CSV daté.
     const direct=OrlyUI.parseFlights(OrlyWinrest.versCsv(r.vols),{eta:true,spmlParCabine:true,date:true});
@@ -4486,13 +4598,13 @@ async function importWinrest(file,feuilles,reconnu){
     const data=OrlyVolsEnregistres.programme(entree,{regles});
     if(JSON.stringify(data)!==JSON.stringify(direct))throw new Error('l’enregistrement de cet export ne rend pas le même programme. Aucune donnée remplacée.');
     // La question d'avant de remplacer des vols importés (« Revenir aux vols d'exemple » la pose aussi).
-    if(origineVols==='importe'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export Winrest ('
+    if(origineVols==='importe'&&!await OrlyNotif.demander('Les vols importés et les scénarios capturés seront remplacés par le programme tiré de l’export de l’ERP ('
       +r.vols.length+' vols).',{titre:'Remplacer le programme de vols ?',oui:'Remplacer le programme',danger:true})){
       report.classList.remove('error');report.textContent='Import annulé : le programme de vols n’a pas changé.';return;
     }
     reglesDeLaLecture=reglesImportBrutes();
     direImport(report,reconnu,entree,data);
-  }catch(err){fail(reconnu+'\nExport Winrest non importé : '+err.message);}
+  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+err.message);}
 }
 async function telechargerRapportWinrest(){
   if(!rapportWinrest)return;
@@ -4512,20 +4624,25 @@ function refuserRegleWinrest(el,err,redessiner=true){
   const cible=redessiner?(sel&&document.querySelector('#winrest-regles-corps '+sel)):el;
   if(cible)OrlyChamps.refuser(cible,motif);else toast('Refusé : '+motif);
 }
+/** Ce que dit la notification d'une règle changée (prompt 45b e) : pas une phrase de routine, que la page tairait — elle
+ *  porte « Annuler ». */
+const PHRASE_REGLES='Règles d’import modifiées.';
 /** Un champ des règles changé : validé, enregistré ; refusé, il reprend la valeur gardée. La ligne « nouveau » attend « Ajouter ». */
 function changerRegleWinrest(el){
   if(el.closest('.wr-nouveau'))return;
-  const alerte=!!document.querySelector('#winrest-regles-corps .wr-alerte');
+  const alerte=!!document.querySelector('#winrest-regles-corps .wr-alerte'),avant=reglesImportBrutes();
   try{const x=OrlyWinrestVue.modifier(reglesWinrest().regles,el);if(!x)return;enregistrerReglesWinrest(x);}
   catch(err){refuserRegleWinrest(el,err);return;}
   if(alerte)rendreReglesWinrest();
-  reglesChangeesALaMain();
+  // Une valeur reprise telle quelle (le champ quitté sans changement réel) n'écrit rien : pas de pas dans l'historique.
+  if(reglesImportBrutes()===avant)return;
+  garderPasRegles(avant);
   suivreReglesImport(false);
-  toast('Règles d’import Winrest enregistrées.');
+  toast(PHRASE_REGLES);
 }
 /** Un bouton des règles : ajouter ou retirer un Guest type, un vol fictif. Un ajout refusé garde ce qui est tapé. */
 function agirRegleWinrest(b){
-  const ajout=/-ajouter$/.test(b.dataset.wrAction),tr=b.closest('tr');
+  const ajout=/-ajouter$/.test(b.dataset.wrAction),tr=b.closest('tr'),avant=reglesImportBrutes();
   try{const x=OrlyWinrestVue.agir(reglesWinrest().regles,b);if(!x)return;enregistrerReglesWinrest(x);}
   catch(err){
     const champ=b.dataset.wrAction==='fictif-ajouter'?OrlyWinrestVue.champDuRefus(tr,err.message,'data-wr-nouveau-champ'):tr.querySelector('[data-wr-type-nouveau]');
@@ -4533,9 +4650,10 @@ function agirRegleWinrest(b){
     return;
   }
   rendreReglesWinrest();
-  reglesChangeesALaMain();
+  if(reglesImportBrutes()===avant)return;
+  garderPasRegles(avant);
   suivreReglesImport(false);
-  toast('Règles d’import Winrest enregistrées.');
+  toast(PHRASE_REGLES);
 }
 function exporterVols() {
   const octets=OrlyTableur.ecrireClasseur(OrlyEchanges.volsVersClasseur(Sim.dataCourante||[]));
@@ -4721,14 +4839,35 @@ function showView(name) {
   if(name==='ateliers'&&Sim.ateliers)Sim.ateliers.surOnglet(document.body.dataset.sous);
 }
 /* Les vols du jour, sous l'import (évolution 19 e) : les départs que la journée simule, triés par heure, avec une
- * recherche. Le tableau est celui de vols-page.js ; rien n'est calculé ici. */
+ * recherche. Le tableau est celui de vols-page.js ; rien n'est calculé ici.
+ * Un programme daté a une seconde vue du tableau (prompt 45b e) : « Jour par jour », ce que disait « Le détail jour par
+ * jour » du compte rendu — chaque jour du programme, ses départs, ses retours. La recherche vaut pour les deux vues. */
 function renderVolsDuJour(){
   const box=document.getElementById('vp-tableau');if(!box||!window.OrlyVolsPage)return;
-  const champ=document.getElementById('vp-recherche'),r=OrlyVolsPage.lignes(flights,champ?champ.value:'',departsFixesDuJour());
+  const champ=document.getElementById('vp-recherche'),cherche=champ?champ.value:'',compte=document.getElementById('vp-compte');
+  const programme=programmeDate(),vues=document.getElementById('vp-vues'),jours=!!programme&&Sim.volsVue==='jours';
+  if(vues){
+    vues.hidden=!programme;
+    for(const b of vues.querySelectorAll('[data-vp-vue]'))b.setAttribute('aria-pressed',String(b.dataset.vpVue===(jours?'jours':'heure')));
+  }
+  const titre=document.getElementById('vp-titre');
+  if(titre)titre.textContent=jours?'Les vols, jour par jour':'Les vols du jour';
+  if(jours){
+    const ids=window.OrlyCompagnies&&Sim.ateliers?OrlyCompagnies.idsDesDepartsFixes(programme,Sim.ateliers.compagnies):new Set();
+    const r=OrlyVolsPage.parJour(descriptionDuProgramme(programme),programme,cherche,ids,Sim.jourVols);
+    box.innerHTML=OrlyVolsPage.tableauParJour(r);
+    if(compte)compte.textContent=OrlyVolsPage.compteParJour(r);
+    return;
+  }
+  const r=OrlyVolsPage.lignes(flights,cherche,departsFixesDuJour());
   box.innerHTML=OrlyVolsPage.tableau(r);
-  const compte=document.getElementById('vp-compte');
   if(compte)compte.textContent=OrlyVolsPage.compte(r)+(Sim.jourVols?' · journée du '+OrlyPeriode.dateLongue(Sim.jourVols):'')
     +(CFG.shift?' · heures décalées de '+(CFG.shift>0?'+':'−')+Math.abs(CFG.shift)+' min (Réglages de la simulation)':'');
+}
+/** « Par heure · Jour par jour » : la vue choisie vaut pour la visite ; le focus reste sur le bouton. */
+function choisirVueDesVols(vue){
+  Sim.volsVue=vue==='jours'?'jours':'heure';
+  renderVolsDuJour();
 }
 function updateSource() {
   majDemarrage();
@@ -4860,11 +4999,26 @@ function departsSuivis() {
   return [...out.values()].sort((a, b) => a.echeance - b.echeance);
 }
 
-/** « 12 vols chargés » : les vols repliés ; les départs fixes, à part (évolution 27 c : le nombre de vols ne les compte pas). */
-function plieDesVols(liste, charge) {
-  const n = liste.filter(d => !d.fixe).length, f = liste.length - n, tous = n + f;
-  const qui = [n ? n + (n > 1 ? ' vols' : ' vol') : '', f ? f + (f > 1 ? ' départs fixes' : ' départ fixe') : ''].filter(Boolean).join(' et ');
-  return qui + ' ' + (charge ? (tous > 1 ? 'chargés' : 'chargé') : (tous > 1 ? 'prêts' : 'prêt'));
+/* Prompt 45b (c) : « Détails › Vols » ne replie plus rien. Les trois compteurs du haut choisissent ce que montre la
+ * liste : les vols à l'heure, en retard, ou pas chargés (ou sans équipe) ; « en retard » par défaut s'il y en a, sinon
+ * « à l'heure ». Le choix tient pour la visite (`Sim.volsGroupe`). Une recherche cherche dans tous les vols. */
+const GROUPES_DES_VOLS={ontime:['ready'],late:['late'],pending:['pending','overdue','orphan']};
+/** « 12 vols et 1 départ fixe chargés à l'heure » : ce que montre la liste, quand elle porte des départs fixes (les
+ *  compteurs ne les comptent pas, évolution 27 c ; le nombre de vols non plus). */
+function direGroupeDesVols(liste,charge,groupe){
+  const n=liste.filter(d=>!d.fixe).length,f=liste.length-n,pl=n+f>1;
+  const qui=[n?n+(n>1?' vols':' vol'):'',f?f+(f>1?' départs fixes':' départ fixe'):''].filter(Boolean).join(' et ');
+  const etat=groupe==='pending'?(charge?(pl?'pas chargés':'pas chargé'):(pl?'pas prêts':'pas prêt'))+' ou sans équipe'
+    :(charge?(pl?'chargés':'chargé'):(pl?'prêts':'prêt'))+(groupe==='late'?' en retard':' à l’heure');
+  return qui+' '+etat;
+}
+/** Le groupe que montre la liste : celui qu'on a choisi, sinon « en retard » s'il y en a, sinon « à l'heure » ; et, quand
+ *  aucun vol n'est à l'heure non plus, « pas chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
+ *  départs fixes (évolution 27 c) : le choix non plus. */
+function groupeDesVols(tous,etatDe){
+  if(Sim.volsGroupe&&GROUPES_DES_VOLS[Sim.volsGroupe])return Sim.volsGroupe;
+  const a=g=>tous.some(d=>!d.fixe&&GROUPES_DES_VOLS[g].includes(etatDe(d)));
+  return a('late')?'late':a('ontime')||!a('pending')?'ontime':'pending';
 }
 function renderFlights() {
   if (activeView !== 'vols') return;
@@ -4872,7 +5026,6 @@ function renderFlights() {
   // l'heure rejouée dans « La journée ».
   const t = Infinity;
   const search = document.getElementById('flight-search').value.trim().toLowerCase();
-  const filtre = document.getElementById('flight-filter').value;
   // Une classe que personne ne fabrique ne sera jamais prête : ce n'est pas un
   // retard à attendre, c'est un atelier à décrire. On le dit tel quel.
   const orphelines = d => d.classes.filter(c => c.etat.absente);
@@ -4881,21 +5034,11 @@ function renderFlights() {
     : d.retard > 0 ? 'late' : 'ready';
   const mot = { ready: 'Prêt à l’heure', late: 'Prêt en retard', overdue: 'En retard',
     pending: 'Pas encore prêt', orphan: 'Commandes sans équipe' };
-  // Les filtres regroupent : « Non prêts » compte aussi ce qui a dépassé son
-  // échéance, « Terminés » ce qui est sorti, à l'heure ou non.
-  const groupe = { pending: ['pending', 'overdue', 'orphan'], overdue: ['overdue'], ready: ['ready', 'late'], ontime: ['ready'] };
-
-  const lignes = departsSuivis().filter(d => {
-    const e = etatDe(d);
-    return (!search || (d.id + ' ' + d.cie).toLowerCase().includes(search))
-      && (filtre === 'all' || (groupe[filtre] || [filtre]).includes(e));
-  });
-  // Évolution 15 (c) : sans filtre, les exceptions d'abord ; les vols prêts (ou chargés) à l'heure, repliés en une ligne
-  // qui se déplie. En tête, les comptes, les mêmes mots que la Synthèse.
+  const tous = departsSuivis(), groupe = search ? null : groupeDesVols(tous, etatDe);
+  const lignes = tous.filter(d => (search ? (d.id + ' ' + d.cie).toLowerCase().includes(search) : GROUPES_DES_VOLS[groupe].includes(etatDe(d))));
+  // En tête, les comptes, les mêmes mots que la Synthèse (évolution 15 c).
   const r15 = (Sim.ateliers && Sim.ateliers.resultat) || null, comptes = document.getElementById('vols-comptes');
   if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(comptesDuJour(r15), 'vols') : '';
-  const replier = filtre === 'all' && !search, aLHeure = replier ? lignes.filter(d => etatDe(d) === 'ready') : [];
-  const exceptions = replier ? lignes.filter(d => etatDe(d) !== 'ready') : lignes;
 
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   const icoEtat = { ready: 'check', late: 'sablier', overdue: 'alerte', pending: 'chrono', orphan: 'equipe' };
@@ -4910,12 +5053,8 @@ function renderFlights() {
       + '<span class="puce-classe" data-cab="' + escapeHTML(k) + '"></span>' + escapeHTML(nomCab(k))
       + (etat === 'sans' ? '<span class="sr-only"> : pas encore d’équipe</span>' : '') + '</span>';
   };
-  const charge = lignes.some(d => d.handling);
-  const pli = aLHeure.length ? '<tr class="vol-replie"><td colspan="5"><button type="button" class="lien-discret vol-deplier" data-vol-deplier aria-expanded="' + !!Sim.volsDeplies + '">'
-    + (Sim.volsDeplies ? '▾ ' : '▸ ') + plieDesVols(aLHeure, charge) + ' à l’heure</button></td></tr>' : '';
-  const sans = replier && !exceptions.length && aLHeure.length ? '<tr class="vol-sans-exception"><td colspan="5">Aucun vol en retard, pas prêt ou sans équipe.</td></tr>' : '';
-  const html = sans + [...exceptions, ...(pli ? [null] : []), ...(Sim.volsDeplies ? aLHeure : [])].map(d => {
-    if (d === null) return pli;
+  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, lignes.some(d => d.handling), groupe) + '</td></tr>' : '';
+  const html = fixes + lignes.map(d => {
     const e = etatDe(d);
     return '<tr class="vol-' + e + '"><td class="vol-heure">' + hh(d.depart) + '</td>'
       + '<td><strong>' + escapeHTML(d.id) + '</strong><small>' + escapeHTML(d.cie)
@@ -4933,8 +5072,8 @@ function renderFlights() {
         : d.handling && d.handling.etat === 'fenetre' ? '<small>pas le temps de le charger avant ' + hh(d.handling.limite) + '</small>' : '')
       + (d.handling && d.handling.cause && d.fin != null ? '<small>en retard : ' + { commande: 'commande pas prête', chauffeur: 'faute de chauffeur', vehicule: 'faute de véhicule', fenetre: 'fenêtre trop courte' }[d.handling.cause] + '</small>' : '')
       + '</td><td><div class="vol-repas">' + d.classes.map(pastille).join('') + '</div></td></tr>';
-  }).join('') || '<tr><td colspan="5" class="empty-state">Aucun départ ne correspond à ces filtres.</td></tr>';
-  renderFriseVols(departsSuivis(), etatDe, mot, icoEtat);
+  }).join('') || '<tr><td colspan="5" class="empty-state">' + (search ? 'Aucun départ ne correspond à cette recherche.' : 'Aucun vol à montrer ici.') + '</td></tr>';
+  renderFriseVols(tous, etatDe, mot, icoEtat, groupe);
   renderHandlingVols();
 
   const body = document.getElementById('flight-rows');
@@ -5096,11 +5235,14 @@ function renderHandlingVols() {
     // Évolution 27 (c) : les comptes de la Synthèse, sans les départs fixes.
     const a = h[0], cv = window.OrlyReponses ? comptesDuJour(r).vols : { suivis: (r.vols || []).length, aHeure: k.volsAHeure || 0, charges: k.volsCharges || 0 }, vus = cv.suivis;
     const sans = (at.state.parcours || []).filter(p => Array.isArray(p.noeuds) && !p.noeuds.includes(a.service)).length;
-    html = '<p><b>Handling : « ' + escapeHTML(a.nom) + ' »</b> — ' + (h.length > 1 ? h.length + ' équipes · ' : '')
-      + (a.handling24h ? '24 h/24, en tournées qui chargent puis déchargent, ' : 'arrive à ' + escapeHTML(a.debut) + ' (jour J), ' + a.simultanes + (a.simultanes > 1 ? ' vols' : ' vol') + ' à la fois, ')
-      + 'pas avant ' + String(Math.round((a.avance ?? 180) / 6) / 10).replace('.', ',') + ' h avant le départ. '
-      + (vus ? '<b>' + cv.aHeure + ' vol' + (cv.aHeure > 1 ? 's' : '') + ' chargé' + (cv.aHeure > 1 ? 's' : '') + ' à l’heure sur ' + vus + '</b>'
-        + (vus - cv.charges ? ', ' + (vus - cv.charges) + ' non chargé' + (vus - cv.charges > 1 ? 's' : '') : '') + '.' : 'Aucun vol suivi.')
+    // Prompt 45b (c) : la phrase du handling devient une ligne de chiffres, chacun en quelques mots ; ce qu'ils veulent dire
+    // est derrière le « ? » de la page. Chargés à l'heure et non chargés se lisent dans les comptes et les compteurs,
+    // juste dessous.
+    const avance = String(Math.round((a.avance ?? 180) / 6) / 10).replace('.', ',') + ' h';
+    const faits = a.handling24h ? ['24 h/24, en tournées qui chargent puis déchargent']
+      : ['dès ' + a.debut + ' (jour J)', a.simultanes + (a.simultanes > 1 ? ' vols' : ' vol') + ' à la fois'];
+    html = '<p class="vh-ligne"><b class="vh-nom">Handling « ' + escapeHTML(a.nom) + ' »' + (h.length > 1 ? ' · ' + h.length + ' équipes' : '') + '</b>'
+      + [...faits, 'pas avant départ − ' + avance, ...(vus ? [] : ['aucun vol suivi'])].map((f, i) => '<span>' + (i ? '· ' : '') + escapeHTML(f) + '</span>').join('')
       + '</p><p class="row-btns"><button class="btn btn-sm" type="button" data-vh-action="regler" data-vh-atelier="' + escapeHTML(a.id) + '">Régler le handling →</button>'
       + (sans ? '<button class="btn btn-sm" type="button" data-vh-action="brancher">L’ajouter aux ' + sans + ' chemin' + (sans > 1 ? 's' : '') + ' qui n’y passent pas</button>' : '')
       + '</p>'
@@ -5110,6 +5252,12 @@ function renderHandlingVols() {
         return res ? '<div class="vh-resultats" data-at="' + escapeHTML(x.id) + '">' + (h.length > 1 ? '<p><b>« ' + escapeHTML(x.nom) + ' »</b></p>' : '') + res + '</div>' : ''; }).join('');
   }
   if (box.innerHTML !== html) box.innerHTML = html;
+}
+/** « Le handling ↓ » (retouche 45b.1 b) : la carte du handling, sous la liste des vols, dans l'écran et au clavier. */
+function allerAuHandling() {
+  const box = document.getElementById('vols-handling'); if (!box || !box.firstChild) return;
+  box.scrollIntoView({ block: 'start' });
+  box.focus({ preventScroll: true });
 }
 function initHandlingVols() {
   const box = document.getElementById('vols-handling'); if (!box) return;
@@ -5132,16 +5280,16 @@ function initHandlingVols() {
 /* La journée des vols en un coup d'œil : trois compteurs qui filtrent, et une
  * frise où chaque avion est posé à son heure de départ, dans la couleur de son
  * état. Personne ne lit douze lignes ; tout le monde voit trois taches rouges. */
-function renderFriseVols(tous, etatDe, mot, icoEtat) {
+function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   const box = document.getElementById('vols-frise'); if (!box) return;
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   if (!tous.length) { box.innerHTML = ''; return; }
   const n = { ready: 0, late: 0, sans: 0 };
   // Les compteurs ne comptent pas les départs fixes (évolution 27 c) ; la frise les pose, comme les vols.
   for (const d of tous) { if (d.fixe) continue; const e = etatDe(d); if (e === 'ready') n.ready++; else if (e === 'late') n.late++; else n.sans++; }
-  const filtre = document.getElementById('flight-filter').value;
-  const compteur = (cle, val, nb, lib, ico) => '<button class="vf-compte vf-' + cle + (filtre === val ? ' actif' : '')
-    + '" data-vf-filtre="' + val + '" aria-pressed="' + (filtre === val) + '">' + (I ? I.ico(ico) : '')
+  // Prompt 45b (c) : chaque compteur choisit ce que montre la liste ; un seul est enfoncé (aucun pendant une recherche).
+  const compteur = (cle, val, nb, lib, ico) => '<button type="button" class="vf-compte vf-' + cle + (groupe === val ? ' actif' : '')
+    + '" data-vf-filtre="' + val + '" aria-pressed="' + (groupe === val) + '">' + (I ? I.ico(ico) : '')
     + '<b>' + nb + '</b><span>' + lib + '</span></button>';
   const t0 = Math.floor((Math.min(...tous.map(d => d.echeance)) - 30) / 60) * 60;
   const t1 = Math.ceil((Math.max(...tous.map(d => d.depart)) + 30) / 60) * 60;
@@ -5162,11 +5310,13 @@ function renderFriseVols(tous, etatDe, mot, icoEtat) {
   const pas = [1, 2, 3, 4, 6, 12].find(k => W / Math.max(1, heures.length - 1) * k >= 44) || 12;
   // Évolution 15 (c) : les mêmes mots que la Synthèse — un vol que le handling charge est « chargé », sinon « prêt ».
   const pret = tous.some(d => d.handling) ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
+  // Retouche 45b.1 (b) : la carte du handling est sous la liste ; un lien y mène, près des compteurs, s'il y a un handling.
+  const handling = !!(Sim.ateliers && Sim.ateliers.state.ateliers.some(a => a.type === 'handling'));
   box.innerHTML = '<div class="vf-comptes">'
     + compteur('ok', 'ontime', n.ready, (n.ready > 1 ? pret[1] : pret[0]) + ' à l’heure', 'check')
     + compteur('tard', 'late', n.late, (n.late > 1 ? pret[1] : pret[0]) + ' en retard', 'sablier')
     + compteur('sans', 'pending', n.sans, (n.sans > 1 ? pret[3] : pret[2]) + ' ou sans équipe', 'chrono')
-    + (filtre !== 'all' ? '<button class="vf-tout" data-vf-filtre="all">Tout voir</button>' : '') + '</div>'
+    + (handling ? '<a class="vf-vers-handling" href="#vols-handling" data-vh-aller>Le handling ↓</a>' : '') + '</div>'
     // L'axe du temps est déclaré : le trait « maintenant » s'y pose, l'heure dessous (ds.js).
     + '<div class="vf-cadre"><svg class="vf-svg vf-points ds-graphique" width="' + L + '" height="' + H + '" style="width:' + L + 'px;height:' + H + 'px" viewBox="0 0 ' + L + ' ' + H + '" role="img" aria-label="Les départs de la journée, par heure et par état"'
     + ' data-axe="' + t0 + ' ' + t1 + ' ' + x(t0) + ' ' + x(t1) + ' 10 ' + (H - 17) + '" data-axe-etiquette="bas">'
@@ -5206,16 +5356,19 @@ function initWorkbench() {
   });
   document.addEventListener('click',e=>{
     const pg=e.target.closest('[data-page]');
-    if(pg&&!pg.disabled){allerPage(pg.dataset.page,pg.dataset.lieu);return;}
+    // Un lien (<a href="#">) mène à sa page sans toucher à l'adresse (prompt 45b).
+    if(pg&&!pg.disabled){if(pg.tagName==='A')e.preventDefault();allerPage(pg.dataset.page,pg.dataset.lieu);return;}
     const pa=e.target.closest('[data-vers-partie]');
     if(pa&&!pa.disabled)allerPartie(pa.dataset.versPartie);
   });
   document.getElementById('flight-search').addEventListener('input',renderFlights);
-  document.getElementById('flight-filter').addEventListener('change',renderFlights);
-  // Évolution 15 (c) : les vols à l'heure, repliés en une ligne, se déplient.
-  document.getElementById('flight-rows').addEventListener('click',e=>{if(!e.target.closest('[data-vol-deplier]'))return;Sim.volsDeplies=!Sim.volsDeplies;renderFlights();});
-  document.getElementById('vols-frise').addEventListener('click',e=>{const b=e.target.closest('[data-vf-filtre]');if(!b)return;
-    const f=document.getElementById('flight-filter');f.value=f.value===b.dataset.vfFiltre?'all':b.dataset.vfFiltre;renderFlights();});
+  // Prompt 45b (c) : un compteur choisit ce que montre la liste (et vide la recherche) ; le clavier reste sur lui.
+  document.getElementById('vols-frise').addEventListener('click',e=>{
+    // « Le handling ↓ » : la page défile jusqu'à la carte du handling, qui prend le focus ; l'adresse ne change pas.
+    if(e.target.closest('[data-vh-aller]')){e.preventDefault();allerAuHandling();return;}
+    const b=e.target.closest('[data-vf-filtre]');if(!b)return;
+    Sim.volsGroupe=b.dataset.vfFiltre;document.getElementById('flight-search').value='';renderFlights();
+    const n=document.querySelector('#vols-frise [data-vf-filtre="'+Sim.volsGroupe+'"]');if(n)n.focus({preventScroll:true});});
   document.getElementById('csv-template').addEventListener('click',()=>{
     const content='vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\nDEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\nDEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -5292,7 +5445,7 @@ etape('menu',initOnglets); etape('fichiers',initFichiers); etape('réglages en l
 etape('accueil',initDemarrage);
 etape('annuler',initAnnuler);
 etape('palette',initPalette);
-etape('thème',initTheme); etape('En ce moment',initEnCeMoment);
+etape('thème',initTheme); etape('En ce moment',initEnCeMoment); etape('aide des pages',initPageAide);
 // Après les reprises des données d'avant (elles ne sont pas des gestes) : les portes des réglages se gardent ensuite.
 etape('lecture seule',initLectureSeule);
 etape('couleurs des compagnies',initPastilles);

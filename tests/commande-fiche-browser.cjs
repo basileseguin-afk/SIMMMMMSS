@@ -9,7 +9,7 @@
  *   5. changer de chemin change les rangées ;
  *   6. « Copier d'une autre commande » : le même chemin, les mêmes équipes, les mêmes temps ; « ↶ » rend la sauvegarde
  *      d'avant, en un pas ;
- *   7. « Retirer » ôte la classe de la liste, en un pas ; les liens mènent à l'équipe, au chemin, au tableau de tous
+ *   7. « Ôter de la liste » ôte la classe de la liste, en un pas (« Retirer » jusqu'à la retouche 45b.1 c) ; les liens mènent à l'équipe, au chemin, au tableau de tous
  *      les temps ; « Se fournit chez » n'est plus un lien : une case par fournisseur (évolution 33,
  *      tests/fiche-fournisseurs-browser.cjs) ;
  *   8. la fiche d'une commande fixe : « fixe : 80 par jour, départ 11:30 ».
@@ -176,7 +176,7 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   await annuler();
   assert.deepEqual(await sauvegarde(),depart,'« ↶ » : la sauvegarde d’avant, en un seul pas');
 
-  /* 7. « Retirer », puis les liens. */
+  /* 7. « Ôter de la liste », puis les liens. */
   await ouvrir('OUEST/PC');
   await fiche.locator('[data-cf-action="retirer"]').click();await attendre(900);
   assert.equal(await fiche.count(),0,'la fiche se ferme');

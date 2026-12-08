@@ -52,7 +52,8 @@ const REGLES={statutsExclus:['Cancelled','Planned'],icaoExclus:['XXA'],flightNoE
   await page.locator('#sauvegarde-import').setInputFiles({name:'casse.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(casse))});
   await page.waitForFunction(()=>document.getElementById('sauvegarde-etat').classList.contains('error'));
   const refus=await page.locator('#sauvegarde-etat').textContent();
-  assert.match(refus,/Restauration refusée : règles d’import Winrest, vol fictif 1 : l’heure s’écrit HH:MM\. Rien n’a été remplacé\./);
+  // Prompt 45b (e) : l'écran ne nomme plus le logiciel de l'ERP.
+  assert.match(refus,/Restauration refusée : règles d’import, vol fictif 1 : l’heure s’écrit HH:MM\. Rien n’a été remplacé\./);
   assert.deepEqual([await garde(),await page.evaluate(()=>localStorage.getItem('ory-graphes-v1'))],[ecrit,'{}'],'un refus ne touche à rien');
   // Une sauvegarde sans les règles, mais dont une autre partie est invalide : refusée, et les règles ne sont pas retirées.
   const sansEtCasse=JSON.parse(JSON.stringify(sauvegarde));delete sansEtCasse.contenu[K];sansEtCasse.contenu['ory-graphes-v1']=[];
@@ -77,7 +78,7 @@ const REGLES={statutsExclus:['Cancelled','Planned'],icaoExclus:['XXA'],flightNoE
   await nav.vue(page,'flux');
   await page.locator('#sauvegarde-import').setInputFiles({name:'ory-sauvegarde-ancienne.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(ancienne))});
   // La question dit que les règles d'import reviennent aux défauts.
-  assert.match(await page.locator('dialog.question[open]').textContent({timeout:5000}),/règles d’import Winrest par défaut/);
+  assert.match(await page.locator('dialog.question[open]').textContent({timeout:5000}),/règles d’import par défaut/);
   {const recharge=page.waitForEvent('load');await nav.repondre(page);await recharge;await page.waitForLoadState('load');await page.waitForTimeout(200);}
   assert.equal(await garde(),null,'la clé est retirée');
   assert.deepEqual(await regles(),{regles:W.reglesCompletes(),erreur:null});

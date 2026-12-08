@@ -48,16 +48,21 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
     robot:Sim.direct.journee.r.lots.filter(l=>Number.isFinite(l.debit)&&Number.isFinite(l.debut)).map(l=>({atelier:l.atelier,debut:l.debut,fin:l.fin,debit:l.debit}))}));
   const zoneDe=s=>scene.zones.find(z=>z.services.includes(s));
 
-  // 1. La légende : une couleur par nature, et la tranche d'un chariot ; ses carrés ont les couleurs de la scène.
+  // 1. La légende : une couleur par nature, et la tranche d'un chariot ; ses carrés ont les couleurs de la scène. Elle est
+  //    derrière le « ? » de la page, dans son panneau à côté (prompt 45b g) : on l'ouvre comme à la main.
+  await page.locator('#page-aide-btn').click();
+  await page.waitForFunction(()=>document.getElementById('direct-legende').checkVisibility());
   const e0=await dessinee();
   const legende=await page.evaluate(()=>{const l=document.getElementById('direct-legende'),c=s=>'rgb('+OrlyDirectDessin.rvb(getComputedStyle(l.querySelector(s)).backgroundColor).join(',')+')';
-    return {texte:l.textContent.replace(/\s+/g,' ').trim(),visible:l.checkVisibility()&&l.getBoundingClientRect().right<=document.getElementById('direct-coin').getBoundingClientRect().right+1,
+    return {texte:l.textContent.replace(/\s+/g,' ').trim(),visible:l.checkVisibility()&&l.getBoundingClientRect().right<=document.getElementById('page-aide').getBoundingClientRect().right+1,
       repas:c('.dl-repas'),equipement:c('.dl-equipement'),sale:c('.dl-sale'),tranche:document.getElementById('direct-tranche').textContent};});
-  assert.ok(legende.visible,'la légende tient dans son coin de la toile, sans être coupée');
+  assert.ok(legende.visible,'la légende tient dans l’aide de la page, sans être coupée');
   for(const mot of ['repas','équipement','retour sale','un chariot = 50 repas'])assert.ok(legende.texte.includes(mot),'la légende dit « '+mot+' »');
   assert.equal(legende.tranche,'un chariot = '+e0.circule.tranche+' repas','la tranche de la légende est celle de la scène');
   for(const n of ['repas','equipement','sale'])assert.ok(proche(rvb(legende[n]),rvb(e0.couleurs[n]),2),'le carré « '+n+' » a la couleur des chariots : '+legende[n]+' / '+e0.couleurs[n]);
   assert.equal(new Set([e0.couleurs.repas,e0.couleurs.equipement,e0.couleurs.sale]).size,3,'trois couleurs distinctes');
+  await page.locator('#page-aide-fermer').click();
+  await page.waitForFunction(()=>document.getElementById('page-aide').hidden);
 
   // 2. À plusieurs heures : les chariots en file devant un service égalent les stocks du résultat ; un lot en cours est
   //    dans l'îlot de son atelier ; les véhicules sont ceux des tournées en route.
@@ -175,11 +180,11 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   for(const [i,n] of ['repas','equipement','sale'].entries())assert.ok(proche(rvb(lg[i]),rvb(sombre.couleurs[n]),2),'en sombre, « '+n+' » : '+lg[i]+' / '+sombre.couleurs[n]);
   await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
 
-  // 9. À plat, la légende des chariots n'est pas montrée : elle parle de la scène en relief.
+  // 9. À plat, la légende des chariots n'est pas montrée, ni le « ? » qui la porte : elle parle de la scène en relief.
   await nav.vueDuPlan(page,'plat');
-  assert.equal(await page.evaluate(()=>document.getElementById('direct-legende').checkVisibility()),false,'à plat, pas de légende de la scène');
+  assert.deepEqual(await page.evaluate(()=>[document.getElementById('direct-legende').checkVisibility(),document.getElementById('page-aide-btn').checkVisibility()]),[false,false],'à plat, pas de légende de la scène');
   await nav.vueDuPlan(page,'relief');
-  await page.waitForFunction(()=>document.getElementById('direct-legende').checkVisibility());
+  await page.waitForFunction(()=>document.getElementById('page-aide-btn').checkVisibility());
 
   // 10. La version 2 n'a rien de cela.
   await page.goto(pathToFileURL(path.resolve(__dirname,'../v2/index.html')).href);

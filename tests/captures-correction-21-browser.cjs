@@ -8,9 +8,9 @@
  *     depuis à l'inclinaison de la maquette, le cap à peine tourné ;
  *   — (c) le poste de travail réglé pour tout un service : ses équipes à des
  *     trolleys ;
- *   — (d) la légende à l'ouverture de la page (repliée sous 1 500 px de large,
- *     dépliée au-delà), puis dans l'autre état : dépliée, jamais plus de 20 %
- *     de la toile.
+ *   — (d) la page à l'ouverture : depuis le prompt 45b (g), la légende n'est
+ *     plus un coin à déplier sur la toile ; puis le « ? » de la page ouvert :
+ *     la légende dans son panneau à côté, à côté de la toile.
  * Chaque capture est vérifiée (sa taille, ce qu'elle doit montrer, la page qui
  * tient sur la largeur) et gardée hors du dépôt : dans $ORY_CAPTURES s'il est
  * donné, sinon dans un dossier temporaire, dit à la fin.
@@ -61,14 +61,13 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
    const enCeMoment=async ouvert=>{
      if(await page.evaluate(()=>!document.body.classList.contains('sans-en-ce-moment'))!==ouvert)await page.locator('#btn-en-ce-moment').click();
      await page.waitForFunction(o=>!document.body.classList.contains('sans-en-ce-moment')===o,ouvert);return dessinee();};
-   /** Replie ou déplie la légende, d'un clic sur son titre : le choix est retenu (on attend qu'il le soit). */
-   const legende=async ouverte=>{
-     if(await page.evaluate(()=>document.getElementById('direct-coin').open)===ouverte)return;
-     await page.locator('#direct-coin > summary').click();
-     await page.waitForFunction(o=>document.getElementById('direct-coin').open===o&&localStorage.getItem('ory-ui-direct-legende')===(o?'ouverte':'repliee'),ouverte);};
-   /** La légende : ouverte ou non, sa part de la toile, dans la toile. */
-   const mesure=()=>page.evaluate(()=>{const b=s=>document.querySelector(s).getBoundingClientRect(),d=document.getElementById('direct-coin'),c=b('#direct-coin'),t=b('#direct-toile');
-     return {ouverte:d.open,part:c.width*c.height/(t.width*t.height),dans:c.left>=t.left-0.5&&c.right<=t.right+0.5&&c.top>=t.top-0.5&&c.bottom<=t.bottom+0.5,choix:localStorage.getItem('ory-ui-direct-legende')};});
+   /** Ouvre ou ferme l'aide de la page (le « ? ») : la légende y est (prompt 45b g). */
+   const aide=async ouverte=>{
+     if(await page.evaluate(()=>!document.getElementById('page-aide').hidden)!==ouverte)await page.locator(ouverte?'#page-aide-btn':'#page-aide-fermer').click();
+     await page.waitForFunction(o=>!document.getElementById('page-aide').hidden===o,ouverte);return dessinee();};
+   /** La légende : sur la toile ou non, visible, à côté de la toile. */
+   const mesure=()=>page.evaluate(()=>{const b=s=>document.querySelector(s).getBoundingClientRect(),l=document.getElementById('direct-legende'),t=b('#direct-toile'),a=b('#page-aide');
+     return {coin:!!document.getElementById('direct-coin'),visible:l.checkVisibility(),aCote:l.checkVisibility()&&a.left>=t.right-0.5,choix:localStorage.getItem('ory-ui-direct-legende')};});
    /** Cadre la scène sur un service : choisi à côté de la scène, puis « Cadrer » (sur un portable, « En ce moment » replié ensuite). */
    const cadrerSur=async service=>{
      await enCeMoment(true);
@@ -89,7 +88,7 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
     // Les effectifs calculés se posent au premier changement : la journée de référence est celle d'un changement neutre.
     await page.evaluate(()=>Sim.ateliers.changer(()=>{},''));
     await page.evaluate(()=>document.querySelectorAll('.notif-fermer').forEach(b=>b.click()));
-    await enCeMoment(!portable);await legende(false);
+    await enCeMoment(!portable);
     const avant=await journee();
 
     // (a) Deux services d'une même zone, des lots devant chacun : une seule file — la préparation, puis le montage.
@@ -137,7 +136,7 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
     await decadrer();
     await regler(()=>{Sim.ateliers.reglePosteDuService('cuisine','');});
 
-    // (d) La légende, comme la page s'ouvre : sans choix retenu, repliée sous 1 500 px de large, dépliée au-delà.
+    // (d) La page, comme elle s'ouvre : plus de légende sur la toile ; puis le « ? » (prompt 45b g).
     // Avant de recharger : la journée est celle du début, octet pour octet, après les trois premières retouches.
     const apresTrois=await journee();
     for(const k of ['resultat','indicateurs','reponses'])assert.equal(apresTrois[k],avant[k],V+k+' : identique après les trois premières retouches');
@@ -151,29 +150,28 @@ const CLES=['ory-ui-direct-legende','ory-ui-en-ce-moment'];
     const rechargee=await journee();
     await enCeMoment(!portable);await dessinee();
     const l4=await mesure();
-    assert.equal(l4.choix,null,V+'aucun choix retenu : l’état d’ouverture n’en est pas un');
-    if(portable)assert.ok(!l4.ouverte&&l4.part<0.012&&l4.dans,V+'sur un portable, la légende est repliée à l’ouverture ('+(l4.part*100).toFixed(1)+' % de la toile)');
-    else assert.ok(l4.ouverte&&l4.part<=0.2+1e-9&&l4.dans,V+'sur un grand écran, la légende est dépliée, '+(l4.part*100).toFixed(1)+' % de la toile');
+    assert.deepEqual([l4.coin,l4.visible,l4.choix],[false,false,null],V+'à l’ouverture, plus de légende sur la toile ; aucun choix retenu');
     assert.ok((await bouton('tout')).tient,V+'la scène tient entière');
     await capturer('4-legende-a-l-ouverture');
-    // L'autre état, d'un clic : dépliée, jamais plus de 20 % de la toile — « En ce moment » ouvert aussi.
-    await legende(!l4.ouverte);
+    // Le « ? » de la page : la légende, dans son panneau à côté de la toile (« En ce moment » laisse sa place).
+    await aide(true);
     const l5=await mesure();
-    assert.equal(l5.choix,l5.ouverte?'ouverte':'repliee',V+'le choix de l’utilisateur est retenu');
-    if(l5.ouverte)assert.ok(l5.part<=0.2+1e-9&&l5.dans,V+'dépliée : '+(l5.part*100).toFixed(1)+' % de la toile, au plus 20 %');
-    await capturer(l5.ouverte?'5-legende-depliee':'5-legende-repliee');
-    await legende(true);await enCeMoment(true);
+    assert.deepEqual([l5.visible,l5.aCote,l5.choix],[true,true,null],V+'le « ? » : la légende à côté de la toile');
+    await capturer('5-legende-dans-l-aide');
+    // « En ce moment › » : son panneau revient, l'aide se referme (un seul panneau à côté).
+    await page.locator('#btn-en-ce-moment').click();
+    await page.waitForFunction(()=>document.getElementById('page-aide').hidden&&!document.body.classList.contains('sans-en-ce-moment'));await dessinee();
     const l6=await mesure();
-    assert.ok(l6.ouverte&&l6.part<=0.2+1e-9&&l6.dans,V+'« En ce moment » ouvert, la légende dépliée : '+(l6.part*100).toFixed(1)+' % de la toile');
+    assert.deepEqual([l6.visible,l6.coin],[false,false],V+'« En ce moment » ouvert : l’aide se referme');
 
-    // Non-régression : replier et déplier la légende ne change rien à la journée, octet pour octet.
+    // Non-régression : ouvrir et fermer l'aide ne change rien à la journée, octet pour octet.
     const apres=await journee();
-    for(const k of ['resultat','indicateurs','reponses'])assert.equal(apres[k],rechargee[k],V+k+' : identique après les gestes sur la légende');
+    for(const k of ['resultat','indicateurs','reponses'])assert.equal(apres[k],rechargee[k],V+k+' : identique après les gestes sur l’aide');
     assert.ok(avant.resultat.length>10000&&avant.reponses.length>500,V+'une journée entière comparée');
     assert.deepEqual(errors,[],V+errors.join(' | '));
    }finally{ch.effacer();await ctx.close();}
   }
   assert.equal(faites.length,20);
-  console.log('captures-correction-21-browser : ok — '+faites.length+' captures de contrôle de la correction 21 dans '+dossier+' (deux services d’une même zone, une seule file ; un site disposé, à l’ouverture ; le poste de travail d’un service ; la légende à l’ouverture puis dans l’autre état ; thème clair et sombre ; 1 366 × 768 et 1 920 × 1 080) ; le résultat, les indicateurs et les réponses de la journée identiques avant, pendant et après');
+  console.log('captures-correction-21-browser : ok — '+faites.length+' captures de contrôle de la correction 21 dans '+dossier+' (deux services d’une même zone, une seule file ; un site disposé, à l’ouverture ; le poste de travail d’un service ; la page à l’ouverture, puis la légende derrière le « ? » ; thème clair et sombre ; 1 366 × 768 et 1 920 × 1 080) ; le résultat, les indicateurs et les réponses de la journée identiques avant, pendant et après');
  }catch(e){console.error(e);process.exitCode=1;}finally{site.effacer();await browser.close();}
 })();
