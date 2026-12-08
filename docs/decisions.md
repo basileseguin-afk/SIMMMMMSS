@@ -150,7 +150,7 @@ Dernière mise à jour : 2026-11-27.
 
 - 2026-11-26 — Sur la page : le titre, l'objet principal, une action ; ce qui sert à chaque visite reste visible.
 - 2026-11-25 — Le reste s'ouvre dans un panneau à côté de la page, qui reste visible ; jamais un panneau dans un panneau ; une fenêtre par-dessus la page ne sert qu'à une question.
-- 2026-11-26 — Budget d'une page : 150 mots au plus hors tableaux ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus ; 7 colonnes au plus par tableau. Exceptions : le tableau de tous les temps ; la Synthèse, à huit colonnes.
+- 2026-11-26 — Budget d'une page : 150 mots au plus hors tableaux ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus ; 7 colonnes au plus par tableau. Exceptions : le tableau de tous les temps ; la Synthèse, à huit colonnes. (remplacée le 2026-12-08)
 - 2026-11-26 — Le budget est tenu par des tests à cliquet : l'écart d'une page d'aujourd'hui ne peut que baisser ; une page nouvelle n'a droit à aucun écart.
 - 2026-11-26 — Un seul bouton plein par écran ; « Contrôles » seul en a un par point bloquant.
 - 2026-11-26 — Dans « Contrôles », seul le premier bouton d'un point bloquant est plein. [À CONFIRMER]
@@ -166,8 +166,9 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-25 — Un clic sur l'état de sauvegarde télécharge la sauvegarde complète. [À CONFIRMER]
 - 2026-11-26 — Un changement non sauvegardé est une écriture dans une entrée de la sauvegarde ; ce que le calcul écrit de lui-même ne compte pas. [À CONFIRMER]
 - 2026-11-26 — Tout écran nouveau passe d'abord en maquette, dans le même visuel.
-- 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8.
-- 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget.
+- 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8. (remplacée le 2026-12-08)
+- 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget. (remplacée le 2026-12-08)
+- 2026-12-08 — Règle 8 de la charte : 150 mots au plus hors tableaux et listes ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus, sans compter les gestes d'une rangée de tableau ou de liste ni les étapes d'un schéma ; 7 colonnes au plus par tableau. Trois exceptions : la grille de tous les temps, dense par rôle ; la Synthèse, à huit colonnes ; la vue « Étapes » de « Détails › Commandes », une colonne par service. Les exceptions de « Contrôles » et de « Planche retour » disparaissent : la règle générale les couvre. Une liste, pour la mesure, est une liste plate au sens de la règle 11 (un seul cadre, des rangées) ; les phrases longues d'une rangée ne comptent pas comme phrases d'explication. Cette ligne remplace celles du 2026-11-26 (budget d'une page) et du 2026-12-07 (« Contrôles », « Étapes », « Planche retour »).
 
 ## 8. Visuel
 
