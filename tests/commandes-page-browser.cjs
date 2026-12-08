@@ -175,6 +175,7 @@ const rangDe=(page,nom)=>page.evaluate(n=>{const e=document.querySelector('#mu-c
   assert.ok(!/Couleurs des compagnies/.test(await page.locator('#workspace').innerText()));
   for(const id of ['mu-flux','at-repas']){
     await nav.aller(page,id);await attendre(300);
+    if(id==='mu-flux')await nav.sectionChemin(page,'commandes');   // (PROMPT 45c e : la vue « Commandes retirées »)
     assert.equal(await page.locator('button:visible',{hasText:/^\+ Ajouter une compagnie ou une classe/}).count(),0,id+' : plus de « + Ajouter une compagnie ou une classe »');
     assert.equal(await page.locator('.at-ajout-ouvrir,.at-ajout-form').count(),0,id+' : plus de formulaire d’ajout');
     assert.equal(await page.locator(id==='mu-flux'?'#mu-flux .at-vers-commandes':'.at-vers-commandes:visible').count(),1,id+' : un lien vers « Commandes »');

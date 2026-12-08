@@ -38,8 +38,10 @@ const VolsExemple=require('./vols-exemple.cjs');
   const chemin=await page.evaluate(()=>OrlyParcours.fluxDe(Sim.ateliers.state,'NEUVE/BC').id);
   await page.locator(`#mu-flux .ch-liste [data-mu-flux-choisir="${chemin}"]`).click();await attendre();await nav.sectionChemin(page,'suivi');
   assert.equal(await page.locator('#mu-flux [data-mu-cmd-chemin="NEUVE/BC"]').count(),1,'NEUVE apparaît parmi les commandes du chemin');
+  // (PROMPT 45c e : le schéma est une autre vue de la fiche.)
+  await nav.sectionChemin(page,'schema');
   await page.locator('#mu-flux [data-mu-graphe] [data-noeud]').first().click();await attendre();
-  assert.equal(await page.locator('#mu-flux .ch-table tr[data-ch-cmd="NEUVE/BC"]').count(),1,'et dans le tableau de l’étape');
+  assert.equal(await page.locator('#mu-flux .ch-etape .ch-table tr[data-ch-cmd="NEUVE/BC"]').count(),1,'et dans le tableau de l’étape');
 
   // 2. Une compagnie déjà là : son panneau, la classe qui lui manque cochée ; elle seule est ajoutée.
   await nav.aller(page,'mu-commandes');await attendre();

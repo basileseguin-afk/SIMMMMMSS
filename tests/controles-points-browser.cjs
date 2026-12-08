@@ -49,7 +49,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
      clavier:()=>page.evaluate(()=>{const a=document.activeElement,d=a.dataset||{};
        return {balise:a.tagName.toLowerCase(),id:a.id||'',classe:a.className||'',donnees:{...d},texte:(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80),
          visible:a.getClientRects().length>0,controles:!!a.closest('#mu-pas'),vise:!!(a.closest('.se-vise, .ch-vise')),ligne:(a.closest('tr')||{dataset:{}}).dataset.chCmd||(a.closest('tr')||{dataset:{}}).dataset.service||null,
-         dans:['#mu-services .se-supprimes','#mu-commandes .co-fiche','#bilan-journee','#mu-flux [data-ch-section="suivi"]','#mu-services [data-mu-section="temps"]','#mu-services [data-mu-section="equipes"]','#mu-services .se-equipe','#mu-services .se-afaire'].filter(s=>a.closest(s)),
+         dans:['#mu-services .se-supprimes','#mu-commandes .co-fiche','#bilan-journee','#mu-flux [data-ch-corps="suivi"]','#mu-services [data-mu-section="temps"]','#mu-services [data-mu-section="equipes"]','#mu-services .se-equipe','#mu-services .se-afaire'].filter(s=>a.closest(s)),
          ecran:(()=>{const r=a.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()};}),
      pastille:()=>page.evaluate(()=>{const b=document.querySelector('#menu [data-entree="mu-pas"] .so-badge');return b?+b.textContent:0;}),
      compte:()=>page.evaluate(()=>OrlyAvis.compte(Sim.problemes.liste))};
@@ -320,18 +320,19 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   c=await s.clavier();
   assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.fluxChoisi),await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape')],['mu-flux',chemin.id,g.etapes[0]],'son chemin, sur la première étape en cause');
   assert.deepEqual([c.balise,c.donnees.chEquipe,c.donnees.service,c.vise,c.ecran],['select','NEUF/CREW',g.etapes[0],true,true],'le clavier sur le choix de son équipe : '+JSON.stringify(c));
-  // « Lui donner un autre chemin » : la section « Qui le suit », le clavier sur le chemin de cette commande.
+  // « Lui donner un autre chemin » : la vue « Qui le suit » (PROMPT 45c e ; avant, une section dépliée), le clavier sur le
+  // chemin de cette commande.
   await s.controles();
   await s.point('NEUF · Équipage n’a pas').locator('[data-ct-aller]').nth(1).click();await attendre(450);
   c=await s.clavier();
-  assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.fluxChoisi),await page.locator('#mu-flux [data-ch-section="suivi"]').evaluate(d=>d.open)],['mu-flux',chemin.id,true],'son chemin, « Qui le suit » déplié');
-  assert.deepEqual([c.balise,c.donnees.muCmdChemin,c.dans.includes('#mu-flux [data-ch-section="suivi"]'),c.vise,c.ecran],['select','NEUF/CREW',true,true,true],'le clavier sur le chemin que suit cette commande : '+JSON.stringify(c));
+  assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.fluxChoisi),await page.locator('#mu-flux [data-ch-onglet="suivi"]').getAttribute('aria-pressed')],['mu-flux',chemin.id,'true'],'son chemin, sur la vue « Qui le suit »');
+  assert.deepEqual([c.balise,c.donnees.muCmdChemin,c.dans.includes('#mu-flux [data-ch-corps="suivi"]'),c.vise,c.ecran],['select','NEUF/CREW',true,true,true],'le clavier sur le chemin que suit cette commande : '+JSON.stringify(c));
   // Lui donner un chemin qui ne passe par aucune de ces étapes règle le point.
   const autre=await page.evaluate(g=>{const P=MoteurProduction,sel=document.activeElement;
     const o=[...sel.options].find(o=>{const p=(Sim.ateliers.state.parcours||[]).find(x=>x.id===o.value);return p&&!g.etapes.some(e=>P.servicesDuParcours(p).includes(e));});
     return o?o.value:null;},g);
   if(autre){
-    await page.locator('#mu-flux [data-ch-section="suivi"] select[data-mu-cmd-chemin="NEUF/CREW"]').selectOption(autre);await attendre(800);
+    await page.locator('#mu-flux [data-ch-corps="suivi"] select[data-mu-cmd-chemin="NEUF/CREW"]').selectOption(autre);await attendre(800);
     assert.equal((await s.registre()).some(p=>p.groupe),false,'un autre chemin : le point part');
     await page.evaluate(()=>Sim.ateliers.histoire(false));await attendre(700);
   }

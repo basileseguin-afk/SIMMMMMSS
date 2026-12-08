@@ -44,7 +44,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await defaut('BC'),'complet');
   assert.equal(await defaut('YC'),'sans-cuisine');
   // Un chemin est un diagramme : un nœud par service, un trait par livraison.
-  await ouvrir('complet');
+  await ouvrir('complet');await nav.sectionChemin(page,'schema');   // (PROMPT 45c e : le schéma est une vue de la fiche)
   // (Évolution 24 b : le magasin, un fournisseur, n'est plus dessiné. Deux traits arrivent au montage, de ses étapes, et
   //  il porte la pastille de son fournisseur ; « Montrer les fournisseurs sur le schéma » redonne le troisième trait.)
   assert.equal(await page.locator(`${G} .gr-lien[data-lien$=">prepa"]`).count(),2,'deux traits arrivent au montage, de ses étapes');
@@ -71,17 +71,20 @@ const VolsExemple=require('./vols-exemple.cjs');
   await creer('Montage','prepa',[['AF/YC'],['AF/BC']]);
   assert.equal((await lot('prepa','AF/YC')).debut,(await lot('dotation','AF/YC')).fin,'YC : le montage attend la dotation, pas la cuisine');
   assert.ok((await lot('prepa','AF/BC')).debut>=(await lot('cuisine','AF/BC')).fin,'BC : le montage attend la cuisine');
-  assert.match(await page.locator('#at-anomalies').textContent(),/commandes? commencées? sautent? une étape sans équipe[\s\S]*L’unité › Services et équipes/,'les étapes sans équipe renvoient au tableau');
+  // (PROMPT 45c e : « Points à regarder ici » est une ligne sur « Chemins » ; les étapes sans équipe sont des points de
+  //  « Contrôles », chacun avec son bouton vers le tableau de l'étape.)
+  assert.match(await nav.pointsAnciens(page),/est sur le chemin de \d+ commandes? préparées? dans d’autres services.*Choisir (ses|leurs) équipes →/,'les étapes sans équipe renvoient au tableau');
 
   // Une commande qui suit le chemin de sa classe peut avoir sa variante, copiée du chemin.
   await nav.aller(page,'mu-flux');await attendre();
   await ouvrir('sans-cuisine');await nav.sectionChemin(page,'suivi');
-  assert.equal(await page.locator('#mu-flux .ch-suivent select[data-mu-cmd-chemin="AF/YC"]').count(),1,'AF/YC suit le chemin « Sans cuisine »');
+  assert.equal(await page.locator('#mu-flux .ch-chacune select[data-mu-cmd-chemin="AF/YC"]').count(),1,'AF/YC suit le chemin « Sans cuisine »');
   await page.locator('#mu-flux [data-ch-variante]').selectOption('AF/YC');await attendre(400);
   const propre=await page.evaluate(()=>Sim.ateliers.state.parcoursClasse['AF/YC']);
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.parcours.find(p=>p.id===id).nom,propre),'Sans cuisine · AF YC');
   assert.equal(await page.evaluate(()=>OrlyParcours.fluxDe(Sim.ateliers.state,'TX/YC').id),'sans-cuisine','les autres gardent le chemin');
   assert.equal(await page.locator('#mu-flux .ch-fiche [data-mu-flux-nom]').inputValue(),'Sans cuisine · AF YC','la variante est ouverte');
+  await nav.sectionChemin(page,'schema');
   assert.equal(await page.locator('#mu-flux [data-mu-flux-ajout]').count(),1,'et se modifie sur place');
   await page.locator('#mu-flux [data-mu-flux-action=supprimer]').click();await attendre(400);
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.parcoursClasse['AF/YC']),undefined,'supprimée, la commande suit de nouveau le chemin de sa classe');

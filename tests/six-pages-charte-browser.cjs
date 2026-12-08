@@ -119,8 +119,7 @@ async function commandes(page, theme) {
   assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer-programme"]').textContent()), 'Retirer du programme', 'la fiche porte « Retirer du programme »');
   assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer"]').textContent()), 'Ôter de la liste', 'et « Ôter de la liste »');
   await nav.aller(page, 'mu-flux'); await attendre(page, 300);
-  const section = page.locator('#mu-flux details[data-ch-section="commandes"]');
-  if (!(await section.evaluate(d => d.open))) await section.locator('summary').click();
+  await nav.sectionChemin(page, 'commandes');   // (PROMPT 45c e : la vue « Commandes retirées »)
   assert.ok((await page.locator('#mu-flux [data-ch-exclure] option').allTextContents()).length > 1, '« Chemins » : « Retirer une commande du programme »');
   // La vue « Étapes » : le tableau d'avant, sans son « ? » ; « Trier par » ne vaut que pour la liste.
   await nav.aller(page, 'at-repas'); await attendre(page, 300);

@@ -38,15 +38,16 @@ const UNITE=lots=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   assert.equal(r.ok,true,'la journée se calcule');
   assert.deepEqual(r.lots,['SUD/YC','SUD/CREW'],'l’équipe fait ses autres commandes');
   assert.ok(r.codes.includes('commande-absente'));
-  await nav.aller(page,'at-equipes');
-  assert.match(await page.locator('#at-anomalies').textContent(),/Montage NORD SUD : NORD\/CREW, NORD\/YC n’ont aucun vol ce jour-là/);
+  // (PROMPT 45c e : « Points à regarder ici » est une ligne sur « Chemins » ; ses points se lisent dans « Contrôles ».)
+  const points=async()=>{const t=await nav.pointsAnciens(page);await nav.aller(page,'v-programme');return t;};
+  assert.match(await points(),/Montage NORD SUD : NORD · Équipage, NORD · Économie n’ont aucun vol ce jour-là/);
 
   // 2. Une compagnie qu'on ne voit nulle part : un avertissement, la journée se calcule.
   await page.evaluate(UNITE,[['NROD/CREW'],['SUD/YC']]);await attendre();
   r=await resultat();
   assert.equal(r.ok,true);
   assert.ok(r.codes.includes('compagnie-inconnue'));
-  assert.match(await page.locator('#at-anomalies').textContent(),/compagnie jamais vue : NROD — faute de frappe \?/);
+  assert.match(await points(),/compagnie jamais vue : NROD — faute de frappe \?/);
 
   // 3. Mal écrite : la journée reste refusée.
   await page.evaluate(UNITE,[['NORD/CRWE'],['SUD/YC']]);await attendre();

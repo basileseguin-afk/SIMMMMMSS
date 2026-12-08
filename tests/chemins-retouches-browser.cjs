@@ -40,7 +40,7 @@ const TETE=()=>{
     ligne:l?{dit:l.querySelector('.ch-fournis-dit').textContent.trim(),vu:vu(l),px:parseFloat(getComputedStyle(l.querySelector('.ch-fournis-dit')).fontSize),
       apresLeCompte:suit(c,l),avantLeSchema:suit(l,g),auDessus:l.getBoundingClientRect().bottom<=g.getBoundingClientRect().top+1,
       avecLeCompte:!!l.closest('.ch-tete')&&l.closest('.ch-tete').contains(c),
-      boutons:[...l.querySelectorAll('button')].map(b=>b.textContent.trim()),lienVu:vu(lien),
+      boutons:[...l.querySelectorAll('button, a[href]')].map(b=>b.textContent.trim()),lienVu:vu(lien),
       interrupteur:i?{vu:vu(i),marche:i.getAttribute('aria-checked'),role:i.getAttribute('role'),px:parseFloat(getComputedStyle(i).fontSize)}:null}:null};
 };
 

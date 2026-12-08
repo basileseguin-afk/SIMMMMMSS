@@ -61,6 +61,9 @@
     // Une commande « à compléter » (évolution 26 c) : ses équipes se choisissent dans « Chemins », à la première étape de
     // son chemin.
     if (p.aCompleter && p.commande) return { page: 'mu-flux', ...(p.service ? { service: p.service } : {}), commande: p.commande };
+    // Un point de l'organisation d'avant sur un service d'un chemin (PROMPT 45c e ; « Points à regarder ici », sur la page
+    // « Chemins ») : le chemin qui y passe, sur cette étape.
+    if (p.page === 'mu-flux' && p.service) return { page: 'mu-flux', service: p.service };
     // Une compagnie de la liste (évolution 26 d) : son panneau, dans « Commandes ».
     if (p.compagnie && p.page === 'mu-commandes') return { page: 'mu-commandes', compagnie: p.compagnie };
     // Un service sans temps par vol : la section de ses temps — et le champ de la commande, quand le point la nomme.

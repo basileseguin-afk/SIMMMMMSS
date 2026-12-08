@@ -229,13 +229,41 @@ async function section(page, cle) {
 /* La page « Chemins » (v1, évolution 22 c) : une section repliée de la fiche d'un chemin (« suivi » : qui le suit ;
  * « commandes » : les commandes exclues et ajoutées), et « Ajouter un chemin », en tête de la liste. En version 2, les
  * unes sont dépliées et l'autre est déjà là : rien à faire. */
+/* Une partie de la fiche d'un chemin : depuis le PROMPT 45c (e), une de ses trois vues, « Schéma », « Qui le suit »,
+ * « Commandes retirées » (avant : des sections repliées, `suivi` et `commandes`). */
+const VUES_CHEMIN = { suivi: 'suivi', commandes: 'retirees', retirees: 'retirees', schema: 'schema' };
 async function sectionChemin(page, cle) {
+  const b = page.locator(`#mu-flux [data-ch-onglet="${VUES_CHEMIN[cle] || cle}"]`);
+  if (await b.count()) {
+    if (await b.getAttribute('aria-pressed') !== 'true') { await b.click(); await page.waitForTimeout(200); }
+    return;
+  }
   const d = page.locator(`#mu-flux details[data-ch-section="${cle}"]`);
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
 }
+/* « Ajouter un chemin » : depuis le PROMPT 45c (e), un bouton en tête de la liste ouvre ses champs à la place de la fiche
+ * (avant : un formulaire replié en tête de la liste). */
 async function ajouterChemin(page) {
+  const b = page.locator('#mu-flux [data-ch-panneau="ajout"]');
+  if (await b.count()) {
+    if (await b.getAttribute('aria-pressed') !== 'true') { await b.click(); await page.waitForTimeout(150); }
+    return;
+  }
   const d = page.locator('#mu-flux details[data-ch-ajout]');
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
+}
+/* « Points à regarder ici », sur la page « Chemins » : depuis le PROMPT 45c (e), une ligne, et ses points dans
+ * « Contrôles ». `pointsAnciens` rend le texte des points de « Contrôles » (tous lus : les informations repliées se
+ * déplient) ; `gesteAncien` y fait le geste d'un point (« Passer au handling par vol »…), qui se faisait dans la boîte. */
+async function pointsAnciens(page) {
+  await aller(page, 'mu-pas'); await page.waitForTimeout(250);
+  await page.locator('#mu-pas details').evaluateAll(ds => ds.forEach(d => { d.open = true; }));
+  return (await page.locator('#mu-pas .ct-cadre').innerText()).replace(/\s+/g, ' ');
+}
+async function gesteAncien(page, action, valeur) {
+  await pointsAnciens(page);
+  await page.locator(`#mu-pas [data-ct-action="${action}"]${valeur ? `[data-ct-valeur="${valeur}"]` : ''}`).first().click();
+  await page.waitForTimeout(400);
 }
 /* « Ajouter un service » : en version 1 (PROMPT 45c c), un bouton en tête de la liste ouvre ses champs à la place de la fiche
  * (avant : un formulaire replié en tête de la liste). En version 2, il est déjà là. */
@@ -413,4 +441,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

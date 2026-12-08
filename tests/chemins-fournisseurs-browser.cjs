@@ -42,7 +42,7 @@ const MESURER=()=>{
     services:P.servicesDuParcours(p),arcs:P.arcsDuParcours(p).map(a=>a.from+'>'+a.to),
     compte:document.querySelector('#mu-flux .ch-compte').textContent.trim(),
     ligne:ligne?{dit:ligne.querySelector('.ch-fournis-dit').textContent.trim(),champs:ligne.querySelectorAll('input,select,textarea').length,
-      boutons:[...ligne.querySelectorAll('button')].map(b=>b.textContent.trim()),
+      boutons:[...ligne.querySelectorAll('button, a[href]')].map(b=>b.textContent.trim()),
       px:Math.min(...[ligne,...ligne.querySelectorAll('*')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)))}:null,
     interrupteur:(()=>{const b=document.querySelector('#mu-flux [data-ch-fournisseurs]');return b?{role:b.getAttribute('role'),marche:b.getAttribute('aria-checked'),nom:b.textContent.trim()}:null;})(),
     fenetre:document.documentElement.scrollHeight-innerHeight,vue:vue.scrollHeight-vue.clientHeight};
@@ -103,6 +103,7 @@ const MESURER=()=>{
 
    /* ---- 4 : la ligne, au-dessus du schéma (correction 23 j) --------------------------------------------------------- */
    assert.equal(sans.ligne.dit,'Fournisseurs de ce chemin : Réception / Appros, Magasin',V+'la ligne les nomme');
+   // (PROMPT 45c e : le lien est un lien, <a>, puisqu'il mène à une autre page ; l'interrupteur, un bouton.)
    assert.deepEqual([sans.ligne.champs,sans.ligne.boutons],[0,['Régler dans la fiche d’une commande →','Montrer les fournisseurs sur le schéma']],V+'rien ne s’y règle : un lien, et l’interrupteur du dessin');
    assert.ok(sans.ligne.px>=13,V+'texte de 13 px au moins : '+sans.ligne.px);
    assert.equal(await page.evaluate(()=>{const g=document.querySelector('#mu-flux [data-mu-graphe]'),l=document.querySelector('#mu-flux .ch-fournis');return !!(g.compareDocumentPosition(l)&Node.DOCUMENT_POSITION_FOLLOWING);}),false,V+'au-dessus du schéma, plus dessous');

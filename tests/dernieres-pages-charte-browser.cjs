@@ -17,6 +17,12 @@
  *      des classes, en tête, sont des étiquettes) ; « Dans l'ordre : » est une ligne de texte, sans rien à cliquer ; plus
  *      rien ne se replie (« Plus de réglages », « Arrêt programmé », « n réglages ne jouent pas ici ») ; ce qui en sort
  *      est derrière le « ? » ;
+ *   5. « Chemins » : la phrase de la page ; « Points à regarder ici » ne se déplie plus — une ligne « N points à
+ *      regarder sur les chemins. » et « Les voir dans Contrôles → » ; chacun de ses points est dans « Contrôles », avec
+ *      un bouton qui ramène au bon endroit (règle 4) ; sans point, pas de ligne ; « + Ajouter un chemin » est un bouton,
+ *      qui ouvre ses champs à la place de la fiche ; la liste est plate ; la fiche a trois vues, « Schéma · Qui le suit ·
+ *      Commandes retirées » ; les deux phrases sous le schéma sont derrière le « ? » ; un lien venu d'ailleurs ouvre la
+ *      bonne vue ;
  *   9. tests/charte-dette.json ne porte plus aucune des pages du prompt ;
  *  10. le résultat d'une journée est celui de la base du prompt (9950d91), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
@@ -190,6 +196,7 @@ async function services(page) {
 async function liensVersServices(page) {
   // Depuis « Chemins » : « Ses temps par vol → », sur l'étape d'un service.
   await nav.aller(page, 'mu-flux'); await attendre(page, 300);
+  await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir]').first().click(); await nav.sectionChemin(page, 'schema'); await attendre(page, 300);
   await page.locator('#mu-flux [data-mu-graphe] [data-noeud="cuisine"]').first().click(); await attendre(page, 300);
   const t = page.locator('#mu-flux [data-ch-temps]').first();
   const svc = await t.getAttribute('data-ch-temps');
@@ -283,13 +290,139 @@ async function equipes(page) {
   assert.match(await aide(page), /strictement dans l’ordre des départs/);
 }
 
+/* ---- « Chemins » --------------------------------------------------------------------------------------------------- */
+
+const VUES_CHEMIN = [['schema', 'Schéma'], ['suivi', 'Qui le suit'], ['retirees', 'Commandes retirées']];
+const vuesChemin = page => page.locator('#mu-flux .ch-fiche [data-ch-onglet]').evaluateAll(bs => bs.map(b => [b.dataset.chOnglet, b.textContent.trim(), b.getAttribute('aria-pressed')]));
+
+/** 1, 2. Chaque chemin, chacune de ses vues, une étape choisie ; « Ajouter un chemin ». */
+async function budgetChemins(page, ou, verifierAtteinte) {
+  await nav.aller(page, 'mu-flux'); await attendre(page, 300); await sansNotifs(page);
+  const m = await auBudget(page, 'mu-flux', ou + ', Chemins');
+  assert.ok(m.listes.some(l => /ch-liste : \d+ rangées/.test(l)), ou + ' : la liste des chemins est une liste plate : ' + JSON.stringify(m.listes));
+  const ids = await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir]').evaluateAll(bs => bs.map(b => b.dataset.muFluxChoisir));
+  let vues = 0;
+  for (const id of ids) {
+    await page.locator(`#mu-flux .ch-liste [data-mu-flux-choisir="${id}"]`).click(); await attendre(page, 300);
+    for (const [k] of VUES_CHEMIN) {
+      await nav.sectionChemin(page, k); await sansNotifs(page);
+      assert.equal(await page.locator('#mu-flux details:visible').count(), 0, id + ' › ' + k + ' : rien ne se replie');
+      await auBudget(page, 'mu-flux', ou + ', chemin ' + id + ' › ' + k);
+      if (verifierAtteinte) await atteignable(page, '#mu-flux', ou + ', chemin ' + id + ' › ' + k);
+      vues++;
+    }
+    // Une étape choisie : son tableau, sous le schéma.
+    await nav.sectionChemin(page, 'schema');
+    await page.locator('#mu-flux [data-mu-graphe] [data-noeud]').first().click(); await attendre(page, 300);
+    await auBudget(page, 'mu-flux', ou + ', chemin ' + id + ' › une étape');
+    if (verifierAtteinte) await atteignable(page, '#mu-flux', ou + ', chemin ' + id + ' › une étape');
+  }
+  assert.ok(vues >= 6, vues + ' vues mesurées');
+  await nav.ajouterChemin(page);
+  assert.equal(await page.locator('#mu-flux .ch-fiche').getAttribute('data-ch-vue'), 'ajout');
+  await auBudget(page, 'mu-flux', ou + ', Ajouter un chemin');
+  if (verifierAtteinte) await atteignable(page, '#mu-flux', ou + ', Ajouter un chemin');
+  await page.locator('#mu-flux [data-ch-retour]').click(); await attendre(page, 200);
+}
+
+/** 5. « Chemins » : la phrase, la ligne des points (et chacun dans « Contrôles »), l'ajout, la liste, les trois vues. */
+async function chemins(page) {
+  await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'mu-flux'); await attendre(page, 300);
+  assert.equal(L.net(await page.locator('#view-intro').innerText()), 'Chaque chemin : ses étapes et les commandes qui le suivent.');
+  // « Points à regarder ici » (se dépliait) : une ligne, sans repli, et son lien vers « Contrôles ».
+  const ligne = page.locator('#at-anomalies');
+  assert.equal(await ligne.evaluate(e => e.tagName), 'P', 'une ligne, pas une section à déplier');
+  const n = await page.evaluate(() => { const r = Sim.ateliers.resultat, an = r.anomalies || [];
+    return an.filter(a => a.code !== 'parcours-trou').length + (an.some(a => a.code === 'parcours-trou') ? 1 : 0) + (Sim.ateliers.a.fantomes ? Sim.ateliers.a.fantomes() : []).length + Sim.ateliers.pointsAnciens().length; });
+  assert.ok(n > 0, 'l’unité fictive a des points à regarder');
+  assert.equal(L.net(await ligne.innerText()), n + ' points à regarder sur les chemins. Les voir dans Contrôles →');
+  // Chacun de ces points est dans « Contrôles » : ce que dit le calcul (les étapes sans équipe, regroupées), chacun avec
+  // son bouton.
+  const messages = await page.evaluate(() => (Sim.ateliers.resultat.anomalies || []).filter(a => a.code !== 'parcours-trou').map(a => MoteurProduction.enClair(a.message)));
+  await ligne.locator('a[data-page="mu-pas"]').click(); await attendre(page, 300);
+  assert.equal(await page.evaluate(() => document.body.dataset.sous), 'mu-pas', 'le lien mène à « Contrôles »');
+  const ct = await nav.pointsAnciens(page);
+  for (const t of messages) assert.ok(ct.includes(L.net(t)), 'dans « Contrôles » : ' + t);
+  const trous = await page.evaluate(() => Sim.problemes.liste.filter(p => p.groupe || p.code === 'parcours-trou'));
+  assert.ok(trous.length > 0 && trous.every(p => p.page === 'mu-flux' || p.groupe), 'les étapes sans équipe : des points qui ramènent au chemin');
+  // Sans point, pas de ligne.
+  await page.evaluate(() => { const b = document.getElementById('at-anomalies'); Sim.ateliers.rendreAnomalies({ anomalies: [], classes: [] }); });
+  if (!(await page.evaluate(() => (Sim.ateliers.a.fantomes ? Sim.ateliers.a.fantomes() : []).length + Sim.ateliers.pointsAnciens().length)))
+    assert.equal(await ligne.evaluate(e => e.hidden), true, 'sans point, pas de ligne');
+  await page.evaluate(() => Sim.ateliers.rendreAnomalies(Sim.ateliers.resultat));
+  // « + Ajouter un chemin » (se dépliait) : un bouton ; ses champs à la place de la fiche, et « Créer ».
+  await nav.aller(page, 'mu-flux'); await attendre(page, 200);
+  assert.equal(await page.locator('#mu-flux .ch-liste details, #mu-flux .ch-liste .mu-groupe').count(), 0, 'une liste plate');
+  assert.equal(L.net(await page.locator('#mu-flux .ch-liste > button:first-child').innerText()), '+ Ajouter un chemin');
+  await nav.ajouterChemin(page);
+  assert.deepEqual(await page.locator('#mu-flux .ch-fiche [data-mu-flux-nouveau] [name]').evaluateAll(es => es.map(e => e.name)), ['nom', 'source']);
+  assert.equal(L.net(await page.locator('#mu-flux .ch-fiche [data-mu-flux-nouveau] label:nth-of-type(2)').innerText()).startsWith('Partir de'), true);
+  assert.equal(L.net(await page.locator('#mu-flux .ch-fiche [data-mu-flux-nouveau] [type=submit]').innerText()), 'Créer');
+  await page.locator('#mu-flux [data-ch-retour]').click(); await attendre(page, 200);
+  // Les trois vues : « Qui le suit » et « Commandes exclues et ajoutées » se dépliaient ; le schéma, sans ses deux phrases.
+  assert.deepEqual(await vuesChemin(page), VUES_CHEMIN.map(([k, t], i) => [k, t, String(!i)]));
+  const aideC = L.net(await (async () => { await page.locator('#page-aide-btn').click(); await attendre(page, 200);
+    const t = await page.locator('#page-aide').innerText(); await page.locator('#page-aide-btn').click(); await attendre(page, 100); return t; })());
+  assert.match(aideC, /Cliquez une étape : le tableau dit, dessous, quelle équipe y prépare chaque commande\. Tirez le rond d’une étape jusqu’à une autre pour dire qu’elle la livre\./);
+  assert.equal(await page.locator('#mu-flux .ch-fiche').innerText().then(t => /Cliquez une étape/.test(t)), false, 'plus sous le schéma');
+  await nav.sectionChemin(page, 'suivi');
+  assert.deepEqual(await page.locator('#mu-flux .ch-chacune thead th').allInnerTexts(), ['Commande', 'Son chemin', 'Pourquoi']);
+  assert.match(await page.locator('#mu-flux [data-ch-corps=suivi]').innerText(), /Les classes qui le suivent[\s\S]*Les exceptions[\s\S]*Une autre commande suit ce chemin/);
+  await nav.sectionChemin(page, 'retirees');
+  for (const s of ['.at-vers-commandes', '[data-ch-exclure]']) assert.equal(await page.locator('#mu-flux [data-ch-corps=retirees] ' + s).count(), 1, 'Commandes retirées : ' + s);
+  // La vue vaut pour la visite : un autre chemin la garde ; une autre page, et l'on revient sur « Schéma ».
+  const autre = await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir]:not(.actif)').first();
+  await autre.click(); await attendre(page, 300);
+  assert.equal((await vuesChemin(page)).find(v => v[2] === 'true')[0], 'retirees', 'un autre chemin garde la vue choisie');
+  await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'mu-flux'); await attendre(page, 300);
+  assert.equal((await vuesChemin(page)).find(v => v[2] === 'true')[0], 'schema', 'une autre visite rouvre sur « Schéma »');
+  // Un lien venu d'ailleurs ouvre la bonne vue : « Contrôles », « Lui donner un autre chemin » → « Qui le suit » ; le
+  // chemin d'une commande sur une étape → « Schéma » ; une ancienne page (« Étapes de chaque commande ») → « Schéma ».
+  await nav.sectionChemin(page, 'retirees');
+  await page.evaluate(() => Sim.unite.chemin('NORD/BC', 'cuisine')); await attendre(page, 300);
+  assert.equal((await vuesChemin(page)).find(v => v[2] === 'true')[0], 'schema', 'le chemin d’une commande, sur une étape : « Schéma »');
+  assert.equal(await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape'), 'cuisine');
+  await page.evaluate(() => Sim.unite.ouvrirSuivi(Sim.unite.fluxChoisi, 'NORD/BC')); await attendre(page, 300);
+  assert.equal((await vuesChemin(page)).find(v => v[2] === 'true')[0], 'suivi', '« Lui donner un autre chemin » : « Qui le suit »');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.muCmdChemin), 'NORD/BC', 'le clavier sur son chemin');
+  await nav.aller(page, 'j-chiffres');
+  await page.evaluate(() => { const x = document.createElement('button'); x.id = 'ch-vieux'; x.dataset.page = 'at-grille'; x.textContent = 'Étapes'; document.querySelector('#view-title').after(x); });
+  await page.locator('#ch-vieux').click(); await attendre(page, 300);
+  await page.evaluate(() => document.getElementById('ch-vieux').remove());
+  assert.equal((await vuesChemin(page)).find(v => v[2] === 'true')[0], 'schema', 'une ancienne page : « Schéma »');
+  assert.equal(await page.locator('#mu-flux .ch-etape').count(), 1, 'une étape ouverte');
+}
+
+/** 5. Les points de l'organisation d'avant (une équipe de handling par commande, une légumerie commande par commande…) :
+ *  dans « Contrôles », avec leur geste et le bouton qui ramène au chemin ; la ligne de « Chemins » les compte. */
+async function pointsAnciens(page) {
+  const avant = await page.evaluate(() => JSON.stringify(Sim.ateliers.state));
+  await page.evaluate(() => Sim.ateliers.changer(() => { const st = Sim.ateliers.state, h = st.ateliers.find(a => a.type === 'handling');
+    st.ateliers.push({ id: 'vieux-h', nom: 'Handling d’avant', service: h.service, type: 'manuel', debut: '05:00', jour: 0, personnes: 2, pauses: [], lots: [['NORD/BC']], regime: { actif: true } }); }, ''));
+  await attendre(page, 300);
+  const t = await nav.pointsAnciens(page);
+  assert.match(t, /Handling : 1 équipe le prépare commande par commande \(ancienne logique\)\./);
+  const pt = page.locator('#mu-pas .ct-point:has([data-ct-action="handling-convertir"])');
+  assert.equal(L.net(await pt.locator('[data-ct-action]').innerText()), 'Passer au handling par vol');
+  assert.equal(L.net(await pt.locator('[data-ct-aller]').innerText()), 'Régler dans Chemins →');
+  await pt.locator('[data-ct-aller]').click(); await attendre(page, 400);
+  const h = await page.evaluate(() => Sim.ateliers.state.ateliers.find(a => a.type === 'handling').service);
+  assert.deepEqual([await page.evaluate(() => document.body.dataset.sous), await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape')], ['mu-flux', h], 'le bouton ramène au bon chemin, sur l’étape');
+  await nav.gesteAncien(page, 'handling-convertir');
+  assert.equal(await page.evaluate(() => Sim.ateliers.state.ateliers.some(a => a.id === 'vieux-h' && a.type === 'manuel')), false, 'le geste se fait dans « Contrôles »');
+  // Tout réglage se défait.
+  await page.locator('#btn-annuler').click(); await attendre(page, 300);
+  assert.equal(await page.evaluate(() => Sim.ateliers.state.ateliers.some(a => a.id === 'vieux-h')), true, '« Annuler » le défait');
+  await page.evaluate(a => Sim.ateliers.changer(() => { Sim.ateliers.state = JSON.parse(a); }, ''), avant); await attendre(page, 300);
+}
+
 /* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
 
 /** 9. La dette ne porte plus les pages du prompt. */
 function dette() {
   const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'charte-dette.json'), 'utf8'));
   const restent = PAGES.filter(p => d.pages[p]);
-  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
+  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe', 'mu-flux'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
 }
 
 /** 10. Le résultat d'une journée : celui de la base, à l'octet près. */
@@ -307,7 +440,8 @@ async function principal() {
       await resultat(page, 'fictive');
       await budgetServices(page, theme + ', fictive', false);
       await budgetEquipes(page, theme + ', fictive', false);
-      if (theme === 'clair') { await services(page); await liensVersServices(page); await equipes(page); }
+      await budgetChemins(page, theme + ', fictive', false);
+      if (theme === 'clair') { await services(page); await liensVersServices(page); await equipes(page); await chemins(page); await pointsAnciens(page); }
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
@@ -316,6 +450,7 @@ async function principal() {
       await resultat(page, 'grande');
       await budgetServices(page, 'clair, grande', true);
       await budgetEquipes(page, 'clair, grande', true);
+      await budgetChemins(page, 'clair, grande', true);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

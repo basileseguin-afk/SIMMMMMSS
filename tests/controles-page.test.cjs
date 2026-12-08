@@ -287,3 +287,20 @@ test('évolution 32 (seconde moitié) : un point de la page « Calage » mène �
   assert.equal(C.bouton(refaire, nom).texte, 'Régler dans Calage');
   assert.equal(C.bouton(mois, nom).texte, 'Voir dans Calage');
 });
+
+test('PROMPT 45c (e) : un point de l’organisation d’avant (« Points à regarder ici », sur « Chemins ») ramène au chemin, sur l’étape de son service ; son geste se fait dans « Contrôles »', () => {
+  const nom = id => (id === 'mu-flux' ? 'Chemins' : id === 'mu-services' ? 'Services et équipes' : id);
+  const handling = { niveau: 'corriger', cle: 'ancien-handling', titre: 'Handling : 1 équipe le prépare commande par commande (ancienne logique).',
+    page: 'mu-flux', service: 'quais', gestes: [{ action: 'handling-convertir', texte: 'Passer au handling par vol' }] };
+  assert.deepEqual(C.destination(handling), { page: 'mu-flux', service: 'quais' });
+  assert.equal(C.bouton(handling, nom).texte, 'Régler dans Chemins');
+  // Des boutiques par vagues : l'équipe qui les règle ; une copie d'avant la fusion : ses deux gestes, rien d'autre.
+  const vagues = { niveau: 'information', cle: 'par-vagues', titre: 'Légumerie sert par vagues.', page: 'mu-services', equipe: 'lg', service: 'decontam', gestes: [{ action: 'boutiques', texte: 'Les ouvrir de 07:00 à 18:00' }] };
+  assert.deepEqual(C.destination(vagues), { page: 'mu-services', equipe: 'lg', service: 'decontam' });
+  assert.equal(C.bouton(vagues, nom).texte, 'Voir dans Services et équipes');
+  const copie = { niveau: 'information', cle: 'avant-fonte', titre: 'Une copie…', page: 'mu-pas', gestes: [{ action: 'avant-fonte', texte: 'Revenir' }, { action: 'oublier-copie', texte: 'Oublier cette copie' }] };
+  assert.equal(C.destination(copie), null);
+  const h = C.html(A.lister({ points: [handling, vagues, copie] }), { etat: 'ok', nomPage: nom });
+  for (const a of ['handling-convertir', 'boutiques', 'avant-fonte', 'oublier-copie']) assert.match(h, new RegExp('data-ct-action="' + a + '"'), a);
+  assert.equal((h.match(/btn-play/g) || []).length, 0, 'aucun bouton plein : rien n’est bloquant');
+});

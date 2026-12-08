@@ -362,7 +362,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await total(),/1 sans personnel/);
   assert.equal(await page.locator(`[data-at="${plonge}"] .at-tunnel.sans-personne`).count(),1,
     'le tunnel sans personnel se voit');
-  assert.match(await page.locator('.at-anomalies').textContent(),/sans personne pour les tenir/);
+  // (PROMPT 45c e : « Points à regarder ici » est une ligne sur « Chemins » ; ses points se lisent dans « Contrôles ».)
+  assert.match(await nav.pointsAnciens(page),/sans personne pour les tenir/);
   // Ajouter du monde le fait tourner.
   await champ(plonge,'personnes',4);
   assert.match(await total(),/900 u\/h/,'les deux tunnels tournent');

@@ -73,7 +73,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    }else await remonte('mu-services','plonge');
    if(v1){
     // v1 (évolution 22 c) : « Chemins » tient dans l'écran ; le chemin choisi descend dans sa colonne, et remonte ; la page ne bouge pas.
-    await nav.aller(page,'mu-flux');await page.waitForTimeout(250);
+    // (PROMPT 45c e : sur la vue « Qui le suit », la plus longue ; avant, sous le schéma, ses sections repliées.)
+    await nav.aller(page,'mu-flux');await page.waitForTimeout(250);await nav.sectionChemin(page,'suivi');
     const c=page.locator('#mu-flux .ch-fiche');
     await page.locator('#mu-flux .ch-compte').hover();for(let k=0;k<12;k++){await page.mouse.wheel(0,600);await page.waitForTimeout(40);}await attendre();
     assert.ok(await c.evaluate(x=>x.scrollTop)>100,version+' : le chemin descend dans sa colonne');

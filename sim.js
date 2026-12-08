@@ -1107,7 +1107,10 @@ function sourcesProblemes(){
   // d'une de ses commandes (évolution 33 ; avant, « Chemins › Fournisseurs »). Un client « en partie » n'est plus un point.
   const U=Sim.unite&&window.OrlyFournisseurs&&Sim.unite.estFournisseur?Sim.unite:null;
   const fourni=a=>(U&&a.code==='parcours-trou'&&a.service&&U.estFournisseur(a.service)?{...a,fournisseur:true}:a);
-  return avecSitePret({points:pointsDesCompagnies(),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
+  // PROMPT 45c (e) : ce qui reste de l'organisation d'avant (handling commande par commande, postes de mise à disposition…),
+  // qui se lisait dans « Points à regarder ici » sur « Chemins » : des points, chacun avec son geste (ateliers.js).
+  const anciens=Sim.ateliers&&Sim.ateliers.pointsAnciens?Sim.ateliers.pointsAnciens():[];
+  return avecSitePret({points:pointsDesCompagnies().concat(anciens),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
     // Correction 23 (c) : de quoi regrouper les étapes sans équipe d'une même commande, et nommer ce qui est en cause.
@@ -1191,8 +1194,11 @@ function gesteControlesSeul(action,valeur,p){
   if(action==='ajouter-cie')return ajouterDepuisLImport(valeur);
   if(action==='rattacher')return rattacherCode(p&&p.importCode,valeur);
   if(action==='ignorer')return ignorerCode(valeur);
+  // PROMPT 45c (e) : les gestes des points de l'organisation d'avant, ceux de « Points à regarder ici » (ateliers.js).
+  if(GESTES_ANCIENS.has(action)&&Sim.ateliers&&!lectureSeule){Sim.ateliers.action(action,null,{service:valeur});return true;}
   return false;
 }
+const GESTES_ANCIENS=new Set(['handling-convertir','dispo-partager','separer','boutiques','avant-fonte','oublier-copie']);
 /* L'IMPORT RATTACHE (évolution 26 e) : les gestes d'un code que l'import n'a pas su rattacher. */
 /** « L'ajouter » : le panneau d'ajout de « Commandes », le nom rempli, et les classes de ses vols cochées. */
 function ajouterDepuisLImport(code){
