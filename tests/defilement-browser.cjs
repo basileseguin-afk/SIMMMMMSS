@@ -131,7 +131,9 @@ const VolsExemple=require('./vols-exemple.cjs');
    //        v1 (évolution 22 b) : les temps par vol se règlent dans la fiche de chaque service, qui défile à part ; en
    //        valider un ne la ramène pas en haut.
    if(v1){
-    // (La fiche tient dans l'écran sections repliées, évolution 22 b2 : ses temps dépliés, elle défile de quelques dizaines de pixels.)
+    // (La fiche tient dans l'écran sections repliées, évolution 22 b2 : ses temps dépliés, elle défile de quelques dizaines de pixels.
+    // PROMPT 45c c : l'onglet « Temps par vol » seul tient à 900 px de haut ; à 560, la fiche défile.)
+    await page.setViewportSize({width:1440,height:560});
     await nav.service(page,'cuisine');await nav.section(page,'temps');await attendre();
     const f=page.locator('#mu-services .se-fiche');
     const temps=page.locator('#mu-services .se-fiche [data-rg-champ=heures]').last();
@@ -143,6 +145,7 @@ const VolsExemple=require('./vols-exemple.cjs');
     await temps.fill('0.3');await temps.press('Enter');await page.waitForTimeout(400);
     assert.equal(await page.evaluate(()=>Sim.reglages.etat.bareme.cuisine&&Object.values(Sim.reglages.etat.bareme.cuisine).includes(18)),true,version+' : le temps est gardé (0,3 h = 18 min)');
     assert.ok(Math.abs(await f.evaluate(z=>z.scrollTop)-ici)<40,version+' : après Entrée, la fiche reste où elle était');
+    await page.setViewportSize({width:1440,height:900});await attendre();
    }else{
    await nav.aller(page,'rg-recap');await nav.deplier(page);await attendre();
    const zone=page.locator('#rg-recap .rg-recap-scroll');

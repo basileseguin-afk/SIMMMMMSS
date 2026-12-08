@@ -35,7 +35,8 @@ const VolsExemple=require('./vols-exemple.cjs');
     await nav.service(page,'armement');await nav.section(page,'temps');
     const champ=cie=>page.locator(`#mu-services .se-fiche [data-mu-cat-min="ARM"][data-cie="${cie}"]`);
     // 1. Une ligne par compagnie ; en heures par vol (08/10) : 15 min = 0,25 h ; 10 min ≈ 0,167 h.
-    assert.match(await page.locator('#mu-services details[data-mu-section=temps] > summary').innerText(),/Ses minutes par compagnie/);
+    // (v1, PROMPT 45c c : l'onglet « Temps par vol » ; son nom de toujours est son étiquette.)
+    assert.match(await page.locator('#mu-services [data-mu-section=temps]').evaluate(e=>e.tagName==='DETAILS'?e.querySelector(':scope > summary').innerText:e.getAttribute('aria-label')),/Ses minutes par compagnie/);
     assert.equal(await champ('AF').inputValue(),'0.25','AF : sa valeur propre');
     assert.equal(await champ('TX').inputValue(),'','TX : vide…');
     assert.equal(await champ('TX').getAttribute('placeholder'),'0,167','… la valeur de toutes les compagnies');

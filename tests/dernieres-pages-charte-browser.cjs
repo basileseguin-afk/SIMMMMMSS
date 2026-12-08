@@ -1,0 +1,255 @@
+/* Évolution 35 (PROMPT 45c) — les dernières pages qui avaient une dette tiennent le budget de la charte : « Services et
+ * équipes » et ses deux fiches, « Chemins », « Réglages », « Contrôles », « Fichiers » ; rien de ce qui se repliait ne
+ * se perd.
+ *
+ * Sur l'unité fictive et sur la grande unité fictive, un programme daté fictif de trois jours, à 1 366 × 768, dans les
+ * deux thèmes :
+ *   1. chaque page, chaque fiche, chaque onglet et chaque vue tient le budget de la règle 8 (la mesure de
+ *      tests/charte-budget-browser.cjs), sans dette ; la fenêtre ne défile pas ;
+ *   2. chaque page s'utilise : tout ce qui se clique ou se remplit, à l'écran, s'atteint à la souris (au besoin en
+ *      faisant défiler sa zone), et rien n'a 0 px de haut ;
+ *   3. « Services et équipes » : la liste est plate, « + Ajouter un service » ouvre ses champs à la place de la fiche ;
+ *      la fiche a trois onglets, « Équipes · Temps par vol · Réglages avancés », plus rien ne se replie ; « Effectif de
+ *      ses équipes » tient sur une ligne ; chaque chose qui se repliait se retrouve (un onglet, une liste de choix, le
+ *      « ? ») ; les alertes tiennent sur une ligne ; l'onglet vaut pour la visite ; un lien venu d'ailleurs (Chemins,
+ *      Contrôles, « Aller à… », une ancienne page) ouvre le bon onglet ;
+ *   9. tests/charte-dette.json ne porte plus aucune des pages du prompt ;
+ *  10. le résultat d'une journée est celui de la base du prompt (9950d91), à l'octet près.
+ * Unité, vols, compagnies et équipes fictifs. */
+const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto'), fs = require('node:fs');
+const nav = require('./nav.cjs');
+const L = require('./lire-charte.cjs');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright') : 'playwright');
+const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+const attendre = (page, ms = 250) => page.waitForTimeout(ms);
+const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const nMots = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu) || []).length;
+
+/** Les pages du prompt, et les fiches qui avaient leur dette. */
+const PAGES = ['mu-services', 'mu-flux', 'rg-simulation', 'mu-pas', 'u-sauvegarde', 'fiche-service', 'fiche-equipe'];
+/** Le résultat d'une journée (Sim.ateliers.resultat) à la base du prompt, 9950d91 : l'unité fictive, la grande. */
+const BASE_9950D91 = {
+  fictive: '29e14b902b8a5aec33190c348de68a98753600b3700e370e16e5ccc3ccb8ca7d',
+  grande: 'ee96048cbd651802e61389aa56c58ca95ebd075fe26c17c79ca18acc4d7119f5'
+};
+
+async function ouvrir(browser, unite, theme) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' }), erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
+  const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');
+  await page.waitForFunction(() => Sim.ateliers.resultat && Sim.ateliers.resultat.ok);
+  if (theme === 'sombre') await page.evaluate(() => { document.documentElement.dataset.theme = 'sombre'; });
+  return { page, erreurs, site };
+}
+
+/** Les notifications du coin ne couvrent rien pendant qu'on mesure. */
+const sansNotifs = page => page.evaluate(() => document.querySelectorAll('#notifs .notif-fermer').forEach(b => b.click()));
+
+/** Mesurer `id` : rien ne dépasse ; la fenêtre ne défile pas. */
+async function auBudget(page, id, ou) {
+  const m = await L.mesurer(page, id);
+  assert.deepEqual(m.ecart, {}, ou + ' : ' + L.dire(id, m));
+  assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true, ou + ' : la fenêtre ne défile pas');
+  return m;
+}
+
+/**
+ * 2. Tout ce qui se clique ou se remplit, dans `zone` et à l'écran, s'atteint à la souris : sa zone défile jusqu'à lui,
+ * il a une taille, et le point au milieu de lui est à lui (ou à son libellé). Rend ce qui ne s'atteint pas.
+ */
+async function atteignable(page, zone, ou) {
+  const r = await page.evaluate(zone => {
+    const z = document.querySelector(zone); if (!z) return { n: 0, rate: ['zone introuvable : ' + zone] };
+    const gestes = [...z.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')]
+      .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden], [inert], #notifs'));
+    const rate = [];
+    for (const e of gestes) {
+      e.scrollIntoView({ block: 'center', inline: 'center' });
+      const b = e.getBoundingClientRect();
+      if (b.height < 1 || b.width < 1) { rate.push('0 px : ' + (e.textContent || e.name || e.outerHTML.slice(0, 60)).trim().slice(0, 60)); continue; }
+      const x = Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2));
+      const h = document.elementFromPoint(x, y);
+      const a = h && (e.contains(h) || h.contains(e) || (e.closest('label') && e.closest('label') === h.closest('label')) || (e.labels && [...e.labels].some(l => l.contains(h))));
+      if (!a) rate.push('couvert : ' + (e.textContent || e.name || e.outerHTML.slice(0, 60)).trim().slice(0, 60) + ' par ' + (h ? h.tagName + '.' + String(h.className).slice(0, 40) : 'rien'));
+    }
+    return { n: gestes.length, rate };
+  }, zone);
+  assert.deepEqual(r.rate, [], ou + ' : tout s’atteint à la souris (' + r.n + ' gestes)');
+  return r.n;
+}
+
+/** Le texte du « ? » de la page, ouvert puis refermé. */
+async function aide(page) {
+  await page.locator('#page-aide-btn').click(); await attendre(page, 200);
+  const t = L.net(await page.locator('#page-aide').innerText());
+  await page.locator('#page-aide-btn').click(); await attendre(page, 100);
+  return t;
+}
+
+/* ---- « Services et équipes » --------------------------------------------------------------------------------------- */
+
+const ONGLETS_SERVICE = [['equipes', 'Équipes'], ['temps', 'Temps par vol'], ['avance', 'Réglages avancés']];
+const onglets = page => page.locator('#mu-services .se-fiche [data-se-onglet]').evaluateAll(bs => bs.map(b => [b.dataset.seOnglet, b.textContent.trim(), b.getAttribute('aria-pressed')]));
+const choisir = async (page, k) => { await page.locator(`#mu-services [data-se-onglet="${k}"]`).click(); await attendre(page, 200); };
+
+/** 1, 2. La page, chaque service, chacun de ses onglets ; « Ajouter un service ». */
+async function budgetServices(page, ou, verifierAtteinte) {
+  await nav.aller(page, 'mu-services'); await attendre(page, 300); await sansNotifs(page);
+  const m = await auBudget(page, 'mu-services', ou + ', Services et équipes');
+  assert.ok(m.listes.some(l => /se-liste : \d+ rangées/.test(l)), ou + ' : la liste des services est une liste plate : ' + JSON.stringify(m.listes));
+  const ids = await page.locator('#mu-services .se-liste [data-mu-choisir]').evaluateAll(bs => bs.map(b => b.dataset.muChoisir));
+  let vus = 0;
+  for (const id of ids) {
+    await nav.service(page, id);
+    const os = await onglets(page);
+    assert.ok(os.length >= 1, id + ' : au moins un onglet');
+    assert.deepEqual(os.map(o => o[1]), ONGLETS_SERVICE.filter(([k]) => os.some(o => o[0] === k)).map(o => o[1]), id + ' : les onglets, dans l’ordre');
+    for (const [k] of os) {
+      await choisir(page, k);
+      // (Le détail de « n réglages ne jouent pas ici » reste dans la page, caché : le « ? » le lit. Ce qui se voit compte.)
+      assert.equal(await page.locator('#mu-services .se-fiche details:visible').count(), 0, id + ' › ' + k + ' : rien ne se replie');
+      await auBudget(page, 'fiche-service', ou + ', ' + id + ' › ' + k);
+      if (verifierAtteinte) await atteignable(page, '#mu-services', ou + ', ' + id + ' › ' + k);
+      vus++;
+    }
+  }
+  assert.ok(vus >= ids.length + 4, vus + ' onglets mesurés');
+  await nav.ajouterService(page);
+  assert.equal(await page.locator('#mu-services .se-fiche').getAttribute('data-se-vue'), 'ajout');
+  await auBudget(page, 'mu-services', ou + ', Ajouter un service');
+  if (verifierAtteinte) await atteignable(page, '#mu-services', ou + ', Ajouter un service');
+  await page.locator('#mu-services [data-se-retour]').click(); await attendre(page, 200);
+}
+
+/** 3. Ce qui se repliait se retrouve ; les alertes tiennent sur une ligne ; l'onglet vaut pour la visite. */
+async function services(page) {
+  await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'mu-services'); await attendre(page, 300);
+  // La phrase de la page ; le lien « Tous les temps par vol : Commandes → », en tête de page, mène au récap des temps.
+  assert.equal(L.net(await page.locator('#view-intro').innerText()), 'Chaque service : ses équipes et ce qu’elles préparent.');
+  const lien = page.locator('.at-actions .se-vers-temps');
+  assert.equal(L.net(await lien.innerText()), 'Tous les temps par vol : Commandes →');
+  // « + Ajouter un service » (se dépliait) : un bouton ; les mêmes champs, à la place de la fiche, et « Créer ».
+  assert.equal(L.net(await page.locator('#mu-services .se-liste > button:first-child').innerText()), '+ Ajouter un service');
+  await nav.ajouterService(page);
+  assert.deepEqual(await page.locator('#mu-services .se-fiche [data-mu-nouveau] [name]').evaluateAll(es => es.map(e => e.name)), ['nom', 'parent', 'genre']);
+  assert.equal(L.net(await page.locator('#mu-services .se-fiche [data-mu-nouveau] [type=submit]').innerText()), 'Créer');
+  // « Ses équipes » (se dépliait) : l'onglet « Équipes », le tableau, « + Ajouter une équipe », et « Effectif de ses
+  // équipes » (se dépliait) sur une ligne, avec sa liste de choix.
+  await nav.service(page, 'cuisine');
+  assert.deepEqual(await onglets(page), [['equipes', 'Équipes', 'true'], ['temps', 'Temps par vol', 'false'], ['avance', 'Réglages avancés', 'false']]);
+  assert.equal(await page.locator('#mu-services [data-se-corps=equipes] .se-equipes tbody tr').count() > 0, true, 'le tableau de ses équipes');
+  assert.equal(await page.locator('#mu-services [data-se-corps=equipes] [data-mu-action=equipe]').isVisible(), true, '« + Ajouter une équipe »');
+  const eff = await page.locator('#mu-services .se-effectif').evaluate(p => { const l = p.querySelector('label'), s = p.querySelector('select');
+    const a = l.getBoundingClientRect(), b = s.getBoundingClientRect();
+    return { texte: l.firstChild.textContent.trim(), choix: [...s.options].map(o => o.value), uneLigne: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 12 && b.left > a.left }; });
+  assert.deepEqual(eff, { texte: 'Effectif de ses équipes', choix: ['calcule', 'fixe', 'impose'], uneLigne: true });
+  // Ce que disaient ses cases, derrière le « ? » ; un choix se fait, et se défait d'un « Annuler ».
+  assert.match(await aide(page), /Effectif de ses équipes Calculé : .*Constant : ses équipes gardent le nombre de personnes saisi.*Imposé \(essai\)/);
+  const avant = await page.evaluate(() => (Sim.ateliers.state.effectifs || {}).cuisine);
+  await nav.choisirEffectif(page, 'cuisine', 'fixe');
+  assert.equal(await page.evaluate(() => Sim.ateliers.state.effectifs.cuisine), 'fixe');
+  await page.locator('#btn-annuler').click(); await attendre(page, 300);
+  assert.equal(await page.evaluate(() => (Sim.ateliers.state.effectifs || {}).cuisine), avant, '« Annuler » le défait');
+  // « Ses temps par vol » (se dépliait) : l'onglet « Temps par vol » ; « Réglages avancés » (se dépliait) : le sien.
+  await choisir(page, 'temps');
+  assert.equal(await page.locator('#mu-services [data-se-corps=temps] [data-rg-champ=heures]').first().isVisible(), true, 'ses temps par vol');
+  await choisir(page, 'avance');
+  for (const s of ['[data-mu-encadrement]', '.se-rattache', '[data-mu-action=supprimer]', '[data-mu-action=plan]'])
+    assert.equal(await page.locator('#mu-services [data-se-corps=avance] ' + s).first().isVisible(), true, 'Réglages avancés : ' + s);
+  // Les petites notes de ses champs, derrière le « ? ».
+  assert.match(await aide(page), /Superviseurs \/ coordinateurs présents dans le service, hors production/);
+  // L'onglet vaut pour la visite : un autre service garde « Réglages avancés » ; une autre page, et l'on revient sur « Équipes ».
+  await nav.service(page, 'dotation');
+  assert.equal((await onglets(page)).find(o => o[2] === 'true')[0], 'avance', 'un autre service garde l’onglet choisi');
+  await nav.aller(page, 'j-chiffres'); await nav.service(page, 'dotation');
+  assert.equal((await onglets(page)).find(o => o[2] === 'true')[0], 'equipes', 'une autre visite rouvre sur « Équipes »');
+  // L'armement : « n réglages ne jouent pas ici » (se dépliait) devient une ligne ; son détail, derrière le « ? ».
+  await nav.service(page, 'armement'); await choisir(page, 'temps');
+  assert.match(L.net(await page.locator('#mu-services [data-se-corps=temps] .fa-ligne').innerText()), /^\d+ réglages? ne jou\w+ pas ici\.$/);
+  assert.match(await aide(page), /ne jouent pas ici .*Ce service travaille par compagnie : ses temps par classe ne sont pas lus\./);
+  // La plonge : « L'arrivée des retours » (se dépliait), derrière le « ? » ; la boucle du matériel, un lien.
+  await nav.service(page, 'plonge'); await choisir(page, 'equipes');
+  assert.equal(L.net(await page.locator('#mu-services .at-materiel-renvoi').innerText()), 'Boucle du matériel et retours : Réglages →');
+  assert.match(await aide(page), /La plonge/);
+  // Les alertes, chacune sur une ligne de moins de douze mots, avec leur lien ; leur détail derrière le « ? ».
+  for (const id of ['prepa', 'armement', 'appros', 'local-mvez9n7o-42v2y']) {
+    if (!(await page.locator(`#mu-services .se-liste [data-mu-choisir="${id}"]`).count())) continue;
+    await nav.service(page, id);
+    const lignes = await page.locator('#mu-services .se-fiche .se-alerte, #mu-services .se-fiche .mu-afaire li, #mu-services .se-fiche .mu-chaine-bloc > p, #mu-services .se-fiche .mu-hors-flux p')
+      .evaluateAll(ls => ls.filter(l => l.getClientRects().length).map(l => l.innerText.replace(/\s+/g, ' ').trim()));
+    for (const t of lignes) assert.ok(nMots(t) < 12, id + ' : « ' + t + ' » tient en moins de douze mots');
+  }
+}
+
+/** 3. Un lien venu d'ailleurs ouvre le bon onglet. */
+async function liensVersServices(page) {
+  // Depuis « Chemins » : « Ses temps par vol → », sur l'étape d'un service.
+  await nav.aller(page, 'mu-flux'); await attendre(page, 300);
+  await page.locator('#mu-flux [data-mu-graphe] [data-noeud="cuisine"]').first().click(); await attendre(page, 300);
+  const t = page.locator('#mu-flux [data-ch-temps]').first();
+  const svc = await t.getAttribute('data-ch-temps');
+  await t.click(); await attendre(page, 400);
+  assert.deepEqual(await page.evaluate(() => [document.body.dataset.sous, Sim.unite.choisi]), ['mu-services', svc]);
+  assert.equal((await onglets(page)).find(o => o[2] === 'true')[0], 'temps', 'depuis Chemins : l’onglet « Temps par vol »');
+  // Depuis « Contrôles » : « Vos services et leurs équipes » ouvre la fiche d'un service, sur « Équipes ».
+  await nav.aller(page, 'mu-pas'); await attendre(page, 300);
+  const b = page.locator('#mu-pas [data-ct-aller][data-ct-page="mu-services"]').first();
+  await b.click(); await attendre(page, 400);
+  assert.equal(await page.evaluate(() => document.body.dataset.sous), 'mu-services');
+  const vue = await page.locator('#mu-services .se-fiche').getAttribute('data-se-vue');
+  if (vue === 'service') assert.equal((await onglets(page)).find(o => o[2] === 'true')[0], 'equipes', 'depuis Contrôles : l’onglet « Équipes »');
+  else assert.equal(vue, 'equipe', 'depuis Contrôles : la fiche de l’équipe');
+  // Une ancienne page (« Horaires des équipes ») : l'onglet « Équipes ».
+  await nav.service(page, 'cuisine'); await choisir(page, 'avance');
+  await nav.aller(page, 'j-chiffres');
+  await page.evaluate(() => { const x = document.createElement('button'); x.id = 'dp-vieux'; x.dataset.page = 'at-recap'; x.textContent = 'Horaires'; document.querySelector('#view-title').after(x); });
+  await page.locator('#dp-vieux').click(); await attendre(page, 300);
+  await page.evaluate(() => document.getElementById('dp-vieux').remove());
+  assert.equal((await onglets(page)).find(o => o[2] === 'true')[0], 'equipes', 'une ancienne page : l’onglet « Équipes »');
+  // « Aller à… » : une équipe ouvre sa fiche ; un service, sa fiche.
+  await nav.aller(page, 'j-chiffres');
+  await page.keyboard.press('Control+k'); await page.waitForSelector('dialog.palette [role=option]');
+  await page.keyboard.type('Plonge soir'); await attendre(page, 200);
+  await page.locator('dialog.palette [role=option]').filter({ hasText: 'Plonge soir' }).first().click(); await attendre(page, 300);
+  assert.equal(await page.locator('#mu-services .se-fiche').getAttribute('data-se-vue'), 'equipe', '« Aller à… » ouvre la fiche de l’équipe');
+}
+
+/* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
+
+/** 9. La dette ne porte plus les pages du prompt. */
+function dette() {
+  const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'charte-dette.json'), 'utf8'));
+  const restent = PAGES.filter(p => d.pages[p]);
+  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
+}
+
+/** 10. Le résultat d'une journée : celui de la base, à l'octet près. */
+async function resultat(page, unite) {
+  const r = await page.evaluate(() => JSON.stringify(Sim.ateliers.resultat));
+  assert.equal(empreinte(JSON.parse(r)), BASE_9950D91[unite], unite + ' : le résultat de la journée est celui de 9950d91');
+}
+
+async function principal() {
+  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--no-zygote', '--single-process'] } : {}) });
+  try {
+    dette();
+    for (const theme of ['clair', 'sombre']) {
+      const { page, erreurs, site } = await ouvrir(browser, 'fictive', theme);
+      await resultat(page, 'fictive');
+      await budgetServices(page, theme + ', fictive', false);
+      if (theme === 'clair') { await services(page); await liensVersServices(page); }
+      assert.deepEqual(erreurs, [], 'aucune erreur de page');
+      await site.effacer(); await page.close();
+    }
+    {
+      const { page, erreurs, site } = await ouvrir(browser, 'grande', 'clair');
+      await resultat(page, 'grande');
+      await budgetServices(page, 'clair, grande', true);
+      assert.deepEqual(erreurs, [], 'aucune erreur de page');
+      await site.effacer(); await page.close();
+    }
+    console.log('dernieres-pages-charte-browser : ok');
+  } finally { await browser.close(); }
+}
+principal().catch(e => { console.error(e); process.exit(1); });

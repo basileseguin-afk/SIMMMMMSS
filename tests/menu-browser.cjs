@@ -331,7 +331,8 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
      assert.deepEqual([...new Set(noms.filter(x=>x[4]).map(x=>x[4]))].sort(),['at-chemins','at-equipes','at-grille','at-recap','mu-carte','mu-flux:avant','mu-pas:avant','mu-pas:problemes','rg-minutes','rg-recap','u-lecture','u-services'],'et les douze noms repris');
      // (Correction 23 g : « Temps par vol » ouvrait l'entrée « Tous les temps par vol », son tableau à droite. Évolution 28 e :
      // « Temps par vol » et « Temps par vol par service » mènent au récap des temps de « Commandes ».)
-     const AU_BON_ENDROIT={'mu-services:equipes':'#mu-services details[data-mu-section=equipes][open]','mu-services:temps':'#mu-services details[data-mu-section=temps][open]','mu-services:liste':'#mu-services .se-liste',
+     // (PROMPT 45c c : les sections de la fiche d'un service sont des onglets : le bon est montré.)
+     const AU_BON_ENDROIT={'mu-services:equipes':'#mu-services [data-mu-section=equipes]:not([hidden])','mu-services:temps':'#mu-services [data-mu-section=temps]:not([hidden])','mu-services:liste':'#mu-services .se-liste',
        'mu-commandes:recap':'#mu-commandes .co-recap .rg-recap-table',
        'mu-flux:liste':'#mu-flux .ch-liste .mu-svc.actif','mu-flux:etapes':'#mu-flux .ch-etape'};
      for(const [id,cherche,nom,lieu] of noms){

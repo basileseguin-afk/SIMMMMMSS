@@ -1,9 +1,11 @@
 /* « Services et équipes » (version 1, évolution 22 b) — six pages en une, sur l'unité fictive.
  *   1. À gauche, la liste des services, de l'amont vers l'aval, avec pour chacun son nombre d'équipes ou « toujours
- *      ouvert » ; en tête, « Ajouter un service » ; en bas, les services supprimés.
- *   2. À droite, la fiche du service : son nom et son type en tête, « Voir ce service dans les résultats », « Ses
- *      équipes » en tableau (équipe, début, jour, personnes, ce qu'elle prépare), « Ses temps par vol » (ou ses minutes
- *      par compagnie, ses débits, ses durées de lavage : ce qui joue pour lui), « Réglages avancés », repliés.
+ *      ouvert » ; en tête, le bouton « Ajouter un service », qui ouvre ses champs à la place de la fiche ; en bas, les
+ *      services supprimés. Une liste plate : « Tous les temps par vol » est un lien en tête de page (PROMPT 45c c).
+ *   2. À droite, la fiche du service : son nom et son type en tête, « Voir ce service dans les résultats », trois
+ *      onglets (PROMPT 45c c ; avant, des sections repliées) : « Équipes », un tableau (équipe, début, jour, personnes,
+ *      ce qu'elle prépare) et « Effectif de ses équipes » sur une ligne ; « Temps par vol » (ses minutes par compagnie,
+ *      ses débits, ses durées de lavage : ce qui joue pour lui) ; « Réglages avancés ». Plus rien ne se replie.
  *   3. Un clic sur une ligne ouvre la fiche de l'équipe au même endroit, avec tous ses réglages et un retour.
  *   4. Aucun résultat sur la page : ni heure de fin, ni attente, ni charge, ni effectif calculé — pour chaque service et
  *      chaque équipe.
@@ -50,23 +52,29 @@ function ecarts(avant,apres,chemin='',out=[]){
   const attendu=await page.evaluate(()=>Sim.unite.ordre(Sim.ateliers.a.services()).map(s=>{
     const cases=Sim.ateliers.state.ateliers.filter(a=>a.service===s.id);
     return [s.id,s.nom,OrlyServicesPage.sousTitre(OrlyParcours.natureService(Sim.ateliers.state,s.id,s.nom),cases)];}));
-  // (Les services de la liste : l'entrée « Tous les temps par vol », au-dessus d'eux, n'en est pas un — correction 23 g.)
+  // (Les services de la liste ; PROMPT 45c c : plus d'entrée « Tous les temps par vol » au-dessus d'eux.)
   const liste=await page.locator(`${M} .se-liste .mu-svc[data-mu-choisir]`).evaluateAll(bs=>bs.map(b=>[b.dataset.muChoisir,b.querySelector('b').textContent,b.querySelector('small').textContent]));
   assert.deepEqual(liste,attendu,'la liste suit l’ordre des chemins, de l’amont vers l’aval, et dit le nombre d’équipes de chacun');
   assert.ok(liste.some(l=>l[2]==='toujours ouvert'),'une mise à disposition toujours ouverte le dit : '+JSON.stringify(liste.map(l=>l[2])));
   assert.ok(liste.some(l=>/^\d+ équipes?$/.test(l[2]))&&liste.some(l=>l[2]==='aucune équipe'),'les autres, leur nombre d’équipes');
-  assert.equal(await page.locator(`${M} .se-liste > :first-child`).evaluate(e=>e.matches('details.se-ajout')),true,'« Ajouter un service », en tête de la liste');
-  assert.match(await page.locator(`${M} .se-ajout > summary`).innerText(),/Ajouter un service/);
-  // Plus de groupes « Utilisés » / « Pas utilisés ». (Correction 23 g : deux libellés séparent l'entrée « Tous les temps
-  // par vol », à part, des services — avant, la liste n'en avait aucun.)
-  assert.deepEqual(await page.locator(`${M} .mu-groupe`).evaluateAll(es=>es.map(e=>e.textContent.trim())),['Pour toute l’unité','Services'],'ni « Utilisés » ni « Pas utilisés » : l’entrée à part, puis les services');
-  // À l'ouverture, des sections repliées : « Ses équipes » ouverte, les temps et les réglages avancés repliés.
+  assert.equal(await page.locator(`${M} .se-liste > :first-child`).evaluate(e=>e.matches('button[data-se-panneau=ajout]')),true,'« Ajouter un service », en tête de la liste : un bouton');
+  assert.match(await page.locator(`${M} [data-se-panneau=ajout]`).innerText(),/^\+ Ajouter un service$/);
+  // Une liste plate (PROMPT 45c c) : ni groupes, ni entrée à part ; « Tous les temps par vol » est un lien en tête de page.
+  assert.equal(await page.locator(`${M} .mu-groupe, ${M} .se-tous-temps`).count(),0,'ni groupes ni entrée à part : les services seuls');
+  assert.equal((await page.locator('.at-actions .se-vers-temps').innerText()).trim(),'Tous les temps par vol : Commandes →','le lien, en tête de page');
+  assert.equal(await page.locator('.at-actions .se-vers-temps').isVisible(),true);
+  // La fiche : trois onglets, « Équipes » d'abord ; plus rien ne se replie.
   await nav.service(page,'cuisine');
-  assert.deepEqual(await page.locator(`${M} .se-fiche details.mu-etape`).evaluateAll(ds=>ds.map(d=>[d.dataset.muSection,d.querySelector('h3').firstChild.textContent,d.open])),
-    [['equipes','Ses équipes',true],['temps','Ses temps par vol',false],['avance','Réglages avancés',false]],'trois sections ; les temps et l’avancé, repliés');
-  // « Ajouter un service » : le formulaire se déplie ; le service créé est choisi.
-  assert.equal(await page.locator(`${M} [data-mu-nouveau] [name=nom]`).isVisible(),false,'replié d’abord');
+  assert.deepEqual(await page.locator(`${M} .se-fiche [data-se-onglet]`).evaluateAll(bs=>bs.map(b=>[b.dataset.seOnglet,b.textContent.trim(),b.getAttribute('aria-pressed')])),
+    [['equipes','Équipes','true'],['temps','Temps par vol','false'],['avance','Réglages avancés','false']],'trois onglets ; « Équipes » d’abord');
+  assert.equal(await page.locator(`${M} .se-fiche details`).count(),0,'plus rien ne se replie');
+  assert.deepEqual(await page.locator(`${M} .se-fiche [data-se-corps]`).evaluateAll(cs=>cs.map(c=>[c.dataset.seCorps,c.hidden])),[['equipes',false],['temps',true],['avance',true]],'un onglet à la fois');
+  // « Ajouter un service » : un bouton ; ses champs s'ouvrent à la place de la fiche ; le service créé est choisi.
+  assert.equal(await page.locator(`${M} [data-mu-nouveau]`).count(),0,'ses champs ne sont pas là d’abord');
   await nav.ajouterService(page);
+  assert.equal(await page.locator(`${M} .se-fiche`).getAttribute('data-se-vue'),'ajout','ses champs, à la place de la fiche');
+  assert.deepEqual(await page.locator(`${M} .se-fiche [data-mu-nouveau] [name]`).evaluateAll(es=>es.map(e=>e.name)),['nom','parent','genre'],'les mêmes champs : nom, place sur le plan, service ou salle de plus');
+  assert.equal((await page.locator(`${M} [data-mu-nouveau] button[type=submit]`).innerText()).trim(),'Créer');
   await page.locator(`${M} [data-mu-nouveau] [name=nom]`).fill('Atelier fictif');
   await page.locator(`${M} [data-mu-nouveau] button[type=submit]`).click();await attendre(page);
   const neuf=await page.evaluate(()=>(Sim.editor.state.zones.find(z=>z.nom==='Atelier fictif')||{}).id);
@@ -95,7 +103,8 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} .se-fiche`).getAttribute('data-se-vue'),'service','le retour ramène à la fiche d’un service');
 
   /* ---- 2. la fiche d'un service ------------------------------------------------------------------------------------- */
-  await nav.service(page,'cuisine');
+  // (L'onglet choisi vaut pour la visite : « Réglages avancés », plus haut ; on revient à « Équipes ».)
+  await nav.service(page,'cuisine');await nav.section(page,'equipes');
   assert.equal(await page.locator(`${M} .se-tete [data-mu-nom=cuisine]`).isVisible(),true,'son nom, en tête');
   assert.equal(await page.locator(`${M} .se-tete [data-mu-nature=cuisine]`).inputValue(),'manuel','ce qu’il fait, en tête : son type');
   assert.equal(await page.locator(`${M} [data-mu-nature]`).count(),1,'le type se choisit à un seul endroit');
@@ -107,15 +116,18 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.deepEqual(lignes,lignesAttendues,'une ligne par équipe : son nom, son début, son jour, ses personnes, ce qu’elle prépare');
   assert.equal(lignes.length,2);
   assert.equal(await page.locator(`${M} .se-fiche [data-mu-action=equipe]`).isVisible(),true,'« Ajouter une équipe », sous le tableau');
-  // L'effectif du service, sous le tableau : replié, sa ligne dit le choix en cours.
-  assert.match(await page.locator(`${M} details.se-effectif > summary`).innerText(),/^Effectif de ses équipes : (calculé, d’après ses temps par vol et les vols|constant : le nombre de personnes saisi|imposé \(essai\))$/);
-  assert.equal(await page.locator(`${M} details.se-effectif`).evaluate(d=>d.open),false);
+  // L'effectif du service, sous le tableau : sur une ligne, avec sa liste de choix (PROMPT 45c c ; avant, replié).
+  assert.match(await page.locator(`${M} .se-effectif label`).innerText(),/^Effectif de ses équipes/);
+  assert.deepEqual(await page.locator(`${M} .se-effectif select option`).evaluateAll(os=>os.map(o=>[o.value,o.textContent])),
+    [['calcule','calculé, d’après ses temps par vol et les vols'],['fixe','constant : le nombre de personnes saisi'],['impose','imposé (essai)']]);
+  const ligneEff=await page.locator(`${M} .se-effectif`).evaluate(p=>{const l=p.querySelector('label').getBoundingClientRect(),c=p.querySelector('select').getBoundingClientRect();return Math.abs((l.top+l.bottom)/2-(c.top+c.bottom)/2)<12&&c.left>l.left;});
+  assert.equal(ligneEff,true,'le titre et sa liste, sur une ligne');
   assert.equal(await page.locator(`${M} .se-fiche article[data-at]`).count(),0,'les fiches des équipes ne sont pas dans celle du service');
   // Ce qui joue pour lui, rien d'autre : la section des temps change de nom et de contenu avec le type du service.
   const sections={},natures={};
   for(const [id] of attendu){await nav.service(page,id);
     natures[id]=await page.locator(`${M} .se-tete [data-mu-nature]`).inputValue();
-    sections[id]=await page.locator(`${M} .se-fiche details[data-mu-section=temps] h3`).evaluateAll(hs=>hs.map(h=>h.firstChild.textContent)).then(t=>t[0]||null);}
+    sections[id]=await page.locator(`${M} .se-fiche [data-se-corps=temps]`).evaluateAll(cs=>cs.map(c=>c.getAttribute('aria-label'))).then(t=>t[0]||null);}
   for(const [id] of attendu){
    const n=natures[id],t=sections[id];
    if(n==='dispo'||n==='atelier')assert.equal(t,null,id+' : une mise à disposition n’a pas de temps par vol');
@@ -129,7 +141,7 @@ function ecarts(avant,apres,chemin='',out=[]){
   // Une mise à disposition où une équipe prépare aussi a ses temps par vol ; redevenue mise à disposition, elle les quitte.
   const dispo=attendu.map(x=>x[0]).find(id=>natures[id]==='dispo');
   assert.ok(dispo,'l’unité fictive a une mise à disposition');
-  const aSesTemps=async id=>{await nav.service(page,id);return await page.locator(`${M} .se-fiche details[data-mu-section=temps]`).count()>0;};
+  const aSesTemps=async id=>{await nav.service(page,id);return await page.locator(`${M} .se-fiche [data-se-onglet=temps]`).count()>0;};
   await page.evaluate(svc=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.push({id:'se-prepare',nom:'Équipe qui prépare',service:svc,type:'manuel',debut:'05:00',jour:0,personnes:1,pauses:[],lots:[],regime:{actif:true}});},''),dispo);
   await attendre(page,400);
   assert.equal(await aSesTemps(dispo),true,dispo+' : une équipe y prépare, il a ses temps par vol');
@@ -193,6 +205,8 @@ function ecarts(avant,apres,chemin='',out=[]){
   for(const [id] of attendu){
    await nav.service(page,id);
    for(const cle of ['temps','avance','retours'])await nav.section(page,cle);
+   // (« retours » ouvre le « ? » de la page, où se lit l'arrivée des retours : on le referme.)
+   if(await page.locator('#page-aide').isVisible()){await page.locator('#page-aide-btn').click();await attendre(page,150);}
    assert.deepEqual(await page.evaluate(RESULTATS),vide,id+' : la fiche du service ne montre aucun résultat');
    const equipes=await page.locator(`${M} .se-equipes tbody tr`).evaluateAll(ls=>ls.map(l=>l.dataset.seEquipe));
    for(const e of equipes){
@@ -225,7 +239,7 @@ function ecarts(avant,apres,chemin='',out=[]){
    ['le nom d’une équipe',async p=>{await nav.equipe(p,ids['Montage EST']);await saisir(p,`${M} [data-at="${ids['Montage EST']}"] [data-at-champ=nom]`,'Montage EST du matin');}],
    ['son heure de début',async p=>{await nav.equipe(p,ids['Montage EST']);await saisir(p,`${M} [data-at="${ids['Montage EST']}"] [data-at-champ=debut]`,'06:30');}],
    ['son jour',async p=>{await nav.equipe(p,ids['Montage EST']);await p.locator(`${M} [data-at="${ids['Montage EST']}"] [data-at-champ=jour]`).first().selectOption('-1');await attendre(p);}],
-   ['l’effectif constant du service',async p=>{await nav.effectif(p,'cuisine');await p.locator(`${M} [data-mu-effectif=cuisine]`).check();await attendre(p);}],
+   ['l’effectif constant du service',async p=>{await nav.choisirEffectif(p,'cuisine','fixe');}],
    ['les personnes d’une équipe',async p=>{await nav.equipe(p,cu[0]);await saisir(p,`${M} [data-at="${cu[0]}"] [data-at-champ=personnes]`,5);}],
    ['le choix « Effectif » d’une équipe',async p=>{await nav.equipe(p,cu[1]);await p.locator(`${M} [data-at="${cu[1]}"] [data-at-champ=effectif]`).first().selectOption('calcule');await attendre(p);}],
    ...(libre?[['ce qu’elle prépare (une commande cochée)',async p=>{await nav.equipe(p,cu[0]);await p.locator(`${M} table[data-mu-equipe="${cu[0]}"] [data-mu-cocher="${libre}"]`).check();await attendre(p);}]]:[]),
@@ -283,22 +297,26 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.ok(Math.abs(await page.locator(`${M} .se-fiche`).evaluate(f=>f.scrollTop)-120)<=40,'la fiche est restée à sa place : '+await page.locator(`${M} .se-fiche`).evaluate(f=>f.scrollTop));
 
   /* ---- 7. un service de quatre équipes tient en un écran, à 1 366 × 768 (évolution 22 b2) ---------------------------- */
-  // Quatre équipes à la cuisine, chacune avec ses commandes ; la fiche à l'ouverture : « Ses équipes » dépliée, le reste replié.
+  // Quatre équipes à la cuisine, chacune avec ses commandes ; la fiche à l'ouverture : l'onglet « Équipes ».
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,cu=st.ateliers.filter(a=>a.service==='cuisine');
     const copie=(a,id,nom,lots)=>({...JSON.parse(JSON.stringify(a)),id,nom,lots});
     st.ateliers.push(copie(cu[0],'se-q3','Cuisine équipe 3',cu[0].lots.splice(1,2)),copie(cu[1],'se-q4','Cuisine équipe 4',cu[1].lots.splice(1,2)));},''));
   await attendre(page,400);
-  await page.evaluate(()=>{Sim.unite.sections.clear();});
+  // (L'onglet choisi vaut pour la visite : une autre page, et la fiche rouvre sur « Équipes ».)
+  await nav.service(page,'cuisine');await nav.section(page,'temps');
+  await nav.aller(page,'j-chiffres');
   await nav.service(page,'cuisine');
   const q=await page.evaluate(()=>{const f=document.querySelector('#mu-services .se-fiche'),r=f.getBoundingClientRect();
     return {lignes:f.querySelectorAll('.se-equipes tbody tr').length,deborde:f.scrollHeight-f.clientHeight,doc:document.documentElement.scrollHeight-innerHeight,
       ecran:[innerWidth,innerHeight],bas:Math.round(r.bottom),blocs:[...f.children].map(e=>[e.tagName+'.'+String(e.className).split(' ')[0],Math.round(e.getBoundingClientRect().height)]),
-      sections:[...f.querySelectorAll('details[data-mu-section]')].map(d=>[d.dataset.muSection,d.open,Math.round(d.querySelector('summary').getBoundingClientRect().bottom)<=Math.round(r.bottom)])};});
+      onglets:[...f.querySelectorAll('[data-se-onglet]')].map(b=>[b.dataset.seOnglet,b.getAttribute('aria-pressed'),Math.round(b.getBoundingClientRect().bottom)<=Math.round(r.bottom)]),
+      effectif:Math.round(f.querySelector('.se-effectif').getBoundingClientRect().bottom)<=Math.round(r.bottom)};});
   assert.deepEqual(q.ecran,[1366,768]);
   assert.equal(q.lignes,4,'quatre équipes dans le tableau');
   assert.ok(q.deborde<=1,'la fiche d’un service de quatre équipes tient dans sa colonne, sans défiler ('+q.deborde+' px de trop : '+JSON.stringify(q.blocs)+')');
   assert.equal(q.doc,0,'et la page dans l’écran');assert.ok(q.bas<=768);
-  assert.deepEqual(q.sections,[['equipes',true,true],['effectif',false,true],['temps',false,true],['avance',false,true]],'ses sections se voient : « Ses équipes » dépliée, le reste replié');
+  assert.deepEqual(q.onglets,[['equipes','true',true],['temps','false',true],['avance','false',true]],'ses trois onglets se voient, « Équipes » ouvert');
+  assert.equal(q.effectif,true,'« Effectif de ses équipes » se voit, sous le tableau');
 
   /* ---- 8. les cinq pages d'avant n'existent plus : leurs noms et leurs liens mènent ici, au bon endroit ---------------- */
   assert.equal(await page.locator('#at-liste, #at-new, #at-filtre, .recap-cases, #rc-filtre, #rg-recap-panneau, #rg-bareme-panneau, #services-unite, #onglets-internes:not([hidden]) [data-sous-onglet=at-recap]').count(),0,'ni leurs listes, ni leurs tableaux, ni leurs onglets');
@@ -321,7 +339,8 @@ function ecarts(avant,apres,chemin='',out=[]){
   await nav.service(page,dispo);
   await page.evaluate(()=>Sim.unite.allerA('temps'));await attendre(page,300);
   assert.notEqual(await page.evaluate(()=>Sim.unite.choisi),dispo);
-  assert.equal(await page.locator(`${M} details[data-mu-section=temps][open]`).count(),1,'les temps d’un service : un service qui a des temps');
+  assert.equal(await page.locator(`${M} [data-se-onglet=temps][aria-pressed=true]`).count(),1,'les temps d’un service : un service qui a des temps, sur son onglet');
+  assert.equal(await page.locator(`${M} [data-se-corps=temps]`).isVisible(),true);
   // Les services supprimés : le lien du bas de la liste.
   await page.evaluate(()=>Sim.unite.allerA('supprimes'));await attendre(page,300);
   assert.equal(await page.locator(`${M} .se-vers-supprimes.actif`).count(),1);
@@ -363,6 +382,6 @@ function ecarts(avant,apres,chemin='',out=[]){
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await v1.site.effacer();
-  console.log('services-page-browser : ok — la liste de l’amont vers l’aval (équipes, « toujours ouvert »), « Ajouter un service » en tête, les services supprimés en bas ; la fiche du service (nom et type en tête, tableau des équipes, temps selon le type, réglages avancés repliés) ; la fiche d’une équipe au même endroit, avec un retour ; aucun résultat sur '+attendu.length+' services et '+fiches+' équipes ; '+GESTES.length+' réglages écrivent la même sauvegarde que l’ancienne page ; la page ne défile pas ; un service de quatre équipes tient en un écran à 1 366 × 768 ; les cinq pages d’avant mènent ici, au bon endroit ; « Annuler » défait le dernier geste, équipe ou temps par vol ; leurs trois classeurs sont dans « Fichiers »');
+  console.log('services-page-browser : ok — la liste de l’amont vers l’aval (équipes, « toujours ouvert »), « Ajouter un service » en tête (un bouton, ses champs à la place de la fiche), les services supprimés en bas ; la fiche du service (nom et type en tête, trois onglets : le tableau des équipes et l’effectif sur une ligne, les temps selon le type, les réglages avancés ; rien ne se replie) ; la fiche d’une équipe au même endroit, avec un retour ; aucun résultat sur '+attendu.length+' services et '+fiches+' équipes ; '+GESTES.length+' réglages écrivent la même sauvegarde que l’ancienne page ; la page ne défile pas ; un service de quatre équipes tient en un écran à 1 366 × 768 ; les cinq pages d’avant mènent ici, au bon endroit ; « Annuler » défait le dernier geste, équipe ou temps par vol ; leurs trois classeurs sont dans « Fichiers »');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

@@ -18,7 +18,8 @@ const VolsExemple=require('./vols-exemple.cjs');
  const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=()=>page.waitForTimeout(250);
- const F='#mu-services .mu-retours';
+ // (v1, PROMPT 45c c : derrière le « ? » de la page ; v2 : dans la fiche.)
+ const F=':is(#page-aide, #mu-services) .mu-retours';
  try{
   for(const [fichier,version] of [['../index.html','v1'],['../v2/index.html','v2']]){
    await page.goto(pathToFileURL(path.resolve(__dirname,fichier)).href);await attendre();

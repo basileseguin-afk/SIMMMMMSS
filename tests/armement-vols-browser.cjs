@@ -49,8 +49,15 @@ const VolsExemple=require('./vols-exemple.cjs');
    // (Ses minutes par compagnie : une section de sa fiche, repliée d'abord en v1 — évolution 22 b.)
    await nav.section(page,'temps');await nav.section(page,'effectif');
    assert.equal(await page.locator('#mu-services [data-mu-effectif]').count(),0,version+' : pas de case « constant »');
-   assert.match(await page.locator('#mu-services .mu-par-vols').innerText(),/vols de chaque compagnie/);
+   // (v1, PROMPT 45c c : le choix de l'effectif est une liste, sans « constant » ; v2 : une phrase.)
+   const liste=page.locator('#mu-services [data-se-effectif]');
+   if(await liste.count()){
+    assert.deepEqual(await liste.locator('option').evaluateAll(o=>o.map(x=>x.value)),['calcule','impose'],version+' : pas de choix « constant »');
+    assert.match(await liste.locator('option[value=calcule]').innerText(),/vols de chaque compagnie/);
+   }else assert.match(await page.locator('#mu-services .mu-par-vols').innerText(),/vols de chaque compagnie/);
    assert.equal(await page.locator('#mu-services [data-at=ar] select[data-at-champ=effectif] option[value=fixe]').count(),0,version+' : pas de choix « constant » pour l’équipe');
+   // (v1, PROMPT 45c c : l'effectif est dans l'onglet « Équipes », les heures par vol dans « Temps par vol ».)
+   await nav.section(page,'temps');
    const af=page.locator('#mu-services .mu-cat-table tbody tr').filter({has:page.locator('th',{hasText:/^AF$/})});
    assert.equal((await af.locator('.mu-cat-vols').innerText()).trim(),String(r.af));
    // En heures par vol (08/10) : 300 min = 5 h.

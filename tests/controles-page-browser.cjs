@@ -165,7 +165,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   const sansTemps=await page.evaluate(()=>Sim.unite.a.services().find(s=>Sim.ateliers.state.ateliers.some(a=>a.service===s.id&&a.type==='manuel')).id);
   await mener({niveau:'corriger',titre:'x',page:'mu-services',code:'bareme',service:sansTemps,equipe:'peu-importe'});
   assert.deepEqual([await sous(),await page.evaluate(()=>Sim.unite.choisi)],['mu-services',sansTemps],'un service sans temps par vol : sa fiche');
-  assert.equal(await page.locator('#mu-services details[data-mu-section=temps][open]').count(),1,'ses temps par vol, dépliés');
+  assert.equal(await page.locator('#mu-services [data-mu-section=temps]:not([hidden])').count(),1,'ses temps par vol, à l’écran (PROMPT 45c c : leur onglet)');
   await mener({niveau:'corriger',titre:'x',page:'mu-services',fantome:'un-service-supprime'});
   assert.equal(await sous(),'mu-services','un service supprimé encore cité : « Services et équipes »');
   await mener({niveau:'corriger',titre:'x',page:'u-liens',lien:true});

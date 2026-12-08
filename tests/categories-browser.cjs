@@ -17,6 +17,9 @@ const VolsExemple=require('./vols-exemple.cjs');
  const attendre=()=>page.waitForTimeout(250);
  const reglage=()=>page.evaluate(()=>(Sim.ateliers.state.categories||{}).armement);
  const fiche=sel=>page.locator('#mu-services .mu-fiche '+sel);
+ // Version 1 (PROMPT 45c c) : une alerte de la fiche tient sur une ligne ; ce qu'elle disait en entier est derrière le « ? »
+ // de la page : on lit les deux.
+ const lu=async(sel,version)=>(await fiche(sel).innerText())+(version==='v1'?' '+await nav.aidePage(page):'');
  try{
   for(const [fichier,version] of [['../index.html','v1'],['../v2/index.html','v2']]){
    // Évolution 19 (a) : la version 1 dit « équipe » ; la version 2, gelée, dit encore « case ».
@@ -44,18 +47,18 @@ const VolsExemple=require('./vols-exemple.cjs');
    // 2. Une case par compagnie dont le chemin passe par l'armement (retour d'usage du 02/10 :
    //    « dans le chemin EZY, l'armement est présent, et je ne vois pas sa case »).
    const cases=()=>page.evaluate(()=>[...new Set(Sim.ateliers.classesDe('armement').map(c=>c.cie))].sort());
-   assert.match(await fiche('.mu-lien-handling').innerText(),/Lié au handling[\s\S]*Pas encore de handling/);
+   assert.match(await lu('.mu-lien-handling',version),/Lié au handling[\s\S]*Pas encore de handling/);
    assert.deepEqual(await cases(),[],version+' : pas encore dans les chemins, pas de case');
    // (Ses minutes par compagnie : une section de sa fiche, repliée d'abord en v1 — évolution 22 b.)
    await nav.section(page,'temps');
-   assert.match(await fiche('').innerText(),/Aucune compagnie n’a d’armement : aucun chemin ne passe par/);
+   assert.match(await lu('',version),/Aucune compagnie n’a d’armement : aucun chemin ne passe par/);
    // Un handling dont la liste ne cite pas FWI ; puis l'armement, encore dans aucun chemin, ajouté à tous d'un clic.
    const sansFWI=construites.filter(c=>c!=='FWI');
    await page.evaluate(cies=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.push({id:'h',nom:'Quais',service:'quais',type:'handling',debut:'04:00',jour:0,personnes:2,pauses:[],lots:[],regime:{actif:true},durees:{'*':20},compagnies:cies});},''),sansFWI);await attendre();
    // Version 1 (correction 23 e) : la phrase dit le service par son nom, plus « son armement ».
-   assert.match(await fiche('.mu-lien-handling').innerText(),version==='v1'?/Le handling attend Armement avant de charger un vol, pour les compagnies qui passent par lui/
+   assert.match(await lu('.mu-lien-handling',version),version==='v1'?/Le handling attend Armement avant de charger un vol, pour les compagnies qui passent par lui/
      :/« Quais » attend les repas du vol, et son armement quand sa compagnie en a un/);
-   assert.match(await fiche('.mu-arm-aucun').innerText(),/Aucun chemin ne passe encore par/);
+   assert.match(await lu('.mu-arm-aucun',version),/Aucun chemin ne passe encore par/);
    // Version 1 (correction 23 e) : la fiche n'a plus de bouton qui écrit un lien — les liens se règlent dans « Chemins ».
    // Le test écrit ici ce que le bouton écrivait (le même geste, `placerArmement`) ; la version 2 garde son bouton.
    const relierAuHandling=async()=>{
@@ -65,7 +68,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    await relierAuHandling();
    const tous=await page.evaluate(()=>[...new Set(Sim.ateliers.classes.map(c=>c.cie))].sort());
    assert.deepEqual(await cases(),tous,version+' : chaque compagnie dont le chemin passe par l’armement — FWI comprise, absente de la liste de « Quais »');
-   assert.doesNotMatch(await fiche('').innerText(),/Sans armement :/);
+   assert.doesNotMatch(await lu('',version),/Sans armement :/);
    // EZY ajoutée à la main : le jeu de démonstration lui donne des vols d'essai (02/10), et sa case d'armement.
    await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;st.ajoutees=(st.ajoutees||[]).concat([{cie:'EZY',cabine:'YC'}]);},''));await attendre();
    assert.ok((await cases()).includes('EZY'),version+' : EZY a sa case');
@@ -80,6 +83,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(await fiche('[data-mu-cat-min="ARM"][data-cie="TX"]').getAttribute('placeholder'),'0,25',version+' : la valeur de toutes les compagnies, en heures');
 
    // 4. Une équipe : une seule colonne, une case par compagnie.
+   await nav.section(page,'equipes');   // (v1, PROMPT 45c c : « Ajouter une équipe » est dans l'onglet « Équipes »)
    await fiche('[data-mu-action=equipe]').click();await attendre();
    const eq=await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='armement').pop().id);
    const grille=page.locator(`#mu-services table[data-mu-equipe="${eq}"]`);
@@ -109,11 +113,11 @@ const VolsExemple=require('./vols-exemple.cjs');
    // 7. Relié au milieu d'un flux (après la Prépa) : la fiche le dit ; un clic le remet en branche à part, relié au handling.
    await page.evaluate(()=>Sim.ateliers.changer(()=>{const t=Sim.ateliers.state.parcours.find(x=>x.id==='sans-cuisine');t.liens.push({de:'prepa',vers:'armement'});},''));await attendre();
    await nav.aller(page,'mu-services');await page.locator('[data-mu-choisir=armement]').click();await attendre();
-   assert.match(await fiche('.mu-lien-handling').innerText(),/À reprendre dans ce chemin : « .+ » \(relié aussi à /);
+   assert.match(await lu('.mu-lien-handling',version),/À reprendre dans ce chemin : « .+ » \(relié aussi à /);
    await relierAuHandling();
    const parcours=await page.evaluate(()=>Sim.ateliers.state.parcours);
    assert.ok(parcours.every(p=>!p.noeuds.length||(p.noeuds.includes('armement')&&p.liens.filter(l=>l.de==='armement'||l.vers==='armement').every(l=>l.de==='armement'&&l.vers==='quais'))),'dans tous les chemins, relié seulement au handling');
-   assert.match(await fiche('.mu-arm-ok').innerText(),/Dans chaque chemin qui passe par lui/);
+   assert.match(await lu('.mu-arm-ok',version),/Dans chaque chemin qui passe par lui/);
    assert.deepEqual(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).lots,eq),[['AF/@ARM']],version+' : la case AF reste');
 
    // 8. Revenir à « des équipes préparent les commandes ».

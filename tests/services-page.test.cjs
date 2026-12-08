@@ -84,9 +84,10 @@ test('correction 23 (c) : l’encart nomme les compagnies ou les commandes à co
   const six = S.lignesACompleter({ points: ['6 commandes à cocher dans une équipe'], attendues: ['a', 'b', 'c', 'd', 'e', 'f'], cases: [matin] }, {});
   assert.equal(six.length, 1);
   assert.deepEqual(six[0].noms.map(x => [x.nom, x.geste.commande]), [['a', 'a'], ['b', 'b'], ['c', 'c'], ['d', 'd'], ['et 2 autres', 'e']]);
-  // Aucune équipe d'ici ne prépare de commande (une équipe hors tunnel) : il en faut une.
+  // Aucune équipe d'ici ne prépare de commande (une équipe hors tunnel) : il en faut une. (PROMPT 45c c : la ligne courte,
+  // moins de douze mots, que la fiche écrit ; le texte entier va derrière le « ? ».)
   assert.deepEqual(S.lignesACompleter({ points: ['2 commandes à cocher dans une équipe'], attendues: ['a', 'b'], cases: [equipe({ id: 'tri', type: 'appui' })] }, {}),
-    [{ texte: 'a et b : à cocher dans une équipe, et aucune d’ici ne prépare de commande', geste: { texte: 'Ajouter une équipe', genre: 'ajouter' } }]);
+    [{ texte: 'a et b : à cocher dans une équipe, et aucune d’ici ne prépare de commande', court: '2 commandes à cocher, sans équipe ici', geste: { texte: 'Ajouter une équipe', genre: 'ajouter' } }]);
 });
 
 test('correction 23 (c) : une équipe qui ne prépare rien, un service sans équipe, des temps par vol à remplir', () => {
@@ -95,7 +96,7 @@ test('correction 23 (c) : une équipe qui ne prépare rien, un service sans équ
     [{ texte: '« Cuisine nuit » ne prépare rien', geste: { texte: 'Cocher ses commandes', genre: 'equipe', equipe: 'cv' } }]);
   // Sans équipe : les commandes qui passent, quatre noms au plus ; le geste ajoute une équipe.
   assert.deepEqual(S.lignesACompleter({ points: ['5 commandes passent par ici, sans équipe'], cases: [] }, { passent: ['a', 'b', 'c', 'd', 'e'] }),
-    [{ texte: 'a, b, c, d et 1 autre passent par ici, sans équipe', geste: { texte: 'Ajouter une équipe', genre: 'ajouter' } }]);
+    [{ texte: 'a, b, c, d et 1 autre passent par ici, sans équipe', court: '5 commandes passent ici, sans équipe', geste: { texte: 'Ajouter une équipe', genre: 'ajouter' } }]);
   assert.equal(S.lignesACompleter({ points: ['1 commande passe par ici, sans équipe'], cases: [] }, { passent: ['a'] })[0].texte, 'a passe par ici, sans équipe');
   // Des temps par vol à remplir : chaque commande mène à son champ.
   assert.deepEqual(S.lignesACompleter({ points: ['temps par vol à remplir'], cases: [vide] }, { sansTemps: ['NEUF/CREW'], libelle: () => 'NEUF · Équipage' }),

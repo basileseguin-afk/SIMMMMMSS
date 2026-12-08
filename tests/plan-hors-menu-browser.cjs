@@ -122,7 +122,7 @@ const A_PLAT='En direct, à plat';
   // (Le service « Montage » de l'unité fictive : son identifiant est « prepa ».)
   await page.locator('#mu-services .se-liste [data-mu-choisir=prepa]').click();await attendre(300);
   const avance=page.locator('#mu-services .se-fiche [data-mu-section=avance]');
-  if(!(await avance.evaluate(d=>d.open)))await avance.locator('> summary').click();
+  await nav.section(page,'avance');   // (PROMPT 45c c : l'onglet « Réglages avancés »)
   await attendre(200);
   assert.equal(await page.locator('#mu-services [data-mu-action=voir]').count(),0,'« Voir sur le plan » n’est plus là');
   const lien=avance.locator('[data-mu-action=plan]');

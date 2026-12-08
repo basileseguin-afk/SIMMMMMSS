@@ -1341,6 +1341,8 @@
     <input id="at-import" type="file" accept=".xlsx,.json" hidden>
     <!-- (Évolution 22 e : ces boutons sont rangés dans le tableau de « Fichiers » au démarrage ; la page garde ce lien.) -->
     <button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</button>
+    <!-- (PROMPT 45c c : « Tous les temps par vol » n'est plus une entrée de la liste des services ; un lien, en tête de page.) -->
+    <a href="#" class="lien-discret se-vers-temps" data-sous="mu-services" data-page="mu-commandes" data-lieu="recap">Tous les temps par vol : Commandes →</a>
   </div>
 </div>
 <!-- Le dernier message, caché : il s'affiche en notification (notifications.js). -->

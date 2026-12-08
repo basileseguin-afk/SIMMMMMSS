@@ -171,7 +171,8 @@ const PLEINS=()=>{const s=document.createElement('i');document.body.append(s);s.
     /* ---- (h) le tableau de tous les temps par vol, défilé à droite --------------------------------------------------- */
     // Depuis l'évolution 28 (e), l'entrée de « Services et équipes » mène au récap des temps de « Commandes » : une seule
     // rangée d'en-tête, la colonne des commandes figée à gauche.
-    await nav.aller(page,'mu-services');await page.locator('#mu-services .se-liste [data-se-panneau="temps"]').click();await attendre(500);
+    // (PROMPT 45c c : le lien « Tous les temps par vol : Commandes → », en tête de la page ; avant : une entrée de sa liste.)
+    await nav.tousLesTemps(page);await attendre(500);
     const defile=await page.evaluate(()=>{const c=document.querySelector('#mu-commandes .rg-recap-scroll');c.scrollLeft=c.scrollWidth;
       const q=c.getBoundingClientRect(),coin=c.querySelector('thead th:first-child'),r=coin.getBoundingClientRect();
       const sous=document.elementFromPoint(r.left+r.width/2,r.bottom-6);

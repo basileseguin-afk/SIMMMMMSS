@@ -116,7 +116,7 @@ const contraste=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+0
     assert.deepEqual([inactif.fond,inactif.graisse],[j['ds-surface-2'],'400'],V+'un champ désactivé : le fond en retrait, graisse normale, pas de pêche');
 
     /* ---- 4. le tableau de tous les temps par vol : depuis l'évolution 28 (e), le récap des temps de « Commandes » ------ */
-    await nav.aller(page,'mu-services');await page.locator('#mu-services .se-tous-temps').click();
+    await nav.aller(page,'mu-services');await page.locator('.at-actions .se-vers-temps').click();
     await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(500);
     const T='#mu-commandes .co-recap ';
     estSaisi(await allure(T+'td.rgr.propre input'),'une valeur propre du tableau');

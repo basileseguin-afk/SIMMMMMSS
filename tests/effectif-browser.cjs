@@ -40,9 +40,9 @@ const VolsExemple=require('./vols-exemple.cjs');
    // 1. La cuisine se calcule : la case n'est pas cochée, l'effectif se lit.
    await nav.aller(page,'mu-services');
    await page.locator(`${M} [data-mu-choisir=cuisine]`).click();await attendre();
-   // (En v1, le choix de l'effectif du service est replié sous le tableau de ses équipes — évolution 22 b.)
+   // (En v1, le choix de l'effectif du service est une liste de choix, dans l'onglet « Équipes » — PROMPT 45c c.)
    await nav.section(page,'effectif');
-   assert.equal(await page.locator(`${M} [data-mu-effectif=cuisine]`).isChecked(),false,version+' : la cuisine se calcule');
+   assert.equal(await nav.effectifChoisi(page,'cuisine'),'calcule',version+' : la cuisine se calcule');
    let e=await effectif('cu');
    assert.ok(e&&e.hommeMinutes>0,version+' : un effectif calculé');
    assert.equal(e.personnes,Math.ceil(e.hommeMinutes/(e.poste*e.rendement)-1e-9),'homme-minutes ÷ poste, arrondi au-dessus');
@@ -99,8 +99,7 @@ const VolsExemple=require('./vols-exemple.cjs');
 
    // 3 ter. « Effectif imposé (essai) » : les minutes par vol s'appliquent à l'effectif saisi.
    // (L'effectif du service se règle dans sa fiche ; les personnes de l'équipe, dans la sienne — évolution 22 b.)
-   await nav.effectif(page,'cuisine');
-   await page.locator(`${M} [data-mu-impose=cuisine]`).check();await attendre();
+   await nav.choisirEffectif(page,'cuisine','impose');
    assert.equal(await page.evaluate(()=>Sim.ateliers.state.effectifs.cuisine),'impose');
    assert.equal(await effectif('cu'),null,version+' : imposé, pas calculé');
    await nav.equipe(page,'cu');
@@ -108,15 +107,14 @@ const VolsExemple=require('./vols-exemple.cjs');
    await imp.fill('9');await imp.dispatchEvent('change');await attendre();
    assert.ok(await page.evaluate(()=>{const l=Sim.ateliers.resultat.lots.filter(x=>x.atelier==='cu');return l.length&&l.every(x=>x.hommeMinutes>0&&Math.abs(x.duree-x.hommeMinutes/9)<1e-6);}),
      version+' : durée = homme-minutes ÷ 9 personnes');
-   await nav.effectif(page,'cuisine');
-   await page.locator(`${M} [data-mu-impose=cuisine]`).uncheck();await attendre();
+   await nav.choisirEffectif(page,'cuisine','calcule');
    assert.equal(await page.evaluate(()=>Sim.ateliers.state.effectifs.cuisine),'calcule');
    assert.equal((await equipe('cu')).personnes,e2.personnes,'décoché : calculé à nouveau');
 
    // 4. « Effectif constant » : l'effectif se saisit, et il reste.
    await nav.aller(page,'mu-services');
-   await page.locator(`${M} [data-mu-choisir=cuisine]`).click();await attendre();await nav.section(page,'effectif');
-   await page.locator(`${M} [data-mu-effectif=cuisine]`).check();await attendre();
+   await page.locator(`${M} [data-mu-choisir=cuisine]`).click();await attendre();
+   await nav.choisirEffectif(page,'cuisine','fixe');
    assert.equal(await page.evaluate(()=>Sim.ateliers.state.effectifs.cuisine),'fixe');
    assert.equal(await effectif('cu'),null,version+' : plus de calcul');
    await nav.equipe(page,'cu');
@@ -126,18 +124,17 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal((await equipe('cu')).personnes,7,version+' : l’effectif saisi reste');
    assert.equal(await page.evaluate(()=>Sim.ateliers.resultat.ateliers.find(a=>a.id==='cu').personnes),7,'la journée se joue avec lui');
    // Décochée : le calcul reprend.
-   await nav.effectif(page,'cuisine');
-   await page.locator(`${M} [data-mu-effectif=cuisine]`).uncheck();await attendre();
+   await nav.choisirEffectif(page,'cuisine','calcule');
    assert.equal((await equipe('cu')).personnes,e2.personnes,version+' : le calcul reprend');
    // Rechargé : le choix est gardé.
-   await page.locator(`${M} [data-mu-effectif=cuisine]`).check();await attendre();
+   await nav.choisirEffectif(page,'cuisine','fixe');
    await page.reload();await attendre();
    assert.equal(await page.evaluate(()=>Sim.ateliers.effectifConstant('cuisine')),true,'le choix se garde');
 
    // 5. CF départ food est constant par défaut : ses checkeurs gardent leur effectif.
    await nav.aller(page,'mu-services');
    await page.locator(`${M} [data-mu-choisir=handling]`).click();await attendre();await nav.section(page,'effectif');
-   assert.equal(await page.locator(`${M} [data-mu-effectif=handling]`).isChecked(),true,version+' : CF départ food est constant');
+   assert.equal(await nav.effectifChoisi(page,'handling'),'fixe',version+' : CF départ food est constant');
    await nav.equipe(page,'cf');
    assert.equal(await page.locator(`${M} [data-at="cf"] [data-at-champ=personnes]`).first().inputValue(),'3');
    await nav.service(page,'handling');
@@ -148,16 +145,23 @@ const VolsExemple=require('./vols-exemple.cjs');
    //        changent rien au calcul ; gardés au rechargement.
    const avantSup=await page.evaluate(()=>JSON.stringify([Sim.ateliers.resultat.lots,Sim.ateliers.resultat.indicateurs]));
    // Dans l'avancé de la fiche (étape 7) : replié, il dit ce qui y est réglé.
+   // (v1, PROMPT 45c c : l'onglet « Réglages avancés » de la fiche ; rien ne se replie, aucun titre ne résume.)
    const avance=page.locator(`${M} [data-mu-section=avance]`);
-   assert.equal(await avance.evaluate(d=>d.open),false,version+' : l’avancé est replié');
-   assert.match(await avance.locator('summary').innerText(),/rien de réglé/);
-   await avance.locator('summary').click();await attendre();
+   if(version==='v1'){
+    assert.equal(await avance.evaluate(d=>d.hidden),true,version+' : l’avancé n’est pas l’onglet choisi');
+    await nav.section(page,'avance');
+   }else{
+    assert.equal(await avance.evaluate(d=>d.open),false,version+' : l’avancé est replié');
+    assert.match(await avance.locator('summary').innerText(),/rien de réglé/);
+    await avance.locator('summary').click();await attendre();
+   }
    const sup=page.locator(`${M} [data-mu-encadrement=handling]`);
    assert.equal(await sup.inputValue(),'0');
    await sup.fill('2');await sup.dispatchEvent('change');await attendre();
    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.encadrement),{handling:2},version+' : 2 superviseurs à CF départ food');
    assert.equal(await page.evaluate(()=>JSON.stringify([Sim.ateliers.resultat.lots,Sim.ateliers.resultat.indicateurs])),avantSup,'la production ne change pas');
-   assert.match(await page.locator(`${M} [data-mu-section=avance] summary`).innerText(),/1 réglage : 2 superviseurs/,version+' : l’avancé dit ce qui y est réglé');
+   if(version==='v1')assert.equal(await sup.inputValue(),'2',version+' : l’onglet le dit');
+   else assert.match(await page.locator(`${M} [data-mu-section=avance] summary`).innerText(),/1 réglage : 2 superviseurs/,version+' : l’avancé dit ce qui y est réglé');
    await page.reload();await attendre();
    assert.equal(await page.evaluate(()=>Sim.ateliers.encadrement('handling')),2,'gardés au rechargement');
 
@@ -165,7 +169,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    await nav.aller(page,'mu-services');
    await page.locator(`${M} [data-mu-choisir=cuisine]`).click();await attendre();
    await nav.section(page,'temps');
-   assert.match(await page.locator(`${M} [data-mu-section=temps]`).innerText(),/pas d’heures par vol/,version+' : pas d’heures par vol à saisir');
+   // (v1, PROMPT 45c c : la note de l'onglet est derrière le « ? » de la page.)
+   assert.match((await page.locator(`${M} [data-mu-section=temps]`).innerText())+(version==='v1'?' '+await nav.aidePage(page):''),/pas d’heures par vol/,version+' : pas d’heures par vol à saisir');
    assert.doesNotMatch(await page.locator(`${M} .mu-afaire`).count()?await page.locator(`${M} .mu-afaire`).innerText():'',/heures de travail à remplir/);
    await nav.equipe(page,'cu');
    assert.equal(await page.locator(`${M} [data-at="cu"] [data-at-champ=heures]`).count(),0,'ni heures propres');
@@ -191,7 +196,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    await page.locator(`${M} [data-mu-choisir=plonge]`).click();await attendre();
    if(!(await page.evaluate(()=>Sim.ateliers.state.ateliers.some(a=>a.type==='lavage')))){await page.locator(`${M} [data-mu-action=equipe]`).first().click();await attendre();}
    await nav.effectif(page,'plonge');
-   assert.equal(await page.locator(`${M} [data-mu-effectif=plonge]`).isChecked(),false,version+' : à la plonge aussi, la case « Effectif constant »');
+   assert.notEqual(await nav.effectifChoisi(page,'plonge'),'fixe',version+' : à la plonge aussi, le choix « Effectif constant »');
    await page.locator(`${M} [data-mu-action=appui]`).click();await attendre();
    const ht=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.type==='appui'&&a.service==='plonge'));
    assert.ok(ht&&/hors tunnel/.test(ht.nom),version+' : une équipe hors tunnel');
@@ -208,8 +213,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal((await equipe(ht.id)).personnes,eh.personnes);
    assert.match(await page.locator(`${M} [data-at="${ht.id}"] .at-appui-note`).innerText(),new RegExp(eh.vols+' vols?'));
    // Effectif constant : elle reprend l'effectif saisi.
-   await nav.effectif(page,'plonge');
-   await page.locator(`${M} [data-mu-effectif=plonge]`).check();await attendre();
+   await nav.choisirEffectif(page,'plonge','fixe');
    assert.equal((await equipe(ht.id)).personnes,1,version+' : constant, l’effectif saisi revient');
    assert.equal(await page.locator(`${M} [data-at="${ht.id}"] [data-at-champ=appui-h]`).count(),0,'plus d’heures par vol à saisir');
   }

@@ -52,7 +52,8 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   const bareme=(s,cle)=>page.evaluate(([s,cle])=>(Sim.reglages.etat.bareme[s]||{})[cle],[s,cle]);
   const champ=(s,id)=>fiche.locator(`input[data-rg-champ="recap"][data-service="${s}"][data-classe="${id}"]`);
   /** « Tous les temps par vol » : l'entrée de « Services et équipes », qui mène au récap des temps de « Commandes » (évolution 28 e). */
-  const tousLesTemps=async()=>{await nav.aller(page,'mu-services');await page.locator('#mu-services [data-se-panneau="temps"]').click();await attendre(400);};
+  // (PROMPT 45c c : le lien « Tous les temps par vol : Commandes → », en tête de « Services et équipes ».)
+  const tousLesTemps=async()=>{await nav.tousLesTemps(page);await attendre(400);};
   const trou=id=>page.evaluate(id=>(Sim.problemes.liste||[]).some(p=>p.code==='parcours-trou'&&(p.classes||[]).includes(id)),id);
 
   const site=await F.charger(page,nav,URL_V1,{sauvegarde:UNITE,csv:CSV,pageId:'mu-commandes'});

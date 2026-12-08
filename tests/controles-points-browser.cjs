@@ -105,7 +105,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.doesNotMatch(r.find(p=>p.etape==='commandes').detail,/personne à « Armement »/,'NEUF cochée, plus personne ne manque à l’armement');
   // b. Ses heures par vol : la ligne nomme la compagnie et mène à son champ, dans « Ses minutes par compagnie ».
   await page.evaluate(()=>{Sim.unite.ouvrirEquipe(null);});await attendre();
-  await page.locator('#mu-services details[data-mu-section="temps"]>summary').click();await attendre(200);
+  await nav.section(page,'temps');await attendre(200);   // (PROMPT 45c c : l'onglet « Temps par vol »)
   const toutes=page.locator('#mu-services input[data-mu-cat-min][data-cie="*"]');
   const avantToutes=await toutes.inputValue();
   await toutes.fill('');await toutes.press('Enter');await attendre(600);
@@ -115,11 +115,11 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.ok(sansHeures.length>=2&&sansHeures.length<=5&&sansHeures.slice(0,4).every(t=>/^[A-Z]+ →$/.test(t)),'la ligne nomme les compagnies sans heures par vol, quatre au plus : '+sansHeures);
   if(sansHeures.length===5)assert.match(sansHeures[4],/^et \d+ autres? →$/);
   const cie=sansHeures[0].replace(' →','');
-  await page.locator('#mu-services details[data-mu-section="temps"]>summary').click();await attendre(200);     // repliée : le nom la rouvre
+  await nav.section(page,'equipes');await attendre(200);     // un autre onglet : le nom rouvre celui des temps (PROMPT 45c c)
   await ligneTemps.locator('button').first().click();await attendre();
   c=await s.clavier();
   assert.deepEqual([c.balise,c.donnees.cie,'muCatMin' in c.donnees,c.vise,c.visible,c.ecran],['input',cie,true,true,true,true],'le clavier sur le champ de '+cie+' : '+JSON.stringify(c));
-  assert.equal(await page.locator('#mu-services details[data-mu-section="temps"]').evaluate(d=>d.open),true,'la section des temps, dépliée');
+  assert.equal(await page.locator('#mu-services [data-mu-section="temps"]').evaluate(d=>!d.hidden),true,'l’onglet des temps, ouvert');
   await toutes.fill(avantToutes);await toutes.press('Enter');await attendre(500);
   // c. Un service à deux équipes : la ligne nomme les commandes ; chacune ouvre sa case dans l'équipe qui prépare déjà
   //    le plus de commandes de sa compagnie — à défaut, la première. Le nom le dit au survol.
@@ -127,18 +127,35 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   const cuisine=await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='cuisine').map(a=>({id:a.id,nom:a.nom,sud:a.lots.flat().filter(c=>c.startsWith('SUD/')).length})));
   assert.equal(cuisine.length,2);
   const aCocher=encart.locator('li').filter({hasText:'À cocher dans une équipe'});
-  assert.match((await aCocher.innerText()).replace(/\s+/g,' ').trim(),/^À cocher dans une équipe : (.+ · .+ → )*NEUF · Business → /,'la ligne nomme les commandes à cocher');
-  assert.equal(await aCocher.locator('button',{hasText:'NEUF · Business'}).getAttribute('title'),'Ouvrir « '+cuisine[0].nom+' », pour y cocher NEUF · Business','aucune équipe ne prépare NEUF : la première');
+  // (PROMPT 45c c : la ligne tient en moins de douze mots — les noms qui tiennent, puis « et n autres », qui ouvre le
+  // suivant ; la liste entière est derrière le « ? » de la page. Chaque bouton dit au survol ce qu'il ouvre.)
+  assert.match((await aCocher.innerText()).replace(/\s+/g,' ').trim(),/^À cocher dans une équipe : (.+ · .+ → )+(et \d+ autres? →)?$/,'la ligne nomme les commandes à cocher');
+  const toute=(await nav.aidePage(page)).match(/À cocher dans une équipe : ([^.]+)\./);
+  assert.ok(toute&&/NEUF · Business/.test(toute[1]),'la liste entière, derrière le « ? » : '+(toute&&toute[1]));
+  const noms=toute[1].split(', ');
+  // Le premier nom, puis « et n autres », qui ouvre le second : chacun dans l'équipe qui prépare déjà le plus de commandes de
+  // sa compagnie — à défaut (aucune n'en prépare), la première.
+  const boutons=await aCocher.locator('button').evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.title]));
+  assert.equal(boutons.length,2,'un nom, puis « et n autres » : '+JSON.stringify(boutons));
+  const equipeDe=async nom=>{const cie=nom.split(' · ')[0];
+    const n=await page.evaluate(cie=>Sim.ateliers.state.ateliers.filter(a=>a.service==='cuisine').map(a=>a.lots.flat().filter(c=>c.startsWith(cie+'/')).length),cie);
+    return cuisine[n.indexOf(Math.max(...n))].nom;};
+  assert.deepEqual(boutons[0],[noms[0]+' →','Ouvrir « '+await equipeDe(noms[0])+' », pour y cocher '+noms[0]],'le premier nom : l’équipe qui prépare déjà le plus de commandes de sa compagnie');
+  assert.deepEqual(boutons[1],['et '+(noms.length-1)+' autres →','Ouvrir « '+await equipeDe(noms[1])+' », pour y cocher '+noms[1]],'« et n autres » ouvre le suivant');
   const pourSud=cuisine.slice().sort((x,y)=>y.sud-x.sud)[0];
-  assert.equal(await aCocher.locator('button',{hasText:'SUD · Équipage'}).getAttribute('title'),'Ouvrir « '+pourSud.nom+' », pour y cocher SUD · Équipage','l’équipe qui prépare déjà le plus de commandes de SUD');
-  await aCocher.locator('button',{hasText:'NEUF · Business'}).click();await attendre();
+  assert.equal(await equipeDe('SUD · Équipage'),pourSud.nom);
+  assert.equal(await equipeDe('NEUF · Business'),cuisine[0].nom,'aucune équipe ne prépare NEUF : la première');
+  const second=noms[1].split(' · ')[0],equipeSeconde=await equipeDe(noms[1]);
+  await aCocher.locator('button').nth(1).click();await attendre();
   c=await s.clavier();
-  assert.equal(await page.evaluate(()=>Sim.unite.equipeOuverte),cuisine[0].id,'la fiche de cette équipe');
-  assert.deepEqual([c.balise,c.donnees.muCocher,c.vise,c.ecran],['input','NEUF/BC',true,true],'le clavier sur la case de la commande : '+JSON.stringify(c));
+  assert.equal(await page.evaluate(()=>Sim.unite.equipeOuverte),cuisine.find(e=>e.nom===equipeSeconde).id,'la fiche de cette équipe');
+  assert.deepEqual([c.balise,String(c.donnees.muCocher).split('/')[0],c.vise,c.ecran],['input',second,true,true],'le clavier sur la case de la commande : '+JSON.stringify(c));
   // d. Un service sans équipe : les commandes qui passent, quatre noms au plus ; la ligne mène au bouton qui lui donne
   //    une équipe (« Mettre ce service en place », pour une mise à disposition).
   await page.evaluate(()=>Sim.unite.ouvrir('appros'));await attendre();
-  assert.match((await encart.locator('li').first().innerText()).replace(/\s+/g,' ').trim(),/^([A-Z]+ · [^,]+, ){3}[A-Z]+ · [^,]+ et \d+ autres passent par ici, sans équipe Mettre ce service en place →$/);
+  // (PROMPT 45c c : la ligne tient en moins de douze mots ; les noms sont derrière le « ? » de la page.)
+  assert.match((await encart.locator('li').first().innerText()).replace(/\s+/g,' ').trim(),/^\d+ commandes passent ici, sans équipe Mettre ce service en place →$/);
+  assert.match(await nav.aidePage(page),/([A-Z]+ · [^,]+, ){3}[A-Z]+ · [^,]+ et \d+ autres passent par ici, sans équipe/);
   await encart.locator('button').first().click();await attendre();
   c=await s.clavier();
   assert.deepEqual([c.balise,c.donnees.muAction,c.dans.includes('#mu-services [data-mu-section="equipes"]'),c.ecran],['button','equipe',true,true],'le clavier sur le bouton qui ajoute une équipe : '+JSON.stringify(c));
@@ -356,18 +373,26 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
     await s.controles();
     await s.point('Chaque commande').locator('[data-ct-aller]').nth(k).click();await attendre();
     assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.choisi)],['mu-services',trois.services[k]],'le bouton « '+trois.noms[k]+' » ouvre sa fiche');
-    // Une équipe d'ici prépare des commandes : la ligne nomme la commande et mène à sa case, le clavier dessus.
-    const l=page.locator('#mu-services .se-fiche .se-afaire li').filter({has:page.locator('[data-se-viser="cocher"][data-se-commande="ZEN/YC"]')});
+    // Une équipe d'ici prépare des commandes : la ligne nomme les commandes à cocher et mène à leur case, le clavier dessus.
+    // (PROMPT 45c c : la ligne tient en moins de douze mots — les premiers noms, puis « et n autres » ; la liste entière,
+    // ZEN comprise, est derrière le « ? » de la page. On suit le nom de ZEN s'il est sur la ligne, sinon le premier.)
+    const l=page.locator('#mu-services .se-fiche .se-afaire li').filter({has:page.locator('[data-se-viser="cocher"]')});
     if(await l.count()){
-      assert.match((await l.first().innerText()).replace(/\s+/g,' '),/^À cocher dans (une équipe|« .+ ») : .*ZEN · Économie →/);
-      await l.first().locator('[data-se-commande="ZEN/YC"]').click();await attendre();
+      assert.match((await l.first().innerText()).replace(/\s+/g,' '),/^À cocher dans (une équipe|« .+ ») : .+ →/);
+      assert.match(await nav.aidePage(page),/À cocher dans (une équipe|« .+ ») : [^.]*ZEN · Économie/,trois.noms[k]+' : ZEN, derrière le « ? »');
+      const zen=l.first().locator('[data-se-commande="ZEN/YC"]');
+      const b=await zen.count()?zen.first():l.first().locator('[data-se-viser="cocher"]').first();
+      const vise=await b.getAttribute('data-se-commande');
+      await b.click();await attendre();
       c=await s.clavier();
-      assert.deepEqual([c.balise,c.donnees.muCocher,c.vise],['input','ZEN/YC',true],trois.noms[k]+' : le clavier sur la case de la commande : '+JSON.stringify(c));
+      assert.deepEqual([c.balise,c.donnees.muCocher,c.vise],['input',vise,true],trois.noms[k]+' : le clavier sur la case de la commande : '+JSON.stringify(c));
       cases++;
     }else{
       // Aucune équipe d'ici ne prépare de commande (une équipe hors tunnel) : la ligne le dit, et mène à « Ajouter une équipe ».
       const a=page.locator('#mu-services .se-fiche .se-afaire [data-se-viser="ajouter"]');
-      assert.match((await a.innerText()).replace(/\s+/g,' '),/ : à cocher dans une équipe, et aucune d’ici ne prépare de commande Ajouter une équipe →$/);
+      // (PROMPT 45c c : la ligne tient en moins de douze mots ; ce qu'elle disait en entier est derrière le « ? ».)
+      assert.match((await a.innerText()).replace(/\s+/g,' '),/^\d+ commandes? à cocher, sans équipe ici Ajouter une équipe →$/);
+      assert.match(await nav.aidePage(page),/ : à cocher dans une équipe, et aucune d’ici ne prépare de commande/);
       await a.click();await attendre();
       c=await s.clavier();
       assert.deepEqual([c.balise,c.donnees.muAction],['button','equipe'],trois.noms[k]+' : le clavier sur « Ajouter une équipe » : '+JSON.stringify(c));

@@ -126,7 +126,7 @@
       resume: 'Qui prépare quoi, quand, par où',
       pages: [
         // « Services et équipes » : six pages en une (évolution 22 b) — une liste à gauche, une fiche à droite.
-        { id: 'mu-services', intro: 'Chaque service : ce qu’il fait, ses équipes, ce que chacune prépare, ses temps par vol.' },
+        { id: 'mu-services', intro: 'Chaque service : ses équipes et ce qu’elles préparent.' },
         // « Chemins » : cinq pages en une (évolution 22 c) — la liste des chemins à gauche, le chemin choisi à droite.
         { id: 'mu-flux', intro: 'Chaque chemin : ses étapes, les commandes qui le suivent, et l’équipe de chacune à chaque étape.' },
         // Évolution 19 (b) : ces liens ne servent qu'aux commandes sans chemin. La page n'est jamais au menu (`sous` : elle

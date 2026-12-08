@@ -84,7 +84,8 @@ const RELEVE=()=>{
    await page.waitForFunction(()=>[...document.querySelectorAll('#workspace button')].some(b=>b.getClientRects().length&&/Ajouter une équipe/.test(b.textContent)));
    const fiche=await ecran('la fiche d’un service');
    assert.deepEqual(pleinsDe(fiche),['+ Ajouter une équipe'],'la fiche d’un service'+T+' : « + Ajouter une équipe » est le bouton plein');
-   const ajout=await page.evaluate(()=>{const s=[...document.querySelectorAll('#workspace summary')].find(x=>x.getClientRects().length&&/Ajouter un service/.test(x.textContent)),c=getComputedStyle(s);
+   // (PROMPT 45c c : « + Ajouter un service » est un bouton en tête de la liste, plus une section à déplier.)
+   const ajout=await page.evaluate(()=>{const s=[...document.querySelectorAll('#workspace summary, #workspace button')].find(x=>x.getClientRects().length&&/Ajouter un service/.test(x.textContent)),c=getComputedStyle(s);
      return {fond:c.backgroundColor,trait:c.borderTopColor,epais:c.borderTopWidth,taille:parseFloat(c.fontSize),hauteur:Math.round(s.getBoundingClientRect().height)};});
    assert.deepEqual([ajout.fond,ajout.trait,ajout.epais],[fiche.J.carte,fiche.J.trait,'1px'],'« + Ajouter un service » : le fond de carte, un trait'+T);
    assert.ok(ajout.taille>=13&&ajout.hauteur>=24,'« + Ajouter un service » : 13 px, 24 px de haut au moins'+T+' — '+JSON.stringify(ajout));

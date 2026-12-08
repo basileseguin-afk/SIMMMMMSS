@@ -84,7 +84,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await page.locator('.mu-liste [data-mu-choisir=preparation] .mu-svc-chaine').innerText(),/avec MONTAGE/i);
   assert.match(await page.locator('.mu-liste [data-mu-choisir=prepa] .mu-svc-chaine').innerText(),/\+ PRÉPA/i);
   await page.locator('.mu-liste [data-mu-choisir=preparation]').click();await attendre();
-  assert.match(await page.locator('#mu-services .mu-chaine-bloc').innerText(),/est fait par « Montage AF »[\s\S]*pas besoin d’équipe ici/);
+  // (PROMPT 45c c : l'alerte tient sur une ligne, avec son lien ; ce qu'elle disait en entier est derrière le « ? ».)
+  assert.match((await page.locator('#mu-services .mu-chaine-bloc').innerText()).replace(/\s+/g,' '),/^À la chaîne avec Montage : 1 commande\. Ouvrir Montage →$/);
+  assert.match(await nav.aidePage(page),/est fait par « Montage AF »[\s\S]*pas besoin d’équipe ici/);
   await page.locator('#mu-services .mu-chaine-bloc [data-mu-ouvrir=prepa]').click();await attendre();
   assert.equal(await page.locator('#mu-services .mu-fiche').getAttribute('data-mu-fiche'),'prepa');
   // La fiche de l'équipe s'ouvre d'un clic sur sa ligne du tableau « Ses équipes » (évolution 22 b).

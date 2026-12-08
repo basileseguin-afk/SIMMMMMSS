@@ -39,9 +39,11 @@ const VolsExemple=require('./vols-exemple.cjs');
 
    // 2. « En même temps que la Cuisine », dans l'avancé de la fiche (étape 7).
    await nav.service(page,id);
-   await page.locator(`${M} [data-mu-section=avance] > summary`).click();await attendre();
+   await nav.section(page,'avance');   // (v1, PROMPT 45c c : l'onglet « Réglages avancés » ; v2 : la section repliée)
    await page.locator(`${M} [data-mu-parallele="${id}"]`).selectOption('cuisine');await attendre();
-   assert.match(await page.locator(`${M} [data-mu-section=avance] > summary`).innerText(),/en même temps que Cuisine/,version+' : l’avancé le dit, replié ou non');
+   // v2 : le titre de la section le dit, repliée ou non ; v1 (PROMPT 45c c) : rien ne se replie, sa liste de choix le dit.
+   if(version==='v1')assert.equal(await page.locator(`${M} [data-mu-section=avance] [data-mu-parallele="${id}"]`).inputValue(),'cuisine',version+' : l’onglet le dit');
+   else assert.match(await page.locator(`${M} [data-mu-section=avance] > summary`).innerText(),/en même temps que Cuisine/,version+' : l’avancé le dit, replié ou non');
    const c1=await chemin();
    const preds=(c,n)=>c.liens.filter(l=>l.endsWith('>'+n)).map(l=>l.split('>')[0]).sort();
    const succs=(c,n)=>c.liens.filter(l=>l.startsWith(n+'>')).map(l=>l.split('>')[1]).sort();
@@ -50,7 +52,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.deepEqual(succs(c1,id),succs(c1,'cuisine'),version+' : les mêmes étapes après');
    assert.ok(succs(c1,'cuisine').length>0,version+' : la cuisine livre toujours quelqu’un');
    assert.equal(await page.evaluate(()=>JSON.stringify(Sim.ateliers.state.paralleles)),JSON.stringify({[id]:'cuisine'}));
-   assert.match(await page.locator(`${M} .mu-parallele`).innerText(),/En parallèle de Cuisine/i);
+   // (v1, PROMPT 45c c : l'explication sous la liste de choix est derrière le « ? » de la page.)
+   assert.match((await page.locator(`${M} .mu-parallele`).innerText())+(version==='v1'?' '+await nav.aidePage(page):''),/En parallèle de Cuisine/i);
    // Le calcul : l'étape d'après attend les deux (rien ne l'oblige à attendre l'une après l'autre).
    const r=await page.evaluate(()=>({ok:Sim.ateliers.resultat.ok,boucle:Sim.ateliers.resultat.anomalies.filter(a=>/boucle|cycle/i.test(a.code+a.message)).length}));
    assert.equal(r.boucle,0,version+' : pas de boucle');

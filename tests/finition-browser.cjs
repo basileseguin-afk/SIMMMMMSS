@@ -86,7 +86,7 @@ const ORDRE=()=>{
   // « Commande » et les têtes de rangée se figent.
   let s=await ouvrir(1024),page=s.page;
   const attendre=(ms=400)=>page.waitForTimeout(ms);
-  await page.locator(M+' .se-liste [data-se-panneau="temps"]').click();await attendre();
+  await nav.tousLesTemps(page);   // (PROMPT 45c c : le lien en tête de « Services et équipes »)
   await page.locator(T+' .rg-recap-table').waitFor();
   const avant=await page.evaluate(ENTETES);
   assert.deepEqual([avant.defile,avant.coin[0],avant.t2[0][0].length>0],[0,'Commande',true],'le coin du tableau, et la première cellule d’en-tête après lui');
@@ -169,7 +169,7 @@ const ORDRE=()=>{
 
   // Dans le tableau de tous les temps par vol (le récap des temps de « Commandes », évolution 28 e) : une commande, puis
   // une compagnie (qui a déjà sa notification).
-  await page.locator(M+' .se-liste [data-se-panneau="temps"]').click();await attendre();
+  await nav.tousLesTemps(page);   // (PROMPT 45c c : le lien en tête de « Services et équipes »)
   await page.locator(T+' .rg-recap-table').waitFor();
   const cellule=()=>page.locator(`${T} input[data-rg-champ="recap"][data-service="cuisine"][data-classe="NORD/BC"]`);
   await saisir(cellule(),'30');
@@ -199,9 +199,10 @@ const ORDRE=()=>{
    await nav.aller(page,id);await attendre(350);
    assert.deepEqual(await page.evaluate(PETITES),[],'aucune cible de moins de 24 px sur la page '+id);
   }
-  // « Services et équipes » : la fiche d'un service — ses deux liens —, puis celle d'une équipe.
+  // « Services et équipes » : la fiche d'un service — ses liens (PROMPT 45c c : « Voir ce service dans les résultats » est un
+  // lien `a`) —, puis celle d'une équipe.
   await nav.aller(page,'mu-services');await page.evaluate(()=>Sim.unite.ouvrir('prepa'));await attendre();
-  const liens=await page.evaluate(()=>[...document.querySelectorAll('#mu-services .se-fiche button.lien-fort')].filter(b=>b.getClientRects().length).map(b=>[b.textContent.trim(),Math.round(b.getBoundingClientRect().height)]));
+  const liens=await page.evaluate(()=>[...document.querySelectorAll('#mu-services .se-fiche :is(button,a).lien-fort')].filter(b=>b.getClientRects().length).map(b=>[b.textContent.trim(),Math.round(b.getBoundingClientRect().height)]));
   assert.ok(liens.some(l=>/^Voir ce service dans les résultats/.test(l[0]))&&liens.every(l=>l[1]>=24),'les liens de la fiche d’un service font 24 px : '+JSON.stringify(liens));
   assert.deepEqual(await page.evaluate(PETITES),[],'aucune cible de moins de 24 px sur la fiche d’un service');
   await page.evaluate(()=>Sim.unite.ouvrir('cuisine'));await attendre();

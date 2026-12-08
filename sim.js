@@ -1786,7 +1786,22 @@ function ouvrirPageAide(oui){
   // (le bouton « En ce moment › » le dit, direct-panneau.js).
   if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
   p.hidden=!o;document.body.classList.toggle('avec-page-aide',o);b.setAttribute('aria-pressed',String(o));
+  // La page, plus étroite, peut avoir un en-tête plus haut : la hauteur mesurée suit (PROMPT 45c, « Services et équipes »).
+  majHauteurEntete();
+  if(o)majPageAide();
 }
+/* PROMPT 45c : ce qu'une page sort d'elle-même (les explications d'une fiche, le détail d'une alerte) se lit dans son
+ * « ? » : la page le donne (`AIDES_DE_PAGE`), et le panneau ouvert le suit quand la page se redessine (`majPageAide`). */
+const AIDES_DE_PAGE={services:()=>Sim.unite&&Sim.unite.aidePage?Sim.unite.aidePage():''};
+function majPageAide(){
+  const p=document.getElementById('page-aide'),sous=document.body.dataset.sous;if(!p||p.hidden||!sous)return;
+  for(const el of p.querySelectorAll('.page-aide-corps[data-sous~="'+sous+'"] [data-aide-de]')){
+    const f=AIDES_DE_PAGE[el.dataset.aideDe];let h='';
+    try{h=f?f():'';}catch(e){console.error(e);}
+    if(el.innerHTML!==h)el.innerHTML=h;
+  }
+}
+window.majPageAide=majPageAide;
 function initPageAide(){
   const b=document.getElementById('page-aide-btn'),p=document.getElementById('page-aide');if(!b||!p)return;
   b.addEventListener('click',()=>ouvrirPageAide(p.hidden));

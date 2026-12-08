@@ -23,7 +23,8 @@ const VolsExemple=require('./vols-exemple.cjs');
  const page=await browser.newPage({viewport:{width:1440,height:950}}),errors=[];await VolsExemple.charger(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=300)=>page.waitForTimeout(ms);
- const M='#mu-services',F=M+' .mu-retours';
+ // (F : v1, PROMPT 45c c : derrière le « ? » de la page ; v2 : dans la fiche.)
+ const M='#mu-services',F=':is(#page-aide, #mu-services) .mu-retours';
  // Les préférences d'affichage ne sont pas des données (comme donnees-intactes).
  const PREFERENCES=/^(ory-v2:)?(ory-menu-pages(-vues)?|ory-service-ouvert|ory-graphes-sens|ory-demarrage-en-cours|ory-ui-.*)$/;
  try{
@@ -48,7 +49,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(await ajout.count(),1,V+'le bouton reste quand la plonge a son équipe');
    assert.equal(await ajout.innerText(),'+ Ajouter une équipe de plonge');
    assert.equal(await ajout.evaluate(b=>b.classList.contains('btn-play')),false,V+'un bouton secondaire : ce n’est pas le geste attendu de la page');
-   assert.match(await page.locator(`${M} .mu-ajout:has([data-mu-action=equipe])`).innerText(),/elle lave comme « Plonge », à ses heures/);
+   // (v1, PROMPT 45c c : la note sous le bouton est derrière le « ? » de la page.)
+   assert.match((await page.locator(`${M} .mu-ajout:has([data-mu-action=equipe])`).innerText())+(version==='v1'?' '+await nav.aidePage(page):''),/elle lave comme « Plonge », à ses heures/);
    assert.match(await page.locator(F).innerText(),/retours? arrivent? sans équipe de plonge .* attend(ent)? « Plonge » \(13:00\)\. Une autre équipe les? laverait plus tôt/,V+'la frise dit ce qui attend');
 
    // 4 (avant l'ajout). Les règles des graphiques.
@@ -58,7 +60,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.ok(await frise.locator('.mr-retour.seul[data-info]').count()>0,V+'des retours sans équipe, chacun avec son infobulle');
    const couleurs=await page.evaluate(()=>{
      const jeton=n=>{const d=document.createElement('div');d.style.color='var('+n+')';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;};
-     const e=document.querySelector('#mu-services .mr-equipe'),s=document.querySelector('#mu-services .mr-retour.seul');
+     const e=document.querySelector(':is(#page-aide, #mu-services) .mr-equipe'),s=document.querySelector(':is(#page-aide, #mu-services) .mr-retour.seul');
      return {equipe:getComputedStyle(e).stroke,d1:jeton('--ds-d1'),seul:getComputedStyle(s).fill,attente:jeton('--ds-attente')};});
    assert.equal(couleurs.equipe,couleurs.d1,V+'l’équipe à la couleur de donnée de l’équipe');
    assert.equal(couleurs.seul,couleurs.attente,V+'les retours sans équipe à la couleur d’attente');

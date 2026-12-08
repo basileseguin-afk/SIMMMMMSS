@@ -39,44 +39,71 @@ const VolsExemple=require('./vols-exemple.cjs');
    await nav.aller(page,'mu-services');await page.locator(`${M} [data-mu-choisir=prepa]`).click();await attendre();
    const avant=await etat();
 
-   // 1. Des sections repliables ; le repli est gardé. v2 : toutes ouvertes d'abord. v1 : « Ses équipes » ouverte,
-   //    « Ses temps par vol » repliée ; le type du service est en tête de fiche, toujours visible.
+   // 1. v2 : des sections repliables ; le repli est gardé ; toutes ouvertes d'abord. v1 (PROMPT 45c c) : trois onglets, à la
+   //    manière de « Liste · Étapes » — « Équipes » d'abord ; plus rien ne se replie ; l'onglet vaut pour la visite (d'un
+   //    service à l'autre, et au rendu suivant). Le type du service est en tête de fiche, toujours visible.
    const premiere=v1?'temps':'nature',champ=v1?`${M} .rg-fiche`:`${M} [data-mu-nature]`;
+   const onglet=k=>page.locator(`${M} [data-se-onglet="${k}"]`);
+   const montre=k=>section(k).evaluate(d=>!d.hidden);
    if(v1){
-    assert.deepEqual([await ouverte('equipes'),await ouverte('temps')],[true,false],V+'« Ses équipes » ouverte, « Ses temps par vol » repliée');
+    assert.deepEqual(await page.locator(`${M} .se-fiche [data-se-onglet]`).evaluateAll(bs=>bs.map(b=>[b.dataset.seOnglet,b.textContent.trim(),b.getAttribute('aria-pressed')])),
+      [['equipes','Équipes','true'],['temps','Temps par vol','false'],['avance','Réglages avancés','false']],V+'trois onglets, « Équipes » choisi');
+    assert.deepEqual([await montre('equipes'),await montre('temps')],[true,false],V+'« Équipes » à l’écran, « Temps par vol » caché');
     assert.equal(await page.locator(`${M} [data-mu-section=nature]`).count(),0,V+'plus de section « Ce qu’il fait »');
     assert.equal(await page.locator(`${M} .se-tete [data-mu-nature]`).isVisible(),true,V+'le type, en tête de fiche');
-    assert.deepEqual(await page.locator(`${M} .se-fiche details.mu-etape > summary h3`).evaluateAll(hs=>hs.map(h=>h.firstChild.textContent)),['Ses équipes','Ses temps par vol','Réglages avancés']);
-    await titre('temps').click();await attendre();
-    assert.equal(await ouverte('temps'),true,V+'elle s’ouvre');
+    assert.equal(await page.locator(`${M} .se-fiche details`).count(),0,V+'plus rien ne se replie');
+    await onglet('temps').click();await attendre();
+    assert.equal(await montre('temps'),true,V+'l’onglet s’ouvre');
     assert.equal(await page.locator(champ).isVisible(),true,V+'avec les temps par vol du service');
-   }else for(const cle of ['nature','equipes','temps'])assert.equal(await ouverte(cle),true,V+cle+' ouverte');
-   await titre(premiere).click();await attendre();
-   assert.equal(await ouverte(premiere),false);
-   assert.equal(await page.locator(champ).isVisible(),false,V+'repliée, elle cache ses champs');
-   await page.locator(`${M} [data-mu-choisir=dotation]`).click();await attendre();
-   assert.equal(await ouverte(premiere),false,V+'gardée d’un service à l’autre');
-   await page.evaluate(()=>Sim.ateliers.rendre());await attendre();
-   assert.equal(await ouverte(premiere),false,V+'et au rendu suivant');
-   await titre(premiere).click();await attendre();
-   assert.equal(await ouverte(premiere),true);
-   // Au clavier aussi : la ligne d'une section se prend au Tab, Entrée la replie.
-   await titre('equipes').focus();await page.keyboard.press('Enter');await attendre();
-   assert.equal(await ouverte('equipes'),false,V+'Entrée replie');
-   await page.keyboard.press('Enter');await attendre();
-   assert.equal(await ouverte('equipes'),true);
+    await onglet('equipes').click();await attendre();
+    assert.equal(await page.locator(champ).isVisible(),false,V+'un autre onglet le cache');
+    await onglet('temps').click();await attendre();
+    await page.locator(`${M} [data-mu-choisir=dotation]`).click();await attendre();
+    assert.equal(await montre('temps'),true,V+'l’onglet est gardé d’un service à l’autre');
+    await page.evaluate(()=>Sim.ateliers.rendre());await attendre();
+    assert.equal(await montre('temps'),true,V+'et au rendu suivant');
+    // Au clavier aussi : l'onglet se prend au Tab, Entrée le choisit.
+    await onglet('equipes').focus();await page.keyboard.press('Enter');await attendre();
+    assert.deepEqual([await montre('equipes'),await onglet('equipes').getAttribute('aria-pressed')],[true,'true'],V+'Entrée choisit l’onglet');
+   }else{
+    for(const cle of ['nature','equipes','temps'])assert.equal(await ouverte(cle),true,V+cle+' ouverte');
+    await titre(premiere).click();await attendre();
+    assert.equal(await ouverte(premiere),false);
+    assert.equal(await page.locator(champ).isVisible(),false,V+'repliée, elle cache ses champs');
+    await page.locator(`${M} [data-mu-choisir=dotation]`).click();await attendre();
+    assert.equal(await ouverte(premiere),false,V+'gardée d’un service à l’autre');
+    await page.evaluate(()=>Sim.ateliers.rendre());await attendre();
+    assert.equal(await ouverte(premiere),false,V+'et au rendu suivant');
+    await titre(premiere).click();await attendre();
+    assert.equal(await ouverte(premiere),true);
+    // Au clavier aussi : la ligne d'une section se prend au Tab, Entrée la replie.
+    await titre('equipes').focus();await page.keyboard.press('Enter');await attendre();
+    assert.equal(await ouverte('equipes'),false,V+'Entrée replie');
+    await page.keyboard.press('Enter');await attendre();
+    assert.equal(await ouverte('equipes'),true);
+   }
 
-   // 2. L'avancé : replié, il dit ce qui y est réglé.
+   // 2. L'avancé. v2 : replié, il dit ce qui y est réglé. v1 : son onglet ; ouvert, il le reste au rendu.
    await page.locator(`${M} [data-mu-choisir=prepa]`).click();await attendre();
-   assert.equal(await ouverte('avance'),false,V+'l’avancé est replié');
-   assert.match(await titre('avance').innerText(),v1?/Réglages avancés[\s\S]*rien de réglé/:/Avancé[\s\S]*rien de réglé/);
-   assert.equal(await page.locator(`${M} [data-mu-encadrement=prepa]`).isVisible(),false);
-   await titre('avance').click();await attendre();
+   if(v1){
+    assert.equal(await montre('avance'),false,V+'l’avancé n’est pas l’onglet choisi');
+    assert.equal(await page.locator(`${M} [data-mu-encadrement=prepa]`).isVisible(),false);
+    await onglet('avance').click();await attendre();
+   }else{
+    assert.equal(await ouverte('avance'),false,V+'l’avancé est replié');
+    assert.match(await titre('avance').innerText(),/Avancé[\s\S]*rien de réglé/);
+    assert.equal(await page.locator(`${M} [data-mu-encadrement=prepa]`).isVisible(),false);
+    await titre('avance').click();await attendre();
+   }
    assert.equal(await page.locator(`${M} [data-mu-parallele=prepa]`).isVisible(),true,V+'« en même temps que » est dans l’avancé');
    const sup=page.locator(`${M} [data-mu-encadrement=prepa]`);
    await sup.fill('3');await sup.press('Tab');await attendre();
-   assert.match(await titre('avance').innerText(),/1 réglage : 3 superviseurs/,V+'le titre le dit');
-   assert.equal(await ouverte('avance'),true,V+'ouvert, il le reste au rendu');
+   if(v1)assert.equal(await montre('avance'),true,V+'choisi, l’onglet le reste au rendu');
+   else{
+    assert.match(await titre('avance').innerText(),/1 réglage : 3 superviseurs/,V+'le titre le dit');
+    assert.equal(await ouverte('avance'),true,V+'ouvert, il le reste au rendu');
+   }
+   assert.equal(await page.locator(`${M} [data-mu-encadrement=prepa]`).inputValue(),'3');
    await page.locator(`${M} [data-mu-encadrement=prepa]`).fill('0');await page.locator(`${M} [data-mu-encadrement=prepa]`).press('Tab');await attendre();
 
    // 3. « Plus de réglages » : la règle ⚡ y est ; la ligne dit ce qui est réglé.

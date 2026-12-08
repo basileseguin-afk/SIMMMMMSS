@@ -47,6 +47,9 @@ const VolsExemple=require('./vols-exemple.cjs');
     const table=page.locator('#mu-services .se-fiche table.rg-table[data-clavier]').first();
     assert.equal(await table.count(),1,V+'un tableau qui se remplit au clavier');
     const el=table.locator('input[data-rg-champ=heures]').first();
+    // (PROMPT 45c c : la fiche n'a plus que l'onglet « Temps par vol » ; un premier temps changé, la note « des temps par
+    // vol d'exemple » s'en va et l'onglet raccourcit d'autant : on le change d'abord, ailleurs, pour mesurer la suite.)
+    if(V.startsWith('v1')){const autre=table.locator('input[data-rg-champ=heures]').last();await autre.fill('0.4');await autre.press('Tab');await attendre(500);}
     await el.scrollIntoViewIfNeeded();
     assert.equal(await el.evaluate(e=>getComputedStyle(e).textAlign),'right',V+'les nombres à droite');
     const x0=await el.evaluate(e=>{const r=e.closest('td').getBoundingClientRect();return r.left+r.width/2;});

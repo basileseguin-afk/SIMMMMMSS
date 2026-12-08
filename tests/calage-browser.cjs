@@ -43,7 +43,7 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   // 7 (e). Les vacations longues : l'encadrement de la cuisine, 2 personnes présentes 10 h pour 7 h 30 au contrat ;
   //    une équipe de cuisine avec une présence au contrat. La période compte leurs heures sup d'office.
   await nav.aller(page,'mu-services');await page.locator('#mu-services [data-mu-choisir=cuisine]').click();await attendre();
-  if(!(await page.locator('#mu-services [data-mu-section=avance]').evaluate(d=>d.open)))await page.locator('#mu-services [data-mu-section=avance] > summary').click();await attendre();
+  await nav.section(page,'avance');await attendre();   // (PROMPT 45c c : l'onglet « Réglages avancés »)
   const enc=page.locator('#mu-services [data-mu-encadrement=cuisine]');
   await enc.fill('2');await enc.press('Tab');await attendre();
   for(const [quoi,v] of [['presence','10:00'],['contrat','07:30']]){

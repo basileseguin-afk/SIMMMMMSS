@@ -130,7 +130,7 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} tr[data-ch-cmd="${sansEq.cmd}"]`).evaluate(t=>t.classList.contains('ch-manque')),true);
   // « Ses équipes » et « Ses temps par vol » mènent à la fiche du service.
   await page.locator(`${M} .ch-etape [data-ch-temps]`).click();await attendre(page);
-  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.choisi,!!document.querySelector('#mu-services details[data-mu-section=temps][open]')]),['mu-services','cuisine',true]);
+  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.choisi,!!document.querySelector('#mu-services [data-mu-section=temps]:not([hidden])')]),['mu-services','cuisine',true]);   // (PROMPT 45c c : l'onglet « Temps par vol »)
   await nav.aller(page,'mu-flux');await attendre(page);
 
   /* ---- 4. créer un chemin, y mettre une étape, y rattacher une commande, choisir son équipe : la même sauvegarde - */

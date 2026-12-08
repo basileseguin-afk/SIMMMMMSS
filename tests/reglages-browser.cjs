@@ -29,7 +29,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   //    une page ; sa section « Ses temps par vol » en reprend l'éditeur, service par service).
   const FT='#mu-services .rg-fiche[data-service=cuisine]';
   await nav.service(page,'cuisine');await attendre();
-  assert.equal(await page.locator('#mu-services details[data-mu-section=temps]').evaluate(d=>d.open),false,'repliée à l’arrivée');
+  // (PROMPT 45c c : un onglet de la fiche, pas montré à l'arrivée — « Équipes » l'est.)
+  assert.equal(await page.locator('#mu-services [data-mu-section=temps]').evaluate(d=>d.tagName==='DETAILS'?d.open:!d.hidden),false,'pas à l’écran à l’arrivée');
   assert.equal(await page.locator('#mu-services [data-rg-champ=heures]:visible').count(),0,'aucun champ à l’arrivée');
   await nav.section(page,'temps');await attendre();
   // L'ancien moteur a disparu ; la comparaison est une page des résultats.
@@ -60,7 +61,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('#mu-services [data-rg-action=propre-retirer][data-cle="CRL/BC"]').click();await attendre();
   assert.ok(Math.abs(await duree()-avant*2)<1e-6,'retirée, la valeur commune revient');
   // Saisir ne referme pas la section qu'on était en train de remplir.
-  assert.equal(await page.locator('#mu-services details[data-mu-section=temps][open]').count(),1);
+  assert.equal(await page.locator('#mu-services [data-mu-section=temps]:not([hidden])').count(),1);
 
   // 3 bis. Saisie par compagnie × classe : une grille, une case par couple.
   await page.locator('#mu-services [data-rg-action=mode][data-mode=compagnie][data-service=cuisine]').click();await attendre();

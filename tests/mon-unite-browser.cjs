@@ -151,6 +151,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('[data-mu-nouveau] button[type=submit]').click();await attendre();
   const apm=await page.locator('.mu-fiche[data-mu-fiche]').getAttribute('data-mu-fiche');
   assert.ok(apm&&apm!=='prepa','la fiche du nouveau service est ouverte');
+  await nav.section(page,'equipes');   // (PROMPT 45c c : « Ajouter une équipe » est dans l'onglet « Équipes »)
   await page.locator('#mu-services .mu-fiche [data-mu-action=equipe]').click();await attendre();
   const e3=(await st()).ateliers.find(a=>a.service===apm).id;
   // Aucun flux n'y passe : ses cases ne se cochent pas. Une variante du flux pour CRL Business seule…

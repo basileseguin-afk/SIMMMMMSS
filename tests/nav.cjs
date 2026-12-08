@@ -152,7 +152,8 @@ async function equipe(page, id, depuis) {
   const neuf = await page.evaluate(() => !!(Sim.unite && Sim.unite.ouvrirEquipe));
   if (neuf && await page.evaluate(([id, s]) => Sim.unite.equipeOuverte === id && Sim.unite.choisi === s, [id, service])) return;
   await page.locator(`#mu-services .mu-liste [data-mu-choisir="${service}"]`).click(); await page.waitForTimeout(150);
-  if (neuf) { await page.locator(`#mu-services .se-equipes .se-eq-nom[data-se-equipe="${id}"]`).click(); await page.waitForTimeout(200); }
+  // (PROMPT 45c c : le tableau de ses équipes est dans l'onglet « Équipes » de la fiche.)
+  if (neuf) { await section(page, 'equipes'); await page.locator(`#mu-services .se-equipes .se-eq-nom[data-se-equipe="${id}"]`).click(); await page.waitForTimeout(200); }
 }
 /* Tous les réglages d'une équipe, à l'écran — ce que montrait sa carte dépliée dans « Équipes une par une ».
  * Version 1 (évolution 22 b) : sa fiche dans « Services et équipes », « Plus de réglages » déplié. Version 2 (gelée) :
@@ -172,7 +173,7 @@ async function reglagesEquipe(page, id) {
 /* Une équipe de plus dans un service, comme à la main. Version 1 : « Ajouter une équipe », dans la fiche du service — sa
  * fiche s'ouvre. Version 2 : le même bouton, dans la fiche du service. Rend l'identifiant de l'équipe née. */
 async function ajouterEquipe(page, id) {
-  await service(page, id);
+  await service(page, id); await section(page, 'equipes');
   const avant = await page.evaluate(() => Sim.ateliers.state.ateliers.map(a => a.id));
   await page.locator('#mu-services [data-mu-action=equipe]').first().click(); await page.waitForTimeout(200);
   return page.evaluate(avant => (Sim.ateliers.state.ateliers.find(a => !avant.includes(a.id)) || {}).id || null, avant);
@@ -182,13 +183,45 @@ async function service(page, id) {
   await aller(page, 'mu-services');
   await page.locator(`#mu-services .mu-liste [data-mu-choisir="${id}"]`).click(); await page.waitForTimeout(150);
 }
-/* La fiche d'un service, son choix d'effectif déplié (« Effectif constant », « Effectif imposé ») : en version 1, il est replié
- * sous le tableau de ses équipes. */
+/* La fiche d'un service, son choix d'effectif à l'écran : en version 1, la ligne « Effectif de ses équipes » de l'onglet
+ * « Équipes » (PROMPT 45c c) ; en version 2, ses cases. */
 async function effectif(page, id) { await service(page, id); await section(page, 'effectif'); }
+/* L'effectif d'un service, choisi comme à la main (« calcule », « fixe », « impose ») : en version 1 (PROMPT 45c c), sa liste
+ * de choix « Effectif de ses équipes », dans l'onglet « Équipes » ; en version 2, ses cases « Effectif constant » et
+ * « Effectif imposé (essai) ». `effectifChoisi` rend le choix lu à l'écran, de la même façon. */
+async function choisirEffectif(page, id, v) {
+  await effectif(page, id);
+  const l = page.locator(`#mu-services [data-se-effectif="${id}"]`);
+  if (await l.count()) { await l.selectOption(v); await page.waitForTimeout(250); return; }
+  const fixe = page.locator(`#mu-services [data-mu-effectif="${id}"]`), imp = page.locator(`#mu-services [data-mu-impose="${id}"]`);
+  if (v === 'fixe') await fixe.check();
+  else if (v === 'impose') await imp.check();
+  else if (await imp.count() && await imp.isChecked()) await imp.uncheck();
+  else await fixe.uncheck();
+  await page.waitForTimeout(250);
+}
+async function effectifChoisi(page, id) {
+  const l = page.locator(`#mu-services [data-se-effectif="${id}"]`);
+  if (await l.count()) return l.inputValue();
+  const fixe = page.locator(`#mu-services [data-mu-effectif="${id}"]`), imp = page.locator(`#mu-services [data-mu-impose="${id}"]`);
+  if (await fixe.count() && await fixe.isChecked()) return 'fixe';
+  return await imp.count() && await imp.isChecked() ? 'impose' : 'calcule';
+}
 /* Une section de la fiche d'un service (« equipes », « temps », « avance » ; en version 1, « effectif » : le choix de l'effectif
- * du service, sous le tableau de ses équipes) : repliée, elle s'ouvre par son titre, comme à la main. En version 1
- * (évolution 22 b), « Ses temps par vol », « Réglages avancés » et l'effectif sont repliés d'abord. */
+ * du service, sous le tableau de ses équipes ; « retours » : l'arrivée des retours de la plonge, derrière le « ? »). Version 1 (PROMPT 45c c) : la fiche a trois onglets, « Équipes », « Temps par
+ * vol », « Réglages avancés » : on clique le sien, comme à la main ; l'effectif est dans « Équipes ». Version 2 (gelée) : la
+ * section repliée s'ouvre par son titre. */
+const ONGLETS_SERVICE = { equipes: 'equipes', effectif: 'equipes', retours: 'equipes', temps: 'temps', avance: 'avance' };
 async function section(page, cle) {
+  const o = page.locator(`#mu-services [data-se-onglet="${ONGLETS_SERVICE[cle] || cle}"]`);
+  if (await o.count()) {
+    if (await o.getAttribute('aria-pressed') !== 'true') { await o.click(); await page.waitForTimeout(150); }
+    // « L'arrivée des retours, face à ses horaires » (la plonge) : une lecture, derrière le « ? » de la page (PROMPT 45c c).
+    if (cle === 'retours' && await page.evaluate(() => { const a = document.getElementById('page-aide'); return !!a && a.hidden; })) {
+      await page.locator('#page-aide-btn').click(); await page.waitForTimeout(200);
+    }
+    return;
+  }
   const d = page.locator(`#mu-services details[data-mu-section="${cle}"]`);
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
 }
@@ -203,10 +236,35 @@ async function ajouterChemin(page) {
   const d = page.locator('#mu-flux details[data-ch-ajout]');
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
 }
-/* « Ajouter un service » (v1, évolution 22 b) : son formulaire se déplie en tête de la liste. En version 2, il est déjà là. */
+/* « Ajouter un service » : en version 1 (PROMPT 45c c), un bouton en tête de la liste ouvre ses champs à la place de la fiche
+ * (avant : un formulaire replié en tête de la liste). En version 2, il est déjà là. */
 async function ajouterService(page) {
+  const b = page.locator('#mu-services [data-se-panneau="ajout"]');
+  if (await b.count()) {
+    if (await b.getAttribute('aria-pressed') !== 'true') { await b.click(); await page.waitForTimeout(150); }
+    return;
+  }
   const d = page.locator('#mu-services details.se-ajout');
   if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
+}
+/* « Tous les temps par vol » : le récap des temps de « Commandes » (évolution 28 e). Version 1 : le lien « Tous les temps
+ * par vol : Commandes → », en tête de « Services et équipes » (PROMPT 45c c ; avant : une entrée de sa liste), comme à la
+ * main. */
+async function tousLesTemps(page) {
+  await aller(page, 'mu-services');
+  const l = page.locator('.at-actions .se-vers-temps');
+  if (await l.count()) await l.click();
+  else await page.locator('#mu-services [data-se-panneau="temps"]').click();
+  await page.waitForTimeout(400);
+}
+/* Le texte du « ? » de la page, ses blancs ramenés à un : il s'ouvre, se lit, se referme (s'il était fermé). Ce qu'une
+ * fiche sort d'elle-même pour tenir le budget de la charte (PROMPT 45c) s'y lit. */
+async function aidePage(page) {
+  const ouvert = await page.evaluate(() => { const a = document.getElementById('page-aide'); return !!a && !a.hidden; });
+  if (!ouvert) { await page.locator('#page-aide-btn').click(); await page.waitForTimeout(200); }
+  const t = (await page.locator('#page-aide').innerText()).replace(/\s+/g, ' ').trim();
+  if (!ouvert) { await page.locator('#page-aide-btn').click(); await page.waitForTimeout(100); }
+  return t;
 }
 async function retour(page) {
   const b = page.locator('#mu-services [data-se-retour]');
@@ -347,4 +405,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, retour, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, section, ajouterService, sectionChemin, ajouterChemin, etapesCommandes, cheminDe, lectureLiens, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

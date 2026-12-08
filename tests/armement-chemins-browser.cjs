@@ -52,14 +52,16 @@ const VolsExemple=require('./vols-exemple.cjs');
 
    // 3. La fiche le dit. Un nouveau chemin sans armement : ses compagnies n'en ont pas (08/10), rien à reprendre.
    await nav.aller(page,'mu-services');await page.locator('[data-mu-choisir=armement]').click();await attendre();
-   assert.match(await page.locator('#mu-services .mu-arm-ok').innerText(),/Dans chaque chemin qui passe par lui/);
+   // (Version 1, PROMPT 45c c : l'encart tient sur une ligne ; ce qu'il disait en entier est derrière le « ? » de la page.)
+   const lu=async sel=>(await page.locator(sel).innerText())+(version==='v1'?' '+await nav.aidePage(page):'');
+   assert.match(await lu('#mu-services .mu-arm-ok'),/Dans chaque chemin qui passe par lui/);
    // Un nouveau chemin, suivi par une commande (un chemin que personne ne suit ne compte pas, 05/10).
    await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;st.parcours.push({id:'neuf',nom:'Neuf',noeuds:['prepa'],liens:[]});st.parcoursClasse={...(st.parcoursClasse||{}),'AF/BC':'neuf'};},''));await attendre();
    assert.equal(await page.locator('#mu-services .mu-arm-reprendre').count(),0,version+' : un chemin sans armement n’est pas à reprendre');
    assert.equal(await page.locator('#mu-services .mu-arm-ok').count(),1);
    // L'armement dans ce chemin, mais relié à la Prépa : à reprendre ; un clic le relie au seul handling.
    await page.evaluate(()=>Sim.ateliers.changer(()=>{const p=Sim.ateliers.state.parcours.find(x=>x.id==='neuf');p.noeuds=p.noeuds.concat(['armement']);p.liens=[{de:'prepa',vers:'armement'}];},''));await attendre();
-   assert.match(await page.locator('#mu-services .mu-arm-reprendre').innerText(),/« Neuf » \(relié aussi à /);
+   assert.match(await lu('#mu-services .mu-arm-reprendre'),/« Neuf » \(relié aussi à /);
    // Version 1 (correction 23 e) : la fiche n'a plus de bouton qui écrit un lien — les liens se règlent dans « Chemins ».
    // Le test écrit ici ce que le bouton écrivait (le même geste, `placerArmement`) ; la version 2 garde son bouton.
    assert.equal(await page.locator('#mu-services [data-mu-action=integrer-armement]').count(),version==='v1'?0:1,version+' : le bouton « Le relier au seul handling »');
