@@ -145,6 +145,11 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-07 — Le tableau « Qui se fournit où » est retiré de « Chemins » : la fiche d'une commande est le seul endroit où ses fournisseurs se règlent.
 - 2026-12-07 — Le rapport d'import de l'export de l'ERP s'ouvre dans un panneau à côté de « Programme des vols », par « Voir le rapport » ; la page n'en garde qu'une ligne (« Rapport d'import : 30 vols gardés, 15 livraisons écartées. ») ; dans le panneau, rien ne se replie ; un seul panneau à la fois.
 - 2026-11-24 — Chemins : « Qui le suit » se lit comme la liste nommée des commandes du chemin ; le chemin par défaut d'une classe sort de l'écran.
+- 2026-12-08 — « Services et équipes » : la liste des services est une liste plate ; « + Ajouter un service » ouvre ses champs à la place de la fiche ; la fiche d'un service a trois onglets, « Équipes », « Temps par vol », « Réglages avancés », à la manière de « Liste · Étapes », et plus rien ne s'y replie ; l'onglet vaut pour la visite, un lien venu d'ailleurs ouvre le bon.
+- 2026-12-08 — La fiche d'une équipe : les têtes de compagnie et de classe de « Ce qu'elle prépare » sont des étiquettes ; on coche commande par commande (les chemins se font à la main, cela sert de contrôle). « Dans l'ordre : » est une ligne de texte.
+- 2026-12-08 — « Chemins » : la liste des chemins est une liste plate ; « + Ajouter un chemin » ouvre ses champs à la place de la fiche ; la fiche d'un chemin a trois vues, « Schéma », « Qui le suit » (un tableau : Commande, Son chemin, Pourquoi), « Commandes retirées ». « Points à regarder ici » devient une ligne qui compte les points et mène à « Contrôles », où chacun a son bouton.
+- 2026-12-08 — « Contrôles » : tous les points se lisent, sans repli ; chaque colonne défile dans sa zone.
+- 2026-12-08 — « Fichiers » : deux vues, « Sauvegarde » et « Classeurs Excel », et un seul « ? » pour la page ; un lien venu d'ailleurs ouvre « Classeurs Excel » ; un classeur vide est un lien.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 

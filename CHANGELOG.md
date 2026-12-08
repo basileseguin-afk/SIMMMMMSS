@@ -5,6 +5,58 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-08 — Prompt 45c : évolution 35, les dernières pages tiennent le budget de la charte
+
+« Services et équipes » et ses deux fiches, « Chemins », « Réglages »,
+« Contrôles » et « Fichiers » tiennent le budget de la règle 8, sans dette,
+dans les deux thèmes, sur l'unité fictive et la grande unité fictive :
+`pages` de `tests/charte-dette.json` est vide. Rien de ce qui se repliait ne
+se perd. Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/` et
+les jumeaux ne changent pas. (b) est le tableau du rapport, sans commit.
+
+- **(a) La règle 8 réécrite.** `docs/CHARTE_INTERFACE.md` : 150 mots hors
+  tableaux et listes, les gestes d'une rangée et les étapes d'un schéma ne
+  comptent pas, trois exceptions ; `docs/decisions.md` la date. La mesure
+  (`tests/charte-budget-browser.cjs` `mesurer`, `tests/lire-charte.cjs`)
+  reconnaît une liste plate et jamais une barre de boutons ; `HORS_BOUTONS`
+  part. Test : `tests/charte-mesure-listes-browser.cjs` (nouveau).
+- **(c) Services et équipes.** Une liste plate ; « + Ajouter un service »
+  ouvre ses champs à la place de la fiche ; « Tous les temps par vol :
+  Commandes → » en tête de page. La fiche d'un service : trois onglets
+  (« Équipes », « Temps par vol », « Réglages avancés »), les alertes en une
+  ligne, le détail derrière le « ? » (`fiches-aide.js`, nouveau,
+  `services-page.js`, `services-page.css`, `sim.js`). Tests :
+  `tests/dernieres-pages-charte-browser.cjs`, `tests/fiches-aide.test.cjs`
+  (nouveaux).
+- **(d) La fiche d'une équipe.** Plus rien ne se replie ; les têtes de « Ce
+  qu'elle prépare » sont des étiquettes, on coche commande par commande ;
+  « Dans l'ordre : » en texte ; les explications, les bilans et les réglages
+  qui ne jouent pas derrière le « ? » (`services-page.js`, `jouent-vue.js`).
+- **(e) Chemins.** Une liste plate ; trois vues, « Schéma », « Qui le suit »,
+  « Commandes retirées » ; « + Ajouter un chemin » ouvre ses champs à la
+  place de la fiche ; « Points à regarder ici » devient une ligne qui mène à
+  « Contrôles », où entrent les points de l'organisation d'avant avec leur
+  geste (`chemins-page.js`, `chemins-page.css`, `ateliers.js`
+  `pointsAnciens`, `sim.js` `sourcesProblemes`, `gesteControlesSeul`).
+- **(f) Réglages et Contrôles.** Une phrase chacune, l'autre derrière le
+  « ? » (`reglages-page.js`, `controles-page.js`) ; « N autres
+  informations » ne se déplie plus ; « Rien de bloquant. ».
+- **(g) Fichiers.** Deux vues, « Sauvegarde » et « Classeurs Excel » ; un
+  seul « ? » porte les quatre « ? », les deux stockages, ce que le calcul ne
+  sait pas faire et les limites connues ; un classeur vide est un lien ; un
+  lien venu d'ailleurs ouvre « Classeurs Excel » (`fichiers-page.js`
+  `poserVues`, `montrerVue`, `vueDuLieu`, `direGarde`, `fichiers-page.css`,
+  `sim.js`, `index.html`). `tests/nav.cjs` `classeurs`.
+- **(h) Documents.** `docs/decisions.md` (cinq lignes du 2026-12-08),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 35, et les lignes d'avant
+  annotées), README.
+
+Les tests des pages suivent : ils passent par les onglets, les vues et le
+« ? » (`tests/nav.cjs` : `section`, `tousLesTemps`, `aidePage`, `note`,
+`pointsAnciens`, `gesteAncien`, `classeurs`…).
+
+---
+
 ## 2026-12-07 — Retouche 45b.1 : cinq exceptions à la règle 8 ; « Détails › Vols », la liste d'abord ; retirer une commande depuis sa fiche ; le rapport d'import dans un panneau
 
 Aucun calcul ne change ; la sauvegarde non plus ; `moteur/` et `v2/` ne

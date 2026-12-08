@@ -529,7 +529,7 @@ Trois règles :
 | Prêt à simuler ? | Aucun réglage. Ses étapes à faire : les avis de « Contrôles », à leur niveau. |
 | Contrôles détaillés | Aucun réglage. Ce que le calcul dit : les trois colonnes de « Contrôles ». |
 | Le panneau « Problèmes » | Aucun réglage. Ses trois niveaux : les trois colonnes ; son nombre : la pastille de « Contrôles » ; « C'est voulu » : le même bouton. |
-| Sauvegarde et limites | « Fichiers » : la même page, et le tableau des classeurs dessous. |
+| Sauvegarde et limites | « Fichiers » : la même page, et le tableau des classeurs dessous. **Depuis l'évolution 35 (g)** : deux vues, « Sauvegarde » et « Classeurs Excel » ; les limites derrière le « ? » de la page. |
 | Les boutons d'import et d'export en tête des pages | « Fichiers » : une ligne par classeur, trois colonnes (« Importer », « Exporter », « Classeur vide à remplir »). L'import des vols reste aussi sur « Programme ». |
 
 **« Contrôles »** : une ligne d'état (« Le calcul est à jour », le dernier
@@ -580,7 +580,8 @@ vol » ouvre cette entrée. L'import et l'export du classeur restent dans
 (`tests/tous-les-temps-browser.cjs`). **Depuis l'évolution 28 (e)**, ce
 tableau est le récap des temps de « Commandes », le seul endroit où il
 existe ; l'entrée « Tous les temps par vol » y mène (voir « La fiche d'une
-commande », plus bas).
+commande », plus bas). Depuis l'évolution 35 (c), ce n'est plus une entrée de
+la liste : un lien en tête de la page, « Tous les temps par vol : Commandes → ».
 
 Correction 23 (h) — **« En direct » : les chiffres cumulés à l'heure
 rejouée.** Seule la vue à plat les montrait, dans sa bande au-dessus du
@@ -1260,7 +1261,8 @@ robot, son débit ; une valeur fixée dans une équipe se lit) ; puis « Total
 par vol », « Vols » (« aucun vol ») et « Sur la journée » ; une ligne de
 total par service. Ses valeurs sont celles des fiches : le même calcul
 (`recapManMinutes`), sur les commandes de la liste. Il n'existe qu'à cet
-endroit : l'entrée « Tous les temps par vol » de « Services et équipes »,
+endroit : l'entrée « Tous les temps par vol » de « Services et équipes » (un
+lien en tête de la page depuis l'évolution 35),
 « Aller à… » (« Temps par vol », « Temps par vol par service ») et
 « Comparer avec les autres commandes » y mènent. La grille de tous les temps
 reste l'exception de la charte à la limite de sept colonnes. Le classeur des
@@ -1949,7 +1951,7 @@ porte sa section ; un seul panneau à côté à la fois.
 
 | La page | Ce qui se repliait ou débordait | Sa place maintenant |
 |---|---|---|
-| Détails › Commandes | Le menu « … » de chaque rangée (« Retirer du programme ») ; les quatre en-têtes à trier ; « Étapes de chaque commande », repliée, et son « ? » ; les commandes à l'heure, repliées | « Retirer du programme » dans la fiche de la commande, sur toute unité (retouche 45b.1), ou « Chemins › Commandes exclues et ajoutées » ; « Trier par » (marge, prête avant, prête à, commande), les exceptions toujours d'abord ; deux vues, « Liste · Étapes » ; l'aide des étapes derrière le « ? » ; une rangée annonce les commandes à l'heure. Le nom d'une commande mène à sa fiche. 7 colonnes. |
+| Détails › Commandes | Le menu « … » de chaque rangée (« Retirer du programme ») ; les quatre en-têtes à trier ; « Étapes de chaque commande », repliée, et son « ? » ; les commandes à l'heure, repliées | « Retirer du programme » dans la fiche de la commande, sur toute unité (retouche 45b.1), ou « Chemins › Commandes exclues et ajoutées » (la vue « Commandes retirées » depuis l'évolution 35) ; « Trier par » (marge, prête avant, prête à, commande), les exceptions toujours d'abord ; deux vues, « Liste · Étapes » ; l'aide des étapes derrière le « ? » ; une rangée annonce les commandes à l'heure. Le nom d'une commande mène à sa fiche. 7 colonnes. |
 | Détails › Vols | Les vols chargés à l'heure, repliés ; la liste « Afficher » et « Tout voir » ; « Que veut dire « prêts avant » ? » ; la phrase du handling | Les trois compteurs (à l'heure, en retard, pas chargés ou sans équipe) choisissent ce que montre la liste, « en retard » d'abord s'il y en a ; « Chercher un vol » cherche dans tous ; l'explication derrière le « ? » ; la ligne du handling en chiffres. La liste d'abord, la carte du handling après, et « Le handling ↓ » y mène (retouche 45b.1). |
 | Détails › Stocks et retours | « Ce qu'une équipe a fini et que la suivante ne prend que plus tard… » | Derrière le « ? ». |
 | Programme des vols | « Formats reconnus » ; « Le détail jour par jour » ; « Règles d'import Winrest » ; une ligne de compte rendu de plus de 12 mots | « Formats reconnus » derrière le « ? » ; deux vues du tableau, « Par heure · Jour par jour » ; « Règles d'import » dans un panneau à côté, chaque geste un pas de « Annuler » et de ↶ ↷ ; « 3 jours, du 03/03 au 05/03 : 66 vols, 22 par jour. ». « Winrest » ne se lit plus : « l'export de l'ERP ». Le rapport d'import, une ligne et « Voir le rapport », dans un panneau à côté (retouche 45b.1). |
@@ -2006,7 +2008,9 @@ de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque lign
 compte pas. Les mots, les phrases et les sections à déplier de ces pages
 restent au budget. La mesure (`tests/charte-budget-browser.cjs`,
 `EXCEPTIONS` et `HORS_BOUTONS`, que `tests/lire-charte.cjs` reprend) lit les
-deux nouvelles comme « Contrôles ».
+deux nouvelles comme « Contrôles ». (L'évolution 35 réécrit la règle 8 : les
+gestes d'une rangée ne comptent plus, ces deux exceptions et celle de
+« Contrôles » disparaissent, `HORS_BOUTONS` aussi ; voir plus bas.)
 
 **Détails › Vols : la liste d'abord.** Les compteurs, la recherche et la liste
 des vols viennent en premier ; la carte du handling après eux. La page défile
@@ -2057,6 +2061,117 @@ Contrôlé par `tests/details-vols-charge-browser.cjs`,
 `tests/commande-retirer-browser.cjs` (nouveaux),
 `tests/six-pages-charte-browser.cjs`, `tests/charte-budget-browser.cjs`,
 `tests/import-flights-browser.cjs` et les tests des pages.
+
+### Les dernières pages tiennent le budget de la charte (version 1, évolution 35)
+
+« Services et équipes » et ses deux fiches (un service, une équipe),
+« Chemins », « Réglages », « Contrôles » et « Fichiers » dépassaient encore le
+budget de la règle 8. Elles le tiennent, sans dette, dans les deux thèmes, sur
+l'unité fictive et sur la grande unité fictive (1 366 × 768) : la liste `pages`
+de `tests/charte-dette.json` est vide. Rien de ce qui se repliait ne se perd.
+Aucun calcul ne change ; la sauvegarde non plus ; le résultat d'une journée est
+celui d'avant, à l'octet près.
+
+**La règle 8 réécrite (a).** 150 mots au plus hors tableaux et listes ; une
+phrase d'explication au plus, le reste derrière un « ? » ; aucune section à
+déplier ; 12 boutons visibles au plus, sans compter les gestes d'une rangée de
+tableau ou de liste ni les étapes d'un schéma ; 7 colonnes au plus par
+tableau. Trois exceptions : la grille de tous les temps, la Synthèse (huit
+colonnes), la vue « Étapes » de « Détails › Commandes ». Celles de
+« Contrôles » et de « Planche retour » disparaissent : la règle générale les
+couvre.
+
+**Comment la mesure reconnaît une liste.** Une liste est une liste plate au
+sens de la règle 11 : un seul cadre, des rangées. Pour
+`tests/charte-budget-browser.cjs` (`mesurer`, que `tests/lire-charte.cjs`
+reprend), ce sont au moins deux enfants du même genre (même balise, une classe
+commune ou aucune), posés l'un sous l'autre bord à bord (2 px au plus), même
+bord gauche et même largeur, un trait visible entre deux ; un seul cadre les
+tient (quatre bords sur la liste ou sur un de ses trois plus proches parents,
+les rangées en couvrant les quatre cinquièmes de la largeur, ou le cadre que
+dessinent les rangées) ; aucune rangée n'a de titre ni ne dépasse le tiers de
+la hauteur de la fenêtre ; un `details` n'en est jamais une. Une rangée seule
+compte quand elle est l'unique `li` d'une liste dans un cadre, avec du texte
+hors de ses boutons. Une barre de boutons n'en est jamais une : ses boutons
+sont côte à côte, et une barre déclarée (`toolbar`, `tablist`, `menubar`,
+`radiogroup`) n'est pas lue. Les mots et les phrases d'une liste ne comptent
+pas ; les boutons de ses rangées, ceux du corps d'un tableau et les étapes
+d'un dessin sont des gestes. `HORS_BOUTONS` disparaît.
+`tests/charte-mesure-listes-browser.cjs` l'éprouve sur 18 écrans fabriqués.
+
+**Ce qui se repliait, s'expliquait ou débordait (b).**
+
+| La page | Ce qui se repliait, s'expliquait ou débordait | Sa place maintenant |
+|---|---|---|
+| Services et équipes | « + Ajouter un service », une section à déplier ; la tuile « Tous les temps par vol » dans la liste ; « Chaque service : ce qu'il fait, ses équipes, ce que chacune prépare, ses temps par vol. » | Un bouton en tête de la liste, qui ouvre à la place de la fiche les mêmes champs et « Créer » ; un lien en tête de page, « Tous les temps par vol : Commandes → » ; la phrase « Chaque service : ses équipes et ce qu'elles préparent. ». La liste est plate. |
+| La fiche d'un service | « Ses équipes », « Ses temps par vol et ses débits » (« Son temps par vol », « Ses minutes par compagnie », « Ses durées de lavage »), « Réglages avancés », repliés ; « Effectif de ses équipes : … », replié ; « L'arrivée des retours, face à ses horaires » (la plonge) ; « n réglages ne jouent pas ici » ; les alertes longues (à la chaîne, « à cocher dans une équipe », « mettre ce service en place », liée au handling, hors de son chemin) ; les explications (« Dites quand il est ouvert… », « Il sert toutes les commandes à la fois… », « Il charge chaque vol… », « Elle lave les retours… ») | Trois onglets : « Équipes » (le tableau, « + Ajouter une équipe », « Effectif de ses équipes » sur une ligne avec sa liste de choix), « Temps par vol » (ce que portait « Ses temps par vol et ses débits »), « Réglages avancés » (« Il travaille en même temps que », les superviseurs, le rattachement, la place sur le plan) ; un onglet vide n'est pas montré. « n réglages ne jouent pas ici » : une ligne. Chaque alerte : une ligne de moins de douze mots, avec son lien. Derrière le « ? » : ce que disaient les choix de l'effectif, le détail des alertes, les explications, « L'arrivée des retours », chaque réglage qui ne joue pas et sa raison. « Chemins qui passent ici : » et ses chemins en liens. |
+| La fiche d'une équipe | « Plus de réglages : certains jours, ordre, pauses, arrêts, heures propres… » et « Arrêt programmé », repliés ; « n réglages ne jouent pas ici », replié ; les « ? » de ses champs ; « Ce qu'elle prépare » : les têtes qui cochent une rangée ou une colonne ; « Dans l'ordre : » en étiquettes à cliquer, et « cliquez une commande pour voir son chemin » ; les explications et les bilans (plonge, tunnels, relais, fusion, ligne du robot, chauffeurs) | « Plus de réglages » et « Arrêt programmé » : leurs réglages sous leur titre, sans repli. « n réglages ne jouent pas ici » : une ligne. Les têtes de la grille sont des étiquettes : on coche commande par commande. « Dans l'ordre : » : une ligne de texte, les premières commandes puis « et n autres ». La phrase « Ce qu'elle prépare : cochez ses commandes. ». Derrière le « ? » : l'ordre entier, les explications, les bilans, ce que disaient ses « ? », chaque réglage qui ne joue pas et sa raison. Le chemin d'une commande se lit dans « Chemins ». |
+| Chemins | « + Ajouter un chemin », replié ; « Points à regarder ici » (et « Information ») ; « Qui le suit » et « Commandes exclues et ajoutées », repliés ; la liste en groupes repliables ; « Cliquez une étape… » et « Tirez le rond… », sous le schéma ; « Chaque chemin : ses étapes, les commandes qui le suivent, et l'équipe de chacune à chaque étape. » | Un bouton, qui ouvre le nom, « Partir de » et « Créer » à la place de la fiche. Une ligne « N points à regarder sur les chemins. » et « Les voir dans Contrôles → » ; chaque point est dans « Contrôles », avec son bouton (ce qui reste de l'organisation d'avant y entre, avec son geste). Trois vues : « Schéma » (le schéma, sa barre, le tableau de l'étape choisie), « Qui le suit » (les classes, les exceptions, « Une autre commande suit ce chemin », un tableau Commande · Son chemin · Pourquoi), « Commandes retirées » (retirer, remettre, ajouter). Une liste plate, le genre d'un chemin dit sous son nom. Les deux phrases du schéma derrière le « ? ». La phrase « Chaque chemin : ses étapes et les commandes qui le suivent. ». |
+| Réglages | « Ce qui est propre à une équipe (ses tunnels, ses chauffeurs, ses horaires) se règle dans la fiche de son service… Les vols et la planche retour sont dans Vols. » | Derrière le « ? ». La page garde sa phrase. |
+| Contrôles | « N autres informations », replié ; « Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle. » ; « Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer. » | Tous les points se lisent ; chaque colonne défile dans sa zone. La phrase « Chaque point mène là où il se règle. » ; l'ancienne derrière le « ? », avec « Rien de bloquant » et ce qu'il veut dire ; la colonne vide dit « Rien de bloquant. ». Les textes des points ne changent pas. |
+| Fichiers | Les deux « ? » (« Où vivent vos données ? », « Comment se passe la restauration ? »), « Site et fichier local : deux stockages », « Les limites connues », repliés ; la carte « Ce que le calcul ne sait pas faire » ; « Tout sauvegarder ou restaurer un fichier ; et, classeur par classeur… » ; « Sauvegardez avant de fermer… » ; « Sans les vols : ni les mois passés. » ; « Ce fichier contient le plan réel de l'unité : gardez-le hors du dépôt public. » ; « Un classeur par ligne : exportez-le… Une équipe, un service ou un temps par vol se règle aussi un par un, dans L'unité › Services et équipes → » ; le tableau sous la sauvegarde | Deux vues. « Sauvegarde » : les quatre boutons, trois rangées (la dernière sauvegarde, la place prise, ce que l'outil garde dans ce navigateur), « Ce fichier contient le plan réel : ne le publiez pas. », la version servie. « Classeurs Excel » : le même tableau, « Exportez un classeur, modifiez-le dans Excel, puis réimportez-le. » ; un classeur vide est un lien. Un seul « ? » : les quatre replis, « Ce que le calcul ne sait pas faire », les phrases d'avant, la ligne d'alerte entière et le lien vers « Services et équipes ». La phrase « Sauvegardez votre travail, ou passez par Excel. ». |
+
+**Les onglets et les vues.** La fiche d'un service a trois onglets (« Équipes »,
+« Temps par vol », « Réglages avancés »), la fiche d'un chemin trois vues
+(« Schéma », « Qui le suit », « Commandes retirées »), « Fichiers » deux
+(« Sauvegarde », « Classeurs Excel ») ; une barre à la manière de « Liste ·
+Étapes » (`fiches-aide.js`, `barre`). Le choix vaut pour la visite de la page ;
+un lien venu d'ailleurs ouvre le bon : « Contrôles », la fiche d'une commande
+ou « Aller à… » ouvrent l'onglet d'un service ; « Importer ou exporter :
+Fichiers → » ouvre « Classeurs Excel ». Un onglet vide n'est pas montré.
+
+**Le « ? » des fiches.** Les explications d'une fiche, le détail de ses
+alertes et de ses bilans, chaque réglage qui ne joue pas et sa raison passent
+derrière le « ? » de la page (`fiches-aide.js`, partagé par les fiches d'un
+service, d'une équipe et d'un chemin). Un champ y garde sa valeur.
+
+**« Ce qu'elle prépare » : commande par commande.** Les têtes de compagnie et
+de classe de la grille d'une équipe sont des étiquettes : elles ne cochent plus
+toute une rangée ni toute une colonne (décision du chef de projet : les chemins
+se font à la main, cela sert de contrôle).
+
+**« Chemins » et « Contrôles ».** Les points que « Chemins » montrait dans
+« Points à regarder ici » sont dans « Contrôles », chacun avec son bouton
+(règle 4). Ce qui reste de l'organisation d'avant (handling commande par
+commande, postes de mise à disposition, service remplacé par une mise à
+disposition, postes par vagues, copie d'avant la fusion) y entre, avec ses
+mots et son geste, qui se fait dans « Contrôles ». Trois renvois vers une autre
+page sont des liens et non des boutons : « Les voir dans Contrôles → »,
+« Régler dans la fiche d'une commande → », « Importer ou exporter : Fichiers
+→ ». Dans « Contrôles », tous les points se lisent ; une colonne vide le dit en
+peu de mots (« Rien de bloquant. », « Rien à corriger. »).
+
+**« Réglages » : les sections après la première.** La page tient le budget.
+Les huit sections qui suivent « Simulation » gardent les « ? » de leurs
+réglages, leurs « Réglages avancés » et des phrases d'état que la maquette ne
+décrit pas : le test les borne (`RESTE_REGLAGES`), elles ne peuvent que
+baisser. La suite est une question au maître d'œuvre (RAPPORT PROMPT 45c,
+section 11).
+
+**« Fichiers ».** « Sauvegarde » : les quatre boutons, puis trois rangées (la
+dernière sauvegarde, la place prise dans le navigateur, ce que l'outil garde),
+une ligne d'alerte de moins de douze mots (« Ce fichier contient le plan réel :
+ne le publiez pas. »), la version servie. « Classeurs Excel » : le même
+tableau ; un classeur vide est un lien, « Importer » et « Exporter » restent
+des boutons de rangée. Un seul « ? » porte ce que disaient les quatre « ? » de
+la page, « Site et fichier local : deux stockages », « Ce que le calcul ne sait
+pas faire » et « Les limites connues ».
+
+Code : `services-page.js`, `services-page.css`, `jouent-vue.js`,
+`fiches-aide.js` (nouveau), `chemins-page.js`, `chemins-page.css`,
+`ateliers.js` (`pointsAnciens`), `controles-page.js`, `controles-page.css`,
+`reglages-page.js`, `fichiers-page.js` (`poserVues`, `montrerVue`,
+`vueDuLieu`, `direGarde`), `fichiers-page.css`, `sim.js`
+(`sourcesProblemes`, `gesteControlesSeul`, `ouvrirPageAide`, `initFichiers`),
+`onglets.js`, `index.html`. Contrôlé par
+`tests/dernieres-pages-charte-browser.cjs` (nouveau : chaque page, fiche,
+onglet et vue au budget, deux thèmes, les deux unités fictives ; chaque chose
+retrouvée ; les liens d'ailleurs ouvrent le bon onglet ; `pages` vide ; le
+résultat d'une journée, celui de la base ; tout s'atteint à 1 366 × 768 sur la
+grande unité), `tests/charte-mesure-listes-browser.cjs` et
+`tests/fiches-aide.test.cjs` (nouveaux), `tests/charte-budget-browser.cjs`,
+`tests/controles-page.test.cjs`, `tests/fichiers-page.test.cjs` et les tests
+des pages.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

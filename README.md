@@ -598,7 +598,8 @@ le rouge ne sert qu’aux retards.
      corriger » ; le temps par vol se lit, et se règle dans la fiche du
      service. Repliées : « Qui le suit » (ses classes, ses exceptions, le
      chemin de chacune de ses commandes, une variante pour l’une d’elles) et
-     « Commandes exclues et ajoutées ». « Suivre ces commandes dans les
+     « Commandes exclues et ajoutées » (depuis l’évolution 35 : trois vues,
+     « Schéma », « Qui le suit », « Commandes retirées », sans repli). « Suivre ces commandes dans les
      résultats » mène à « Détails › Commandes ». La page ne défile pas :
      chaque colonne défile seule ; texte de 13 px au moins. **« Chemins »
      est une seule entrée du menu, sans onglets internes** (c2) : « Vue
@@ -767,7 +768,7 @@ le rouge ne sert qu’aux retards.
         général », qui absorbe la charge — ou que ses personnes y viennent en
         renfort, ou aillent ailleurs) — une phrase à compléter dans « Plus de
         réglages », un badge ⚡ qui dit si elle travaille aujourd’hui.
-        « Plus de réglages », replié : certains jours ⚡, l’ordre à la main,
+        « Plus de réglages », replié (sans repli depuis l’évolution 35) : certains jours ⚡, l’ordre à la main,
         les pauses, les arrêts, les heures propres, la ligne robot ; sa ligne
         dit ce qui y est réglé (« ⚡ certains jours · 1 pause »). Un service qui sert tout le monde se règle en une fiche
         (horaires, vagues) et une grille « Qui en a besoin ? » ; la plonge et
@@ -2303,7 +2304,8 @@ calcul reste celui que le classeur décrit.
 
 Ce que la page signale se range en **trois niveaux**, dits avec les mêmes
 mots partout — « Contrôles » (le panneau des Problèmes, avant l’évolution 22 d), le nombre du menu et ceux des
-onglets, « Points à regarder ici » dans les pages d’équipes, « Contrôles
+onglets, « Points à regarder ici » dans les pages d’équipes (depuis
+l’évolution 35, une ligne de « Chemins » qui mène à « Contrôles »), « Contrôles
 détaillés », la Synthèse, l’état du calcul :
 
 | Niveau | Ce qu’il veut dire | Exemples |
@@ -2764,7 +2766,8 @@ et « Récap des temps ». Le récap est le tableau de tous les temps par vol,
 le même panneau et les mêmes champs, dessiné une rangée par commande de la
 liste, une colonne par service, puis « Total par vol », « Vols » et « Sur la
 journée ». Il n’existe qu’à cet endroit : l’entrée « Tous les temps par vol »
-de « Services et équipes » et « Aller à… » y mènent.
+de « Services et équipes » (un lien en tête de la page depuis l’évolution 35)
+et « Aller à… » y mènent.
 
 **La liste se fait sur les réglages** (retouche 42.1 g) : sur une unité sans
 liste, « En faire ma liste » la fait sans attendre aucun vol
@@ -3096,6 +3099,44 @@ Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Six pages tiennent le
 budget de la charte (version 1, évolution 34) ». Le contrôle :
 `node tests/six-pages-charte-browser.cjs`.
 
+## Les dernières pages tiennent le budget de la charte (évolution 35)
+
+« Services et équipes » et ses deux fiches, « Chemins », « Réglages »,
+« Contrôles » et « Fichiers » tiennent le budget de la règle 8 de la charte,
+sans dette, dans les deux thèmes : `tests/charte-dette.json` ne porte plus
+aucune page. Rien de ce qui se repliait ne se perd. Aucun calcul ne change ; la
+sauvegarde non plus.
+
+- **La règle 8 réécrite** : les mots et les phrases d’une liste ne comptent
+  pas, ni les gestes d’une rangée de tableau ou de liste, ni les étapes d’un
+  schéma ; trois exceptions (la grille de tous les temps, la Synthèse, la vue
+  « Étapes »). La mesure reconnaît une liste plate (un seul cadre, des rangées
+  bord à bord, un trait entre deux) et jamais une barre de boutons.
+- **Services et équipes** : une liste plate ; « + Ajouter un service » ouvre
+  ses champs à la place de la fiche ; « Tous les temps par vol : Commandes → »
+  en tête de page. La fiche d’un service : trois onglets, « Équipes », « Temps
+  par vol », « Réglages avancés » ; chaque alerte sur une ligne courte ; le
+  détail derrière le « ? ».
+- **La fiche d’une équipe** : plus rien ne se replie ; on coche ce qu’elle
+  prépare commande par commande (les têtes de la grille sont des étiquettes) ;
+  « Dans l’ordre : » est une ligne de texte.
+- **Chemins** : une liste plate ; trois vues, « Schéma », « Qui le suit »,
+  « Commandes retirées » ; « N points à regarder sur les chemins. » mène à
+  « Contrôles », où chaque point a son bouton, ceux de l’organisation d’avant
+  compris.
+- **Réglages** et **Contrôles** : une phrase chacune, le reste derrière le
+  « ? » ; dans « Contrôles », tous les points se lisent, chaque colonne défile
+  seule.
+- **Fichiers** : deux vues, « Sauvegarde » (les quatre boutons, la dernière
+  sauvegarde, la place prise, ce que l’outil garde, une ligne d’alerte, la
+  version) et « Classeurs Excel » (le tableau ; un classeur vide est un lien) ;
+  un seul « ? » pour les limites et les explications. « Importer ou exporter :
+  Fichiers → » ouvre « Classeurs Excel ».
+
+Le détail est dans `docs/CAHIER_DES_CHARGES.md`, « Les dernières pages
+tiennent le budget de la charte (version 1, évolution 35) ». Le contrôle :
+`node tests/dernieres-pages-charte-browser.cjs`.
+
 ## Fichiers et vérification
 
 | Fichier | Rôle |
@@ -3329,6 +3370,9 @@ budget de la charte (version 1, évolution 34) ». Le contrôle :
 | `tests/non-regression-20.test.cjs` | La non-régression de l’évolution 20 (v1, partie e), sans navigateur : avec ses quatre réglages (zone partagée, disposition, zone d’attente du chargement, rayonnages), le JSON des outils d’une journée et d’une période et chaque feuille de leurs classeurs sont ceux d’une sauvegarde sans réglage ; sur la journée fictive du plan rejoué, le même résultat, les mêmes indicateurs, les mêmes réponses ; une sauvegarde d’avant se relit sans aucun de ces réglages et donne le site de référence ; les réglages jouent (un autre site), sans rien changer d’autre à l’état des équipes ni à ce que le calcul lit. |
 | `tests/direct-legende-browser.cjs` | La légende d’« En direct » (v1, évolution 34 ; un coin à déplier depuis la correction 21 d), à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes, sur l’unité fictive : plus rien à déplier ni sur la toile que la barre de la caméra ; le « ? » de la page ouvre la légende à côté de la toile (les personnes, ce qui circule, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ». |
 | `tests/six-pages-charte-browser.cjs` | Évolution 34 (v1) : « Détails » (Commandes, Vols, Stocks et retours), « Programme des vols », « Planche retour » et « En direct » tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; ce qui se repliait est à sa place nouvelle (le « ? », « Liste · Étapes », « Trier par », les compteurs, « Par heure · Jour par jour », « Règles d’import » et ses gestes défaits, « Classes ramenées », la légende) ; `tests/charte-dette.json` ne porte plus aucune des six pages ; le résultat d’une journée est celui de la base du prompt, à l’octet près. Retouche 45b.1 : la vue « Étapes » et la planche à trois lignes tiennent le budget avec leur exception ; « Programme des vols » le tient juste après l’import d’un export fictif de l’ERP qui écarte des livraisons pour chaque raison, son rapport en une ligne et dans un panneau à côté. |
+| `tests/dernieres-pages-charte-browser.cjs` | Évolution 35 (v1) : « Services et équipes », la fiche d’un service (chacun de ses onglets), la fiche d’une équipe, « Chemins » (chaque vue, l’étape choisie, l’ajout), « Réglages » (chaque section), « Contrôles » et « Fichiers » (ses deux vues) tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; chaque chose qui se repliait est retrouvée (le « ? », les onglets, les vues, les points dans « Contrôles ») ; les liens venus d’ailleurs ouvrent le bon onglet ; `pages` de `tests/charte-dette.json` est vide ; le résultat d’une journée est celui de la base du prompt, à l’octet près ; tout s’atteint à la souris à 1 366 × 768 sur la grande unité. |
+| `tests/charte-mesure-listes-browser.cjs` | La mesure de la règle 8 (v1, évolution 35 a), sur 18 écrans fabriqués : une liste plate est reconnue (un seul cadre, des rangées du même genre bord à bord, un trait entre deux), ses mots et ses phrases ne comptent pas, les boutons de ses rangées sont des gestes ; une barre de boutons, des cartes, des sections ou une rangée à titre n’en sont pas ; les boutons du corps d’un tableau et les étapes d’un schéma ne comptent pas. |
+| `tests/fiches-aide.test.cjs` | Le « ? » des fiches (v1, évolution 35 c), sans navigateur (`fiches-aide.js`) : les mots comptés comme la mesure de la règle 8 ; une alerte coupée à onze mots ; des noms, puis le nombre de ceux qui restent ; la barre des onglets, à la manière de « Liste · Étapes » ; ce qu’une fiche envoie derrière le « ? » de la page. |
 | `tests/details-vols-charge-browser.cjs` | « Détails › Vols » sur une unité chargée (v1, retouche 45b.1 b) : la grande unité fictive, son handling 24 h/24 et ses chauffeurs calculés, deux thèmes, 1 366 × 768 : les compteurs et la première rangée dans l’écran, le budget tenu ; chaque compteur à la souris ; la dernière rangée et le bas du plan des chauffeurs à la molette ; « Le handling ↓ » (souris, clavier), absent sans handling ; « Détails › Commandes » et « Stocks et retours » atteints jusqu’en bas. Il échoue sur 57e16a7. |
 | `tests/commande-retirer-browser.cjs` | Retirer une commande du programme depuis sa fiche (v1, retouche 45b.1 c) : sur l’unité fictive sans liste des compagnies, chaque commande de « Détails › Commandes » se retire depuis sa fiche, puis se remet depuis « Chemins » ; « Annuler », ↶ et ↷ ; avec une liste, « Retirer du programme » et « Ôter de la liste », nommés à part, chacun avec ce qu’il fait ; le budget de la fiche, telle qu’elle s’ouvre, sur les deux unités. |
 | `tests/captures-correction-21-browser.cjs` | Les captures de contrôle de la correction 21 (v1), sur l’unité fictive, en thème clair et sombre, à 1 366 × 768 et 1 920 × 1 080 : deux services d’une même zone avec chacun des lots en attente (une seule file, aucun recouvrement) ; un site disposé, à l’ouverture (l’angle de l’évolution 21 f) ; le poste de travail réglé pour tout un service ; la légende à l’ouverture, puis dans l’autre état (dépliée : 20 % de la toile au plus). Chaque capture vérifiée et gardée hors du dépôt (`$ORY_CAPTURES`). Dans la page : le résultat, les indicateurs et les réponses de la journée identiques avant, pendant et après. |
@@ -3498,7 +3542,7 @@ budget de la charte (version 1, évolution 34) ». Le contrôle :
 | `tests/commande-fiche.test.cjs` / `tests/commande-fiche-browser.cjs` | La fiche d’une commande (v1, évolution 28 d), sur l’unité fictive : une rangée par étape ; le temps par vol se lit dans la fiche, dans le récap et dans la fiche du service ; une étape « à compléter » ; changer de chemin ; copier, retirer, comparer ; chaque geste se défait en un pas ; sans geste, la même sauvegarde |
 | `tests/commandes-recap.test.cjs` / `tests/commandes-recap-browser.cjs` | Le récap des temps (v1, évolution 28 e), sur l’unité fictive : les deux vues ; une rangée par commande de la liste, dans son ordre ; les valeurs sont celles des fiches ; une valeur changée dans le récap se lit dans la fiche de la commande et dans celle du service ; l’entrée de « Services et équipes » et « Aller à… » y mènent ; un jour sans vol, « aucun vol » |
 | `tests/captures-evolution-28-browser.cjs` | Les captures de contrôle de l’évolution 28 (v1, f), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : la fiche d’une commande complète, une fiche avec une étape « à compléter », la fiche d’une commande fixe, « Commandes » un jour où une compagnie ne part pas, le récap des temps ; depuis la retouche 42.1, « Contrôles » et « Commandes » sur une unité sans liste, et la fiche ouverte sur la grande liste fictive. Les captures restent hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
-| `tests/charte-budget-browser.cjs` / `tests/charte-couleurs.test.cjs` / `tests/charte-dette.json` | La charte tenue par des tests (v1, évolution 26 a) : le budget d’une page (règle 8) et aucune couleur écrite en dur (règle 12) ; l’écart d’avant relevé dans `charte-dette.json`, qui ne peut que baisser |
+| `tests/charte-budget-browser.cjs` / `tests/charte-couleurs.test.cjs` / `tests/charte-dette.json` | La charte tenue par des tests (v1, évolution 26 a) : le budget d’une page (règle 8) et aucune couleur écrite en dur (règle 12) ; l’écart d’avant relevé dans `charte-dette.json`, qui ne peut que baisser ; depuis l’évolution 35, la règle 8 réécrite (les listes, les gestes d’une rangée), et `charte-dette.json` ne porte plus aucune page |
 | `tests/captures-evolution-25-browser.cjs` | Les captures de contrôle du nouveau visuel (v1, évolution 25 g), sur l’unité fictive et un programme daté fictif, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre : chaque page du menu (« En direct » en relief), « En direct » à plat, l’accueil de l’application (son bandeau au fond du menu), la fiche d’un service par compagnie avec des champs saisis et des champs vides, le tableau de tous les temps par vol (une compagnie dépliée), un chemin ouvert, la carte « Couleurs des compagnies » dépliée, une notification avec « Annuler », une question, la palette « Aller à… », la page d’entrée. Chaque capture est vérifiée : sa taille, le fond de la page et celui du menu pour le thème, ce qu’elle doit montrer, la fenêtre qui ne défile pas, aucun texte sous 13 px (12 px à l’écran dans un dessin). Les captures restent hors du dépôt (`$ORY_CAPTURES`, ou un dossier temporaire) |
 | `tests/ouvrir-sans-changer-browser.cjs` | Ouvrir une page ne change jamais le résultat (v1, correction 24 a), sur l’unité fictive et un programme daté fictif, à 1 366 × 768 : après le chargement, puis une fois la période simulée, puis après un réglage, toutes les pages du menu une à une (sections dépliées, survol), chaque onglet de « Détails » et du Planning (jours de travail, échelles, rangées), dans l’ordre puis dans l’ordre inverse — le résultat champ par champ, les réponses de la Synthèse, chaque entrée de la sauvegarde et la révision des données sont les mêmes avant et après ; un recalcul rend le même résultat sans rien écrire ; un réglage, lui, les change |
 | `tests/etat-sauvegarde.test.cjs` | `etat-sauvegarde.js` sans navigateur (v1, correction 24 b) : la mémoire relue (absente, abîmée), celle d’un navigateur d’avant, les trois états et leurs mots (l’heure, la date un autre jour), ce qui compte comme un changement (un réglage oui ; l’effectif calculé reporté et les commandes d’une équipe « par compagnie » non) ; `stockage.js` signale chaque donnée vraiment écrite ; la page de secours a les neuf entrées de « Tout sauvegarder », dans l’ordre, et reste autonome |
