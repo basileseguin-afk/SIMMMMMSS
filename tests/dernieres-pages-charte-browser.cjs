@@ -23,6 +23,11 @@
  *      qui ouvre ses champs à la place de la fiche ; la liste est plate ; la fiche a trois vues, « Schéma · Qui le suit ·
  *      Commandes retirées » ; les deux phrases sous le schéma sont derrière le « ? » ; un lien venu d'ailleurs ouvre la
  *      bonne vue ;
+ *   6. « Réglages » : une seule phrase d'explication sur la page, l'autre derrière le « ? » ; la section qui s'ouvre
+ *      d'abord tient le budget, les autres n'ont que ce que la maquette du prompt ne décrit pas (`RESTE_REGLAGES`) ;
+ *      « Contrôles » : la phrase de la page tient en moins de douze mots, celle d'avant est derrière le « ? » ; « N autres
+ *      informations » ne se déplie plus, tous les points se lisent, chaque colonne défile dans sa zone ; leurs textes
+ *      sont ceux du registre ; sans point bloquant, la page tient encore le budget ;
  *   9. tests/charte-dette.json ne porte plus aucune des pages du prompt ;
  *  10. le résultat d'une journée est celui de la base du prompt (9950d91), à l'octet près.
  * Unité, vols, compagnies et équipes fictifs. */
@@ -416,13 +421,90 @@ async function pointsAnciens(page) {
   await page.evaluate(a => Sim.ateliers.changer(() => { Sim.ateliers.state = JSON.parse(a); }, ''), avant); await attendre(page, 300);
 }
 
+/* ---- « Réglages » et « Contrôles » --------------------------------------------------------------------------------- */
+
+/** La phrase de « Réglages » qui passe derrière le « ? » (reglages.js, commun avec la version 2). */
+const AILLEURS = 'Ce qui est propre à une équipe (ses tunnels, ses chauffeurs, ses horaires) se règle dans la fiche de son service, L’unité › Services et équipes. Les vols et la planche retour sont dans Vols.';
+/**
+ * Les sections de « Réglages » au-delà de la première gardent les « ? » de leurs réglages et leurs « Réglages avancés »
+ * (repliés), et des phrases qui disent l'état d'un réglage : la maquette du prompt ne les décrit pas (RAPPORT 45c,
+ * section 11). Leurs écarts au plus, qui ne peuvent que baisser ; ils étaient tous plus hauts d'une phrase.
+ */
+const RESTE_REGLAGES = {
+  retours: { phrases: 1, deplier: 1 }, materiel: { phrases: 1, deplier: 2 }, rythme: { deplier: 1 }, pauses: { phrases: 1, deplier: 1 },
+  'heures-sup': { phrases: 1, deplier: 1 }, renforts: { phrases: 1, deplier: 2 }, ordre: { phrases: 1, deplier: 1 }, spml: { phrases: 1, deplier: 1 },
+  seuils: { phrases: 3, deplier: 2 }
+};
+
+/** 1, 2, 6. Chaque section de « Réglages » : la première au budget, les autres sans plus que `RESTE_REGLAGES`. */
+async function budgetReglages(page, ou, verifierAtteinte) {
+  await nav.aller(page, 'rg-simulation'); await attendre(page, 300); await sansNotifs(page);
+  const ids = await page.locator('#view-reglages [data-rs-choisir]').evaluateAll(bs => bs.map(b => b.dataset.rsChoisir));
+  assert.equal(ids.length, 10, ou + ' : les dix sections');
+  for (const id of ids) {
+    await page.locator(`#view-reglages [data-rs-choisir="${id}"]`).click(); await attendre(page, 200);
+    const m = await L.mesurer(page, 'rg-simulation'), reste = RESTE_REGLAGES[id] || {};
+    for (const [k, v] of Object.entries(m.ecart)) assert.ok(v <= (reste[k] || 0), ou + ', Réglages › ' + id + ' : ' + L.dire('rg-simulation', m));
+    assert.equal(m.detail.longues.some(p => /Ce qui est propre à une équipe/.test(p)), false, ou + ', ' + id + ' : la phrase d’ailleurs est derrière le « ? »');
+    if (verifierAtteinte) await atteignable(page, '#view-reglages', ou + ', Réglages › ' + id);
+  }
+  await page.locator('#view-reglages [data-rs-choisir="' + ids[0] + '"]').click(); await attendre(page, 200);
+  await auBudget(page, 'rg-simulation', ou + ', Réglages');
+}
+
+/** 6. « Réglages » : une phrase sur la page, l'autre derrière le « ? » ; « Remettre… » reste sous la liste. */
+async function reglages(page) {
+  await nav.aller(page, 'rg-simulation'); await attendre(page, 300);
+  const m = await L.mesurer(page, 'rg-simulation');
+  assert.deepEqual(m.detail.longues, ['Les réglages de la simulation, une section à la fois : choisissez-la à gauche.'], 'une seule phrase d’explication');
+  assert.ok((await aide(page)).includes(AILLEURS), 'l’autre est derrière le « ? »');
+  assert.deepEqual(await page.locator('#view-reglages .rs-pied').evaluate(p => [!!p.querySelector('.rg-ailleurs'), !!p.querySelector('#rg-reset')]), [false, true]);
+}
+
+/** 1, 2, 6. « Contrôles » au budget ; tous les points se lisent ; chaque colonne défile dans sa zone. */
+async function budgetControles(page, ou, verifierAtteinte) {
+  await nav.aller(page, 'mu-pas'); await attendre(page, 300); await sansNotifs(page);
+  await auBudget(page, 'mu-pas', ou + ', Contrôles');
+  const c = await page.evaluate(() => ({ avis: Sim.unite.avisMontres.length, points: document.querySelectorAll('#mu-pas .ct-point').length,
+    replis: document.querySelectorAll('#mu-pas details, #mu-pas .ct-plus').length,
+    colonnes: [...document.querySelectorAll('#mu-pas .ct-liste')].map(l => [getComputedStyle(l).overflowY, l.clientHeight > 0, l.scrollHeight > l.clientHeight + 1]) }));
+  assert.equal(c.replis, 0, ou + ' : plus rien ne se replie');
+  assert.equal(c.points, c.avis, ou + ' : tous les points se lisent');
+  assert.deepEqual(c.colonnes.map(x => x.slice(0, 2)), [['auto', true], ['auto', true], ['auto', true]], ou + ' : chaque colonne défile dans sa zone');
+  if (verifierAtteinte) {
+    assert.ok(c.colonnes.some(x => x[2]), ou + ' : une colonne au moins dépasse sa zone, et défile');
+    await atteignable(page, '#mu-pas', ou + ', Contrôles');
+  }
+}
+
+/** 6. « Contrôles » : la phrase de la page, celle d'avant derrière le « ? » ; les textes des points ; sans point bloquant. */
+async function controles(page) {
+  await nav.aller(page, 'mu-pas'); await attendre(page, 300);
+  const phrase = L.net(await page.locator('#view-intro').innerText());
+  assert.equal(phrase, 'Chaque point mène là où il se règle.');
+  assert.ok(nMots(phrase) < 12, 'la phrase de la page tient en moins de douze mots');
+  const t = await aide(page);
+  for (const x of ['Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle.',
+    '« Rien de bloquant » : le calcul se fait, et chaque commande a une équipe pour la préparer.']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
+  // Les textes des points sont ceux du registre, inchangés (ils seront raccourcis au prompt suivant).
+  const r = await page.evaluate(() => ({ registre: Sim.unite.avisMontres.map(p => [p.titre, p.detail || '']),
+    page: [...document.querySelectorAll('#mu-pas .ct-point .ct-corps')].map(c => [c.querySelector('b').textContent, (c.querySelector('span') || {}).textContent || '']) }));
+  assert.deepEqual(r.page, r.registre, 'chaque point dit ce que dit le registre');
+  // Sans point bloquant : la colonne le dit en peu de mots, et la page tient le budget.
+  await page.evaluate(() => { const u = Sim.unite, avis = u.a.avis; u.a.avis = () => avis().filter(p => p.niveau !== 'bloquant'); u.rendrePas(); u.a.avis = avis; });
+  await attendre(page, 150);
+  assert.equal(await page.locator('#mu-pas .ct-niveau.bloquant .ct-vide').innerText(), 'Rien de bloquant.');
+  await auBudget(page, 'mu-pas', 'Contrôles sans point bloquant');
+  await page.evaluate(() => Sim.unite.rendrePas()); await attendre(page, 150);
+}
+
 /* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
 
 /** 9. La dette ne porte plus les pages du prompt. */
 function dette() {
   const d = JSON.parse(fs.readFileSync(path.join(__dirname, 'charte-dette.json'), 'utf8'));
   const restent = PAGES.filter(p => d.pages[p]);
-  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe', 'mu-flux'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
+  assert.deepEqual(restent.filter(p => ['mu-services', 'fiche-service', 'fiche-equipe', 'mu-flux', 'rg-simulation', 'mu-pas'].includes(p)), [], 'la dette ne porte plus ces pages : ' + restent.join(', '));
 }
 
 /** 10. Le résultat d'une journée : celui de la base, à l'octet près. */
@@ -441,7 +523,12 @@ async function principal() {
       await budgetServices(page, theme + ', fictive', false);
       await budgetEquipes(page, theme + ', fictive', false);
       await budgetChemins(page, theme + ', fictive', false);
-      if (theme === 'clair') { await services(page); await liensVersServices(page); await equipes(page); await chemins(page); await pointsAnciens(page); }
+      await budgetReglages(page, theme + ', fictive', false);
+      await budgetControles(page, theme + ', fictive', false);
+      if (theme === 'clair') {
+        await services(page); await liensVersServices(page); await equipes(page); await chemins(page); await pointsAnciens(page);
+        await reglages(page); await controles(page);
+      }
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
@@ -451,6 +538,8 @@ async function principal() {
       await budgetServices(page, 'clair, grande', true);
       await budgetEquipes(page, 'clair, grande', true);
       await budgetChemins(page, 'clair, grande', true);
+      await budgetReglages(page, 'clair, grande', true);
+      await budgetControles(page, 'clair, grande', true);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

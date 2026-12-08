@@ -97,16 +97,10 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   // Les mêmes avis, au même niveau : colonne par colonne, les titres du registre, dans l'ordre.
   for(const n of ['bloquant','corriger','information'])
     assert.deepEqual(await page.locator(`${C} .ct-niveau.${n} .ct-point .ct-corps>b`).evaluateAll(bs=>bs.map(b=>b.textContent)),de(r,n).map(p=>p.titre),n+' : les avis du registre');
-  // Trois informations d'emblée ; les suivantes sont repliées, et se déplient.
+  // Toutes les informations se lisent, sans repli (PROMPT 45c f ; avant : trois d'emblée, les suivantes repliées).
   const infos=page.locator(`${C} .ct-niveau.information`);
-  assert.equal(await infos.locator('.ct-point:visible').count(),Math.min(nI,3),'trois informations au plus se lisent d’emblée');
-  if(nI>3){
-    const plus=infos.locator('details.ct-plus');
-    assert.equal(await plus.evaluate(d=>d.open),false,'au-delà de trois, les informations sont repliées');
-    assert.match(await plus.locator('summary').innerText(),new RegExp('^'+(nI-3)+' autres? informations?$'));
-    await plus.locator('summary').click();await attendre(150);
-    assert.equal(await infos.locator('.ct-point:visible').count(),nI,'elles se déplient');
-  }
+  assert.equal(await infos.locator('.ct-point').count(),nI,'chaque information est un point de la colonne');
+  assert.equal(await infos.locator('details').count(),0,'plus rien ne se replie');
   assert.match(await infos.innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
   // Chaque avis a un bouton nommé par sa destination ; celui d'une information se lit (« Voir dans… »).
   // Correction 23 (c) : le point bloquant porte sur les services où la commande est attendue — un bouton par service, à
@@ -205,7 +199,7 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
     assert.equal(await page.locator('#menu .so-badge').count(),0,'plus de pastille au menu');
     // « Contrôles » : deux colonnes vides le disent en une phrase ; l'information reste lisible.
     await ouvrirControles();
-    assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),/^Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer\.$/);
+    assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),/^Rien de bloquant\.$/);
     assert.match(await page.locator(`${C} .ct-niveau.corriger .ct-vide`).innerText(),/^Rien à corriger\.$/);
     assert.deepEqual(await page.locator(`${C} .ct-niveau .ct-n`).allInnerTexts(),['0','0',String(de(r,'information').length)]);
     assert.equal(await page.locator(`${C} .ct-niveau.bloquant .ct-point, ${C} .ct-niveau.corriger .ct-point`).count(),0);

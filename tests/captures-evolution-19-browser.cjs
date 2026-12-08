@@ -143,13 +143,14 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
     const pb=await page.evaluate(()=>{const l=Sim.problemes.liste,c=document.querySelector('#menu [data-entree="mu-pas"] .so-badge'),p=document.getElementById('mu-pas');
       return {groupes:[...p.querySelectorAll('.ct-niveau')].map(g=>g.dataset.ctNiveau),compte:+c.textContent,
         problemes:l.filter(a=>a.niveau!=='information').length,infos:l.filter(a=>a.niveau==='information').length,
-        vues:p.querySelectorAll('.ct-niveau.information .ct-points:not(.ct-plus .ct-points) > .ct-point').length,total:c.title,
+        vues:p.querySelectorAll('.ct-niveau.information .ct-points > .ct-point').length,total:c.title,
         handling:l.some(a=>a.niveau==='corriger'&&/aucun handling ne charge cette compagnie/.test(a.titre)),
         sansVol:l.some(a=>a.niveau==='information'&&/aucun vol ce jour-là/.test(a.titre)),
         commande:l.some(a=>a.niveau==='bloquant'&&/préparée/.test(a.titre+a.detail))};});
     assert.deepEqual(pb.groupes,['bloquant','corriger','information'],V+'les trois niveaux, dans l’ordre');
     assert.ok(pb.commande&&pb.handling&&pb.sansVol,V+'un avis de chaque niveau : '+JSON.stringify(pb));
-    assert.ok(pb.compte===pb.problemes&&pb.infos>=1&&pb.vues<=3,V+'la pastille ne compte pas les informations ; trois au plus se lisent d’emblée : '+JSON.stringify(pb));
+    // PROMPT 45c (f) : toutes les informations se lisent (avant : trois au plus d'emblée, les suivantes repliées).
+    assert.ok(pb.compte===pb.problemes&&pb.infos>=1&&pb.vues===pb.infos,V+'la pastille ne compte pas les informations ; toutes se lisent : '+JSON.stringify(pb));
     assert.match(pb.total,/^\d+ bloquants? · \d+ à corriger$/,V+pb.total);
     assert.ok(await aLEcran('#mu-pas .ct-etat')&&await aLEcran('#mu-pas .ct-niveau.bloquant h3'),V+'la page est à l’écran');
     await capturer('problemes');

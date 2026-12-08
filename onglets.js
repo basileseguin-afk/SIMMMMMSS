@@ -156,7 +156,8 @@
         // « Contrôles » : deux pages et un panneau en un (évolution 22 d) — l'état du calcul, puis les avis par niveau.
         // `lisible` (évolution 23 d) : la page se lit ; la lecture seule, qui ferme les autres pages de « Régler », la
         // laisse ouverte, et son entrée passe sous « Lire ».
-        { id: 'mu-pas', jour: true, lisible: true, intro: 'Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle.' }
+        // PROMPT 45c (f) : la phrase de la page tient en moins de douze mots ; celle d'avant est derrière le « ? » (index.html).
+        { id: 'mu-pas', jour: true, lisible: true, intro: 'Chaque point mène là où il se règle.' }
       ] },
     { id: 'fichier', nom: 'Fichiers', ancien: 'Sauvegarde', ico: 'boite', couleur: 'var(--c-unite)', cache: true, bas: true,
       resume: 'Votre travail dans un fichier',

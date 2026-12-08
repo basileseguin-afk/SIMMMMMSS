@@ -9,8 +9,9 @@
  *      du registre (avis.js), au même niveau qu'avant. Une colonne vide le dit
  *      en une phrase. Chaque avis a un bouton nommé par sa destination
  *      (« Régler dans Chemins »), qui mène à la page et à l'endroit où il se
- *      règle, et « C'est voulu » quand il en a un. Au-delà de trois, les
- *      informations sont repliées.
+ *      règle, et « C'est voulu » quand il en a un. Tous les points se lisent
+ *      (PROMPT 45c f : plus d'informations repliées) ; chaque colonne défile
+ *      seule.
  *
  *  Rien n'est calculé de plus : la page lit le registre. `destination`,
  *  `bouton`, `etatDuCalcul`, `direDernier`, `colonnes` et `html` sont purs
@@ -24,10 +25,7 @@
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pic = (nom, classe) => (root.OrlyIcones ? root.OrlyIcones.ico(nom, classe) : '');
-  const pl = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
 
-  /** Les informations montrées d'emblée ; les suivantes sont repliées. */
-  const INFOS_VISIBLES = 3;
   /** Un service sans temps par vol : il se règle dans la section « Ses temps par vol » de sa fiche. */
   const SANS_TEMPS = new Set(['bareme', 'bareme-classe']);
   /** Le champ de la fiche d'une équipe qui règle un point du calcul (correction 23 c) ; sinon, son premier champ. */
@@ -136,7 +134,9 @@
   }
 
   const VIDES = {
-    bloquant: 'Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer.',
+    // PROMPT 45c (f) : court, comme les deux autres ; ce qu'est un point bloquant se lit sous le titre de la colonne, et la
+    // phrase d'avant derrière le « ? » de la page (index.html).
+    bloquant: 'Rien de bloquant.',
     corriger: 'Rien à corriger.',
     information: 'Aucune information.'
   };
@@ -193,14 +193,13 @@
           p.voulu ? `<button type="button" class="btn btn-sm" data-ct-voulu="${esc(p.voulu)}"${vouluGris ? gris : ''} aria-label="${esc(AV.VOULU + ' (' + p.voulu + ')')}" title="${esc(AV.VOULU)}">C’est voulu</button>` : ''}${
           allerGris || vouluGris || gesteGris ? `<small class="ct-raison" id="ct-raison-${i}">${esc(o.motFerme || MOT_FERME)}</small>` : ''}</div></li>`;
     };
+    // Tous les points se lisent, sans repli (PROMPT 45c f) : la colonne défile dans sa zone (controles-page.css).
     const colonne = c => {
-      const nv = c.niveau, replier = nv.id === 'information' && c.avis.length > INFOS_VISIBLES;
-      const vues = replier ? c.avis.slice(0, INFOS_VISIBLES) : c.avis, reste = replier ? c.avis.slice(INFOS_VISIBLES) : [];
+      const nv = c.niveau;
       return `<section class="ct-niveau ${nv.id}${c.avis.length ? '' : ' vide'}" data-ct-niveau="${nv.id}" aria-labelledby="ct-t-${nv.id}">
         <h3 id="ct-t-${nv.id}">${pic(nv.ico)}<span>${esc(nv.nom)}</span><span class="ct-n">${c.avis.length}</span></h3>
         <p class="ct-dit">${esc(nv.dit)}</p>
-        <div class="ct-liste">${c.avis.length ? `<ul class="ct-points">${vues.map(point).join('')}</ul>` : `<p class="ct-vide">${pic('check', 'ico-texte')}${esc(VIDES[nv.id])}</p>`}${
-          reste.length ? `<details class="ct-plus"><summary>${pl(reste.length, 'autre information', 'autres informations')}</summary><ul class="ct-points">${reste.map(point).join('')}</ul></details>` : ''}</div>
+        <div class="ct-liste">${c.avis.length ? `<ul class="ct-points">${c.avis.map(point).join('')}</ul>` : `<p class="ct-vide">${pic('check', 'ico-texte')}${esc(VIDES[nv.id])}</p>`}</div>
       </section>`;
     };
     // La ligne d'état : trois choses côte à côte (pas un paragraphe).
@@ -210,7 +209,7 @@
       <div class="ct-cadre">${colonnes(liste).map(colonne).join('')}</div>`;
   }
 
-  const api = { INFOS_VISIBLES, destination, bouton, boutons, etatDuCalcul, direDernier, colonnes, html };
+  const api = { destination, bouton, boutons, etatDuCalcul, direDernier, colonnes, html };
   if (NODE) { module.exports = api; return; }
   const Base = (root.OrlyCheminsPage && root.OrlyCheminsPage.PageChemins) || (root.OrlyServicesPage && root.OrlyServicesPage.PageServices) || (root.OrlyUnite && root.OrlyUnite.MonUnite);
   if (!Base) { root.OrlyControlesPage = api; return; }
@@ -237,10 +236,8 @@
       const box = root.document.getElementById('mu-pas'); if (!box) return;
       const liste = this.a.avis ? this.a.avis() : [];
       this.avisMontres = liste;
-      const ouvert = box.querySelector('.ct-plus'), deplie = ouvert ? ouvert.open : !!this.infosDepliees;
       this.poser(box, html(liste, { etat: etatDuCalcul(this.at.resultat), dernier: this.a.dernierReglage ? this.a.dernierReglage() : null,
         maintenant: Date.now(), nomPage: this.a.nomPage, verrou: this.verrouille(), ferme: this.a.ferme, motFerme: this.a.motFerme }));
-      const plus = box.querySelector('.ct-plus'); if (plus && deplie) plus.open = true;
     }
 
     /** Un geste d'un point, fait ici : c'est la page qui le fait (`a.geste`). En lecture seule, rien. */
@@ -324,7 +321,6 @@
         const s = e.target.closest && e.target.closest('#mu-pas select[data-ct-action]');
         if (s && s.value) this.faireGeste(s, s.value);
       });
-      d.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ct-plus')) this.infosDepliees = e.target.open; }, true);
     }
   }
 
