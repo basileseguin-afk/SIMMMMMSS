@@ -5,6 +5,31 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-09 — Retouche 45c.1 : « Chemins », les exceptions en une liste plate
+
+Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/` et les
+jumeaux ne changent pas.
+
+- **(a) « Qui le suit » au budget quand les exceptions sont nombreuses.** Les
+  exceptions d'un chemin sont les rangées d'une seule liste plate (règle 11 :
+  un cadre, un trait entre deux rangées) ; « Voir ce chemin » et « La remettre
+  sur ce chemin » restent au bout de leur rangée. Les classes qui le suivent :
+  une liste plate aussi, une classe cochée sur le fond pâle de l'accent, avec
+  un trait d'accent à gauche. « Commandes retirées » : une rangée par commande
+  retirée, sa pastille, et « La remettre au programme » au bout (avant, une
+  suite de pastilles « ↺ »). Plus de suite de cadres séparés dans les trois
+  vues d'un chemin ; une phrase d'explication au plus dans chacune, avec ou
+  sans vols (`chemins-page.js` `exclues`, `chemins-page.css`, `pastilles.js` ;
+  `unite.css`, commun avec la version 2, ne change pas). Test :
+  `tests/dernieres-pages-charte-browser.cjs` (une unité fictive où un chemin a
+  quinze exceptions et vingt et une commandes, avec un chemin à part et un
+  chemin sans commande ; avec ses vols puis à 0 vol, dans les deux thèmes :
+  chaque vue au budget, aucune suite de cadres séparés, une phrase au plus sur
+  la vue entière, tout s'atteint à la souris, les deux gestes d'une exception
+  se font). Il échoue sur la tête d'avant, 497ce92.
+- **(b) Ce journal.** Aucune phrase de `docs/CAHIER_DES_CHARGES.md` ne
+  devient fausse : il ne change pas.
+
 ## 2026-12-08 — Prompt 45c : évolution 35, les dernières pages tiennent le budget de la charte
 
 « Services et équipes » et ses deux fiches, « Chemins », « Réglages »,
