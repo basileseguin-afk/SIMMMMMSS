@@ -2141,12 +2141,11 @@ page sont des liens et non des boutons : « Les voir dans Contrôles → »,
 → ». Dans « Contrôles », tous les points se lisent ; une colonne vide le dit en
 peu de mots (« Rien de bloquant. », « Rien à corriger. »).
 
-**« Réglages » : les sections après la première.** La page tient le budget.
-Les huit sections qui suivent « Simulation » gardent les « ? » de leurs
-réglages, leurs « Réglages avancés » et des phrases d'état que la maquette ne
-décrit pas : le test les borne (`RESTE_REGLAGES`), elles ne peuvent que
-baisser. La suite est une question au maître d'œuvre (RAPPORT PROMPT 45c,
-section 11).
+**« Réglages » : les sections après la première.** La page tenait le budget ;
+les sections qui suivaient la première gardaient les « ? » de leurs réglages,
+leurs « Réglages avancés » et des phrases d'état que la maquette ne décrivait
+pas, et le test les bornait à part. L'évolution 36 les met au budget
+(ci-dessous) ; le test ne les borne plus.
 
 **« Fichiers ».** « Sauvegarde » : les quatre boutons, puis trois rangées (la
 dernière sauvegarde, la place prise dans le navigateur, ce que l'outil garde),
@@ -2172,6 +2171,69 @@ grande unité), `tests/charte-mesure-listes-browser.cjs` et
 `tests/fiches-aide.test.cjs` (nouveaux), `tests/charte-budget-browser.cjs`,
 `tests/controles-page.test.cjs`, `tests/fichiers-page.test.cjs` et les tests
 des pages.
+
+### Les sections de « Réglages » tiennent le budget de la charte (version 1, évolution 36)
+
+Les sections de « Réglages » qui suivent « Horaires des vols » dépassaient la
+règle 8 de la charte : un « ? » à déplier par section ou par champ, des
+« Réglages avancés » repliés, des phrases d'état de plus de douze mots. Les dix
+sections tiennent le budget, sans écart ni borne à part, dans les deux thèmes,
+sur l'unité fictive et sur la grande unité fictive (1 366 × 768), les trois
+réglages qu'on allume (heures supplémentaires, renforts, ordre des lots)
+cochés comme décochés, en haut comme en bas de leur zone. Rien ne se perd :
+chaque chose relevée avant est à l'écran, dans sa section, ou derrière le
+« ? » de la page. Aucun calcul ne change ; la sauvegarde non plus.
+
+**Le « ? » de la page.** La phrase de la page est courte : « Une section à la
+fois : choisissez-la à gauche. » ; celle d'avant, et ce qui se règle ailleurs,
+passent derrière le « ? ». Ouvert, il porte d'abord l'aide de la section
+choisie, sous son nom, puis celle de la page ; il suit quand on change de
+section. Aucune section n'a plus son propre « ? » : un seul à l'écran.
+
+**Dans une section.** « Réglages avancés » ne se replie plus : un titre, un
+trait au-dessus, ses deux à quatre champs. Sous un champ restent son défaut
+(« Défaut : 3 personnes. ») et, s'il est grisé, sa raison en moins de douze
+mots. Une section garde au plus une phrase d'explication de douze mots ou
+plus. Une phrase d'état plus longue garde ses premiers (ou ses derniers) mots,
+« … » marque la coupe, et se lit en entier derrière le « ? » : les mots sont
+ceux d'avant, coupés ou déplacés, jamais récrits.
+
+| La section | Ce qui se dépliait ou débordait | Sa place maintenant |
+|---|---|---|
+| Retours des vols à la plonge | « Réglages avancés » (délai après atterrissage, sale de la veille), repliés ; la phrase du sale de la veille | À plat ; la phrase coupée, en entier derrière le « ? ». La phrase du choix « J+1 » reste : c'est la phrase d'explication de la section. |
+| Matériel en boucle | « Comment la boucle du matériel fonctionne », « Pourquoi par vol ? » | Derrière le « ? ». |
+| Rythme de travail | « À quoi sert le rythme ? » | Derrière le « ? ». |
+| Pauses et présence | « Comment sont comptées les pauses ? » ; la phrase sous la présence | Derrière le « ? » ; la phrase coupée (« Soit 6,5 h de travail effectif… »). |
+| Heures supplémentaires | Son « ? » ; la phrase d'état, éteintes comme allumées | Derrière le « ? » ; la phrase coupée. |
+| Renforts | Son « ? » ; la phrase d'état, éteints, et « Cochez pour ajouter un autre service… », allumés ; une ligne repliée par service dans « Qui peut aider qui » ; « Réglages avancés » | Derrière le « ? » ; les deux phrases coupées ; chaque ligne montre ses cases ; à plat. |
+| Ordre des lots | Son « ? » ; la phrase d'état, éteint | Derrière le « ? » ; la phrase coupée. |
+| Repas spéciaux par cabine | Son « ? » ; la phrase d'état | Derrière le « ? » ; la phrase coupée, ses derniers mots gardés. |
+| Seuils d'alerte | Le « ? » de la section et celui de chaque seuil ; « Réglages avancés » | Derrière le « ? », chacun sous son nom ; sous chaque champ, son défaut ; à plat. |
+
+Chaque réglage s'écrit et se défait comme avant (règle 19) ; la lecture seule
+verrouille comme avant.
+
+**« Détails › Commandes » : les commandes retirées.** Elles étaient une suite
+de pastilles « ↺ » au-dessus du tableau. Elles sont la liste plate de
+« Chemins › Commandes retirées » : un titre « Retirées du programme », une
+rangée par commande (sa compagnie, sa classe), « La remettre au programme » au
+bout, qui écrit ce qu'écrivait la pastille et se défait par « Annuler ».
+Longue, la liste défile dans sa zone, au plus deux cinquièmes de la hauteur, et
+le tableau garde le reste. En lecture seule, la liste se lit et son geste ne se
+montre plus. La page tient le budget avec cinq commandes retirées.
+
+Code : `reglages-page.js` (`ranger`, `couper`, `aidePage`, `avance`),
+`reglages-page.css`, `seuils-vue.js` (option `aide`), `sim.js`
+(`AIDES_DE_PAGE`, les phrases d'état coupées), `ateliers.js`
+(`champSaleVeille`, `rendreClasses`), `onglets.js`, `index.html`,
+`visuel.css`, `lisible.css`, `lecture-seule.css`, `pastilles.js`. Contrôlé par
+`tests/reglages-sections-browser.cjs` (nouveau : chaque chose relevée
+retrouvée, un seul « ? », « Réglages avancés » à plat, tout s'atteint à la
+souris, chaque geste comme à la base, la lecture seule, le résultat d'une
+journée), `tests/dernieres-pages-charte-browser.cjs` (les dix sections au
+budget, réglages éteints puis allumés), `tests/six-pages-charte-browser.cjs`
+(cinq commandes retirées), `tests/reglages-page.test.cjs` et les tests des
+pages.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

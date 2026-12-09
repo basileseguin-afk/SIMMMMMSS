@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-11-27.
+Dernière mise à jour : 2026-12-09.
 
 ## 1. Conduite du projet
 
@@ -150,6 +150,8 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-08 — « Chemins » : la liste des chemins est une liste plate ; « + Ajouter un chemin » ouvre ses champs à la place de la fiche ; la fiche d'un chemin a trois vues, « Schéma », « Qui le suit » (un tableau : Commande, Son chemin, Pourquoi), « Commandes retirées ». « Points à regarder ici » devient une ligne qui compte les points et mène à « Contrôles », où chacun a son bouton.
 - 2026-12-08 — « Contrôles » : tous les points se lisent, sans repli ; chaque colonne défile dans sa zone.
 - 2026-12-08 — « Fichiers » : deux vues, « Sauvegarde » et « Classeurs Excel », et un seul « ? » pour la page ; un lien venu d'ailleurs ouvre « Classeurs Excel » ; un classeur vide est un lien.
+- 2026-12-09 — « Réglages » : une section à la fois, choisie à gauche ; chaque section tient le budget de la charte. Son aide passe derrière le « ? » de la page, sous le nom de la section, avant celle de la page ; aucune section n'a plus son propre « ? ». « Réglages avancés » ne se replie plus : un titre et ses champs, sous un trait. Sous un champ restent son défaut et, s'il est grisé, sa raison en peu de mots ; une phrase trop longue est coupée, en entier derrière le « ? ».
+- 2026-12-09 — « Détails › Commandes » : les commandes retirées du programme sont une liste plate, comme dans « Chemins › Commandes retirées » : un titre « Retirées du programme », une rangée par commande, « La remettre au programme » au bout ; longue, la liste défile dans sa zone, au-dessus du tableau.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
