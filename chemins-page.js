@@ -616,11 +616,15 @@
       </section>`;
     }
 
-    /** Les commandes qu'on ajoute au programme, et celles qu'on en retire : elles se règlent ici. */
+    /**
+     * Les commandes qu'on ajoute au programme, et celles qu'on en retire : elles se règlent ici. Les retirées sont une
+     * liste plate (RETOUCHE 45c.1 a ; avant, une suite de pastilles) : une rangée par commande, et son geste au bout.
+     */
     exclues(classes) {
       const retirees = this.at.retirees || [];
-      const liste = retirees.length ? `<p class="at-exclues">Retirées du programme : ${retirees.map(c =>
-        `<button type="button" class="at-chip" data-at-action="classe-retablir" data-classe="${esc(c.id)}" title="La remettre au programme">${esc(P.libelleClasse(c.id))} ↺</button>`).join(' ')}</p>`
+      const liste = retirees.length ? `<p class="mu-sous-titre">Retirées du programme</p><ul class="ch-retirees">${retirees.map(c =>
+        `<li><span><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</span>
+          <button type="button" class="btn btn-sm" data-at-action="classe-retablir" data-classe="${esc(c.id)}">La remettre au programme</button></li>`).join('')}</ul>`
         : '<p class="mini-note">Aucune commande n’est retirée du programme.</p>';
       const retirer = classes.length ? `<label class="mu-flux-ajout-cmd">Retirer une commande du programme
         <select data-ch-exclure><option value="">choisir…</option>${classes.map(c => `<option value="${esc(c.id)}">${esc(P.libelleClasse(c.id))}</option>`).join('')}</select></label>` : '';

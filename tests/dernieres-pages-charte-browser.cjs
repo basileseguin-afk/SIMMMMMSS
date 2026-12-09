@@ -40,6 +40,7 @@
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto'), fs = require('node:fs');
 const nav = require('./nav.cjs');
 const L = require('./lire-charte.cjs');
+const F = require('./plan-rejoue-fictif.cjs');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright') : 'playwright');
 const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
@@ -583,6 +584,130 @@ async function fichiers(page) {
   await vueFichiers(page, 'sauvegarde');
 }
 
+/* ---- RETOUCHE 45c.1 (a) : « Chemins », quand les exceptions sont nombreuses ------------------------------------------ */
+
+/** Les compagnies dont une classe ne fait pas comme les autres, dans un sens ou dans l'autre. */
+const SEPT = ['NORD', 'OUEST', 'SUD', 'LAC', 'MONT', 'PIC', 'VAL'];
+/**
+ * L'unité aux nombreuses exceptions (fictive, comme tout le reste) : la grande unité fictive, où les « Économie » de sept
+ * compagnies suivent « Complet » alors que leur classe suit « Sans cuisine », et les « Équipage » des sept mêmes suivent
+ * « Sans cuisine » alors que leur classe suit « Complet » ; « RIVE · Business » a son chemin à elle ; un chemin, « Sans
+ * commande », n'est suivi par personne ; les « Repas spéciaux » de cinq compagnies sont retirés du programme (ôtés de la
+ * liste). « Complet » a ainsi quinze exceptions et vingt et une commandes ; « Sans cuisine », quatorze exceptions.
+ */
+function uniteExceptions() {
+  const s = L.G.sauvegarde(), st = s.contenu['ory-ateliers-v1'], copie = id => JSON.parse(JSON.stringify(st.parcours.find(p => p.id === id)));
+  st.parcoursClasse = { ...(st.parcoursClasse || {}) };
+  for (const c of SEPT) { st.parcoursClasse[c + '/YC'] = 'complet'; st.parcoursClasse[c + '/CREW'] = 'sans-cuisine'; }
+  const aPart = { ...copie('complet'), id: 'a-part-rive', nom: 'RIVE · Business, son chemin' }; delete aPart.type;
+  st.parcours.push(aPart, { ...copie('sans-cuisine'), id: 'sans-commande', nom: 'Sans commande', type: true });
+  st.parcoursClasse['RIVE/BC'] = aPart.id;
+  for (const c of st.compagnies) if (['LAC', 'MONT', 'PIC', 'VAL', 'RIVE'].includes(c.nom)) c.classes = c.classes.filter(k => k !== 'SPML');
+  return s;
+}
+
+/**
+ * Dans la vue ouverte d'un chemin, ce qui se répète une fois par commande, par classe ou par compagnie n'est pas une suite
+ * de cadres séparés : trois éléments frères au moins, de la même balise, chacun bordé sur ses quatre côtés et séparés par
+ * un espace (la barre des vues et la barre du schéma mises à part). Rend ce qui en est une.
+ */
+const cadresSepares = page => page.evaluate(() => {
+  const corps = document.querySelector('#mu-flux .ch-onglet-corps'); if (!corps) return ['pas de vue'];
+  const cadre = e => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].every(c => parseFloat(s['border' + c + 'Width']) >= 1 && s['border' + c + 'Style'] !== 'none'); };
+  const vus = new Map();
+  for (const e of corps.querySelectorAll('*')) {
+    if (!e.getClientRects().length || e.closest('svg, .gr-barre, [role=toolbar], [role=tablist], table, select') || !e.parentElement) continue;
+    if (!cadre(e)) continue;
+    const k = e.parentElement; if (!vus.has(k)) vus.set(k, []); vus.get(k).push(e);
+  }
+  const rate = [];
+  for (const [parent, es] of vus) {
+    const parBalise = {}; for (const e of es) (parBalise[e.tagName] = parBalise[e.tagName] || []).push(e);
+    for (const [b, l] of Object.entries(parBalise)) {
+      if (l.length < 3) continue;
+      const r = l.map(e => e.getBoundingClientRect()), espaces = r.slice(1).some((x, i) => Math.min(Math.abs(x.top - r[i].bottom), Math.abs(x.left - r[i].right)) > 2);
+      if (espaces) rate.push(l.length + ' × ' + b.toLowerCase() + (l[0].className ? '.' + String(l[0].className).trim().split(/\s+/)[0] : '') + ' dans ' + parent.tagName.toLowerCase() + '.' + String(parent.className).trim().split(/\s+/)[0]);
+    }
+  }
+  return rate;
+});
+
+/** Chaque chemin, chaque vue : ce qui se répète est une liste plate (ou un tableau) ; rend ce que compte la vue. */
+async function listesDesChemins(page, ou) {
+  await nav.aller(page, 'mu-flux'); await attendre(page, 300); await sansNotifs(page);
+  const ids = await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir]').evaluateAll(bs => bs.map(b => b.dataset.muFluxChoisir));
+  const vu = {};
+  for (const id of ids) {
+    await page.locator(`#mu-flux .ch-liste [data-mu-flux-choisir="${id}"]`).click(); await attendre(page, 300);
+    for (const [k] of VUES_CHEMIN) {
+      await nav.sectionChemin(page, k); await sansNotifs(page);
+      const o = ou + ', chemin ' + id + ' › ' + k, m = await L.mesurer(page, 'mu-flux');
+      assert.deepEqual(await cadresSepares(page), [], o + ' : aucune suite de cadres séparés');
+      // Une phrase d'explication au plus dans la vue entière, pas seulement dans ce qui tient à l'écran : une fenêtre assez
+      // haute pour la vue entière.
+      await page.setViewportSize({ width: 1366, height: 4000 }); await attendre(page, 250);
+      const toute = await L.mesurer(page, 'mu-flux');
+      await page.setViewportSize({ width: 1366, height: 768 }); await attendre(page, 250);
+      assert.ok(toute.mesures.phrases <= 1, o + ' : une phrase d’explication au plus, sur la vue entière : ' + JSON.stringify(toute.detail.longues));
+      const n = await page.evaluate(() => ({
+        exceptions: document.querySelectorAll('#mu-flux .mu-exceptions > li').length,
+        classes: document.querySelectorAll('#mu-flux .mu-classes > .mu-classe').length,
+        retirees: document.querySelectorAll('#mu-flux .ch-retirees > li').length,
+        commandes: document.querySelectorAll('#mu-flux .ch-chacune tbody tr').length }));
+      if (n.exceptions) assert.ok(m.listes.some(l => /mu-exceptions : \d+ rangée/.test(l)), o + ' : les exceptions sont une liste plate : ' + JSON.stringify(m.listes));
+      if (n.classes > 1) assert.ok(m.listes.some(l => /mu-classes : \d+ rangées/.test(l)), o + ' : les classes sont une liste plate : ' + JSON.stringify(m.listes));
+      if (n.retirees) assert.ok(m.listes.some(l => /ch-retirees : \d+ rangée/.test(l)), o + ' : les commandes retirées sont une liste plate : ' + JSON.stringify(m.listes));
+      vu[id + ' › ' + k] = n;
+    }
+  }
+  return vu;
+}
+
+/**
+ * RETOUCHE 45c.1 (a). Sur l'unité aux nombreuses exceptions, avec ses vols puis sans vols, dans les deux thèmes : chaque
+ * vue de chaque chemin tient le budget (une phrase d'explication au plus, quel que soit l'état), tout s'y atteint à la
+ * souris, et rien ne s'y répète en cadres séparés ; les deux gestes d'une exception restent, et se font.
+ */
+async function cheminsCharges(browser, theme) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' }), erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
+  const site = await F.charger(page, nav, URL_V1, { sauvegarde: uniteExceptions(), csv: L.G.volsDatesCsv(3, '2031-03-03'), pageId: 'mu-flux' });
+  await page.waitForFunction(() => window.Sim && Sim.ateliers && Sim.ateliers.resultat && Sim.ateliers.resultat.ok && Sim.unite);
+  if (theme === 'sombre') await page.evaluate(() => { document.documentElement.dataset.theme = 'sombre'; });
+  for (const quand of ['avec vols', 'sans vols']) {
+    if (quand === 'sans vols') {
+      await nav.aller(page, 'v-programme'); await page.locator('#vols-retirer').click(); await attendre(page, 600);
+      assert.equal(await page.evaluate(() => Sim.dataCourante.length), 0, 'sans vols : 0 vol');
+    }
+    else assert.ok(await page.evaluate(() => Sim.dataCourante.length) > 0, 'avec vols : un programme chargé');
+    const ou = theme + ', unité aux exceptions, ' + quand, vu = await listesDesChemins(page, ou);
+    // L'unité est bien celle qu'il faut : un chemin à douze exceptions et vingt commandes au moins ; un chemin à part, un
+    // chemin sans commande.
+    assert.ok(vu['complet › suivi'].exceptions >= 12 && vu['complet › suivi'].commandes >= 20, ou + ' : « Complet » ' + JSON.stringify(vu['complet › suivi']));
+    assert.ok(vu['sans-commande › suivi'] && vu['sans-commande › suivi'].commandes === 0, ou + ' : un chemin sans commande');
+    assert.ok(vu['a-part-rive › suivi'], ou + ' : un chemin à part');
+    // Des commandes retirées du programme (ôtées de la liste) : à 0 vol, aucune ne l'est (rien n'est au programme).
+    if (quand === 'avec vols') assert.ok(vu['complet › retirees'].retirees >= 5, ou + ' : des commandes retirées');
+    await budgetChemins(page, ou, true);
+  }
+  // Les deux gestes d'une exception restent, en gestes de rangée, et se font : « La remettre sur ce chemin », puis
+  // « Annuler » ; « Voir ce chemin ».
+  await nav.aller(page, 'mu-flux'); await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir="complet"]').click(); await attendre(page, 300);
+  await nav.sectionChemin(page, 'suivi');
+  const exceptions = () => page.locator('#mu-flux .mu-exceptions > li').count(), avant = await exceptions();
+  assert.ok(await page.locator('#mu-flux .mu-exceptions > li [data-mu-flux-suivre]').count() >= 7, '« La remettre sur ce chemin », sur chaque rangée qui part');
+  assert.ok(await page.locator('#mu-flux .mu-exceptions > li [data-mu-flux-choisir]').count() >= 7, '« Voir ce chemin », sur chaque rangée qui part');
+  await page.locator('#mu-flux .mu-exceptions > li [data-mu-flux-suivre]').first().click(); await attendre(page, 400);
+  assert.equal(await exceptions(), avant - 1, 'une exception de moins');
+  await page.locator('#btn-annuler').click(); await attendre(page, 400);
+  await nav.sectionChemin(page, 'suivi');
+  assert.equal(await exceptions(), avant, '« Annuler » la rend');
+  await page.locator('#mu-flux .mu-exceptions > li [data-mu-flux-choisir]').first().click(); await attendre(page, 400);
+  assert.equal(await page.locator('#mu-flux .ch-liste [data-mu-flux-choisir="sans-cuisine"]').getAttribute('aria-current'), 'true', '« Voir ce chemin » ouvre l’autre chemin');
+  assert.deepEqual(erreurs, [], 'aucune erreur de page');
+  await site.effacer(); await page.close();
+}
+
 /* ---- la dette, le résultat ----------------------------------------------------------------------------------------- */
 
 /** 9. La dette ne porte plus les pages du prompt. */
@@ -602,6 +727,8 @@ async function principal() {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--no-zygote', '--single-process'] } : {}) });
   try {
     dette();
+    // RETOUCHE 45c.1 (a) : « Chemins », quand les exceptions sont nombreuses.
+    for (const theme of ['clair', 'sombre']) await cheminsCharges(browser, theme);
     for (const theme of ['clair', 'sombre']) {
       const { page, erreurs, site } = await ouvrir(browser, 'fictive', theme);
       await resultat(page, 'fictive');

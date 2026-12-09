@@ -200,6 +200,7 @@
     '.se-afaire-nom', '.mu-cat-table tbody th[scope="row"]',                      // la fiche d'un service : ce qui reste à faire, ses compagnies
     '.rg-cie-code',                                                               // le tableau de tous les temps par vol
     '.ch-suit > span', '.ch-table th[scope="row"]',                               // les chemins : qui suit le chemin, qui passe par l'étape
+    '.ch-retirees > li > span',                                                   // les chemins : les commandes retirées (retouche 45c.1)
     '.pa-nom',                                                                    // la carte « Couleurs des compagnies »
     '.co-nom',                                                                    // « Commandes » : la compagnie, sa rangée et son panneau (évolution 26 c)
     '.mu-atelier-cies label > b'                                                  // les compagnies à cocher d'un service à un seul atelier (correction 24 g)

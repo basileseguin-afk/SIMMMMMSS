@@ -137,3 +137,19 @@ p.at-anomalies.at-informations{border-left-color:var(--ds-bordure-forte);backgro
 /* Le chemin de chaque commande : un tableau, Commande · Son chemin · Pourquoi. */
 .ch-chacune select{max-width:260px;height:32px;min-height:0;padding-top:0;padding-bottom:0}
 .ch-chacune td:last-child{color:var(--ds-texte-2)}
+
+/* RETOUCHE 45c.1 (a) : dans « Qui le suit » et « Commandes retirées », ce qui se répète une fois par classe, par
+   compagnie ou par commande est une liste plate (règle 11), plus une suite de cadres séparés : un seul cadre, des
+   rangées séparées par un trait ; une classe qui suit le chemin (cochée) sur le fond pâle de l'accent, avec un trait
+   d'accent à gauche. Les gestes d'une exception restent au bout de sa rangée. unite.css et ateliers.css, communs avec la
+   version 2, ne sont pas modifiés. Les rangées se règlent sous `:where`, pour que le trait entre deux rangées l'emporte. */
+#mu-flux :is(.mu-classes,.mu-exceptions,.ch-retirees){display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0;list-style:none;
+  border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1);overflow:hidden}
+#mu-flux :where(.mu-classes>.mu-classe,.mu-exceptions>li,.ch-retirees>li){display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 12px;
+  border:0;border-radius:0;background:none;box-shadow:none;font-size:var(--ds-t-13)}
+#mu-flux .mu-classes>.mu-classe+.mu-classe,#mu-flux .mu-exceptions>li+li,#mu-flux .ch-retirees>li+li{border-top:1px solid var(--ds-bordure)}
+#mu-flux .mu-classes>.mu-classe:hover{background:var(--ds-survol)}
+#mu-flux .mu-classes>.mu-classe.on{background:var(--ds-accent-pale);box-shadow:inset 3px 0 0 var(--ds-accent)}
+#mu-flux .mu-classe b{font-size:var(--ds-t-13)}
+#mu-flux .ch-retirees>li>span{flex:1;min-width:200px}
+#mu-flux .ch-retirees .puce-classe{margin-right:6px}
