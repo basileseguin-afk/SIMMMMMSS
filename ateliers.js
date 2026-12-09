@@ -821,7 +821,7 @@
       const liste = Array.isArray(m.saleInitial) ? m.saleInitial : null, total = liste ? liste.reduce((n, x) => n + x.unites, 0) : +m.saleInitial || 0;
       return `<label class="at-inline-champ" title="Le sale que la journée d’avant n’a pas lavé : présent au début de la journée">Sale de la veille (u)<input type="number" min="0" step="1"
         value="${total || ''}" placeholder="0" data-at-champ="mat-sale"></label>${liste && liste.length ? `
-  <p class="mini-note">${liste.length} vol${liste.length > 1 ? 's' : ''} de la journée d’avant (${Math.round(total)} u), chacun lavé à la durée de sa compagnie. Une saisie les remplace par un nombre.</p>` : ''}`;
+  <p class="mini-note"><span data-rs-coupe="6">${liste.length} vol${liste.length > 1 ? 's' : ''} de la journée d’avant (${Math.round(total)} u), chacun lavé à la durée de sa compagnie.</span> Une saisie les remplace par un nombre.</p>` : ''}`;
     }
 
     /** L'ordre de ses lots (banc d'essai, correction 6) : la règle générale, ou la sienne. */
@@ -3081,8 +3081,11 @@
       const hote = this.a.hote(); if (hote) hote.dataset.repasVue = this.vueRepas === 'etapes' ? 'etapes' : 'liste';
       this.rendreBarreRepas();
 
-      const exclues = retirees.length ? `<p class="at-exclues">Retirées du programme :
-        ${retirees.map(c => `<button class="at-chip" data-at-action="classe-retablir" data-classe="${esc(c.id)}" title="Remettre cette commande au programme">${pic('recommencer')}${esc(c.id)}</button>`).join(' ')}</p>` : '';
+      // Les commandes retirées du programme : la liste plate de « Chemins › Commandes retirées » (PROMPT 45d d ; avant,
+      // une suite de pastilles « ↺ ») ; une rangée par commande, et son geste au bout, qui écrit ce qu'il écrivait.
+      const exclues = retirees.length ? `<section class="at-retirees"><p class="mu-sous-titre">Retirées du programme</p><ul class="at-retirees-liste">${retirees.map(c =>
+        `<li><span><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</span>
+          <button type="button" class="btn btn-sm" data-at-action="classe-retablir" data-classe="${esc(c.id)}">La remettre au programme</button></li>`).join('')}</ul></section>` : '';
 
       if (!classes.length) {
         box.innerHTML = exclues +

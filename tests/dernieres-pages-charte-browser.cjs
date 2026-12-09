@@ -23,8 +23,9 @@
  *      qui ouvre ses champs à la place de la fiche ; la liste est plate ; la fiche a trois vues, « Schéma · Qui le suit ·
  *      Commandes retirées » ; les deux phrases sous le schéma sont derrière le « ? » ; un lien venu d'ailleurs ouvre la
  *      bonne vue ;
- *   6. « Réglages » : une seule phrase d'explication sur la page, l'autre derrière le « ? » ; la section qui s'ouvre
- *      d'abord tient le budget, les autres n'ont que ce que la maquette du prompt ne décrit pas (`RESTE_REGLAGES`) ;
+ *   6. « Réglages » : la phrase de la page tient en moins de douze mots, celles d'avant sont derrière le « ? » ; les dix
+ *      sections tiennent le budget, sans écart, réglages éteints puis allumés (PROMPT 45d : plus
+ *      aucune borne à part ; ce que disaient les sections, la souris et la règle 19 : tests/reglages-sections-browser.cjs) ;
  *      « Contrôles » : la phrase de la page tient en moins de douze mots, celle d'avant est derrière le « ? » ; « N autres
  *      informations » ne se déplie plus, tous les points se lisent, chaque colonne défile dans sa zone ; leurs textes
  *      sont ceux du registre ; sans point bloquant, la page tient encore le budget ;
@@ -432,39 +433,62 @@ async function pointsAnciens(page) {
 
 /** La phrase de « Réglages » qui passe derrière le « ? » (reglages.js, commun avec la version 2). */
 const AILLEURS = 'Ce qui est propre à une équipe (ses tunnels, ses chauffeurs, ses horaires) se règle dans la fiche de son service, L’unité › Services et équipes. Les vols et la planche retour sont dans Vols.';
-/**
- * Les sections de « Réglages » au-delà de la première gardent les « ? » de leurs réglages et leurs « Réglages avancés »
- * (repliés), et des phrases qui disent l'état d'un réglage : la maquette du prompt ne les décrit pas (RAPPORT 45c,
- * section 11). Leurs écarts au plus, qui ne peuvent que baisser ; ils étaient tous plus hauts d'une phrase.
- */
-const RESTE_REGLAGES = {
-  retours: { phrases: 1, deplier: 1 }, materiel: { phrases: 1, deplier: 2 }, rythme: { deplier: 1 }, pauses: { phrases: 1, deplier: 1 },
-  'heures-sup': { phrases: 1, deplier: 1 }, renforts: { phrases: 1, deplier: 2 }, ordre: { phrases: 1, deplier: 1 }, spml: { phrases: 1, deplier: 1 },
-  seuils: { phrases: 3, deplier: 2 }
-};
+/** Les trois réglages qu'on allume et qu'on éteint dans « Réglages » : leur section, leur case. */
+const ALLUMABLES = [['heures-sup', '[data-hs-actif]'], ['renforts', '[data-rf-actif]'], ['ordre', '[data-os-actif]']];
+/** Coche (ou décoche) à la souris chacun des trois réglages, dans sa section ; `etats` : un booléen pour les trois, ou
+ *  une liste, un par réglage. Rend ce qu'ils étaient. */
+async function allumer(page, etats) {
+  const avant = [];
+  for (const [i, [id, sel]] of ALLUMABLES.entries()) {
+    await page.locator(`#view-reglages [data-rs-choisir="${id}"]`).click(); await attendre(page, 200);
+    const c = page.locator('#rg-modele ' + sel), voulu = Array.isArray(etats) ? etats[i] : etats;
+    avant.push(await c.isChecked());
+    if (avant[i] !== voulu) { await c.click(); await attendre(page, 350); }
+    assert.equal(await c.isChecked(), voulu, id + ' : ' + (voulu ? 'coché' : 'décoché'));
+  }
+  await sansNotifs(page);
+  return avant;
+}
 
-/** 1, 2, 6. Chaque section de « Réglages » : la première au budget, les autres sans plus que `RESTE_REGLAGES`. */
+/**
+ * 1, 2, 6. Les dix sections de « Réglages » au budget, sans écart (PROMPT 45d : plus aucune borne à part), réglages
+ * éteints puis allumés (heures supplémentaires, renforts, ordre des lots : décochés, puis cochés), en haut comme en bas
+ * de leur zone ; la fenêtre ne défile pas. Les trois réglages reviennent ensuite à ce qu'ils étaient.
+ */
 async function budgetReglages(page, ou, verifierAtteinte) {
   await nav.aller(page, 'rg-simulation'); await attendre(page, 300); await sansNotifs(page);
   const ids = await page.locator('#view-reglages [data-rs-choisir]').evaluateAll(bs => bs.map(b => b.dataset.rsChoisir));
   assert.equal(ids.length, 10, ou + ' : les dix sections');
-  for (const id of ids) {
-    await page.locator(`#view-reglages [data-rs-choisir="${id}"]`).click(); await attendre(page, 200);
-    const m = await L.mesurer(page, 'rg-simulation'), reste = RESTE_REGLAGES[id] || {};
-    for (const [k, v] of Object.entries(m.ecart)) assert.ok(v <= (reste[k] || 0), ou + ', Réglages › ' + id + ' : ' + L.dire('rg-simulation', m));
-    assert.equal(m.detail.longues.some(p => /Ce qui est propre à une équipe/.test(p)), false, ou + ', ' + id + ' : la phrase d’ailleurs est derrière le « ? »');
-    if (verifierAtteinte) await atteignable(page, '#view-reglages', ou + ', Réglages › ' + id);
+  let debut = null;
+  for (const allumes of [false, true]) {
+    const avant = await allumer(page, allumes); if (!debut) debut = avant;
+    for (const id of ids) {
+      const ici = ou + ', ' + (allumes ? 'réglages allumés' : 'réglages éteints') + ', Réglages › ' + id;
+      await page.locator(`#view-reglages [data-rs-choisir="${id}"]`).click(); await attendre(page, 200);
+      for (const bout of ['haut', 'bas']) {
+        await page.locator('#rg-modele').evaluate((f, b) => { f.scrollTop = b === 'haut' ? 0 : f.scrollHeight; }, bout); await attendre(page, 100);
+        const m = await auBudget(page, 'rg-simulation', ici + ' (' + bout + ' de sa zone)');
+        assert.equal(m.detail.longues.some(p => /Ce qui est propre à une équipe/.test(p)), false, ici + ' : la phrase d’ailleurs est derrière le « ? »');
+      }
+      await page.locator('#rg-modele').evaluate(f => { f.scrollTop = 0; });
+      if (verifierAtteinte) await atteignable(page, '#view-reglages', ici);
+    }
   }
+  await allumer(page, debut);
   await page.locator('#view-reglages [data-rs-choisir="' + ids[0] + '"]').click(); await attendre(page, 200);
   await auBudget(page, 'rg-simulation', ou + ', Réglages');
 }
 
-/** 6. « Réglages » : une phrase sur la page, l'autre derrière le « ? » ; « Remettre… » reste sous la liste. */
+/** 6. « Réglages » : la phrase de la page, en moins de douze mots (PROMPT 45d) ; celles d'avant derrière le « ? » ;
+ *  « Remettre… » reste sous la liste. */
 async function reglages(page) {
   await nav.aller(page, 'rg-simulation'); await attendre(page, 300);
-  const m = await L.mesurer(page, 'rg-simulation');
-  assert.deepEqual(m.detail.longues, ['Les réglages de la simulation, une section à la fois : choisissez-la à gauche.'], 'une seule phrase d’explication');
-  assert.ok((await aide(page)).includes(AILLEURS), 'l’autre est derrière le « ? »');
+  const phrase = L.net(await page.locator('#view-intro').innerText());
+  assert.equal(phrase, 'Une section à la fois : choisissez-la à gauche.');
+  assert.ok(nMots(phrase) < 12, 'la phrase de la page n’est pas une explication');
+  const t = await aide(page);
+  assert.ok(t.includes('Les réglages de la simulation, une section à la fois : choisissez-la à gauche.'), 'la phrase d’avant est derrière le « ? »');
+  assert.ok(t.includes(AILLEURS), 'l’autre aussi');
   assert.deepEqual(await page.locator('#view-reglages .rs-pied').evaluate(p => [!!p.querySelector('.rg-ailleurs'), !!p.querySelector('#rg-reset')]), [false, true]);
 }
 
@@ -735,13 +759,15 @@ async function principal() {
       await budgetServices(page, theme + ', fictive', false);
       await budgetEquipes(page, theme + ', fictive', false);
       await budgetChemins(page, theme + ', fictive', false);
-      await budgetReglages(page, theme + ', fictive', false);
       await budgetControles(page, theme + ', fictive', false);
       await budgetFichiers(page, theme + ', fictive', false);
       if (theme === 'clair') {
         await services(page); await liensVersServices(page); await equipes(page); await chemins(page); await pointsAnciens(page);
         await reglages(page); await controles(page); await fichiers(page);
       }
+      // En dernier : « Contrôles » dit le dernier réglage changé, avec le texte de sa notification (sim.js,
+      // initDernierReglage) ; les réglages cochés et décochés ici en seraient un.
+      await budgetReglages(page, theme + ', fictive', false);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
@@ -753,9 +779,9 @@ async function principal() {
       await budgetServices(page, ou, atteinte);
       await budgetEquipes(page, ou, atteinte);
       await budgetChemins(page, ou, atteinte);
-      await budgetReglages(page, ou, atteinte);
       await budgetControles(page, ou, atteinte);
       await budgetFichiers(page, ou, atteinte);
+      await budgetReglages(page, ou, atteinte);
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }

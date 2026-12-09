@@ -5,19 +5,27 @@
  *  sur plusieurs écrans. Elle prend le rangement de « Services et équipes » :
  *    - à gauche, la liste de ses sections, par leur titre d'aujourd'hui ;
  *    - à droite, la section choisie, seule, sur toute la largeur ;
- *    - les réglages rares d'une section, repliés sous « Réglages avancés » ;
+ *    - les réglages rares d'une section, à sa suite, sous le titre « Réglages avancés », séparés par un trait ;
  *    - aucun résultat : le bilan du matériel se lit dans « Détails ».
+ *
+ *  PROMPT 45d (évolution 36) : chaque section tient le budget de la charte (règle 8). Plus rien ne s'y replie :
+ *    - le « ? » d'une section, ou d'un de ses champs, ne se déplie plus dans la page : ce module le range dans la
+ *      section, caché (`.rs-aide`), et le « ? » de la page le montre, sous le nom de la section (`aidePage`) ;
+ *    - une phrase d'état trop longue est coupée à l'endroit que dit celui qui la dessine (`data-rs-coupe`, ou `COUPES`
+ *      pour un panneau commun avec la version 2) ; la phrase entière passe derrière le « ? ».
+ *  Le sens des phrases ne change pas : elles sont coupées, ou déplacées.
  *
  *  Les panneaux restent ceux d'avant, dessinés par qui les dessinait
  *  (reglages.js, commun avec la version 2 et non modifié ; sim.js ; ateliers.js) :
  *  ce module pose la liste à côté d'eux, et une règle de style ne montre que le
  *  panneau de la section choisie. Aucun champ ne change, aucun n'est déplacé
  *  d'un panneau à l'autre. Celui qui dessine un panneau demande à ce module
- *  comment replier ses réglages rares (`avance`) ; sans ce module, il écrit le
- *  panneau d'avant.
+ *  comment ranger ses réglages rares (`avance`) et l'aide d'un champ
+ *  (`aideBloc`) ; sans ce module, il écrit le panneau d'avant.
  *
- *  `SECTIONS`, `regles`, `liste`, `choix`, `avance`, `versDetails`, `lire` et
- *  `ecrire` sont purs (testés en Node) ; `PageReglages` range la page.
+ *  `SECTIONS`, `regles`, `liste`, `choix`, `avance`, `aideBloc`, `aideHTML`,
+ *  `tete`, `versDetails`, `lire` et `ecrire` sont purs (testés en Node) ;
+ *  `PageReglages` range la page.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -48,8 +56,9 @@
   ].map(Object.freeze));
 
   /**
-   * Les réglages rares de chaque section, repliés sous « Réglages avancés » : des valeurs qu'on laisse le plus souvent
-   * à leur défaut. Pour les seuils : leurs clés ; pour les autres, celui qui dessine le panneau sait lesquels.
+   * Les réglages rares de chaque section, sous « Réglages avancés » : des valeurs qu'on laisse le plus souvent à leur
+   * défaut, deux à quatre par section. Pour les seuils : leurs clés ; pour les autres, celui qui dessine le panneau sait
+   * lesquels.
    */
   const RARES = Object.freeze({
     retours: Object.freeze(['mat-delai', 'mat-sale']),
@@ -92,18 +101,59 @@
     try { if (stockage && section(id)) stockage.setItem(CLE, id); } catch (e) { /* stockage indisponible : le choix vaut pour la visite */ }
   }
 
-  /** Les « Réglages avancés » dépliés par la personne : ils le restent quand leur panneau se redessine. */
-  const depliees = new Set();
-  function retenirAvance(id, ouvert) { if (ouvert) depliees.add(id); else depliees.delete(id); }
-
   /**
-   * Les réglages rares d'une section, repliés sous « Réglages avancés ». `contenu` : leurs champs, tels que le panneau
-   * les écrivait. Rien à replier : rien n'est écrit.
+   * Les réglages rares d'une section, sous le titre « Réglages avancés », séparés du reste par un trait (PROMPT 45d) :
+   * plus rien ne se replie. `contenu` : leurs champs, tels que le panneau les écrivait. Rien à ranger : rien n'est écrit.
    */
   function avance(id, contenu) {
     if (!String(contenu || '').trim()) return '';
-    return `<details class="rs-avance" data-rs-avance="${esc(id)}"${depliees.has(id) ? ' open' : ''}><summary>Réglages avancés</summary>`
-      + `<div class="rs-avance-corps">${contenu}</div></details>`;
+    return `<section class="rs-avance" data-rs-avance="${esc(id)}"><h4 class="rs-avance-titre">Réglages avancés</h4>`
+      + `<div class="rs-avance-corps">${contenu}</div></section>`;
+  }
+
+  /* ---- l'aide d'une section, derrière le « ? » de la page (PROMPT 45d) ------------------------------------------- */
+
+  /** Les mots d'un texte, comptés comme la mesure de la règle 8 (tests/charte-budget-browser.cjs). */
+  const MOT = /[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu;
+  const mots = t => (String(t == null ? '' : t).match(MOT) || []).length;
+  /** Une phrase d'explication, pour la règle 8 : douze mots ou plus. */
+  const LONGUE = 12;
+
+  /**
+   * Ce que le « ? » de la page dit d'une section, rangé dans la section, caché : `html`, sous `titre` (le nom d'un champ,
+   * la question d'un « ? ») ; `rang` : 0, une phrase d'état en entier ; 1, le « ? » de la section ; 2, ce qui explique un
+   * champ. `id`, facultatif : un champ peut s'y référer (`aria-describedby`).
+   */
+  function aideBloc(html, titre, rang, id) {
+    if (!String(html || '').trim()) return '';
+    return `<div class="rs-aide" hidden data-rs-rang="${rang | 0}"${titre ? ` data-rs-titre="${esc(titre)}"` : ''}${id ? ` id="${esc(id)}"` : ''}>${html}</div>`;
+  }
+
+  /**
+   * Le « ? » d'une section : son nom, puis ce qu'elle a rangé (`blocs` : { titre, html }, dans l'ordre où le lire) ; un
+   * titre répété ne se redit pas. Rien de rangé : rien.
+   */
+  function aideHTML(nom, blocs) {
+    const l = (blocs || []).filter(b => b && String(b.html || '').trim());
+    if (!l.length) return '';
+    let avant = null;
+    return `<h3>${esc(nom)}</h3>` + l.map(b => {
+      const t = b.titre && b.titre !== avant ? `<h4>${esc(b.titre)}</h4>` : '';
+      avant = b.titre || null;
+      return t + (/^\s*<(div|p|ul|ol|table|section)\b/i.test(b.html) ? b.html : `<p>${b.html}</p>`);
+    }).join('');
+  }
+
+  /**
+   * Le bout d'une phrase qui reste sur la page : ses `n` premiers mots, puis « … » ; `n` négatif : « … », puis ses `-n`
+   * derniers mots. Une phrase qui tient en `|n|` mots reste entière. Les mots gardés sont ceux du texte, dans l'ordre.
+   */
+  function tete(texte, n) {
+    const t = String(texte == null ? '' : texte).replace(/\s+/g, ' ').trim(), k = Math.abs(n | 0);
+    if (!k || mots(t) <= k) return t;
+    const ms = [...t.matchAll(MOT)];
+    if (n > 0) return t.slice(0, ms[k - 1].index + ms[k - 1][0].length).replace(/[\s,;:.—–(-]+$/u, '') + '…';
+    return '… ' + t.slice(ms[ms.length - k].index);
   }
 
   /** Aucun résultat sur la page : ce qui s'y lisait du matériel devient un lien vers « Détails ». */
@@ -112,7 +162,13 @@
       + '<button type="button" class="lien-discret" data-page="j-stocks">Détails › Stocks et retours →</button></p>';
   }
 
-  const api = { CLE, SECTIONS, RARES, regles, liste, choix, lire, ecrire, avance, retenirAvance, versDetails };
+  /**
+   * Les phrases d'état qu'un panneau commun avec la version 2 (reglages.js, non modifié) écrit trop longues, et le
+   * nombre de mots qui en restent sur la page (`tete`) : « Soit 6,5 h de travail effectif… ».
+   */
+  const COUPES = Object.freeze({ '#rg-presence-note': 6 });
+
+  const api = { CLE, SECTIONS, RARES, COUPES, LONGUE, regles, liste, choix, lire, ecrire, avance, aideBloc, aideHTML, tete, mots, versDetails };
   if (NODE) { module.exports = api; return; }
 
   /**
@@ -161,11 +217,99 @@
         e.preventDefault();
         this.choisir(tous[(j + tous.length) % tous.length].dataset.rsChoisir, true);
       });
-      // « Réglages avancés » dépliés : ils le restent quand leur panneau se redessine.
-      fiche.addEventListener('toggle', e => { const t = e.target; if (t.classList && t.classList.contains('rs-avance')) retenirAvance(t.dataset.rsAvance, t.open); }, true);
       // Un panneau arrive, part ou se vide (un réglage qui ne joue pas) : la liste suit.
       if (typeof root.MutationObserver === 'function') new root.MutationObserver(() => this.rendre()).observe(fiche, { childList: true });
+      // Un panneau se redessine : ce qui se dépliait, et les phrases d'état trop longues, se rangent à nouveau, avant que
+      // la page ne se peigne ; le « ? » de la page, ouvert, suit (PROMPT 45d).
+      if (typeof root.MutationObserver === 'function') new root.MutationObserver(r => {
+        if (!r.some(x => this.dansUneSection(x.target))) return;
+        this.ranger();
+        if (typeof root.majPageAide === 'function') root.majPageAide();
+      }).observe(fiche, { childList: true, subtree: true });
+      this.ranger();
       this.rendre();
+    }
+
+    /** Le panneau, ou la part de panneau, d'une section ; rien s'il n'est pas dessiné. */
+    partie(s) {
+      const hote = this.a.hote(), p = hote && s && hote.querySelector(s.panneau);
+      if (!p) return null;
+      return s.dedans ? p.querySelector(':scope>' + s.dedans) : p;
+    }
+
+    /** Un nœud est-il dans le panneau d'une section ? */
+    dansUneSection(n) {
+      const e = n && (n.nodeType === 1 ? n : n.parentElement);
+      return !!(e && e.closest && e.closest(SECTIONS.map(s => s.panneau).join(',')));
+    }
+
+    /**
+     * Range chaque section pour le budget de la charte (PROMPT 45d) ; ne touche à rien de ce qui est déjà rangé :
+     *   - un « ? » (`details.aide`) quitte la page : son texte, rangé en fin de section, caché, sous sa question ;
+     *   - une phrase d'état trop longue (`data-rs-coupe`, `COUPES`) garde ses premiers mots (ou ses derniers), la phrase
+     *     entière rangée de même, juste après elle.
+     */
+    ranger() {
+      const hote = this.a.hote(); if (!hote) return;
+      for (const s of SECTIONS) {
+        const part = this.partie(s); if (!part) continue;
+        for (const det of [...part.querySelectorAll('details.aide')]) {
+          const q = det.querySelector(':scope>summary'), corps = det.querySelector('.aide-corps');
+          const titre = q ? (q.getAttribute('aria-label') || q.textContent).replace(/\s+/g, ' ').trim() : '';
+          const html = (corps ? corps.innerHTML : [...det.childNodes].filter(n => n !== q).map(n => n.outerHTML || n.textContent).join('')).trim();
+          // Le « ? » du titre de la section : son aide à elle ; un autre, celle d'un champ.
+          const rang = det.closest('.titre-aide') ? 1 : 2;
+          det.remove();
+          part.insertAdjacentHTML('beforeend', aideBloc(html, titre, rang, ''));
+        }
+        for (const el of part.querySelectorAll('[data-rs-coupe]')) this.couper(el, +el.dataset.rsCoupe);
+      }
+      for (const [sel, n] of Object.entries(COUPES)) { const el = hote.querySelector(sel); if (el && this.dansUneSection(el)) this.couper(el, n); }
+    }
+
+    /**
+     * Coupe une phrase d'état trop longue (`n` mots gardés ; négatif : les derniers), dans la page même : les mots gardés
+     * restent dans leurs éléments (un gras reste gras), « … » marque la coupe. La phrase entière, telle qu'elle était, se
+     * range juste après elle, cachée, pour le « ? » de la page. Une phrase courte (moins de douze mots, ou `|n|` au plus)
+     * ne change pas.
+     */
+    couper(el, n) {
+      const k = Math.abs(n | 0), m = mots(el.textContent); if (!k || m <= k || m < LONGUE) return false;
+      const d = root.document, entier = el.innerHTML.trim();
+      const textes = [], w = d.createTreeWalker(el, root.NodeFilter.SHOW_TEXT);
+      for (let t = w.nextNode(); t; t = w.nextNode()) textes.push(t);
+      if (n < 0) textes.reverse();
+      let reste = k, dernier = null;
+      for (const t of textes) {
+        if (!reste) { t.remove(); continue; }
+        const m = mots(t.data);
+        if (m <= reste) { reste -= m; if (m) dernier = t; continue; }
+        const ms = [...t.data.matchAll(MOT)];
+        t.data = n > 0 ? t.data.slice(0, ms[reste - 1].index + ms[reste - 1][0].length) : t.data.slice(ms[ms.length - reste].index);
+        reste = 0; dernier = t;
+      }
+      if (n > 0) { if (dernier) dernier.data = dernier.data.replace(/[\s,;:.—–(-]+$/u, ''); el.appendChild(d.createTextNode('…')); }
+      else { if (dernier) dernier.data = dernier.data.replace(/^[\s,;:.—–)-]+/u, ''); el.insertBefore(d.createTextNode('… '), el.firstChild); }
+      // Un gras dont tout est parti ne reste pas.
+      for (const x of [...el.querySelectorAll('b,strong,em,i')].reverse()) if (!x.textContent.trim() && !x.children.length) x.remove();
+      // La phrase entière, juste après le bloc qui la porte ; celle d'avant (même élément, redessiné) part.
+      const bloc = el.matches('p,div,li') ? el : el.closest('p,div,li') || el;
+      if (el.id) { const v = bloc.parentElement && bloc.parentElement.querySelector(`:scope>.rs-aide[data-rs-pour="${el.id}"]`); if (v) v.remove(); }
+      bloc.insertAdjacentHTML('afterend', aideBloc(entier, '', 0, ''));
+      if (el.id) bloc.nextElementSibling.dataset.rsPour = el.id;
+      return true;
+    }
+
+    /**
+     * Le « ? » de la page, pour la section choisie (PROMPT 45d) : son nom, puis ce qu'elle a rangé — ses phrases d'état
+     * en entier, son « ? », ce qui explique ses champs. Rien de rangé : rien (le « ? » ne porte que l'aide de la page).
+     */
+    aidePage() {
+      const hote = this.a.hote(), s = hote && section(hote.dataset.rs), part = this.partie(s);
+      if (!part) return '';
+      const blocs = [...part.querySelectorAll('.rs-aide')].map((b, i) => ({ rang: +b.dataset.rsRang || 0, i, titre: b.dataset.rsTitre || '', html: b.innerHTML.trim() }))
+        .sort((x, y) => x.rang - y.rang || x.i - y.i);
+      return aideHTML(s.nom, blocs);
     }
 
     /** La section a-t-elle quelque chose à régler ? Son panneau est là, n'est pas caché, et porte sa part. */
@@ -198,6 +342,8 @@
       const hote = this.a.hote(), fiche = hote && hote.querySelector(FICHE);
       if (fiche) fiche.scrollTop = 0;
       if (focus) { const b = hote && hote.querySelector('.rs-liste [data-rs-choisir="' + id + '"]'); if (b) b.focus(); }
+      // Le « ? » de la page, ouvert, dit l'aide de la section choisie.
+      if (typeof root.majPageAide === 'function') root.majPageAide();
     }
 
     /** La section qui porte un élément de la page, ou rien. */
@@ -207,11 +353,10 @@
       return s ? s.id : null;
     }
 
-    /** Montre un élément de la page : sa section, et ses « Réglages avancés » s'il y est rangé. */
+    /** Montre un élément de la page : sa section (ses « Réglages avancés » ne se replient plus). */
     montrer(el) {
       const id = this.sectionDe(el); if (!id) return false;
       this.choisir(id);
-      for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
       return true;
     }
   }

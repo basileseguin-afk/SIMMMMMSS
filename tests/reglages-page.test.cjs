@@ -85,25 +85,23 @@ test('la section choisie se retient comme une préférence d’affichage, hors d
   assert.doesNotThrow(() => R.ecrire(casse, 'seuils'));
 });
 
-test('« Réglages avancés » : les réglages rares d’une section, repliés ; ouverts, ils le restent d’un dessin à l’autre', () => {
+test('« Réglages avancés » : les réglages rares d’une section, sous leur titre, après un trait ; rien ne se replie (PROMPT 45d)', () => {
   const champs = '<label>Délai <input type="number" value="30"></label>';
   assert.equal(R.avance('retours', champs),
-    '<details class="rs-avance" data-rs-avance="retours"><summary>Réglages avancés</summary><div class="rs-avance-corps">' + champs + '</div></details>');
-  // Rien à replier : rien n'est écrit.
+    '<section class="rs-avance" data-rs-avance="retours"><h4 class="rs-avance-titre">Réglages avancés</h4><div class="rs-avance-corps">' + champs + '</div></section>');
+  assert.doesNotMatch(R.avance('renforts', champs), /<details|<summary|aria-expanded/);
+  // Rien à ranger : rien n'est écrit.
   assert.equal(R.avance('retours', ''), '');
   assert.equal(R.avance('retours', '  \n '), '');
-  // Dépliés par la personne, ils le restent quand le panneau se redessine.
-  R.retenirAvance('retours', true);
-  assert.match(R.avance('retours', champs), /^<details class="rs-avance" data-rs-avance="retours" open>/);
-  assert.match(R.avance('renforts', champs), /^<details class="rs-avance" data-rs-avance="renforts">/, 'chaque section a les siens');
-  R.retenirAvance('retours', false);
-  assert.match(R.avance('retours', champs), /^<details class="rs-avance" data-rs-avance="retours">/);
-  // Les sections qui ont des réglages rares, et lesquels.
+  // Plus rien à retenir d'un dessin à l'autre : rien ne s'ouvre ni ne se ferme.
+  assert.equal(R.retenirAvance, undefined);
+  // Les sections qui ont des réglages rares, et lesquels : deux à quatre chacune.
   assert.deepEqual(Object.keys(R.RARES), ['retours', 'renforts', 'seuils']);
   assert.deepEqual(R.RARES.seuils, ['occupation', 'dureeStockMax']);
+  for (const [id, l] of Object.entries(R.RARES)) assert.ok(l.length >= 2 && l.length <= 4, id + ' : ' + l.length);
 });
 
-test('les seuils d’alerte : sans rangement, le panneau d’avant ; rangés, les seuils rares sous « Réglages avancés »', () => {
+test('les seuils d’alerte : sans rangement, le panneau d’avant ; rangés, les seuils rares sous « Réglages avancés », l’explication derrière le « ? »', () => {
   const seuils = REP.seuilsComplets();
   const avant = SEV.html(seuils, null);
   // Sans option, ou avec une option vide : le panneau d'avant, au caractère près.
@@ -112,19 +110,60 @@ test('les seuils d’alerte : sans rangement, le panneau d’avant ; rangés, le
   assert.equal(SEV.html(seuils, null, { rares: [], plier: h => '<details>' + h + '</details>' }), avant, 'aucun seuil rare : rien à replier');
   const ordre = h => [...h.matchAll(/data-seuil="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ordre(avant), ['ecartPersonnes', 'attenteLot', 'occupation', 'dureeStockMax', 'retard']);
-  const range = SEV.html(seuils, null, { rares: R.RARES.seuils, plier: h => R.avance('seuils', h) });
-  // Les mêmes cinq champs ; les trois courants d'abord, les deux rares repliés à leur suite.
+  const opt = { rares: R.RARES.seuils, plier: h => R.avance('seuils', h), aide: (h, nom, id) => R.aideBloc(h, nom, 2, id) };
+  const range = SEV.html(seuils, null, opt);
+  // Les mêmes cinq champs ; les trois courants d'abord, les deux rares à leur suite, sous « Réglages avancés ».
   assert.deepEqual(ordre(range), ['ecartPersonnes', 'attenteLot', 'retard', 'occupation', 'dureeStockMax']);
-  const i = range.indexOf('<details class="rs-avance"');
+  const i = range.indexOf('<section class="rs-avance"');
   assert.ok(i > 0);
   assert.deepEqual(ordre(range.slice(0, i)), ['ecartPersonnes', 'attenteLot', 'retard']);
-  assert.deepEqual(ordre(range.slice(i, range.indexOf('</details>', i))), ['occupation', 'dureeStockMax']);
-  // Chaque champ est écrit comme avant : son nom, sa valeur, son unité, sa phrase.
-  const champ = (h, cle) => h.slice(h.lastIndexOf('<div class="seuil">', h.indexOf('data-seuil="' + cle + '"')), h.indexOf('</p></div>', h.indexOf('data-seuil="' + cle + '"')));
-  for (const cle of ordre(avant)) assert.equal(champ(range, cle), champ(avant, cle), cle);
-  // « Revenir aux défauts » reste hors du repli.
-  const change = SEV.html({ ...seuils, retard: 12 }, null, { rares: R.RARES.seuils, plier: h => R.avance('seuils', h) });
-  assert.ok(change.indexOf('data-seuils-defaut') > change.indexOf('</details>'));
+  assert.deepEqual(ordre(range.slice(i, range.indexOf('</section>', i))), ['occupation', 'dureeStockMax']);
+  // Sous chaque champ, son défaut ; ce qui l'explique passe derrière le « ? », sous le nom du champ, mot pour mot.
+  assert.match(range, /<p class="mini-note" id="seuil-effet-ecartPersonnes">Défaut : 3\u00a0personnes\.<\/p>/);
+  for (const cle of ordre(avant)) {
+    const phrase = (avant.match(new RegExp('id="seuil-effet-' + cle + '">([^<]*)</p>')) || [])[1];
+    assert.ok(phrase, cle);
+    const sous = (range.match(new RegExp('id="seuil-effet-' + cle + '">([^<]*)</p>')) || [])[1];
+    assert.ok(R.mots(sous) < R.LONGUE, cle + ' : « ' + sous + ' »');
+    const effet = phrase.replace(/\s*Défaut : [^.]*\.\s*$/, '').trim();
+    if (R.mots(effet) >= R.LONGUE) {
+      assert.ok(range.includes('<div class="rs-aide" hidden data-rs-rang="2" data-rs-titre="'), cle);
+      assert.ok(range.includes('id="seuil-aide-' + cle + '">' + effet + '</div>'), cle + ' : son explication derrière le « ? »');
+      assert.match(range, new RegExp('aria-describedby="seuil-effet-' + cle + ' seuil-aide-' + cle + '"'));
+    } else assert.equal(sous, phrase, cle + ' : une phrase courte reste');
+  }
+  // « Revenir aux défauts » reste hors des réglages avancés.
+  const change = SEV.html({ ...seuils, retard: 12 }, null, opt);
+  assert.ok(change.indexOf('data-seuils-defaut') > change.indexOf('</section>'));
+});
+
+test('l’aide d’une section : rangée cachée, puis montrée sous le nom de la section par le « ? » de la page (PROMPT 45d)', () => {
+  assert.equal(R.aideBloc('Une explication.', 'Le champ', 2, 'x-aide'),
+    '<div class="rs-aide" hidden data-rs-rang="2" data-rs-titre="Le champ" id="x-aide">Une explication.</div>');
+  assert.equal(R.aideBloc('Une phrase.', '', 0), '<div class="rs-aide" hidden data-rs-rang="0">Une phrase.</div>');
+  assert.equal(R.aideBloc('  ', 'Rien', 1), '');
+  assert.match(R.aideBloc('x', 'A « b » & c', 1), /data-rs-titre="A « b » &amp; c"/);
+  // Le nom de la section d'abord ; un titre répété ne se redit pas ; un bloc déjà en paragraphes reste tel quel.
+  assert.equal(R.aideHTML('Seuils d’alerte', [{ titre: 'Retard', html: 'Un.' }, { titre: 'Retard', html: '<p>Deux.</p>' }, { titre: '', html: 'Trois.' }]),
+    '<h3>Seuils d’alerte</h3><h4>Retard</h4><p>Un.</p><p>Deux.</p><p>Trois.</p>');
+  assert.equal(R.aideHTML('Horaires des vols', []), '');
+  assert.equal(R.aideHTML('Horaires des vols', [{ titre: 'x', html: ' ' }]), '');
+});
+
+test('une phrase d’état trop longue : le bout qui reste, ses mots tels quels ; la phrase entière, ailleurs', () => {
+  assert.equal(R.LONGUE, 12);
+  assert.equal(R.mots('Soit 6,5 h de travail effectif — 450 min moins 60 min de pause.'), 13);
+  assert.equal(R.tete('Soit 6,5 h de travail effectif — 450 min moins 60 min de pause.', 6), 'Soit 6,5 h de travail effectif…');
+  assert.equal(R.tete('Avec la présence par défaut (7,5 h, pauses comprises), une personne travaille au plus 9,5 h.', -7),
+    '… une personne travaille au plus 9,5 h.');
+  // Une phrase qui tient reste entière ; 0 ne coupe rien.
+  assert.equal(R.tete('Défaut : 3 personnes.', 6), 'Défaut : 3 personnes.');
+  assert.equal(R.tete('Une phrase assez longue pour être coupée quelque part, mais pas ici.', 0),
+    'Une phrase assez longue pour être coupée quelque part, mais pas ici.');
+  // Le bout gardé tient sous douze mots.
+  for (const n of [6, 8, 10, 11, -7, -8]) assert.ok(R.mots(R.tete('un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze.', n)) < R.LONGUE, String(n));
+  // La phrase de « Pauses et présence » vient d'un panneau commun avec la version 2 : elle se coupe d'ici.
+  assert.deepEqual(R.COUPES, { '#rg-presence-note': 6 });
 });
 
 test('le bilan du matériel quitte « Réglages » : les six chiffres d’avant, tels quels, pour « Détails › Stocks et retours »', () => {

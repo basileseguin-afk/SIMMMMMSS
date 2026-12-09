@@ -200,7 +200,10 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.deepEqual((await etat()).ateliers.find(a=>a.id===cui2).lots,[['CRL/BC']],'et l\u2019autre atelier perd juste le lien');
 
   // 14. Un retrait se rétablit : rien n'est perdu définitivement.
-  assert.match(await page.locator('.at-exclues').textContent(),/CRL\/PC/);
+  // Les retirées : une liste plate, une rangée par commande, et « La remettre au programme » au bout (PROMPT 45d d).
+  assert.equal(await page.locator('.at-retirees li').count(),await page.evaluate(()=>Sim.ateliers.retirees.length),'une rangée par commande retirée');
+  assert.deepEqual([...new Set(await page.locator('.at-retirees li [data-at-action=classe-retablir]').allTextContents())].map(t=>t.trim()),['La remettre au programme']);
+  assert.equal(await page.locator('.at-exclues, .at-retirees .at-chip').count(),0,'plus de pastilles');
   await page.locator('[data-at-action=classe-retablir][data-classe="CRL/PC"]').click();await attendre();
   assert.equal(await nLignes(),avantLignes-1,'CRL/PC revient, CRL/YC reste retir\u00e9e');
   assert.ok((await etat()).exclues.includes('CRL/YC'));

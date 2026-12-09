@@ -1798,7 +1798,9 @@ function ouvrirPageAide(oui){
 }
 /* PROMPT 45c : ce qu'une page sort d'elle-même (les explications d'une fiche, le détail d'une alerte) se lit dans son
  * « ? » : la page le donne (`AIDES_DE_PAGE`), et le panneau ouvert le suit quand la page se redessine (`majPageAide`). */
-const AIDES_DE_PAGE={services:()=>Sim.unite&&Sim.unite.aidePage?Sim.unite.aidePage():''};
+/* PROMPT 45d : « Réglages » y range l'aide de la section choisie (reglages-page.js, `aidePage`). */
+const AIDES_DE_PAGE={services:()=>Sim.unite&&Sim.unite.aidePage?Sim.unite.aidePage():'',
+  reglages:()=>Sim.reglagesPage&&Sim.reglagesPage.aidePage?Sim.reglagesPage.aidePage():''};
 function majPageAide(){
   const p=document.getElementById('page-aide'),sous=document.body.dataset.sous;if(!p||p.hidden||!sous)return;
   for(const el of p.querySelectorAll('.page-aide-corps[data-sous~="'+sous+'"] [data-aide-de]')){
@@ -3770,9 +3772,11 @@ function renderReglageHeuresSup(force){
     +'<label class="chk chk-mini"><input type="checkbox" data-hs-actif'+(hs.actif?' checked':'')+'><span>Une équipe qui n’a pas fini reste en heures supplémentaires</span></label>'
     +'<label class="at-inline-champ">Plafond par personne et par jour <span class="champ-unite"><input type="number" min="0" max="12" step="0.25" value="'+(hs.plafond/60)+'"'
     +' data-hs-plafond aria-label="Plafond des heures supplémentaires, en heures par personne"'+(hs.actif?'':' disabled')+'><span class="unite">h</span></span></label>'
-    +'<p class="mini-note">'+(hs.actif?'Avec la présence par défaut ('+heuresFr(Sim.reglages.etat.regime.presence)+' h, pauses comprises), une personne travaille au plus '
-      +heuresFr(Sim.reglages.etat.regime.presence+hs.plafond)+' h. Ce que chaque service fait en plus se lit dans la Synthèse.'
-      :'Désactivées : une équipe part à la fin de sa présence, et ce qu’elle n’a pas fini reste hors poste.')+'</p>';
+    // PROMPT 45d : dans « Réglages » (reglages-page.js), une phrase d'état garde moins de douze mots (`data-rs-coupe` : ceux
+    // qui restent ; négatif, les derniers) ; la phrase entière passe derrière le « ? » de la page. Sans ce module, rien ne change.
+    +(hs.actif?'<p class="mini-note"><span data-rs-coupe="-7">Avec la présence par défaut ('+heuresFr(Sim.reglages.etat.regime.presence)+' h, pauses comprises), une personne travaille au plus '
+      +heuresFr(Sim.reglages.etat.regime.presence+hs.plafond)+' h.</span> Ce que chaque service fait en plus se lit dans la Synthèse.</p>'
+      :'<p class="mini-note" data-rs-coupe="10">Désactivées : une équipe part à la fin de sa présence, et ce qu’elle n’a pas fini reste hors poste.</p>');
 }
 /* Dans « Détails » : les heures sup de la journée, par service et par équipe, en heures × personnes (heuresSupPersonnes).
  * Une plonge par vol n'en fait plus (évolution 18 : elle passe le relais, ou s'arrête) : elle n'y est pas. */
@@ -3831,8 +3835,9 @@ function renderReglageOrdre(){
     +'l’ordre de la liste reste la priorité entre lots prêts, et les commandes réunies par « + » restent ensemble. Aucun lot prêt : elle attend '
     +'le premier qui le devient.</span></details></div>'
     +'<label class="chk chk-mini"><input type="checkbox" data-os-actif'+(on?' checked':'')+'><span>Un lot prêt n’attend pas un lot en retard (ordre souple)</span></label>'
-    +'<p class="mini-note">'+(on?'Toutes les équipes, sauf celles réglées autrement dans leur fiche.':'Désactivé : chaque équipe fait ses lots dans l’ordre de sa liste, sauf celles réglées autrement dans leur fiche.')
-    +(autres.length?' Réglée'+(autres.length>1?'s':'')+' autrement : '+autres.map(a=>escapeHTML(a.nom)).join(', ')+'.':'')+'</p>';
+    // PROMPT 45d : une phrase d'état garde moins de douze mots dans « Réglages » (`data-rs-coupe`, reglages-page.js).
+    +'<p class="mini-note">'+(on?'Toutes les équipes, sauf celles réglées autrement dans leur fiche.':'<span data-rs-coupe="11">Désactivé : chaque équipe fait ses lots dans l’ordre de sa liste, sauf celles réglées autrement dans leur fiche.</span>')
+    +(autres.length?' <span data-rs-coupe="11">Réglée'+(autres.length>1?'s':'')+' autrement : '+autres.map(a=>escapeHTML(a.nom)).join(', ')+'.</span>':'')+'</p>';
 }
 
 /* ==========================================================================
@@ -3924,6 +3929,7 @@ function renderReglageRenforts(force){
   const rf=renforts(),poly=(Sim.ateliers.state.polyvalence)||{},{preteurs,cibles,machines,manuels,genres}=servicesRenforts();
   const champ=k=>{const c=RENFORTS_CHAMPS[k];return '<div><label class="at-inline-champ">'+escapeHTML(c.texte)+' <span class="champ-unite"><input type="number" min="'+c.min+'" max="'+c.max+'" step="'+(k==='delai'?1:0.05)+'" value="'+rf[k]+'"'
     +' data-rf="'+k+'" aria-label="'+escapeHTML(c.texte+', en '+(k==='delai'?'minutes':'personne'))+'"'+(rf.actif?'':' disabled')+'><span class="unite">'+c.unite+'</span></span></label></div>';};
+  const range=window.OrlyReglagesPage||null;   // « Réglages » en liste et fiche (évolution 23 e, PROMPT 45d)
   const ligne=s=>{
     // Toujours : son propre service, et ses annexes (pour leurs équipes à la main) ; la liste en ajoute d'autres. Le sien
     // ou une annexe qui a un robot ou un handling 24 h/24 : ses équipes à la main cochées et grisées, et une case pour ses machines.
@@ -3937,13 +3943,16 @@ function renderReglageRenforts(force){
       ?(manuels.has(c)?coche('data-rf-main="'+escapeHTML(c)+'"',nomDeService(c)+' · à la main',c===s?'Toujours : les équipes à la main de son propre service':'Toujours : les équipes à la main d’une annexe',true,true):'')
         +coche('data-rf-cible="'+escapeHTML(c)+'"',nomDeService(c)+' · '+genres.get(c).join(', '),titre(c),saisie.includes(c),false)
       :coche('data-rf-cible="'+escapeHTML(c)+'"',nomDeService(c),titre(c),toujours(c)||saisie.includes(c),toujours(c));
-    return '<tr data-rf-service="'+escapeHTML(s)+'"><th scope="row">'+escapeHTML(nomDeService(s))+'</th><td><details'+(renfortsOuverts.has(s)?' open':'')+'><summary>'+escapeHTML(resume)+'</summary>'
-      +'<div class="rf-cibles">'+cibles.map(cases).join('')+'</div>'
-      +(saisie.length?'<button type="button" class="btn btn-sm" data-rf-defaut>Revenir au défaut</button>':'')+'</details></td></tr>';
+    const corps='<div class="rf-cibles">'+cibles.map(cases).join('')+'</div>'
+      +(saisie.length?'<button type="button" class="btn btn-sm" data-rf-defaut>Revenir au défaut</button>':'');
+    // Dans « Réglages » (PROMPT 45d), rien ne se replie : les cases de la rangée se lisent tout de suite ; ce que disait
+    // la ligne repliée (`resume`) — les cases cochées le montrent — reste écrit pour un lecteur d'écran. Sans ce module, le
+    // repli d'avant.
+    return '<tr data-rf-service="'+escapeHTML(s)+'"><th scope="row">'+escapeHTML(nomDeService(s))+'</th><td>'
+      +(range?'<span class="sr-only rf-resume">'+escapeHTML(resume)+'</span>'+corps:'<details'+(renfortsOuverts.has(s)?' open':'')+'><summary>'+escapeHTML(resume)+'</summary>'+corps+'</details>')+'</td></tr>';
   };
   // Les efficacités, le délai et les heures supplémentaires d'un renfort sont des réglages rares : dans « Réglages » en
-  // liste et fiche (évolution 23 e), ils viennent à la fin, repliés sous « Réglages avancés » ; sinon à leur place d'avant.
-  const range=window.OrlyReglagesPage||null;
+  // liste et fiche (évolution 23 e), ils viennent à la fin, sous « Réglages avancés » ; sinon à leur place d'avant.
   const rares='<div class="rf-champs">'+champ('efficacite')+champ('efficaciteAutreService')+champ('delai')
     +'<label class="chk chk-mini"><input type="checkbox" data-rf-sup'+(rf.versHeuresSup?' checked':'')+(rf.actif?'':' disabled')+'><span>Un renfort peut rester en heures supplémentaires'
     +(heuresSup().actif?'':' (quand elles sont permises)')+'</span></label></div>';
@@ -3956,11 +3965,13 @@ function renderReglageRenforts(force){
     +'que ses postes de travail (dans sa fiche). Jamais vers une mise à disposition.</span></details></div>'
     +'<label class="chk chk-mini"><input type="checkbox" data-rf-actif'+(rf.actif?' checked':'')+'><span>Une équipe qui a fini va aider une équipe qui n’a pas fini</span></label>'
     +(range?'':rares)
+    // PROMPT 45d : dans « Réglages » (reglages-page.js), une phrase d'explication de douze mots ou plus au plus par section,
+    // une phrase d'état de moins de douze mots (`data-rs-coupe`) ; le reste passe derrière le « ? » de la page.
     +(rf.actif?'<h4>Qui peut aider qui</h4><p class="mini-note">Un service aide toujours le sien et ses annexes, pour leurs équipes à la main (cochés et grisés). '
-      +'Cochez pour ajouter un autre service, un robot — le sien compris —, ou le handling (permis de conduire) ; une plonge ne va vers une zone alimentaire que cochée ici.</p>'
+      +'<span data-rs-coupe="6">Cochez pour ajouter un autre service, un robot — le sien compris —, ou le handling (permis de conduire) ; une plonge ne va vers une zone alimentaire que cochée ici.</span></p>'
       +(preteurs.length?'<div class="table-scroll"><table class="svc-table rf-table"><thead><tr><th scope="col">Service</th><th scope="col">Peut aider</th></tr></thead><tbody>'
         +preteurs.map(ligne).join('')+'</tbody></table></div>':'<p class="mini-note">Aucune équipe qui prépare : personne à prêter.</p>')
-      :'<p class="mini-note">Désactivés : une équipe qui a fini reste à son poste jusqu’à la fin de sa présence.</p>')
+      :'<p class="mini-note" data-rs-coupe="10">Désactivés : une équipe qui a fini reste à son poste jusqu’à la fin de sa présence.</p>')
     +(range?range.avance('renforts',rares):'');
 }
 /* Dans la Synthèse : qui a aidé qui, et combien de temps (minutes-personne, délai d'arrivée compris). */
@@ -4018,7 +4029,8 @@ function renderReglageSpml(){
     +'<span class="aide-corps">Le travail des repas spéciaux se compte par vol, comme le reste : un vol entre dans la commande SPML d’un service '
     +'s’il a au moins un repas spécial d’une cabine que ce service prépare. Les cabines viennent du programme de vols (colonnes nb_SPML_BC, '
     +'nb_SPML_PC, nb_SPML_YC) ; un vol qui n’a que nb_SPML compte pour tous les services. Les temps restent comptés par vol.</span></details></div>'
-    +'<p class="mini-note">'+(detailles?detailles+(detailles>1?' vols du programme détaillent leurs':' vol du programme détaille ses')+' repas spéciaux par cabine.'
+    // PROMPT 45d : une phrase d'état garde moins de douze mots dans « Réglages » (`data-rs-coupe`, reglages-page.js).
+    +'<p class="mini-note"'+(detailles?'':' data-rs-coupe="-8"')+'>'+(detailles?detailles+(detailles>1?' vols du programme détaillent leurs':' vol du programme détaille ses')+' repas spéciaux par cabine.'
       :'Le programme de vols ne détaille pas les repas spéciaux par cabine : tous les vols comptent pour tous les services.')+'</p>'
     +(services.length?'<div class="table-scroll"><table class="svc-table spml-table"><thead><tr><th scope="col">Service</th>'
       +CABINES_SPML.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'
@@ -4460,9 +4472,10 @@ function renderReglageSeuils(force){
   // On ne redessine pas sous les doigts de quelqu'un qui tape une valeur.
   if(!force&&box.contains(document.activeElement)&&document.activeElement.matches('input'))return;
   const {seuils,erreur}=seuilsAlerte();
-  // Dans « Réglages » en liste et fiche (évolution 23 e), les seuils rares sont repliés sous « Réglages avancés ».
+  // Dans « Réglages » en liste et fiche (évolution 23 e), les seuils rares viennent sous « Réglages avancés » ; ce qui
+  // explique un seuil passe derrière le « ? » de la page, sous son nom, et son défaut reste sous lui (PROMPT 45d).
   const R=window.OrlyReglagesPage;
-  box.innerHTML=OrlySeuilsVue.html(seuils,erreur,R?{rares:R.RARES.seuils,plier:h=>R.avance('seuils',h)}:undefined);
+  box.innerHTML=OrlySeuilsVue.html(seuils,erreur,R?{rares:R.RARES.seuils,plier:h=>R.avance('seuils',h),aide:(h,nom,id)=>R.aideBloc(h,nom,2,id)}:undefined);
 }
 
 /* Le programme de vols s'importe en Excel (feuilles « Départs » et

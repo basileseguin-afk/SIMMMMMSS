@@ -34,13 +34,17 @@
 #view-reglages.rs .at-mat-champs input,#view-reglages.rs #panneau-horaires input[type=number],#view-reglages.rs #rg-sim-pauses .champ input{max-width:220px}
 #view-reglages.rs .at-mat-table{max-width:520px}
 
-/* « Réglages avancés » : les réglages rares d'une section, repliés à sa suite. */
+/* « Réglages avancés » (évolution 36) : les réglages rares d'une section, à sa suite, sous leur titre, après un trait.
+ * Ils ne se replient plus. */
 .rs-avance{margin-top:14px;padding-top:10px;border-top:1px solid var(--ds-bordure)}
-.rs-avance>summary{cursor:pointer;font-size:var(--ds-t-14);font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
-.rs-avance[open]>summary{margin-bottom:10px;color:var(--ds-texte-1)}
+#view-reglages.rs .rs-avance>.rs-avance-titre{margin:0 0 10px;font-size:var(--ds-t-14);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 .rs-avance-corps{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px}
 .rs-avance-corps>.mini-note{flex-basis:100%;margin:0}
 .rs-vers-details{margin:14px 0 0}
+/* Ce qu'une section dit de plus va derrière le « ? » de la page : ici, ces blocs restent cachés. */
+#view-reglages.rs .rs-aide{display:none}
+/* Les renforts d'un service : ses équipes cochées dans la ligne, sans rien à déplier. */
+.rf-table .rf-cibles{display:flex;flex-wrap:wrap;gap:4px 14px}
 
 /* Un écran étroit : la liste au-dessus, la fiche dessous ; la page défile. */
 @media (max-width:860px){

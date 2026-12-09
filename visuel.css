@@ -497,6 +497,17 @@ body.avec-regles-import #workspace.app,body.avec-rapport-import #workspace.app{g
 .page-aide-corps p{margin:0}
 .at-repas-barre{margin:0 0 12px;align-items:center}
 .at-repas-barre .at-trier{display:flex;align-items:center;gap:8px;font-size:var(--ds-t-13);color:var(--ds-texte-2);white-space:nowrap}
+/* PROMPT 45d (d) : dans « Détails › Commandes », les commandes retirées du programme sont la liste plate de « Chemins ›
+   Commandes retirées » (chemins-page.css) : un titre, un seul cadre, une rangée par commande, un trait entre deux
+   rangées, le geste au bout. ateliers.css, commun avec la version 2, n'est pas modifié. */
+.at-retirees{margin:0 0 12px}
+.at-retirees>.mu-sous-titre{margin:0 0 6px}
+.at-retirees>ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);
+  background:var(--ds-surface-1)}
+.at-retirees>ul>li{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 12px;font-size:var(--ds-t-13)}
+.at-retirees>ul>li+li{border-top:1px solid var(--ds-bordure)}
+.at-retirees>ul>li>span{flex:1;min-width:200px}
+.at-retirees .puce-classe{margin-right:6px}
 #page-aide-etapes{display:flex;flex-direction:column;gap:8px}
 .at-vers-fiche,#workspace a.at-vers-commandes{display:inline-flex;align-items:center;gap:6px;min-height:24px}
 .at-groupe td,.vol-groupe td{padding:6px 10px;background:var(--ds-surface-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}

@@ -4,8 +4,8 @@
  *      largeur. La section choisie se retient (une préférence d'affichage, hors de la sauvegarde).
  *   2. La page tient en un écran, pour chaque section, à 1 366 × 768 (et à 1 920 × 1 080) : ni la fenêtre ni la page ne
  *      défilent ; seules défilent, au besoin, la liste et la fiche.
- *   3. Les réglages rares d'une section sont repliés sous « Réglages avancés » ; dépliés, ils le restent quand le
- *      panneau se redessine.
+ *   3. Les réglages rares d'une section sont à sa suite, sous le titre « Réglages avancés », après un trait ; plus
+ *      rien ne s'y replie (PROMPT 45d) : ils se voient dès que la section est choisie.
  *   4. Aucun résultat sur la page : le bilan du matériel (revenu, lavé, reste propre…) y devient un lien vers
  *      « Détails › Stocks et retours », où il se lit, avec les mêmes chiffres qu'avant.
  *   5. Chaque réglage de la page d'avant se modifie depuis la nouvelle, et donne la même sauvegarde.
@@ -14,7 +14,7 @@
  * reglages-page.css). Les panneaux et leurs champs sont alors écrits comme avant cette évolution, dans une seule colonne
  * (le test le vérifie : ni liste, ni « Réglages avancés », et le bilan du matériel sur la page). Les mêmes gestes sont
  * faits, dans le même ordre, sur les deux pages : chaque champ que la page d'avant montre est retrouvé dans la nouvelle
- * (sa section choisie dans la liste, ses « Réglages avancés » dépliés par leur titre), vu à l'écran, puis changé ; après
+ * (sa section choisie dans la liste ; ce qui se replierait encore, déplié par son titre), vu à l'écran, puis changé ; après
  * chaque geste, les données des deux navigateurs sont les mêmes, à l'octet près ; à la fin, les deux sauvegardes aussi.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
@@ -162,20 +162,19 @@ function outils(){
   assert.deepEqual(await apres.locator(V+' .rs-pied').evaluate(p=>[!!p.querySelector('.rg-ailleurs'),!!p.querySelector('#rg-reset'),p.getClientRects().length>0]),[false,true,true]);
   assert.match(await apres.locator('#page-aide-reglages .rg-ailleurs').textContent(),/Ce qui est propre à une équipe [^]* se règle dans la fiche de son service/);
 
-  /* ---- 3. « Réglages avancés » : les réglages rares, repliés --------------------------------------------------------- */
-  const avances=async()=>apres.locator(V+' .rs-avance').evaluateAll(ds=>ds.map(d=>[d.dataset.rsAvance,d.open,d.querySelector('summary').textContent,[...d.querySelectorAll('input,select')].length]));
-  assert.deepEqual(await avances(),[['retours',false,'Réglages avancés',2],['renforts',false,'Réglages avancés',4],['seuils',false,'Réglages avancés',2]],'trois sections ont des réglages rares, repliés');
+  /* ---- 3. « Réglages avancés » : les réglages rares, à la suite de leur section, sous leur titre ------------------- */
+  const avances=async()=>apres.locator(V+' .rs-avance').evaluateAll(ds=>ds.map(d=>[d.dataset.rsAvance,d.tagName,(d.querySelector('h4')||{textContent:''}).textContent,
+    [...d.querySelectorAll('input,select')].length,!!d.querySelector('details,summary,[aria-expanded]'),getComputedStyle(d).borderTopStyle]));
+  assert.deepEqual(await avances(),[['retours','SECTION','Réglages avancés',2,false,'solid'],['renforts','SECTION','Réglages avancés',4,false,'solid'],['seuils','SECTION','Réglages avancés',2,false,'solid']],
+    'trois sections ont des réglages rares, sous leur titre, après un trait ; rien ne s’y replie');
   await choisir(apres,'retours');
   const rare=apres.locator(V+' [data-at-champ="mat-delai"]');
-  assert.equal(await rare.evaluate(e=>window.__rs.seVoit(e)),false,'replié : le délai après atterrissage ne se voit pas');
-  await apres.locator(V+' .rs-avance[data-rs-avance=retours]>summary').click();await apres.waitForTimeout(100);
-  assert.equal(await rare.evaluate(e=>window.__rs.seVoit(e)),true,'déplié : il se voit');
-  // Le panneau se redessine (une autre page, puis retour) : « Réglages avancés » reste déplié.
+  assert.equal(await rare.evaluate(e=>window.__rs.seVoit(e)),true,'la section choisie : le délai après atterrissage se voit, sans rien déplier');
+  // Le panneau se redessine (une autre page, puis retour) : rien ne change.
   await nav.aller(apres,'j-chiffres');await nav.aller(apres,'rg-simulation');await apres.waitForTimeout(200);
   await choisir(apres,'retours');
-  assert.deepEqual((await avances()).map(a=>a[1]),[true,false,false]);
-  await apres.locator(V+' .rs-avance[data-rs-avance=retours]>summary').click();await apres.waitForTimeout(100);
-  assert.deepEqual((await avances()).map(a=>a[1]),[false,false,false]);
+  assert.equal(await rare.evaluate(e=>window.__rs.seVoit(e)),true);
+  assert.equal(await apres.locator(V+' #rg-modele details').evaluateAll(ds=>ds.filter(d=>d.getClientRects().length).length),0,'plus rien ne se replie dans la section');
 
   /* ---- 4. aucun résultat sur la page : le bilan du matériel se lit dans « Détails » --------------------------------- */
   await choisir(apres,'materiel');

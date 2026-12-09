@@ -81,8 +81,9 @@ const UNITE=()=>{
 
   // 4. Qui peut aider qui : le montage aide toujours le montage (coché et grisé) ; cocher la cuisine l'ajoute ; « Revenir au défaut ».
   const ligne=panneau().locator('tr[data-rf-service=prepa]');
-  assert.match(await ligne.locator('summary').innerText(),/^Son service$/);
-  await ligne.locator('summary').click();await attendre();
+  // (PROMPT 45d : dans « Réglages », la ligne ne se replie plus : ses cases se voient ; son résumé reste, pour qui ne voit pas l'écran.)
+  assert.match(await ligne.locator('.rf-resume').textContent(),/^Son service$/);
+  assert.equal(await ligne.locator('details,summary').count(),0,'rien à déplier');
   const cible=ligne.locator('[data-rf-cible=prepa]');
   assert.deepEqual([await cible.isChecked(),await cible.isDisabled()],[true,true],'son propre service : coché et grisé');
   const cuisine=()=>panneau().locator('tr[data-rf-service=prepa] [data-rf-cible=cuisine]');
@@ -90,8 +91,8 @@ const UNITE=()=>{
   await cuisine().check();await attendre();
   assert.deepEqual((await cases()).polyvalence,{prepa:['cuisine']},'rangée avec les cases : les autres services seulement');
   assert.deepEqual((await resultat()).renforts,[{de:'ma',vers:'mb',minutes:60}],'il aide toujours son service');
-  assert.match(await panneau().locator('tr[data-rf-service=prepa] summary').innerText(),/^Son service, et : /);
-  assert.equal(await panneau().locator('tr[data-rf-service=prepa] details').getAttribute('open'),'','la ligne reste dépliée');
+  assert.match(await panneau().locator('tr[data-rf-service=prepa] .rf-resume').textContent(),/^Son service, et : /);
+  assert.equal(await panneau().locator('tr[data-rf-service=prepa] [data-rf-cible=cuisine]').isVisible(),true,'ses cases restent visibles');
   await panneau().locator('tr[data-rf-service=prepa] [data-rf-defaut]').click();await attendre();
   assert.equal('polyvalence' in (await cases()),false,'revenue au défaut : rien d’enregistré');
   assert.deepEqual((await resultat()).renforts,[{de:'ma',vers:'mb',minutes:60}]);
@@ -112,7 +113,7 @@ const UNITE=()=>{
   assert.deepEqual([await main.isChecked(),await cible.isChecked(),await cible.isDisabled()],[true,false,false],'décochée par défaut');
   await cible.check();await attendre();
   assert.deepEqual((await cases()).polyvalence,{prepa:['prepa']});
-  assert.match(await ligne.locator('summary').innerText(),/^Son service, et : .+ \(robot\)$/);
+  assert.match(await ligne.locator('.rf-resume').textContent(),/^Son service, et : .+ \(robot\)$/);
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;st.ateliers=st.ateliers.filter(a=>a.id!=='ro');},''));await attendre();
   assert.deepEqual([await cible.isChecked(),await cible.isDisabled(),await main.count()],[true,true,0],'sans robot : coché et grisé, comme avant');
 
@@ -136,13 +137,13 @@ const UNITE=()=>{
 
   // 7. Rechargée, la règle est la même ; dans « Tout sauvegarder » aussi, avec la matrice.
   await nav.aller(page,'rg-simulation');await nav.reglage(page,'#rg-sim-renforts [data-rf=efficacite]');
-  assert.equal(await panneau().locator('tr[data-rf-service=prepa] details').getAttribute('open'),'','toujours dépliée');
+  assert.equal(await panneau().locator('tr[data-rf-service=prepa] [data-rf-defaut]').isVisible(),true,'toujours visible');
   await panneau().locator('tr[data-rf-service=prepa] [data-rf-defaut]').click();await attendre();
   await panneau().locator('tr[data-rf-service=prepa] [data-rf-cible=cuisine]').check();await attendre();
   await page.reload();await attendre(600);
   await nav.aller(page,'rg-simulation');await nav.reglage(page,'#rg-sim-renforts [data-rf=efficacite]');
   assert.equal(await panneau().locator('[data-rf-actif]').isChecked(),true);
-  assert.match(await panneau().locator('tr[data-rf-service=prepa] summary').innerText(),/, et : /);
+  assert.match(await panneau().locator('tr[data-rf-service=prepa] .rf-resume').textContent(),/, et : /);
   await nav.aller(page,'u-sauvegarde');
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export').click()]);
   const fichier=path.join(dossier,'sauvegarde.json');await d.saveAs(fichier);

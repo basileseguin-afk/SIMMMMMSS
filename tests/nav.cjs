@@ -428,9 +428,9 @@ async function pret(page) {
   }, null, { timeout: 120000 });
 }
 /**
- * « Réglages » (évolution 23 e) : la page montre une section à la fois. Montre celle qui porte l'élément `sel` — et ses
- * « Réglages avancés », s'il y est rangé —, comme le ferait un clic dans la liste. Sans ce rangement (la version 2, la
- * page d'avant), tout est déjà à l'écran : rien à faire.
+ * « Réglages » (évolution 23 e) : la page montre une section à la fois. Montre celle qui porte l'élément `sel`, comme le
+ * ferait un clic dans la liste ; ses « Réglages avancés » sont à sa suite, sans rien à déplier (PROMPT 45d). Sans ce
+ * rangement (la version 2, la page d'avant), tout est déjà à l'écran : rien à faire.
  */
 async function reglage(page, sel) {
   await page.evaluate(s => { const e = document.querySelector(s); if (e && window.Sim && Sim.reglagesPage) Sim.reglagesPage.montrer(e); }, sel);

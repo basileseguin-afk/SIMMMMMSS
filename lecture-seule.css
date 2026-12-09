@@ -36,7 +36,7 @@ body[data-lecture="seule"] :is(#btn-edit,[data-vh-action="regler"])::after{conte
      « Ajouter une équipe » à un service qui n'en a pas. */
 body[data-lecture="seule"] :is(.at-vers-commandes,#at-etapes,[data-vh-action="brancher"],#direct-disposer-btn,#service-storages,[data-svc-action="equipe"]){display:none!important}
 body[data-lecture="seule"] .at-ligne-actions .at-menu{visibility:hidden}
-body[data-lecture="seule"] .at-exclues .at-chip{pointer-events:none}
+body[data-lecture="seule"] .at-retirees [data-at-action="classe-retablir"]{display:none!important}
 
 /* Le calage sur le réel (page « Période ») garde des réglages — la correspondance, les décisions : il attend. */
 body[data-lecture="seule"] #pv-reel:not(:empty)>*{opacity:.5}

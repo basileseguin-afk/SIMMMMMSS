@@ -40,9 +40,14 @@ const K='ory-seuils-v1';
   assert.equal(await champ('occupation').inputValue(),'95');
   // Correction 17 (c) : les défauts — un écart de 3 personnes, une attente de 6 h ; chaque champ dit le sien.
   assert.deepEqual([await champ('ecartPersonnes').inputValue(),await champ('attenteLot').inputValue()],['3','360']);
-  assert.match(await page.locator('#seuil-effet-ecartPersonnes').textContent(),/s’il lui manque au moins .*un surplus n’est pas une alerte.* Défaut : 3\u00a0personnes\./);
+  // (PROMPT 45d : sous le champ, son défaut ; ce qui l'explique, derrière le « ? » de la page, sous le nom du champ.)
+  assert.equal(await page.locator('#seuil-effet-ecartPersonnes').textContent(),'Défaut : 3\u00a0personnes.');
+  assert.match(await page.locator('#seuil-aide-ecartPersonnes').textContent(),/s’il lui manque au moins .*un surplus n’est pas une alerte/);
+  assert.equal(await page.locator('#seuil-aide-ecartPersonnes').isVisible(),false,'l’explication n’est pas sur la page');
   // Correction 18 (a) : aucun champ de plus ; le seuil d'attente garde sa clé et son défaut, et s'applique à l'attente d'un arrivage.
-  assert.match(await page.locator('#seuil-effet-attenteLot').textContent(),/^Un arrivage \(les lots livrés ensemble\) qui attend plus longtemps .*« Bouchon »\. Défaut : 360\u00a0min\.$/);
+  assert.equal(await page.locator('#seuil-effet-attenteLot').textContent(),'Défaut : 360\u00a0min.');
+  assert.match(await page.locator('#seuil-aide-attenteLot').textContent(),/^Un arrivage \(les lots livrés ensemble\) qui attend plus longtemps .*« Bouchon »\.$/);
+  assert.match(await page.evaluate(()=>Sim.reglagesPage.aidePage()),/<h4>Attente d’un arrivage<\/h4><p>Un arrivage \(les lots livrés ensemble\)/,'le « ? » de la page la porte');
   // (Évolution 23 e : les mêmes cinq seuils ; les deux rares — l'occupation, la durée d'un stock — à la suite, sous « Réglages avancés ».)
   assert.deepEqual(await page.locator('#rg-sim-seuils [data-seuil]').evaluateAll(l=>l.map(x=>x.dataset.seuil)),['ecartPersonnes','attenteLot','retard','occupation','dureeStockMax']);
   assert.deepEqual(await page.locator('#rg-sim-seuils .rs-avance [data-seuil]').evaluateAll(l=>l.map(x=>x.dataset.seuil)),['occupation','dureeStockMax']);

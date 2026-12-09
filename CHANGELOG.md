@@ -5,6 +5,43 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-09 — Prompt 45d : évolution 36, les sections de « Réglages » tiennent le budget de la charte
+
+Les dix sections de « Réglages » tiennent le budget de la règle 8, sans écart
+ni borne à part, dans les deux thèmes, sur l'unité fictive et la grande unité
+fictive, réglages éteints comme allumés. Rien de ce qu'elles disaient ne se
+perd. Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/` et les
+jumeaux ne changent pas. (a) est le tableau du rapport, sans commit.
+
+- **(b) Réglages.** La phrase de la page : « Une section à la fois :
+  choisissez-la à gauche. » ; celle d'avant derrière le « ? » de la page. Le
+  « ? » d'une section ou d'un champ ne se déplie plus : son aide passe derrière
+  le « ? » de la page, sous le nom de la section, avant celle de la page, et
+  suit quand la section change. « Réglages avancés » à plat (un titre, un trait,
+  ses champs). Une phrase d'état de douze mots ou plus est coupée, en entier
+  derrière le « ? » ; les mots ne changent pas. Sous chaque seuil d'alerte, son
+  défaut. Les lignes de « Qui peut aider qui » ne se replient plus
+  (`reglages-page.js`, `reglages-page.css`, `seuils-vue.js`, `sim.js`,
+  `ateliers.js`, `onglets.js`, `index.html`).
+- **(c) Le contrôle.** `RESTE_REGLAGES` disparaît de
+  `tests/dernieres-pages-charte-browser.cjs` : les dix sections au budget, en
+  haut et en bas de leur zone, heures supplémentaires, renforts et ordre des
+  lots décochés puis cochés. `tests/reglages-sections-browser.cjs` (nouveau) :
+  chaque chose relevée en (a) retrouvée, un seul « ? », tout s'atteint à la
+  souris, chaque réglage s'écrit et se défait comme à la base (règle 19), la
+  lecture seule verrouille comme avant.
+- **(d) « Détails › Commandes ».** Les commandes retirées du programme sont la
+  liste plate de « Chemins › Commandes retirées » : « Retirées du programme »,
+  une rangée par commande, « La remettre au programme » au bout ; plus de
+  pastilles « ↺ » ; longue, la liste défile dans sa zone ; en lecture seule,
+  son geste se cache (`ateliers.js` `rendreClasses`, `visuel.css`,
+  `lisible.css`, `lecture-seule.css`, `pastilles.js` ; `ateliers.css`, commun
+  avec la version 2, ne change pas). Test : `tests/six-pages-charte-browser.cjs`
+  (cinq commandes retirées, la page au budget), `tests/ateliers-browser.cjs`.
+- **(e) Les documents.** `docs/decisions.md` (deux lignes du 2026-12-09),
+  `docs/CAHIER_DES_CHARGES.md` (« Les sections de « Réglages » tiennent le
+  budget de la charte »), ce journal.
+
 ## 2026-12-09 — Retouche 45c.1 : « Chemins », les exceptions en une liste plate
 
 Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/` et les
