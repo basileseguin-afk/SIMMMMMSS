@@ -459,12 +459,16 @@ async function budgetReglages(page, ou, verifierAtteinte) {
   await auBudget(page, 'rg-simulation', ou + ', Réglages');
 }
 
-/** 6. « Réglages » : une phrase sur la page, l'autre derrière le « ? » ; « Remettre… » reste sous la liste. */
+/** 6. « Réglages » : la phrase de la page, en moins de douze mots (PROMPT 45d) ; celles d'avant derrière le « ? » ;
+ *  « Remettre… » reste sous la liste. */
 async function reglages(page) {
   await nav.aller(page, 'rg-simulation'); await attendre(page, 300);
-  const m = await L.mesurer(page, 'rg-simulation');
-  assert.deepEqual(m.detail.longues, ['Les réglages de la simulation, une section à la fois : choisissez-la à gauche.'], 'une seule phrase d’explication');
-  assert.ok((await aide(page)).includes(AILLEURS), 'l’autre est derrière le « ? »');
+  const phrase = L.net(await page.locator('#view-intro').innerText());
+  assert.equal(phrase, 'Une section à la fois : choisissez-la à gauche.');
+  assert.ok(nMots(phrase) < 12, 'la phrase de la page n’est pas une explication');
+  const t = await aide(page);
+  assert.ok(t.includes('Les réglages de la simulation, une section à la fois : choisissez-la à gauche.'), 'la phrase d’avant est derrière le « ? »');
+  assert.ok(t.includes(AILLEURS), 'l’autre aussi');
   assert.deepEqual(await page.locator('#view-reglages .rs-pied').evaluate(p => [!!p.querySelector('.rg-ailleurs'), !!p.querySelector('#rg-reset')]), [false, true]);
 }
 

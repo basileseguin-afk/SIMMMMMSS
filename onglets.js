@@ -150,7 +150,7 @@
       resume: 'Régler, vérifier',
       pages: [
         // « Réglages » : une liste de sections à gauche, la section choisie à droite (évolution 23 e, reglages-page.js).
-        { id: 'rg-simulation', court: 'Réglages', ico: 'curseurs', intro: 'Les réglages de la simulation, une section à la fois : choisissez-la à gauche.' },
+        { id: 'rg-simulation', court: 'Réglages', ico: 'curseurs', intro: 'Une section à la fois : choisissez-la à gauche.' },
         // « Calage » (évolution 32) : les mois passés et les calages gardés ; « Période » lit l'effectif prévu du calage utilisé.
         { id: 'rg-calage', intro: 'Vos mois passés servent à ajuster l’effectif prévu.' },
         // « Contrôles » : deux pages et un panneau en un (évolution 22 d) — l'état du calcul, puis les avis par niveau.

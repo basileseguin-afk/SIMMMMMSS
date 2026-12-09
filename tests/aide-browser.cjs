@@ -50,14 +50,14 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   // 2. Rien n'est perdu : l'explication est derrière le « ? », à un clic.
   //    (L'aide du premier panneau des réglages de la simulation : le rythme de travail.)
   // (Évolution 23 e : « Réglages » montre une section à la fois — `nav.reglage` choisit celle du réglage, comme un clic dans sa liste.)
+  // (PROMPT 45d : le « ? » d'une section ne se déplie plus dans la page ; le « ? » de la page porte son aide, sous son nom.)
   await nav.aller(page,'rg-simulation');await nav.reglage(page,'#rg-rendement');await attendre();
-  const AIDE='#rg-modele .panneau:has(#rg-rendement) .aide',REPERE='#rg-rendement';
-  const aide=page.locator(AIDE).first();
-  const corps=aide.locator('.aide-corps');
-  assert.equal(await corps.isVisible(),false,'repliée au départ');
-  await aide.locator('summary').click();await attendre();
-  assert.equal(await corps.isVisible(),true,'le « ? » l’ouvre');
-  assert.match(await corps.textContent(),/Un seul chiffre pour tous les services/,'et le texte complet est là');
+  const REPERE='#rg-rendement',BOUTON=page.locator('#page-aide-btn'),PANNEAU=page.locator('#page-aide');
+  assert.equal(await page.locator('#rg-modele .panneau:has(#rg-rendement) details.aide').count(),0,'plus de « ? » qui se déplie dans la section');
+  assert.equal(await PANNEAU.isVisible(),false,'fermée au départ');
+  await BOUTON.click();await attendre();
+  assert.equal(await PANNEAU.isVisible(),true,'le « ? » l’ouvre');
+  assert.match(await PANNEAU.textContent(),/Rythme de travail[^]*Un seul chiffre pour tous les services/,'et le texte complet est là, sous le nom de la section');
 
   // 3. Ouvrir une aide ne déplace RIEN. Dans le fil du texte, le corps
   //    grossissait la ligne qui le portait et faisait sauter tout le panneau.
@@ -67,10 +67,10 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
     const apres=await page.locator(REPERE).boundingBox();
     return Math.abs(avant.y-apres.y)+Math.abs(avant.x-apres.x);
   };
-  await aide.locator('summary').click();await attendre();   // refermer
-  assert.equal(await bouger(()=>aide.locator('summary').click()),0,
+  await BOUTON.click();await attendre();   // refermer
+  assert.equal(await bouger(()=>BOUTON.click()),0,
     'ouvrir l’aide ne doit pas décaler le réglage qu’elle explique');
-  await aide.locator('summary').click();await attendre();
+  await BOUTON.click();await attendre();
 
   // 4. Un <details> ne peut pas vivre dans un <p> : le navigateur refermerait
   //    le paragraphe, et le « ? » tomberait à la ligne.
@@ -86,7 +86,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 
   // 6. Rien ne déborde, y compris avec une bulle ouverte sur le plus petit écran visé.
   await page.setViewportSize({width:1024,height:700});await attendre();
-  await page.locator(AIDE).first().locator('summary').click();await attendre();
+  await BOUTON.click();await attendre();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
     'une bulle ouverte ne doit pas allonger la page');
 

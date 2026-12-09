@@ -821,7 +821,7 @@
       const liste = Array.isArray(m.saleInitial) ? m.saleInitial : null, total = liste ? liste.reduce((n, x) => n + x.unites, 0) : +m.saleInitial || 0;
       return `<label class="at-inline-champ" title="Le sale que la journée d’avant n’a pas lavé : présent au début de la journée">Sale de la veille (u)<input type="number" min="0" step="1"
         value="${total || ''}" placeholder="0" data-at-champ="mat-sale"></label>${liste && liste.length ? `
-  <p class="mini-note">${liste.length} vol${liste.length > 1 ? 's' : ''} de la journée d’avant (${Math.round(total)} u), chacun lavé à la durée de sa compagnie. Une saisie les remplace par un nombre.</p>` : ''}`;
+  <p class="mini-note"><span data-rs-coupe="6">${liste.length} vol${liste.length > 1 ? 's' : ''} de la journée d’avant (${Math.round(total)} u), chacun lavé à la durée de sa compagnie.</span> Une saisie les remplace par un nombre.</p>` : ''}`;
     }
 
     /** L'ordre de ses lots (banc d'essai, correction 6) : la règle générale, ou la sienne. */

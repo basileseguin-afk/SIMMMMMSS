@@ -36,20 +36,30 @@
     return Number.isFinite(n) ? n : t;
   }
 
+  /** Les mots d'un texte, comptés comme la mesure de la règle 8 de la charte ; une explication en a douze ou plus. */
+  const mots = t => (String(t ?? '').match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu) || []).length;
+  const LONGUE = 12;
+
   /**
    * Les seuils réglés, un champ par seuil ; `erreur` : la sauvegarde illisible, dite au-dessus (les défauts s'appliquent).
    * `o` (évolution 23 e), facultatif : dans « Réglages », rangés en liste et fiche, les seuils rares (`o.rares`, leurs
-   * clés) viennent à la suite des autres, repliés par `o.plier(html)`. Sans `o`, le panneau d'avant.
+   * clés) viennent à la suite des autres, rangés par `o.plier(html)`. PROMPT 45d : `o.aide(html, nom, id)`, facultatif,
+   * range derrière le « ? » de la page ce qui explique un seuil, quand c'est une phrase de douze mots ou plus ; sous le
+   * champ restent son défaut et, s'ils sont courts, les mots qui le précédaient. Sans `o`, le panneau d'avant.
    */
   function html(seuils, erreur, o) {
     const S = REP().SEUILS, D = REP().SEUILS_DEFAUT;
+    const aide = o && typeof o.aide === 'function' ? o.aide : null;
     // « 1 personne », « 2 personnes » : l'unité s'accorde au défaut.
     const defaut = s => (D[s.cle] === null ? 'vide' : fr(D[s.cle]) + '\u00a0' + (s.unite === 'personnes' && D[s.cle] <= 1 ? 'personne' : s.unite));
+    const derriere = s => !!aide && mots(EFFET[s.cle]) >= LONGUE;
     const champ = s => '<div class="seuil"><label class="at-inline-champ">' + esc(s.nom) + ' <span class="champ-unite"><input type="text" inputmode="decimal"'
       + ' value="' + esc(seuils[s.cle] === null ? '' : fr(seuils[s.cle])) + '" placeholder="' + esc(D[s.cle] === null ? 'vide' : fr(D[s.cle])) + '"'
       + ' data-seuil="' + esc(s.cle) + '" aria-label="' + esc(s.nom + ', en ' + (s.unite === 'min' ? 'minutes' : s.unite)) + '"'
-      + ' aria-describedby="seuil-effet-' + esc(s.cle) + '"><span class="unite">' + esc(s.unite) + '</span></span></label>'
-      + '<p class="mini-note" id="seuil-effet-' + esc(s.cle) + '">' + esc(EFFET[s.cle]) + ' Défaut : ' + esc(defaut(s)) + '.</p></div>';
+      + ' aria-describedby="seuil-effet-' + esc(s.cle) + (derriere(s) ? ' seuil-aide-' + esc(s.cle) : '') + '"><span class="unite">' + esc(s.unite) + '</span></span></label>'
+      + (derriere(s)
+        ? '<p class="mini-note" id="seuil-effet-' + esc(s.cle) + '">Défaut : ' + esc(defaut(s)) + '.</p>' + aide(esc(EFFET[s.cle]), s.nom, 'seuil-aide-' + s.cle)
+        : '<p class="mini-note" id="seuil-effet-' + esc(s.cle) + '">' + esc(EFFET[s.cle]) + ' Défaut : ' + esc(defaut(s)) + '.</p>') + '</div>';
     const change = S.some(s => seuils[s.cle] !== D[s.cle]);
     const rares = new Set(o && typeof o.plier === 'function' ? (o.rares || []) : []);
     return '<div class="titre-aide"><h3>Seuils d’alerte</h3><details class="aide">'
