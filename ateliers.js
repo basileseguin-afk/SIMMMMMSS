@@ -1636,12 +1636,23 @@
         // Le sale de la veille (évolution 6) : vide ou zéro, rien.
         if (champ === 'mat-sale') { const n = parseFloat(String(v).replace(',', '.')); if (n > 0) m.saleInitial = n; else delete m.saleInitial; }
         if (champ === 'mat-retours' && P.SOURCES_RETOURS.includes(v)) m.retours = v;
-      }, champ === 'mat-retours'
-        ? (v === 'j1' ? 'Retours : le lendemain du départ, à la même heure.' : v === 'planche' ? 'Retours : la planche retour du handling.' : 'Retours : les lignes retour du programme de vols.')
-        : champ === 'mat-actif'
-        ? (v ? 'Le compte du matériel est tenu : déclarez la plonge et les équipes qui en emportent.'
-             : 'Compte du matériel abandonné.')
-        : 'Enregistré.');
+      }, this.direMateriel(champ, v, data));
+    }
+
+    /** Ce qu'a changé un réglage du matériel, en moins de douze mots, dans sa notification (évolution 37, PROMPT 45e ;
+     *  charte, règle 19) : avant, une saisie ne disait que « Enregistré. », une routine que notifications.js tait. */
+    direMateriel(champ, v, data) {
+      const entier = Math.max(0, parseInt(v, 10) || 0), nombre = x => String(x).replace('.', ',');
+      switch (champ) {
+        case 'mat-retours':
+          return v === 'j1' ? 'Retours : le lendemain du départ, à la même heure.' : v === 'planche' ? 'Retours : la planche retour du handling.' : 'Retours : les lignes retour du programme de vols.';
+        case 'mat-actif': return v ? 'Matériel en boucle : déclarez la plonge et qui en emporte.' : 'Compte du matériel abandonné.';
+        case 'mat-stock': return 'Propre à l’ouverture : ' + entier + ' u.';
+        case 'mat-delai': return 'Délai après atterrissage : ' + entier + ' min.';
+        case 'mat-sale': { const n = parseFloat(String(v).replace(',', '.')); return n > 0 ? 'Sale de la veille : ' + nombre(n) + ' u.' : 'Sale de la veille : aucun.'; }
+        case 'mat-unite': return (data && data.cabine ? data.cabine + ' : ' : '') + nombre(Math.max(0, parseFloat(v) || 0)) + ' u par vol.';
+        default: return 'Enregistré.';
+      }
     }
 
     appliquerSaisie(champ, a, el, v) {

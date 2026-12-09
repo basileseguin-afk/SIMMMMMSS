@@ -12,9 +12,10 @@
  *   4. une section tient le budget en haut comme en bas de sa zone ; au plus une phrase de douze mots ou plus ;
  *   5. tout s'atteint à la souris dans chaque section, sans défilement que la souris ne peut pas faire : seule la fiche
  *      (ou la liste) défile, dans sa zone ; la fenêtre ne bouge pas ;
- *   6. chaque réglage s'écrit et se défait comme avant (règle 19) : un geste par section, chacun sur une page neuve ;
- *      ce qu'il écrit, sa notification, ce qui le défait (Ctrl+Z puis Ctrl+Maj+Z, « Annuler » du haut, « Annuler » de la
- *      notification) sont ceux de la base du prompt (40a9df6, `COMME_AVANT`) ;
+ *   6. chaque réglage s'écrit et se défait (règle 19) : un geste par section, chacun sur une page neuve ; il écrit,
+ *      sa notification porte « Annuler », Ctrl+Z puis Ctrl+Maj+Z, « Annuler » du haut et « Annuler » de la notification
+ *      le défont et le refont (`COMME_AVANT` ; depuis l'évolution 37, PROMPT 45e, tous : tests/reglages-defaire-browser.cjs
+ *      fait chaque geste du relevé) ;
  *   7. la lecture seule verrouille comme avant : basculée sur « Réglages », la page se ferme (son « ? » aussi) ; aucun
  *      lien ne la rouvre ; les données ne bougent pas ;
  *   8. le résultat d'une journée est celui de la base du prompt (40a9df6), à l'octet près.
@@ -98,28 +99,29 @@ const PAGE = { phrase: 'Une section à la fois : choisissez-la à gauche.',
     'Ce qui est propre à une équipe (ses tunnels, ses chauffeurs, ses horaires) se règle dans la fiche de son service, L’unité › Services et équipes. Les vols et la planche retour sont dans Vols.'] };
 
 /**
- * 6. Un geste par section, et ce qu'il faisait à la base du prompt (40a9df6), relevé geste par geste sur une page neuve :
- * `ecrit`, il change les données ; `notif`, une notification avec « Annuler » ; `ctrlZ`, Ctrl+Z le défait (puis
- * `ctrlMajZ`, Ctrl+Maj+Z le refait) ; `haut`, « Annuler » du haut le défait (`false` : le bouton est éteint) ; `viaNotif`,
- * « Annuler » de sa notification le défait. Ceux qui ne se défont que par leur notification, ou pas du tout, le faisaient
- * déjà à la base (RAPPORT 45d, section 11) : ce test dit seulement qu'ils n'ont pas changé.
+ * 6. Un geste par section, relevé geste par geste sur une page neuve : `ecrit`, il change les données ; `notif`, une
+ * notification avec « Annuler » ; `ctrlZ`, Ctrl+Z le défait (puis `ctrlMajZ`, Ctrl+Maj+Z le refait) ; `haut`, « Annuler »
+ * du haut le défait (`false` : le bouton est éteint) ; `viaNotif`, « Annuler » de sa notification le défait. À la base du
+ * PROMPT 45d (40a9df6), certains ne se défaisaient que par leur notification, ou pas du tout (RAPPORT 45d, section 11) ;
+ * depuis l'évolution 37 (PROMPT 45e), tous se défont de toutes les façons (`TOUT`).
  */
+const TOUT = { ecrit: true, notif: true, ctrlZ: true, ctrlMajZ: true, haut: true, viaNotif: true };
 const COMME_AVANT = [
-  { s: 'horaires', sel: '#loadDelay', v: '50', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } },
-  { s: 'retours', sel: '[data-at-champ="mat-retours"]', choisir: 'planche', attendu: { ecrit: true, notif: true, ctrlZ: false, haut: false, viaNotif: true } },
-  { s: 'retours', sel: '[data-at-champ="mat-delai"]', v: '40', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } },
-  { s: 'retours', sel: '[data-at-champ="mat-sale"]', v: '7', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } },
-  { s: 'materiel', sel: '[data-at-champ="mat-stock"]', v: '12', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } },
-  { s: 'rythme', sel: '#rg-rendement', touche: 'ArrowLeft', attendu: { ecrit: true, notif: false, ctrlZ: true, ctrlMajZ: true, haut: true } },
-  { s: 'pauses', sel: '#rg-presence', v: '480', attendu: { ecrit: true, notif: false, ctrlZ: true, ctrlMajZ: true, haut: true } },
-  { s: 'heures-sup', sel: '[data-hs-actif]', attendu: { ecrit: true, notif: true, ctrlZ: true, ctrlMajZ: true, haut: true, viaNotif: true } },
-  { s: 'renforts', sel: '[data-rf-actif]', attendu: { ecrit: true, notif: true, ctrlZ: true, ctrlMajZ: true, haut: true, viaNotif: true } },
-  { s: 'renforts', sel: '[data-rf="efficacite"]', v: '0.7', allumer: true, attendu: { ecrit: true, notif: true, ctrlZ: true, ctrlMajZ: true, haut: true, viaNotif: true } },
-  { s: 'renforts', sel: '[data-rf-cible]:not([disabled])', allumer: true, attendu: { ecrit: true, notif: true, ctrlZ: false, haut: false, viaNotif: true } },
-  { s: 'ordre', sel: '[data-os-actif]', attendu: { ecrit: true, notif: true, ctrlZ: true, ctrlMajZ: true, haut: true, viaNotif: true } },
-  { s: 'spml', sel: '[data-spml-cabine]', attendu: { ecrit: true, notif: true, ctrlZ: false, haut: false, viaNotif: true } },
-  { s: 'seuils', sel: '[data-seuil="retard"]', v: '5', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } },
-  { s: 'seuils', sel: '[data-seuil="occupation"]', v: '90', attendu: { ecrit: true, notif: false, ctrlZ: false, haut: false } }
+  { s: 'horaires', sel: '#loadDelay', v: '50', attendu: TOUT },
+  { s: 'retours', sel: '[data-at-champ="mat-retours"]', choisir: 'planche', attendu: TOUT },
+  { s: 'retours', sel: '[data-at-champ="mat-delai"]', v: '40', attendu: TOUT },
+  { s: 'retours', sel: '[data-at-champ="mat-sale"]', v: '7', attendu: TOUT },
+  { s: 'materiel', sel: '[data-at-champ="mat-stock"]', v: '12', attendu: TOUT },
+  { s: 'rythme', sel: '#rg-rendement', touche: 'ArrowLeft', attendu: TOUT },
+  { s: 'pauses', sel: '#rg-presence', v: '480', attendu: TOUT },
+  { s: 'heures-sup', sel: '[data-hs-actif]', attendu: TOUT },
+  { s: 'renforts', sel: '[data-rf-actif]', attendu: TOUT },
+  { s: 'renforts', sel: '[data-rf="efficacite"]', v: '0.7', allumer: true, attendu: TOUT },
+  { s: 'renforts', sel: '[data-rf-cible]:not([disabled])', allumer: true, attendu: TOUT },
+  { s: 'ordre', sel: '[data-os-actif]', attendu: TOUT },
+  { s: 'spml', sel: '[data-spml-cabine]', attendu: TOUT },
+  { s: 'seuils', sel: '[data-seuil="retard"]', v: '5', attendu: TOUT },
+  { s: 'seuils', sel: '[data-seuil="occupation"]', v: '90', attendu: TOUT }
 ];
 
 async function ouvrir(browser) {
@@ -311,7 +313,7 @@ async function geste(browser, g) {
     r.viaNotif = (await donnees(page)) === a;
     await o.site.effacer(); await page.close();
   }
-  assert.deepEqual(r, g.attendu, g.s + ' › ' + g.sel + ' : il s’écrit et se défait comme à la base (40a9df6)');
+  assert.deepEqual(r, g.attendu, g.s + ' › ' + g.sel + ' : il s’écrit, et se défait de toutes les façons (évolution 37)');
 }
 
 /** 7. La lecture seule : basculée sur « Réglages », la page se ferme, son « ? » aussi ; rien ne la rouvre. */
@@ -357,7 +359,7 @@ async function principal() {
     assert.deepEqual(erreurs, [], 'aucune erreur de page');
     await site.effacer(); await page.close();
     for (const g of COMME_AVANT) await geste(browser, g);
-    console.log('reglages-sections-browser : ok (' + vus + ' choses du relevé retrouvées, ' + COMME_AVANT.length + ' gestes comme avant)');
+    console.log('reglages-sections-browser : ok (' + vus + ' choses du relevé retrouvées, ' + COMME_AVANT.length + ' gestes qui se défont)');
   } finally { await browser.close(); }
 }
 principal().catch(e => { console.error(e); process.exit(1); });
