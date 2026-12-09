@@ -1799,8 +1799,10 @@ function ouvrirPageAide(oui){
 /* PROMPT 45c : ce qu'une page sort d'elle-même (les explications d'une fiche, le détail d'une alerte) se lit dans son
  * « ? » : la page le donne (`AIDES_DE_PAGE`), et le panneau ouvert le suit quand la page se redessine (`majPageAide`). */
 /* PROMPT 45d : « Réglages » y range l'aide de la section choisie (reglages-page.js, `aidePage`). */
+/* Évolution 37 (PROMPT 45e) : « Contrôles » y donne le texte entier du dernier réglage changé, que sa ligne d'état coupe. */
 const AIDES_DE_PAGE={services:()=>Sim.unite&&Sim.unite.aidePage?Sim.unite.aidePage():'',
-  reglages:()=>Sim.reglagesPage&&Sim.reglagesPage.aidePage?Sim.reglagesPage.aidePage():''};
+  reglages:()=>Sim.reglagesPage&&Sim.reglagesPage.aidePage?Sim.reglagesPage.aidePage():'',
+  controles:()=>Sim.unite&&Sim.unite.aideDernier?Sim.unite.aideDernier():''};
 function majPageAide(){
   const p=document.getElementById('page-aide'),sous=document.body.dataset.sous;if(!p||p.hidden||!sous)return;
   for(const el of p.querySelectorAll('.page-aide-corps[data-sous~="'+sous+'"] [data-aide-de]')){

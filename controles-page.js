@@ -116,21 +116,48 @@
     arret: 'Le calcul est arrêté par un point bloquant'
   };
 
-  /** Ce qu'un historique règle, dit en clair (quand le changement n'a rien annoncé). */
-  const DOMAINES = { cases: 'les équipes et les chemins', bareme: 'les temps par vol et les réglages', liens: 'les liens entre services', plan: 'le plan' };
+  /** Ce qu'un historique règle, dit en clair (quand le changement n'a rien annoncé). Évolution 37 : les horaires des
+   *  vols et les seuils d'alerte ont eux aussi leur historique (reglages-defaire.js). */
+  const DOMAINES = { cases: 'les équipes et les chemins', bareme: 'les temps par vol et les réglages', liens: 'les liens entre services', plan: 'le plan',
+    horaires: 'les horaires des vols', seuils: 'les seuils d’alerte' };
   const deux = n => String(n).padStart(2, '0');
+  /** Un mot, compté comme la charte le compte (tests/lire-charte.cjs). */
+  const MOT = /[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu;
+  const nMots = t => (String(t).match(MOT) || []).length;
+  /** La ligne du dernier réglage tient en moins de douze mots (évolution 37, PROMPT 45e ; charte, règle 8). */
+  const MOTS_DE_LA_LIGNE = 11;
+  /** Au-delà, même un texte de peu de mots se coupe : la ligne tient sur la page. */
+  const SIGNES_DE_LA_LIGNE = 160;
+  /** `texte` coupé après ses `n` premiers mots, « … » au bout (la ponctuation qui finissait le dernier gardé s'en va) ;
+   *  de `n` mots ou moins, tel quel. */
+  function couperMots(texte, n) {
+    const re = new RegExp(MOT.source, 'gu');
+    let m, k = 0, fin = 0;
+    while ((m = re.exec(texte))) {
+      if (k === n) return texte.slice(0, fin).replace(/[\s.,;:!?…«»–—-]+$/u, '') + '…';
+      k++; fin = m.index + m[0].length;
+    }
+    return texte;
+  }
   /**
    * Le dernier réglage changé, et son heure : « Dernier réglage changé à 14:32 : … ». Un autre jour, sa date.
+   * Évolution 37 (PROMPT 45e) : la ligne tient en moins de douze mots ; un texte plus long se coupe, « … » au bout. Le
+   * texte entier (`o.entier`) se lit derrière le « ? » de la page (`PageControles.aideDernier`).
    * @param {{a:number, texte?:string, domaine?:string}|null} d
    * @param {number} maintenant
+   * @param {{entier?:boolean}} [o]
    */
-  function direDernier(d, maintenant) {
+  function direDernier(d, maintenant, o = {}) {
     if (!d || !Number.isFinite(d.a)) return 'Aucun réglage changé dans ce navigateur pour l’instant.';
     const t = new Date(d.a), n = new Date(Number.isFinite(maintenant) ? maintenant : d.a);
     const memeJour = t.getFullYear() === n.getFullYear() && t.getMonth() === n.getMonth() && t.getDate() === n.getDate();
     const quand = (memeJour ? '' : 'le ' + deux(t.getDate()) + '/' + deux(t.getMonth() + 1) + ' ') + 'à ' + deux(t.getHours()) + ':' + deux(t.getMinutes());
     const quoi = String(d.texte || '').trim() || DOMAINES[d.domaine] || '';
-    return 'Dernier réglage changé ' + quand + (quoi ? ' : ' + (quoi.length > 160 ? quoi.slice(0, 157) + '…' : quoi) : '.');
+    const debut = 'Dernier réglage changé ' + quand;
+    if (!quoi) return debut + '.';
+    if (o.entier) return debut + ' : ' + quoi;
+    const court = couperMots(quoi, Math.max(1, MOTS_DE_LA_LIGNE - nMots(debut)));
+    return debut + ' : ' + (court.length > SIGNES_DE_LA_LIGNE ? court.slice(0, SIGNES_DE_LA_LIGNE - 1) + '…' : court);
   }
 
   const VIDES = {
@@ -209,7 +236,7 @@
       <div class="ct-cadre">${colonnes(liste).map(colonne).join('')}</div>`;
   }
 
-  const api = { destination, bouton, boutons, etatDuCalcul, direDernier, colonnes, html };
+  const api = { destination, bouton, boutons, etatDuCalcul, direDernier, couperMots, colonnes, html };
   if (NODE) { module.exports = api; return; }
   const Base = (root.OrlyCheminsPage && root.OrlyCheminsPage.PageChemins) || (root.OrlyServicesPage && root.OrlyServicesPage.PageServices) || (root.OrlyUnite && root.OrlyUnite.MonUnite);
   if (!Base) { root.OrlyControlesPage = api; return; }
@@ -238,6 +265,12 @@
       this.avisMontres = liste;
       this.poser(box, html(liste, { etat: etatDuCalcul(this.at.resultat), dernier: this.a.dernierReglage ? this.a.dernierReglage() : null,
         maintenant: Date.now(), nomPage: this.a.nomPage, verrou: this.verrouille(), ferme: this.a.ferme, motFerme: this.a.motFerme }));
+    }
+
+    /** Le dernier réglage changé, son texte entier : le « ? » de la page le montre (évolution 37), la ligne d'état le
+     *  coupe à moins de douze mots. */
+    aideDernier() {
+      return '<p>' + esc(direDernier(this.a.dernierReglage ? this.a.dernierReglage() : null, Date.now(), { entier: true })) + '</p>';
     }
 
     /** Un geste d'un point, fait ici : c'est la page qui le fait (`a.geste`). En lecture seule, rien. */
