@@ -11,7 +11,10 @@
  *      (évolution 33 ; avant, dans « Fournisseurs ») ; la
  *      comparaison les met à part, et les relit.)
  *   5. Une commande sans chemin : le bas de la liste la compte, un lien la montre, elle y choisit son chemin.
- *   6. Une variante pour une commande ; les commandes exclues et ajoutées, dans une section repliée.
+ *   6. Une variante pour une commande ; les commandes exclues et ajoutées, dans la vue « Commandes retirées ».
+ *  14. (PROMPT 45c e) La liste est plate ; « + Ajouter un chemin » est un bouton, qui ouvre ses champs à la place de la
+ *      fiche ; la fiche a trois vues, « Schéma · Qui le suit · Commandes retirées », rien ne s'y replie ; « Qui le suit »
+ *      dit le chemin de chaque commande en un tableau : Commande, Son chemin, Pourquoi.
  *   7. Un chemin à part (celui d'une seule commande) se règle avec le même éditeur.
  *   8. La page ne défile pas : chaque colonne défile seule ; texte de 13 px au moins.
  *   9. (c2) Un seul éditeur de chemin dans l'application : les quatre pages d'avant (« Vue d'ensemble », « Chemin d'une
@@ -60,8 +63,11 @@ function ecarts(avant,apres,chemin='',out=[]){
   for(const x of [...(e.parcours||[]),...(e.ateliers||[])])if(/^[a-z]+-[a-z0-9]+-[a-z0-9]+$/i.test(x.id)||x.id.length>12)texte=texte.split(JSON.stringify(x.id)).join(JSON.stringify('«'+x.nom+'»'));
   return JSON.parse(texte);});
  const etat=(page,f,arg)=>page.evaluate(([src,arg])=>(new Function('st','arg','PC','P','return ('+src+')(st,arg,PC,P);'))(Sim.ateliers.state,arg,OrlyParcours,MoteurProduction),[f.toString(),arg===undefined?null:arg]);
- const noeud=async(page,s)=>{await page.locator(`${M} [data-mu-graphe] [data-noeud="${s}"]`).click();await attendre(page);};
- const section=async(page,cle)=>{const d=page.locator(`${M} details[data-ch-section="${cle}"]`);if(!(await d.evaluate(e=>e.open))){await d.locator('> summary').click();await attendre(page,150);}};
+ // (PROMPT 45c e : le schéma, « Qui le suit » et « Commandes retirées » sont les trois vues de la fiche ; une étape se
+ // choisit dans la vue « Schéma ».)
+ const section=async(page,cle)=>{await nav.sectionChemin(page,cle);await attendre(page,150);};
+ const noeud=async(page,s)=>{await section(page,'schema');await page.locator(`${M} [data-mu-graphe] [data-noeud="${s}"]`).click();await attendre(page);};
+ const vues=page=>page.locator(`${M} .ch-fiche [data-ch-onglet]`).evaluateAll(bs=>bs.map(b=>[b.dataset.chOnglet,b.textContent.trim(),b.getAttribute('aria-pressed')]));
  try{
   const v1=await ouvrir(URL_V1),page=v1.page;
 
@@ -74,7 +80,9 @@ function ecarts(avant,apres,chemin='',out=[]){
   const liste=await page.locator(`${M} .ch-liste [data-mu-flux-choisir]`).evaluateAll(bs=>bs.map(b=>[b.dataset.muFluxChoisir,b.querySelector('b').textContent,b.querySelector('small').textContent]));
   const pl=(n,mot)=>n+' '+mot+(n>1?'s':'');
   assert.deepEqual(liste,attendus.map(([id,nom,c,e,f])=>[id,nom,pl(c,'commande')+' · '+pl(e,'étape')+' · '+pl(f,'fournisseur')]),'chaque chemin, ses commandes, ses étapes et ses fournisseurs');
-  assert.equal(await page.locator(`${M} .ch-liste > *`).first().evaluate(e=>e.matches('details.se-ajout')&&!e.open),true,'« Ajouter un chemin » en tête, replié');
+  // (PROMPT 45c e : « + Ajouter un chemin » est un bouton ; la liste est plate, sans titres de groupe.)
+  assert.equal(await page.locator(`${M} .ch-liste > *`).first().evaluate(e=>e.matches('button[data-ch-panneau="ajout"]')&&e.textContent.trim()==='+ Ajouter un chemin'&&e.getAttribute('aria-pressed')==='false'),true,'« Ajouter un chemin » en tête, un bouton');
+  assert.equal(await page.locator(`${M} .ch-liste .mu-groupe, ${M} details`).count(),0,'une liste plate, rien ne se replie');
   assert.equal(await page.locator(`${M} .ch-liste > *`).last().innerText(),'Toutes les commandes ont un chemin');
   assert.equal(await page.locator(`${M} .ch-liste [aria-current=true]`).count(),1,'un chemin est choisi');
 
@@ -87,7 +95,22 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} [data-mu-graphe] [data-noeud]`).count(),complet[3],'une case par étape');
   assert.ok(await page.locator(`${M} [data-mu-graphe] .gr-lien`).count()>=complet[3]-3,'reliées');
   assert.equal(await page.locator(`${M} .ch-etape`).count(),0,'aucune étape choisie : pas de tableau');
-  assert.equal(await page.locator(`${M} details[data-ch-section]`).evaluateAll(ds=>ds.every(d=>!d.open)),true,'ses sections sont repliées');
+  assert.deepEqual(await vues(page),[['schema','Schéma','true'],['suivi','Qui le suit','false'],['retirees','Commandes retirées','false']],'trois vues, « Schéma » d’abord');
+  assert.equal(await page.locator(`${M} .ch-geste`).count(),0,'les deux phrases sous le schéma sont derrière le « ? »');
+  assert.match(await nav.aidePage(page),/Cliquez une étape : le tableau dit, dessous, quelle équipe y prépare chaque commande\. Tirez le rond d’une étape jusqu’à une autre pour dire qu’elle la livre\./);
+  // « Qui le suit » : les classes, les exceptions, « Une autre commande suit ce chemin », et le chemin de chaque commande en
+  // un tableau — Commande, Son chemin, Pourquoi.
+  await section(page,'suivi');
+  assert.equal(await page.locator(`${M} [data-mu-graphe]`).count(),0,'une vue à la fois');
+  assert.ok(await page.locator(`${M} [data-ch-corps=suivi] [data-mu-flux-classe]`).count()>=3,'les classes qui le suivent');
+  assert.match(await page.locator(`${M} [data-ch-corps=suivi]`).innerText(),/Les exceptions[\s\S]*Une autre commande suit ce chemin/);
+  assert.deepEqual(await page.locator(`${M} .ch-chacune thead th`).allInnerTexts(),['Commande','Son chemin','Pourquoi']);
+  const suivent=await etat(page,(st,id,PC)=>PC.commandesDuType(st,id,Sim.ateliers.classes).map(c=>c.id),complet[0]);
+  assert.deepEqual(await page.locator(`${M} .ch-chacune tbody tr`).evaluateAll(ts=>ts.map(t=>t.dataset.chCmd)),suivent,'une rangée par commande qui le suit');
+  assert.equal(await page.locator(`${M} .ch-chacune tbody tr select[data-mu-cmd-chemin]`).count(),suivent.length,'son chemin se choisit dans sa rangée');
+  assert.ok((await page.locator(`${M} .ch-chacune tbody tr td:last-child`).allInnerTexts()).every(t=>/^sa classe \(.+\) le suit$|^une exception : choisi pour elle$|^sa variante$/.test(t)),'chaque rangée dit pourquoi');
+  await section(page,'schema');
+  assert.deepEqual((await vues(page)).map(v=>v[2]),['true','false','false']);
   await noeud(page,'cuisine');
   const commandes=await etat(page,(st,id,PC)=>PC.commandesDuType(st,id,Sim.ateliers.classes).map(c=>c.id),complet[0]);
   assert.deepEqual(await page.locator(`${M} .ch-table thead th`).allInnerTexts().then(t=>t.map(x=>x.toLowerCase())),['commande','équipe à cette étape','temps par vol']);
@@ -130,7 +153,7 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} tr[data-ch-cmd="${sansEq.cmd}"]`).evaluate(t=>t.classList.contains('ch-manque')),true);
   // « Ses équipes » et « Ses temps par vol » mènent à la fiche du service.
   await page.locator(`${M} .ch-etape [data-ch-temps]`).click();await attendre(page);
-  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.choisi,!!document.querySelector('#mu-services details[data-mu-section=temps][open]')]),['mu-services','cuisine',true]);
+  assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.choisi,!!document.querySelector('#mu-services [data-mu-section=temps]:not([hidden])')]),['mu-services','cuisine',true]);   // (PROMPT 45c c : l'onglet « Temps par vol »)
   await nav.aller(page,'mu-flux');await attendre(page);
 
   /* ---- 4. créer un chemin, y mettre une étape, y rattacher une commande, choisir son équipe : la même sauvegarde - */
@@ -138,11 +161,13 @@ function ecarts(avant,apres,chemin='',out=[]){
   const cmd=sansEq.cmd,equipeChoisie=avec.choisie;
   const GESTES=[
    ['créer un chemin',async(p,v)=>{
-     if(v===1){const d=p.locator(`${M} details.se-ajout`);if(!(await d.evaluate(e=>e.open)))await d.locator('> summary').click();}
+     if(v===1){await nav.ajouterChemin(p);assert.equal(await p.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue'),'ajout','ses champs, à la place de la fiche');
+       assert.equal(await p.locator(`${M} [data-mu-flux-nouveau] button[type=submit]`).innerText(),'Créer');}
      await p.locator(`${M} [data-mu-flux-nouveau] [name=nom]`).fill('Chemin fictif');
      await p.locator(`${M} [data-mu-flux-nouveau] [name=source]`).selectOption({label:'Sans cuisine'});
      await p.locator(`${M} [data-mu-flux-nouveau] button[type=submit]`).click();await attendre(p,400);}],
-   ['y mettre une étape',async p=>{await p.locator(`${M} [data-mu-flux-ajout]`).selectOption('cuisine');await attendre(p,400);}],
+   ['y mettre une étape',async(p,v)=>{if(v===1){assert.equal(await p.locator(`${M} .ch-fiche`).getAttribute('data-ch-vue'),'chemin','« Créer » : la fiche du chemin créé');await section(p,'schema');}
+     await p.locator(`${M} [data-mu-flux-ajout]`).selectOption('cuisine');await attendre(p,400);}],
    ['y rattacher une commande',async(p,v)=>{if(v===1)await section(p,'suivi');
      await p.locator(`${M} [data-mu-flux-ajouter-cmd]`).selectOption(cmd);await attendre(p,400);}],
    ['choisir son équipe à une étape',async(p,v)=>{
@@ -234,16 +259,18 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await etat(page,(st,c)=>st.parcoursClasse[c]||null,pour),null,'« Annuler » la défait');
   // Exclure une commande du programme, puis la remettre.
   await page.locator(`${M} .ch-liste [data-mu-flux-choisir="${complet[0]}"]`).click();await attendre(page);await section(page,'commandes');
-  assert.equal(await page.locator(`${M} details[data-ch-section=commandes] .at-vers-commandes[data-page="mu-commandes"]`).count(),1,'« Ajouter une compagnie ou une classe » mène à « Commandes » (évolution 26 c)');
+  assert.equal(await page.locator(`${M} [data-ch-corps=retirees] .at-vers-commandes[data-page="mu-commandes"]`).count(),1,'« Ajouter une compagnie ou une classe » mène à « Commandes » (évolution 26 c)');
   const dejaExclues=await etat(page,st=>st.exclues||[]);
-  assert.equal(await page.locator(`${M} details[data-ch-section=commandes] [data-at-action=classe-retablir]`).count(),dejaExclues.length,'les commandes déjà retirées du programme');
+  assert.equal(await page.locator(`${M} [data-ch-corps=retirees] [data-at-action=classe-retablir]`).count(),dejaExclues.length,'les commandes déjà retirées du programme');
   await page.locator(`${M} [data-ch-exclure]`).selectOption(pour);await attendre(page,500);
   assert.deepEqual(await etat(page,st=>st.exclues),[...dejaExclues,pour],'la commande est retirée du programme');
-  assert.equal(await page.locator(`${M} .ch-table tr[data-ch-cmd="${pour}"]`).count(),0,'elle ne suit plus le chemin');
+  await section(page,'suivi');
+  assert.equal(await page.locator(`${M} .ch-chacune tr[data-ch-cmd="${pour}"]`).count(),0,'elle ne suit plus le chemin');
   await section(page,'commandes');
   await page.locator(`${M} [data-at-action=classe-retablir][data-classe="${pour}"]`).click();await attendre(page,500);
   assert.deepEqual(await etat(page,st=>st.exclues),dejaExclues,'remise au programme');
-  // Le suivi des commandes dans le temps est un résultat : un lien y mène.
+  // Le suivi des commandes dans le temps est un résultat : un lien y mène, sous le schéma.
+  await section(page,'schema');
   await page.locator(`${M} .ch-resultats [data-page=at-repas]`).click();await attendre(page);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'at-repas','« Suivre ces commandes dans les résultats » : Détails › Commandes');
   await nav.aller(page,'mu-flux');await attendre(page);
@@ -252,7 +279,7 @@ function ecarts(avant,apres,chemin='',out=[]){
   await page.evaluate(c=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
     st.parcours.push({id:'ch-apart',nom:'Chemin à part fictif',noeuds:['dotation','prepa'],liens:[{de:'dotation',vers:'prepa'}]});st.parcoursClasse[c]='ch-apart';},''),commandes[2]);
   await attendre(page,400);
-  await page.locator(`${M} .ch-liste [data-mu-flux-choisir=ch-apart]`).click();await attendre(page);
+  await page.locator(`${M} .ch-liste [data-mu-flux-choisir=ch-apart]`).click();await attendre(page);await section(page,'schema');
   assert.match(await page.locator(`${M} .ch-compte`).innerText(),/1 commande · 2 étapes · chemin à part/);
   assert.equal(await page.locator(`${M} [data-mu-graphe] [data-noeud]`).count(),2);
   await page.locator(`${M} [data-mu-flux-ajout]`).selectOption('cuisine');await attendre(page,400);
@@ -269,7 +296,8 @@ function ecarts(avant,apres,chemin='',out=[]){
   await page.evaluate(c=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
     st.parcours.push({id:'ch-apart-2',nom:'Chemin à part fictif 2',noeuds:['dotation','prepa'],liens:[{de:'dotation',vers:'prepa'}]});st.parcoursClasse[c]='ch-apart-2';},''),commandes[2]);
   await attendre(page,400);
-  assert.match(await page.locator(`${M} .ch-liste`).innerText(),/CHEMINS À PART|Chemins à part/);
+  // (PROMPT 45c e : une liste plate ; le genre se dit sous le nom.)
+  assert.match(await page.locator(`${M} .ch-liste`).innerText(),/Chemin à part fictif 2\s+1 commande · 2 étapes · chemin à part/);
   await page.locator(`${M} .ch-regrouper`).click();await attendre(page,500);
   assert.equal(await etat(page,(st,a,PC)=>Sim.ateliers.classes.filter(c=>PC.cheminDe(st,c.id)).length),0,'plus aucun chemin à part');
   assert.equal(await page.locator(`${M} .ch-regrouper`).count(),0);

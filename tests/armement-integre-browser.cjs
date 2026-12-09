@@ -15,6 +15,8 @@ const VolsExemple=require('./vols-exemple.cjs');
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=()=>page.waitForTimeout(250);
  const fiche=async()=>{await nav.aller(page,'mu-services');await page.locator('[data-mu-choisir=armement]').click();await attendre();return page.locator('#mu-services .mu-lien-handling');};
+ // Version 1 (PROMPT 45c c) : l'encart tient sur une ligne ; ce qu'il disait en entier est derrière le « ? » de la page.
+ const lu=async(f,version)=>(await f.innerText())+(version==='v1'?' '+await nav.aidePage(page):'');
  try{
   for(const [fichier,version] of [['../index.html','v1'],['../v2/index.html','v2']]){
    await page.goto(pathToFileURL(path.resolve(__dirname,fichier)).href);await attendre();
@@ -30,7 +32,7 @@ const VolsExemple=require('./vols-exemple.cjs');
      st.parcours.push({id:'modele',nom:'Modèle inutilisé',noeuds:['prepa','quais'],liens:[{de:'prepa',vers:'quais'}]});
      st.migrations=[...(st.migrations||[]),'armement-handling','handling-seul'];},''));
    let f=await fiche();
-   assert.match(await f.innerText(),/Dans chaque chemin qui passe par lui/,version+' : rien à intégrer');
+   assert.match(await lu(f,version),/Dans chaque chemin qui passe par lui/,version+' : rien à intégrer');
    assert.equal(await f.locator('.mu-arm-ok svg.ico').count(),1,version+' : la coche est un pictogramme');
    assert.equal(await f.locator('[data-mu-action=integrer-armement]').count(),0,version+' : pas de bouton');
 
@@ -38,14 +40,14 @@ const VolsExemple=require('./vols-exemple.cjs');
    const nomFlux=await page.evaluate(()=>{const st=Sim.ateliers.state,p=st.parcours.find(x=>x.id===st.parcoursCabine.YC);
      Sim.ateliers.changer(()=>{st.parcours.find(x=>x.id===p.id).liens.push({de:'armement',vers:'prepa'});},'');return p.nom;});
    f=await fiche();
-   assert.match(await f.innerText(),new RegExp('À reprendre dans ce chemin : « '+nomFlux+' » \\(relié aussi à Montage\\)'),version);
+   assert.match(await lu(f,version),new RegExp('À reprendre dans ce chemin : « '+nomFlux+' » \\(relié aussi à Montage\\)'),version);
    // Version 1 (correction 23 e) : la fiche n'a plus de bouton qui écrit un lien — les liens se règlent dans « Chemins ».
    // Le test écrit ici ce que le bouton écrivait (le même geste, `placerArmement`) ; la version 2 garde son bouton.
    assert.equal(await f.locator('[data-mu-action=integrer-armement]').count(),version==='v1'?0:1,version+' : le bouton « Le relier au seul handling »');
    if(version==='v1')await page.evaluate(()=>{const u=Sim.unite,at=Sim.ateliers;at.changer(()=>{OrlyParcours.placerArmement(at.state,['armement'],u.handlings(at.state),at.classes);},'');u.rendreServices();});else await f.locator('[data-mu-action=integrer-armement]').click();
    await attendre();
    f=await fiche();
-   assert.match(await f.innerText(),/Dans chaque chemin qui passe par lui/,version+' : le geste le remet en ordre');
+   assert.match(await lu(f,version),/Dans chaque chemin qui passe par lui/,version+' : le geste le remet en ordre');
   }
   assert.deepEqual(errors,[],'aucune erreur de page');
   console.log('armement-integre-browser : ok');

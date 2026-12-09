@@ -1339,13 +1339,17 @@
     <button class="btn btn-sm" id="at-export-horaires" title="L’heure de début de chaque équipe, dans un petit classeur Excel à modifier puis réimporter">${pic('telecharger')}Horaires</button>
     <button class="btn btn-sm" id="at-import-btn" title="Réimporter un classeur d’équipes et de chemins, ou d’horaires, modifié dans Excel">${pic('importer')}Importer</button>
     <input id="at-import" type="file" accept=".xlsx,.json" hidden>
-    <!-- (Évolution 22 e : ces boutons sont rangés dans le tableau de « Fichiers » au démarrage ; la page garde ce lien.) -->
-    <button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</button>
+    <!-- (Évolution 22 e : ces boutons sont rangés dans le tableau de « Fichiers » au démarrage ; la page garde ce lien.
+         PROMPT 45c e : un lien, pas un bouton — il mène à une autre page.) -->
+    <a href="#" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Importer ou exporter : Fichiers →</a>
+    <!-- (PROMPT 45c c : « Tous les temps par vol » n'est plus une entrée de la liste des services ; un lien, en tête de page.) -->
+    <a href="#" class="lien-discret se-vers-temps" data-sous="mu-services" data-page="mu-commandes" data-lieu="recap">Tous les temps par vol : Commandes →</a>
   </div>
 </div>
 <!-- Le dernier message, caché : il s'affiche en notification (notifications.js). -->
 <p id="at-status" hidden></p>
-<details id="at-anomalies" class="at-anomalies" data-sous="mu-flux" hidden></details>
+<!-- (PROMPT 45c e : « Points à regarder ici » ne se déplie plus : une ligne ; ses points sont dans « Contrôles ».) -->
+<p id="at-anomalies" class="at-anomalies at-anomalies-ligne" data-sous="mu-flux" hidden></p>
 <section id="mu-commandes" class="mu mu-commandes" data-sous="mu-commandes" aria-label="Commandes"></section>
 <section id="mu-pas" class="mu mu-pas" data-sous="mu-pas" aria-label="Contrôles"></section>
 <section id="mu-flux" class="mu mu-flux" data-sous="mu-flux" aria-label="Les chemins de production"></section>
@@ -2141,91 +2145,75 @@
         + ' <button class="lien-discret" data-aller="plan" data-onglet="j-chiffres">Les chiffres de la journée →</button></p>';
     }
 
-    rendreAnomalies(r) {
-      const box = document.getElementById('at-anomalies');
-      // Une étape de parcours sans équipe se lit mieux dans le tableau « Qui
-      // fabrique quoi » (ses cases « à choisir ») qu'en une phrase par service.
-      const fantomes = this.a.fantomes ? this.a.fantomes() : [];
-      const nomSv = id => ((this.a.services().find(x => x.id === id) || fantomes.find(x => x.id === id)) || {}).nom || id;
-      const trous = (r.anomalies || []).filter(a => a.code === 'parcours-trou');
-      // Chaque avis a son niveau (évolution 19 d) : « bloquant », « à corriger », « information ». Un point du calcul
-      // le tient de son code ; un geste qu'on propose sans rien devoir (ouvrir à heures fixes, une copie gardée) est une information,
-      // et il le dit : « Facultatif ».
-      const AV = root.OrlyAvis;
-      const list = (r.anomalies || []).filter(a => a.code !== 'parcours-trou').map(a => ({ niveau: AV.niveauDuCode(a.code), html: esc(a.message) }));
-      const corriger = html => ({ niveau: 'corriger', html }), information = html => ({ niveau: 'information', html });
-      if (trous.length) {
-        // Des commandes déjà commencées dont une étape n'a personne : elle est
-        // sautée. Ce n'est pas le compte des cases vides du tableau (celles
-        // des commandes pas encore commencées) : on le dit autrement.
-        const cmd = new Set(trous.flatMap(a => a.classes || [])).size;
-        list.push(corriger((cmd > 1 ? cmd + ' commandes commencées sautent' : '1 commande commencée saute') + ' une étape sans équipe ('
-          + trous.map(a => esc(nomSv(a.service))).join(', ') + ') : à corriger dans L’unité › Services et équipes (cochez-les dans une équipe) ; dans L’unité › Chemins, le tableau d’une étape les marque « à corriger ».'));
-      }
-      // Un service supprimé que des cases ou des chemins citent encore : il fait
-      // des alertes, et aucune liste ne le montre. Le geste qui l'efface est ici.
-      for (const f of fantomes) {
-        list.unshift(corriger('<b>« ' + esc(f.nom) + ' » n’existe plus dans l’unité</b>, mais '
-          + [f.cases ? f.cases + (f.cases > 1 ? ' équipes' : ' équipe') : '', f.chemins ? f.chemins + (f.chemins > 1 ? ' chemins' : ' chemin') : ''].filter(Boolean).join(' et ')
-          + (f.cases + f.chemins > 1 ? ' y passent' : ' y passe') + ' encore. '
-          + '<button class="btn btn-sm svc-danger" data-at-action="fantome-effacer" data-service="' + esc(f.id) + '">Effacer partout</button> '
-          + '<button class="lien-discret" data-page="mu-services" data-lieu="supprimes">Ou le remplacer, dans L’unité › Services et équipes →</button>'));
-      }
-      // Des cases de handling d'avant (une par commande) : le handling travaille
-      // désormais par vol. On le dit en tête, avec le geste qui convertit.
+    /**
+     * Ce qui reste de l'organisation d'avant, et ce qui se propose sans rien devoir : des points de « Contrôles »
+     * (PROMPT 45c e ; ils se lisaient dans « Points à regarder ici », sur la page « Chemins »), chacun avec son geste, qui
+     * se fait dans « Contrôles » (`action`, sim.js), et l'endroit qui le règle (`page`, `service`, `equipe`). Les mêmes
+     * mots qu'avant.
+     * @returns {Array<{niveau:string, cle:string, titre:string, detail:string, page:string, service?:string, equipe?:string,
+     *   gestes:Array<{action:string, texte:string, valeur?:string}>}>}
+     */
+    pointsAnciens(r = this.resultat || {}) {
+      const out = [], nomDe = id => (this.a.services().find(x => x.id === id) || {}).nom || id;
+      // Des équipes de handling d'avant (une par commande) : le handling travaille désormais par vol.
       const vieilles = this.anciensHandlings();
-      if (vieilles.length) list.unshift(corriger('<b>Handling : ' + vieilles.length + (vieilles.length > 1 ? ' équipes le préparent' : ' équipe le prépare')
-        + ' commande par commande (ancienne logique).</b> Le handling travaille par vol : il réunit les classes de chaque vol et le charge, le jour J. '
-        + '<button class="btn btn-sm btn-play" data-at-action="handling-convertir">Passer au handling par vol</button>'));
+      if (vieilles.length) out.push({ niveau: 'corriger', cle: 'ancien-handling', page: 'mu-flux', service: vieilles[0].service,
+        titre: 'Handling : ' + vieilles.length + (vieilles.length > 1 ? ' équipes le préparent' : ' équipe le prépare') + ' commande par commande (ancienne logique).',
+        detail: 'Le handling travaille par vol : il réunit les classes de chaque vol et le charge, le jour J.',
+        gestes: [{ action: 'handling-convertir', texte: 'Passer au handling par vol' }] });
+      // Des postes de mise à disposition qui préparent commande par commande.
       const dispos = PC.anciensDispos(this.state);
-      if (dispos.length) {
-        const noms = [...new Set(dispos.map(a => (this.a.services().find(x => x.id === a.service) || {}).nom || a.service))];
-        list.unshift(corriger('<b>' + esc(noms.join(', ')) + ' : ' + dispos.length + (dispos.length > 1 ? ' équipes préparent' : ' équipe prépare')
-          + ' commande par commande.</b> Ces postes travaillent pour toutes les commandes à la fois, par vagues : '
-          + (dispos.length > 1 ? 'elles deviennent' : 'elle devient') + ' une seule équipe par poste, et leurs heures de début deviennent ses vagues. '
-          + '<button class="btn btn-sm btn-play" data-at-action="dispo-partager">Passer à une équipe partagée</button>'));
-      }
-      // Un service qui prépare commande par commande (la cuisine…) remplacé par
-      // une mise à disposition : on propose de lui rendre une case par commande.
+      if (dispos.length) out.push({ niveau: 'corriger', cle: 'ancien-dispo', page: 'mu-flux', service: dispos[0].service,
+        titre: [...new Set(dispos.map(a => nomDe(a.service)))].join(', ') + ' : ' + dispos.length + (dispos.length > 1 ? ' équipes préparent' : ' équipe prépare') + ' commande par commande.',
+        detail: 'Ces postes travaillent pour toutes les commandes à la fois, par vagues : ' + (dispos.length > 1 ? 'elles deviennent' : 'elle devient')
+          + ' une seule équipe par poste, et leurs heures de début deviennent ses vagues.',
+        gestes: [{ action: 'dispo-partager', texte: 'Passer à une équipe partagée' }] });
+      // Un service qui prépare commande par commande (la cuisine…) remplacé par une mise à disposition.
       const remplaces = [...new Set(this.state.ateliers.filter(a => a.type === 'dispo' && !PC.SERVICES_DISPO.includes(a.service)).map(a => a.service))]
         .filter(sv => (r.classes || []).filter(c => (c.vols || []).length).some(c => {
           const p = PC.fluxDe(this.state, c);
           return p && P.servicesDuParcours(p).includes(sv);
         }));
-      for (const sv of remplaces) {
-        const nomSv = (this.a.services().find(x => x.id === sv) || {}).nom || sv;
-        list.unshift(corriger('<b>« ' + esc(nomSv) + ' » est une mise à disposition</b> : elle sert toutes les commandes à la fois, comme la légumerie. '
-          + 'Si ce service prépare commande par commande, rendez-lui une équipe par commande. '
-          + '<button class="btn btn-sm btn-play" data-at-action="separer" data-service="' + esc(sv) + '">Une équipe par commande dans ' + esc(nomSv) + '</button>'));
-      }
-      // La légumerie, le magasin, la réception par vagues : ce sont plutôt des
-      // boutiques, ouvertes de telle à telle heure (retour d'usage du 28/09).
+      for (const sv of remplaces) out.push({ niveau: 'corriger', cle: 'remplace:' + sv, page: 'mu-flux', service: sv,
+        titre: '« ' + nomDe(sv) + ' » est une mise à disposition : elle sert toutes les commandes à la fois, comme la légumerie.',
+        detail: 'Si ce service prépare commande par commande, rendez-lui une équipe par commande.',
+        gestes: [{ action: 'separer', valeur: sv, texte: 'Une équipe par commande dans ' + nomDe(sv) }] });
+      // La légumerie, le magasin, la réception par vagues : plutôt des boutiques, ouvertes de telle à telle heure.
       const parVagues = this.state.ateliers.filter(a => a.type === 'dispo' && a.permanent === false && PC.SERVICES_DISPO.includes(a.service));
-      if (parVagues.length) {
-        list.push(information('<b>' + esc(parVagues.map(a => a.nom).join(', ')) + (parVagues.length > 1 ? ' servent' : ' sert') + ' par vagues.</b> '
-          + 'Ouverts de telle à telle heure, ils servent à l’instant où l’on vient ; fermés, l’étape d’après attend l’ouverture. '
-          + AV.facultatif() + ' <button class="btn btn-sm" data-at-action="boutiques">Les ouvrir de 07:00 à 18:00</button> '
-          + '<span class="mini-note">(les heures se changent ensuite dans chaque équipe, ou dans le récap des équipes)</span>'));
-      }
+      if (parVagues.length) out.push({ niveau: 'information', cle: 'par-vagues', page: 'mu-services', equipe: parVagues[0].id, service: parVagues[0].service,
+        titre: parVagues.map(a => a.nom).join(', ') + (parVagues.length > 1 ? ' servent' : ' sert') + ' par vagues.',
+        detail: 'Ouverts de telle à telle heure, ils servent à l’instant où l’on vient ; fermés, l’étape d’après attend l’ouverture. Les heures se changent ensuite dans chaque équipe.',
+        gestes: [{ action: 'boutiques', texte: 'Les ouvrir de 07:00 à 18:00' }] });
+      // Une copie de l'organisation d'avant la fusion, gardée dans ce navigateur.
       let copie = null;
       try { copie = JSON.parse(localStorage.getItem(CLE + '-avant-fonte') || 'null'); } catch (e) { copie = null; }
-      if (copie && copie.etat) {
-        list.push(information('Une copie de l’organisation d’avant la fusion (légumerie, magasin…) est gardée dans ce navigateur. '
-          + AV.facultatif() + ' <button class="btn btn-sm" data-at-action="avant-fonte">Revenir à l’organisation d’avant la fusion</button> '
-          + '<button class="lien-discret" data-at-action="oublier-copie">Oublier cette copie</button>'));
-      }
-      box.hidden = !list.length;
-      if (vieilles.length || dispos.length || remplaces.length || fantomes.length) box.open = true;
-      // Replié par défaut. Sans nombre à lui : le compte de ce qui reste à
-      // faire est celui des Problèmes, au pied de la barre latérale (08/10) ;
-      // ici, le détail et ses gestes d'un clic, rangés par niveau avec les
-      // mêmes mots (évolution 19 d). Rien que des informations : la boîte est
-      // leur repli, et elle le dit.
-      const problemes = list.some(x => x.niveau !== 'information');
-      box.classList.toggle('at-informations', !!list.length && !problemes);
-      box.innerHTML = !list.length ? ''
-        : problemes ? '<summary><strong>Points à regarder ici</strong></summary>' + AV.blocs(list)
-        : '<summary><strong>Information</strong></summary><ul>' + list.map(x => '<li>' + x.html + '</li>').join('') + '</ul>';
+      if (copie && copie.etat) out.push({ niveau: 'information', cle: 'avant-fonte', page: 'mu-pas',
+        titre: 'Une copie de l’organisation d’avant la fusion (légumerie, magasin…) est gardée dans ce navigateur.', detail: '',
+        gestes: [{ action: 'avant-fonte', texte: 'Revenir à l’organisation d’avant la fusion' }, { action: 'oublier-copie', texte: 'Oublier cette copie' }] });
+      return out;
+    }
+
+    /**
+     * « N points à regarder sur les chemins. » et « Les voir dans Contrôles → » (PROMPT 45c e) : une ligne, sans repli. Ses
+     * points — ce que dit le calcul, les étapes sans équipe des commandes commencées, les services supprimés encore cités,
+     * ce qui reste de l'organisation d'avant (`pointsAnciens`) — se lisent et se règlent dans « Contrôles », chacun avec
+     * son bouton. Sans point, pas de ligne.
+     */
+    rendreAnomalies(r) {
+      const box = document.getElementById('at-anomalies');
+      const fantomes = this.a.fantomes ? this.a.fantomes() : [];
+      const calcul = (r.anomalies || []).filter(a => a.code !== 'parcours-trou'), anciens = this.pointsAnciens(r);
+      const trous = (r.anomalies || []).some(a => a.code === 'parcours-trou') ? 1 : 0;
+      const n = calcul.length + trous + fantomes.length + anciens.length;
+      // Rien que des informations : la ligne prend le ton d'une information (comme la boîte d'avant).
+      const AV = root.OrlyAvis, probleme = !!(trous || fantomes.length || anciens.some(p => p.niveau !== 'information')
+        || calcul.some(a => !AV || AV.niveauDuCode(a.code) !== 'information'));
+      box.hidden = !n;
+      box.classList.toggle('at-informations', !!n && !probleme);
+      const h = !n ? '' : n + (n > 1 ? ' points' : ' point') + ' à regarder sur les chemins.'
+        // Un lien, pas un bouton : il mène à une autre page (comme « Ajouter une compagnie ou une classe : Commandes → »).
+        + ' <a href="#" class="lien-discret" data-page="mu-pas">Les voir dans Contrôles →</a>';
+      if (box.innerHTML !== h) box.innerHTML = h;
     }
 
     /* Les trolleys et la porcelaine ne s'achètent pas : ils reviennent. Ce bloc

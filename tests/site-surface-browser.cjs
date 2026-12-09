@@ -21,7 +21,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
    await nav.aller(page,'mu-services');
    await page.locator(`${M} [data-mu-choisir=${service}]`).click();
    await page.waitForSelector(`${M} [data-mu-encadrement=${service}]`,{state:'attached'});
-   if(!(await page.locator(`${M} [data-mu-section=avance]`).evaluate(d=>d.open)))await page.locator(`${M} [data-mu-section=avance] > summary`).click();
+   await nav.section(page,'avance');   // (v1, PROMPT 45c c : l'onglet « Réglages avancés » ; v2 : la section repliée)
    await page.waitForSelector(`${M} [data-site-surface=${service}]`);
    return page.locator(`${M} [data-site-surface=${service}]`);
  };

@@ -112,9 +112,10 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 6. Une pause repousse la fin sans changer le travail.
   const avant=(await resultat()).lots.find(l=>l.plateaux!==undefined);
-  // L’arrêt programmé est replié tant qu’il n’y en a aucun : il faut l’ouvrir.
+  // L’arrêt programmé est replié tant qu’il n’y en a aucun : il faut l’ouvrir. (PROMPT 45c d : dans « Services et
+  // équipes », il ne se replie plus.)
   await ouvrir(rob);
-  await page.locator(`[data-at="${rob}"] .at-arrets > summary`).click();
+  if(await page.locator(`[data-at="${rob}"] details.at-arrets`).count())await page.locator(`[data-at="${rob}"] .at-arrets > summary`).click();
   await page.locator(`[data-at="${rob}"] [data-at-action=pause-ajouter]`).click();await attendre();
   await page.fill(`[data-at="${rob}"] [data-at-champ=pause-de][data-index="0"]`,'06:10');
   await page.dispatchEvent(`[data-at="${rob}"] [data-at-champ=pause-de][data-index="0"]`,'change');await attendre();
@@ -338,7 +339,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   const plonge=await creer('Plonge','plonge','05:00',3,'lavage');
   assert.equal(await page.locator(`[data-at="${plonge}"] [data-at-champ=lot-nouveau]`).count(),0,
     'un atelier de lavage n\u2019a pas de lots');
-  assert.match(await page.locator(`[data-at="${plonge}"] .at-lavage-note`).textContent(),/retours de vols/);
+  // (v1, PROMPT 45c d : la note, longue, est derrière le « ? » de la page : nav.note la lit.)
+  assert.match(await nav.note(page,page.locator(`[data-at="${plonge}"] .at-lavage-note`)),/retours de vols/);
 
   // 19 bis. La plonge se décrit TUNNEL PAR TUNNEL : son débit est la somme de
   //         ceux qui tournent — et un tunnel ne tourne que si l'équipe a les
@@ -360,7 +362,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await total(),/1 sans personnel/);
   assert.equal(await page.locator(`[data-at="${plonge}"] .at-tunnel.sans-personne`).count(),1,
     'le tunnel sans personnel se voit');
-  assert.match(await page.locator('.at-anomalies').textContent(),/sans personne pour les tenir/);
+  // (PROMPT 45c e : « Points à regarder ici » est une ligne sur « Chemins » ; ses points se lisent dans « Contrôles ».)
+  assert.match(await nav.pointsAnciens(page),/sans personne pour les tenir/);
   // Ajouter du monde le fait tourner.
   await champ(plonge,'personnes',4);
   assert.match(await total(),/900 u\/h/,'les deux tunnels tournent');
@@ -386,7 +389,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.fill(champPlafond,'700');await page.dispatchEvent(champPlafond,'change');await attendre();
   assert.deepEqual(await debits(),['900','700','700'],'le plafond l’emporte');
   assert.equal(await page.locator(`[data-at="${plonge}"] .at-bilan-debit.bride`).count(),1,'et se voit');
-  assert.match(await page.locator(`[data-at="${plonge}"] .at-tunnel-note`).textContent(),/Ici, c’est le plafond/);
+  assert.match(await nav.note(page,page.locator(`[data-at="${plonge}"] .at-tunnel-note`)),/Ici, c’est le plafond/);   // (PROMPT 45c d : ou derrière le « ? »)
   assert.equal(await page.evaluate(id=>MoteurProduction.debitLavage(
     Sim.ateliers.state.ateliers.find(a=>a.id===id)),plonge),700,'le moteur retient 700');
   // Un plafond plus haut que les lignes ne bride rien.

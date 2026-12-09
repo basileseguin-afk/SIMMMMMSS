@@ -12,12 +12,13 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 #mu-services .se-liste{position:static;max-height:none;min-height:0;overflow:auto;padding:2px 4px 2px 2px}
 #mu-services .se-fiche{min-height:0;overflow:auto;padding:12px 18px;font-size:var(--ds-t-13)}
 
-/* La liste : « Ajouter un service » en tête, les services de l'amont vers l'aval, les services supprimés en bas. */
-.se-ajout{margin-bottom:6px}
-.se-ajout>summary{list-style:none;display:flex;justify-content:center;cursor:pointer}
-.se-ajout>summary::-webkit-details-marker{display:none}
-.se-ajout[open]>summary{margin-bottom:6px}
-.se-ajout .mu-nouveau{margin:0}
+/* La liste : « Ajouter un service » en tête (un bouton, PROMPT 45c c), les services de l'amont vers l'aval, une liste
+   plate (règle 11), les services supprimés en bas. */
+.se-ajouter{flex:none;align-self:stretch;justify-content:center;margin-bottom:6px}
+.se-ajouter[aria-pressed="true"]{background:var(--ds-choix-fond);border-color:var(--ds-choix-trait);color:var(--ds-choix-texte)}
+/* Ses champs, à la place de la fiche. */
+.se-nouveau{max-width:420px;margin:0}
+.se-nouveau-gestes{margin:4px 0 0}
 .se-liste .mu-svc{flex:none}
 .se-vers-supprimes{flex:none;align-self:flex-start;margin-top:8px;padding:4px 2px;font-size:var(--ds-t-13);text-align:left}
 .se-vers-supprimes.actif{font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
@@ -47,13 +48,6 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 .se-eq-nom:is(:hover,:focus-visible){color:var(--ds-accent-texte);text-decoration-color:currentColor}
 .se-eq-nom:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
 .se-chaine{font-weight:var(--ds-g-normal);color:var(--ds-texte-3)}
-.se-effectif{margin-top:8px;padding-top:8px;border-top:1px solid var(--ds-bordure)}
-.se-effectif>summary{cursor:pointer;color:var(--ds-texte-2)}
-.se-effectif>summary b{color:var(--ds-texte-1)}
-.se-effectif[open]>summary{margin-bottom:8px}
-.se-retours{margin-top:10px}
-.se-retours>summary{cursor:pointer;font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
-.se-retours>.mu-retours{margin-top:8px}
 .se-fiche .mu-ajout{margin:8px 0 0;flex-wrap:nowrap}
 .se-fiche .mu-ajout>.btn{flex:none}
 
@@ -151,3 +145,36 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
    chaque rangée d'en-tête ; dans la deuxième, c'est « h/vol 1 pers. » du premier service, qui n'est pas en première
    colonne : défilée vers la droite, elle recouvrait « Compagnie · classe ». Elle redevient une cellule comme les autres. */
 .se-temps .rg-recap-table thead .rg-recap-t2 th:first-child{left:auto;z-index:2;min-width:0;text-align:center}
+
+/* PROMPT 45c (c) : la fiche en trois onglets, à la manière de « Liste · Étapes » ; rien ne se replie. Les alertes tiennent
+   chacune sur une ligne ; leur détail, et les explications de la fiche, sont derrière le « ? » de la page. */
+.se-fiche .fa-onglets{display:flex;flex-wrap:wrap;margin:10px 0 10px}
+.se-onglet-corps[hidden]{display:none}
+.se-onglet-corps{font-size:var(--ds-t-13)}
+.se-fiche .mu-flux-passent .se-chemin{display:inline-flex;align-items:center;min-height:24px;vertical-align:middle;
+  color:var(--ds-lien);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:var(--ds-bordure-forte);font-weight:var(--ds-g-moyen)}
+.se-fiche .mu-flux-passent .se-chemin:is(:hover,:focus-visible){color:var(--ds-accent-texte);text-decoration-color:currentColor}
+.se-fiche .se-alerte{margin:6px 0 0}
+.se-fiche .se-alerte p{margin:0}
+.se-fiche .mu-chaine-bloc.se-alerte p{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.se-effectif{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--ds-bordure)}
+.se-effectif label{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0;font-weight:var(--ds-g-moyen)}
+.se-effectif label{white-space:nowrap}
+.se-effectif select{flex:0 1 auto;width:auto;min-width:0;max-width:340px}
+.fa-vers{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0}
+span.fa-vers{display:inline-flex;margin:0 0 0 8px}
+/* Les petites notes des champs de « Réglages avancés » (site-reglages.js les écrit et les récrit) : derrière le « ? ». */
+.se-onglet-corps[data-se-corps="avance"] small{display:none}
+.se-onglet-corps[data-se-corps="avance"] p.site-rayonnages:not(:has(:not(small))){display:none}
+.se-fiche .fa-ligne{margin:8px 0 0;color:var(--ds-texte-2)}
+.at-actions .se-vers-temps{display:inline-flex;align-items:center;min-height:var(--ds-h-compact)}
+/* La fiche d'une équipe (PROMPT 45c d) : les têtes de la grille sont des étiquettes, plus des boutons ; « Dans l'ordre : »,
+   une ligne de texte ; « Plus de réglages » et « Arrêt programmé », des titres, leur contenu dessous. */
+.se-equipe .mu-grille .se-etiquette{cursor:default;border-color:transparent;background:none}
+.se-equipe .mu-grille .se-etiquette:hover{border-color:transparent;background:none}
+.se-equipe .se-ordre{display:block;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.se-equipe .se-plus{margin-top:14px;padding-top:10px;border-top:1px solid var(--ds-bordure)}
+.se-equipe .se-sous-titre{margin:0 0 6px;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.se-equipe .se-sous-titre .mu-regles{margin-left:8px;font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.se-equipe .se-arrets>.se-sous-titre{margin-bottom:4px}

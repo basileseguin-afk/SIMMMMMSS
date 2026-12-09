@@ -157,8 +157,10 @@ function outils(){
   assert.equal((await mesure(apres)).section,'pauses');
   assert.equal(await apres.evaluate(()=>localStorage.getItem('ory-ui-reglages-section')),'pauses');
   assert.equal(await donnees(avant),await donnees(apres),'choisir une section ne change aucune donnée');
-  // Ce qui vaut pour toute la page est sous la liste : où se règle le reste, et la remise aux valeurs d'exemple.
-  assert.deepEqual(await apres.locator(V+' .rs-pied').evaluate(p=>[!!p.querySelector('.rg-ailleurs'),!!p.querySelector('#rg-reset'),p.getClientRects().length>0]),[true,true,true]);
+  // Ce qui vaut pour toute la page est sous la liste : la remise aux valeurs d'exemple. Où se règle le reste est derrière
+  // le « ? » de la page (PROMPT 45c f : une seule phrase d'explication sur la page).
+  assert.deepEqual(await apres.locator(V+' .rs-pied').evaluate(p=>[!!p.querySelector('.rg-ailleurs'),!!p.querySelector('#rg-reset'),p.getClientRects().length>0]),[false,true,true]);
+  assert.match(await apres.locator('#page-aide-reglages .rg-ailleurs').textContent(),/Ce qui est propre à une équipe [^]* se règle dans la fiche de son service/);
 
   /* ---- 3. « Réglages avancés » : les réglages rares, repliés --------------------------------------------------------- */
   const avances=async()=>apres.locator(V+' .rs-avance').evaluateAll(ds=>ds.map(d=>[d.dataset.rsAvance,d.open,d.querySelector('summary').textContent,[...d.querySelectorAll('input,select')].length]));

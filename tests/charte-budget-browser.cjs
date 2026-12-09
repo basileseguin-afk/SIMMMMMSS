@@ -5,15 +5,18 @@
  * avec trois lignes fictives (`v-planche-lignes`, en dernier : retouche 45b.1 a).
  *
  * Cinq mesures par écran, dans la page (hors du menu et de la barre du haut), sur ce qui se voit à l'écran (un élément
- * caché, ou plus bas dans une zone qui défile, ne compte pas) :
- *   mots       les mots visibles hors des tableaux et des dessins                       150 au plus
- *   phrases    les phrases d'explication de 12 mots et plus                             1 au plus
- *   deplier    les sections à déplier (`details`, un élément qui porte `aria-expanded`)  0
- *   boutons    les boutons visibles                                                     12 au plus
- *              (« Contrôles » : hors des boutons de ses points, PROMPT 45a e ; la vue « Étapes » : hors des boutons
- *              de ses étapes ; « Planche retour » : hors du ✕ de chaque ligne, retouche 45b.1 a)
- *   colonnes   les colonnes du plus grand tableau                                        7 au plus (la Synthèse : 8 ;
- *              la vue « Étapes » : une par service)
+ * caché, ou plus bas dans une zone qui défile, ne compte pas) — la règle 8 telle que l'écrit le PROMPT 45c (a) :
+ *   mots       les mots visibles hors des tableaux, des listes et des dessins               150 au plus
+ *   phrases    les phrases d'explication de 12 mots et plus, hors des tableaux et des listes 1 au plus
+ *              (les phrases longues d'une rangée ne comptent pas)
+ *   deplier    les sections à déplier (`details`, un élément qui porte `aria-expanded`)      0
+ *   boutons    les boutons visibles, sans les gestes d'une rangée de tableau ou de liste     12 au plus
+ *              ni les étapes d'un schéma (dans un dessin)
+ *   colonnes   les colonnes du plus grand tableau                                            7 au plus (la Synthèse : 8 ;
+ *              la grille de tous les temps et la vue « Étapes » : une par service)
+ * Une liste est une liste plate au sens de la règle 11 : un seul cadre, des rangées séparées par un trait. Comment la
+ * mesure la reconnaît est écrit dans `mesurer`, plus bas ; tests/charte-mesure-listes-browser.cjs le vérifie sur des
+ * écrans fabriqués (une barre de boutons n'est jamais une liste).
  *
  * Un test à cliquet. L'écart de chaque page (ce qui dépasse le budget, mesure par mesure) a été relevé une fois, au
  * début de l'évolution 26, dans `tests/charte-dette.json` (« pages »). Le test échoue :
@@ -30,18 +33,12 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const FICHIER_DETTE=path.join(__dirname,'charte-dette.json');
 
-/** Le budget de la règle 8, et ses cinq exceptions décidées : la Synthèse, à huit colonnes ; la grille de tous les temps,
- *  dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par service ;
- *  « Contrôles », où le bouton de chaque point ne compte pas parmi les boutons (décision du 07/12, PROMPT 45a e) ; la vue
- *  « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche
- *  retour », où le ✕ de chaque ligne ne compte pas (décisions du 07/12, retouche 45b.1 a). */
+/** Le budget de la règle 8, et ses trois exceptions décidées (décision du 2026-12-08, PROMPT 45c a) : la grille de tous
+ *  les temps, dense par rôle — depuis l'évolution 28 (e), la vue « Récap des temps » de « Commandes », une colonne par
+ *  service ; la Synthèse, à huit colonnes ; la vue « Étapes » de « Détails › Commandes », une colonne par service. Les
+ *  exceptions de « Contrôles » et de « Planche retour » ont disparu : leurs boutons sont les gestes d'une rangée. */
 const BUDGET={mots:150,phrases:1,deplier:0,boutons:12,colonnes:7};
 const EXCEPTIONS={'j-chiffres':{colonnes:8},'recap-commandes':{colonnes:Infinity},'at-repas-etapes':{colonnes:Infinity}};
-/** Les boutons qui ne comptent pas, écran par écran. « Contrôles » : ceux d'un point (son bouton, un par service, ses
- *  gestes) ; le reste de la page compte, le repli « n autres informations » compris. La vue « Étapes » : dans son tableau,
- *  ceux qui mènent au chemin de la commande (`data-qf="aller"`) — le bouton de chaque étape, et celui du chemin qui les
- *  porte, en tête de la rangée ; « Prête à » compte. « Planche retour » : le ✕ de chaque ligne. */
-const HORS_BOUTONS={'mu-pas':'#mu-pas .ct-point','at-repas-etapes':'#at-etapes .qf-table [data-qf="aller"]','v-planche':'#vols-planche [data-pl-action="retirer"]'};
 /** Trois lignes fictives de « Planche retour » : la page se mesure aussi avec elles (le ✕ de chaque ligne à l'écran). */
 const PLANCHE_FICTIVE=[{vol:'NO101',cie:'NORD',heure:'09:30',jour:0,yc:150},{vol:'SU201',cie:'SUD',heure:'10:10',jour:0,bc:12,yc:140},{vol:'ES301',cie:'EST',heure:'11:00',jour:1}];
 /** Les pages créées par l'évolution 26, la fiche d'une commande (évolution 28 d), le récap des temps (évolution 28 e), la
@@ -50,13 +47,13 @@ const NEUVES=['mu-commandes','fiche-commande','recap-commandes','rg-calage'];
 const MESURES=Object.keys(BUDGET);
 
 /* ---- dans la page : les cinq mesures ---------------------------------------------------------------------------- */
-/** `selZone` : le sélecteur de la zone, ou {zone, horsBoutons} — les boutons pris dans `horsBoutons` ne comptent pas.
- *  Le nom du paramètre reste `selZone` : tests/lire-charte.cjs et tests/commandes-fiche-liste-browser.cjs lisent cette
- *  fonction dans ce fichier par son texte (sa première ligne, ce nom compris) et la jouent avec un sélecteur seul ;
- *  tests/charte-fixes-seules-browser.cjs la lit aussi, à la première fois que son nom suit le mot qui la déclare. */
+/** `selZone` : le sélecteur de la zone mesurée. Le nom du paramètre reste `selZone` : tests/lire-charte.cjs et
+ *  tests/commandes-fiche-liste-browser.cjs lisent cette fonction dans ce fichier par son texte (sa première ligne, ce nom
+ *  compris) ; tests/charte-fixes-seules-browser.cjs la lit aussi, à la première fois que son nom suit le mot qui la
+ *  déclare. Le détail dit, en plus de ce qui compte : les listes reconnues (`listes`) et les gestes qui ne comptent pas
+ *  (`gestes` : ceux des rangées de liste, ceux des rangées de tableau, les étapes d'un schéma). */
 function mesurer(selZone){
-  const horsBoutons=typeof selZone==='string'?null:selZone.horsBoutons||null;
-  const zone=document.querySelector(typeof selZone==='string'?selZone:selZone.zone);
+  const zone=document.querySelector(selZone);
   if(!zone)return null;
   const vw=innerWidth,vh=innerHeight;
   /** Ce qui se voit : l'élément a une boîte, n'est pas caché, et une part de lui est à l'écran — dans la fenêtre et dans
@@ -74,14 +71,69 @@ function mesurer(selZone){
   };
   const horsTexte='script,style,noscript,template,select,option,textarea,svg,canvas,title,desc,.sr-only,[hidden],dialog:not([open]),#notifs';
   const tableau='table,[role=table],[role=grid],[role=treegrid]';
+  const BOUTON='button,summary,[role=button],a.btn,label.btn,input[type=button],input[type=submit]';
   const mots=t=>(t.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu)||[]).length;
-  /* mots et phrases : les textes, rangés par leur bloc (l'ancêtre le plus proche qui n'est pas en ligne) */
+  const dire=(e,n)=>(e.textContent||e.getAttribute('aria-label')||e.title||e.value||'').trim().replace(/\s+/g,' ').slice(0,n);
+  /* Les listes plates (règle 11 : un seul cadre, des rangées). Une suite d'enfants d'un même élément fait une liste quand :
+     - ses rangées sont du même genre (même balise ; une classe en commun, ou aucune classe) ; posées l'une sous l'autre,
+       elles se touchent (à 2 px près), avec le même bord gauche et la même largeur ; il y en a au moins deux ;
+     - un trait les sépare : le bord bas d'une rangée, ou le bord haut de la suivante (1 px au moins, visible) ;
+     - un seul cadre les tient : un bord visible sur les quatre côtés, celui de l'élément ou de l'un de ses trois plus
+       proches parents (les rangées en prennent alors la largeur, aux quatre cinquièmes au moins), ou celui que dessinent
+       les rangées ensemble (le haut de la première, le bas de la dernière, les côtés de chacune) ;
+     - une rangée ne porte pas de titre et ne dépasse pas le tiers de la fenêtre en hauteur (une section n'est pas une
+       rangée), et une section à déplier n'est pas une liste.
+     Une liste d'une seule rangée : l'unique `li` d'un `ul` ou d'un `ol` (ou `role=list`), dans un cadre, avec du texte
+     hors de ses boutons. Une barre de boutons n'est jamais une liste : ses boutons sont côte à côte, ou passent à la
+     ligne, et ne se posent pas l'un sous l'autre bord à bord ; une barre déclarée (`role=toolbar`, `tablist`, `menubar`,
+     `radiogroup`) n'est pas lue. */
+  const st=new Map(),style=e=>{let s=st.get(e);if(!s){s=getComputedStyle(e);st.set(e,s);}return s;};
+  const trait=(e,c)=>{const s=style(e);return (parseFloat(s['border'+c+'Width'])||0)>=1&&!/^(none|hidden)$/.test(s['border'+c+'Style'])
+    &&!/^(transparent|rgba\(.*,\s*0\))$/.test(s['border'+c+'Color']);};
+  const BARRE='[role=toolbar],[role=tablist],[role=menubar],[role=radiogroup]',TITRE='h1,h2,h3,h4,h5,h6,[role=heading]';
+  const rangees=new Set(),listes=[];
+  const genre=(x,y)=>x.tagName===y.tagName&&(!x.classList.length&&!y.classList.length||[...x.classList].some(c=>y.classList.contains(c)));
+  const dansUnCadre=(L,r,b)=>{
+    for(let a=L,k=0;a&&k<4;a=a.parentElement,k++){
+      if(['Top','Right','Bottom','Left'].every(c=>trait(a,c))&&b[0].width>=0.8*a.clientWidth)return true;
+      if(a===zone)break;
+    }
+    return trait(r[0],'Top')&&trait(r[r.length-1],'Bottom')&&r.every(c=>trait(c,'Left')&&trait(c,'Right'));
+  };
+  const texteHorsBoutons=c=>{
+    const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);
+    for(let n=w.nextNode();n;n=w.nextNode())if(n.textContent.trim()&&!n.parentElement.closest(BOUTON))return true;
+    return false;
+  };
+  const garder=(L,r)=>{
+    const b=r.map(c=>c.getBoundingClientRect());
+    if(b.some(x=>x.height>vh/3)||r.some(c=>c.matches(TITRE)||c.querySelector(TITRE))||!dansUnCadre(L,r,b))return;
+    for(const c of r)rangees.add(c);
+    listes.push((L.id?'#'+L.id:'')+(typeof L.className==='string'&&L.className?'.'+L.className.trim().split(/\s+/).join('.'):L.id?'':L.tagName.toLowerCase())+' : '+r.length+' rangée'+(r.length>1?'s':''));
+  };
+  for(const L of [zone,...zone.querySelectorAll('*')]){
+    if(L.matches(BARRE+',details')||L.closest('svg,'+tableau))continue;
+    const r=[...L.children].filter(c=>c.getClientRects().length&&!c.matches(BARRE));
+    if(!r.length)continue;
+    const b=r.map(c=>c.getBoundingClientRect());
+    let debut=0;
+    for(let i=1;i<=r.length;i++){
+      if(i<r.length&&genre(r[i],r[i-1])&&b[i].height>0&&b[i-1].height>0&&Math.abs(b[i].top-b[i-1].bottom)<=2&&Math.abs(b[i].left-b[i-1].left)<=2
+        &&Math.abs(b[i].width-b[i-1].width)<=2&&(trait(r[i-1],'Bottom')||trait(r[i],'Top')))continue;
+      if(i-debut>=2)garder(L,r.slice(debut,i));
+      debut=i;
+    }
+    if(r.length===1&&L.matches('ul,ol,[role=list]')&&r[0].matches('li,[role=listitem]')&&texteHorsBoutons(r[0]))garder(L,r);
+  }
+  const dansRangee=e=>{for(let a=e;a&&a!==document.body;a=a.parentElement)if(rangees.has(a))return true;return false;};
+  /* mots et phrases : les textes hors des tableaux et des listes, rangés par leur bloc (l'ancêtre le plus proche qui
+     n'est pas en ligne) ; les phrases longues d'une rangée ne sont pas des phrases d'explication */
   let nMots=0;const blocs=new Map();
   const enLigne=e=>/^inline/.test(getComputedStyle(e).display)&&!e.matches('button,[role=button],a.btn,label.btn,summary,input,select');
   const marche=document.createTreeWalker(zone,NodeFilter.SHOW_TEXT);
   for(let n=marche.nextNode();n;n=marche.nextNode()){
     const t=n.textContent;if(!t.trim())continue;
-    const e=n.parentElement;if(!e||e.closest(horsTexte)||e.closest(tableau))continue;
+    const e=n.parentElement;if(!e||e.closest(horsTexte)||e.closest(tableau)||dansRangee(e))continue;
     if(!vu(e))continue;
     nMots+=mots(t);
     // Une phrase d'explication : du texte courant, pas l'étiquette d'un bouton, d'un champ ou d'un onglet.
@@ -91,13 +143,20 @@ function mesurer(selZone){
   }
   const longues=[];
   for(const t of blocs.values())for(const ph of t.replace(/\s+/g,' ').split(/(?<=[.!?…])\s+(?=\S)/))if(mots(ph)>=12)longues.push(ph.trim().slice(0,90));
-  /* sections à déplier */
+  /* sections à déplier, où qu'elles soient */
   const deplier=[...zone.querySelectorAll('details,[aria-expanded]')].filter(vu)
     .map(e=>(e.tagName==='DETAILS'?(e.querySelector('summary')||e).textContent:e.textContent||e.getAttribute('aria-label')||'').trim().replace(/\s+/g,' ').slice(0,50));
-  /* boutons visibles */
-  const boutons=[...zone.querySelectorAll('button,summary,[role=button],a.btn,label.btn,input[type=button],input[type=submit]')].filter(vu)
-    .filter(e=>!(horsBoutons&&e.closest(horsBoutons)))
-    .map(e=>(e.textContent||e.getAttribute('aria-label')||e.title||e.value||'').trim().replace(/\s+/g,' ').slice(0,40));
+  /* boutons visibles, sans les gestes d'une rangée de liste ou de tableau (une rangée du corps : elle a une cellule de
+     données) ni les étapes d'un schéma (dans un dessin) */
+  const gestes={liste:0,tableau:0,schema:0},boutons=[];
+  for(const e of zone.querySelectorAll(BOUTON)){
+    if(!vu(e))continue;
+    if(e.closest('svg')){gestes.schema++;continue;}
+    if(dansRangee(e)){gestes.liste++;continue;}
+    const tr=e.closest('tr,[role=row]');
+    if(tr&&!tr.closest('thead')&&tr.querySelector('td,[role=cell],[role=gridcell]')){gestes.tableau++;continue;}
+    boutons.push(dire(e,40));
+  }
   /* colonnes du plus grand tableau */
   let colonnes=0,leTableau='';
   for(const t of [...zone.querySelectorAll(tableau)].filter(vu)){
@@ -106,7 +165,7 @@ function mesurer(selZone){
     else for(const r of t.querySelectorAll('[role=row]'))n=Math.max(n,r.querySelectorAll('[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]').length);
     if(n>colonnes){colonnes=n;leTableau=(t.getAttribute('aria-label')||(t.caption&&t.caption.textContent)||t.className||t.tagName).toString().trim().slice(0,50);}
   }
-  return {mesures:{mots:nMots,phrases:longues.length,deplier:deplier.length,boutons:boutons.length,colonnes},detail:{longues,deplier,boutons,leTableau}};
+  return {mesures:{mots:nMots,phrases:longues.length,deplier:deplier.length,boutons:boutons.length,colonnes},detail:{longues,deplier,boutons,leTableau,listes,gestes}};
 }
 
 /** L'écart d'une page au budget : ce qui dépasse, mesure par mesure (rien quand elle le tient). */
@@ -130,44 +189,37 @@ if(require.main===module)(async()=>{
   await page.waitForTimeout(400);
   /** `ecran` : le nom du relevé, quand une page se mesure deux fois (« Planche retour », vide puis avec trois lignes). */
   const lire=async(id,zone='#workspace',ecran=id)=>{
-    const r=await page.evaluate(mesurer,{zone,horsBoutons:HORS_BOUTONS[id]||null});
+    const r=await page.evaluate(mesurer,zone);
     assert.ok(r,id+' : la page se mesure');
     releve[ecran]=r.mesures;details[ecran]=r.detail;
-    // « Contrôles », la vue « Étapes », « Planche retour » : leurs boutons mis à part ne comptent pas, et seulement eux —
-    // mesurée sans l'exception, la page en compte autant de plus qu'elle en a de visibles (à l'écran, dans chaque zone qui
-    // défile, comme la mesure les voit) ; les autres mesures ne changent pas.
-    if(HORS_BOUTONS[id]){
-      const brut=await page.evaluate(mesurer,zone);
-      const misAPart=await page.evaluate(s=>{
-        const vu=e=>{
-          if(!e.getClientRects().length||!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))return false;
-          const b=e.getBoundingClientRect();let g=Math.max(b.left,0),h=Math.max(b.top,0),d=Math.min(b.right,innerWidth),bas=Math.min(b.bottom,innerHeight);
-          for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){
-            const c=getComputedStyle(p);if(c.overflowX==='visible'&&c.overflowY==='visible')continue;
-            const r=p.getBoundingClientRect();g=Math.max(g,r.left);h=Math.max(h,r.top);d=Math.min(d,r.right);bas=Math.min(bas,r.bottom);
-          }
-          return d-g>=1&&bas-h>=1;
-        };
-        return [...document.querySelectorAll('button,summary,[role=button],a.btn,label.btn,input[type=button],input[type=submit]')].filter(e=>e.closest(s)&&vu(e)).length;
-      },HORS_BOUTONS[id]);
-      // La planche de l'unité fictive est vide : sans ligne, aucun ✕ (elle se mesure aussi avec trois lignes, plus bas).
-      assert.ok(misAPart>0||ecran==='v-planche',id+' : des boutons mis à part, à l’écran');
-      assert.equal(brut.mesures.boutons-r.mesures.boutons,misAPart,id+' : seuls les boutons mis à part ne comptent pas');
-      for(const k of MESURES)if(k!=='boutons')assert.equal(brut.mesures[k],r.mesures[k],id+' : '+k+' ne change pas');
-    }
+    return r;
+  };
+  /** Les boutons d'une rangée (une liste, un tableau) ne comptent pas : ceux que portaient les exceptions d'avant le
+   *  PROMPT 45c (les points de « Contrôles », les étapes de la vue « Étapes », le ✕ de « Planche retour ») sont des
+   *  gestes d'une rangée. Cachés, le compte des boutons ne change pas ; celui des gestes baisse : la mesure les voyait. */
+  const gestesDe=async(sel,r,ou)=>{
+    if(!await page.locator(sel).count()){assert.equal(ou,'v-planche',ou+' : des gestes de rangée ('+sel+')');return;}
+    await page.evaluate(s=>document.querySelectorAll(s).forEach(e=>e.style.setProperty('visibility','hidden')),sel);
+    const sans=await page.evaluate(mesurer,'#workspace');
+    await page.evaluate(s=>document.querySelectorAll(s).forEach(e=>e.style.removeProperty('visibility')),sel);
+    const g=x=>x.detail.gestes.liste+x.detail.gestes.tableau;
+    assert.equal(sans.mesures.boutons,r.mesures.boutons,ou+' : ses gestes de rangée ne comptent pas parmi les boutons — '+JSON.stringify(r.detail.boutons));
+    assert.ok(g(r)>g(sans),ou+' : la mesure les voit comme gestes d’une rangée — '+JSON.stringify(r.detail.gestes)+' '+JSON.stringify(r.detail.listes));
   };
   // Les pages du menu : chaque entrée (une page, ou chaque onglet de son groupe), puis « Fichiers ».
   const pages=await page.evaluate(()=>OrlyOnglets.entrees().flatMap(o=>o.pages||[o.id]));
   for(const id of pages){
     await nav.aller(page,id,{relief:true,panneau:false});await page.waitForTimeout(id==='j-plan'?1200:450);
     assert.equal(await page.evaluate(()=>document.body.dataset.sous),id,id+' s’ouvre');
-    await lire(id);
+    const r=await lire(id);
+    if(id==='mu-pas')await gestesDe('#mu-pas .ct-point button',r,id);
+    if(id==='v-planche')await gestesDe('#vols-planche [data-pl-action="retirer"]',r,id);
   }
   // La vue « Étapes » de « Détails › Commandes » : un tableau, une colonne par service (retouche 45b.1 a).
   await nav.aller(page,'at-repas');await page.waitForTimeout(300);
   await page.locator('#at-repas-barre [data-at-action="repas-vue"][data-vue="etapes"]').click();await page.waitForTimeout(500);
   assert.ok(await page.locator('#at-etapes .qf-table tbody tr[data-classe]').count()>0,'la vue « Étapes » s’ouvre');
-  await lire('at-repas-etapes');
+  await gestesDe('#at-etapes .qf-table tbody [data-qf="aller"]',await lire('at-repas-etapes'),'at-repas-etapes');
   await page.locator('#at-repas-barre [data-at-action="repas-vue"][data-vue="liste"]').click();await page.waitForTimeout(300);
   // La fiche d'un service, puis celle d'une de ses équipes, comme elles s'ouvrent.
   await nav.service(page,'prepa');await page.waitForTimeout(300);
@@ -192,7 +244,7 @@ if(require.main===module)(async()=>{
   await page.evaluate(l=>Sim.ateliers.changer(()=>{Sim.ateliers.state.materiel.planche=l;},'Une planche fictive.'),PLANCHE_FICTIVE);
   await nav.aller(page,'v-planche',{relief:true,panneau:false});await page.waitForTimeout(450);
   assert.equal(await page.locator('#vols-planche [data-pl-action="retirer"]').count(),3,'trois lignes, un ✕ chacune');
-  await lire('v-planche','#workspace','v-planche-lignes');
+  await gestesDe('#vols-planche [data-pl-action="retirer"]',await lire('v-planche','#workspace','v-planche-lignes'),'v-planche-lignes');
   await site.effacer();await ctx.close();
 
   /* ---- le cliquet ---- */
@@ -227,4 +279,4 @@ if(require.main===module)(async()=>{
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
 
-module.exports={mesurer,BUDGET,EXCEPTIONS,HORS_BOUTONS};
+module.exports={mesurer,BUDGET,EXCEPTIONS};

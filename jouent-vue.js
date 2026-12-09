@@ -87,6 +87,15 @@
       if (boite && boite.dataset.signature === signature) return;
       if (!boite) { boite = document.createElement('div'); boite.className = 'nj-hote'; hote.appendChild(boite); }
       boite.dataset.signature = signature;
+      // PROMPT 45c (d) : dans « Services et équipes », plus rien ne se replie : la ligne se lit ; ce qu'elle dépliait (les
+      // réglages grisés, leur raison) est derrière le « ? » de la page, qui le lit ici (services-page.js, `aidePage`).
+      if (hote.closest && hote.closest('#mu-services')) {
+        const n = liste.length;
+        boite.innerHTML = '<p class="fa-ligne nj-ligne">' + n + (n > 1 ? ' réglages ne jouent pas ici' : ' réglage ne joue pas ici') + '.</p>'
+          + '<div class="nj-detail" hidden>' + J().ligne(liste, cle) + '</div>';
+        if (typeof root.majPageAide === 'function') root.majPageAide();
+        return;
+      }
       boite.innerHTML = J().ligne(liste, cle);
       const d = boite.querySelector('details');
       d.open = this.ouverts.has(cle);

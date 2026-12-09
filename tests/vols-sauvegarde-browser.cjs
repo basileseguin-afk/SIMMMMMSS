@@ -79,8 +79,9 @@ const notifs=page=>page.locator('#notifs .notif:not(.sort)').allInnerTexts().the
   // Les deux exports de « Fichiers », et ce que chacun contient ; le second n'est pas un bouton plein.
   assert.deepEqual(await page.locator('#sauvegarde-export, #sauvegarde-export-site, #sauvegarde-import-btn').allInnerTexts().then(t=>t.map(x=>x.trim())),
     ['Tout sauvegarder','Exporter sans les vols','Restaurer un fichier']);
-  // Retouche 50b.1 : la ligne sous les boutons dit ce que « Exporter sans les vols » laisse de côté (avant : « Le site et ses vols, ou le site seul. »).
-  assert.equal(await page.locator('#sauvegarde-contenu').innerText(),'Sans les vols : ni les mois passés.','ce que le second laisse, sous les boutons');
+  // Retouche 50b.1 : une ligne dit ce que « Exporter sans les vols » laisse de côté (avant : « Le site et ses vols, ou le site
+  // seul. ») ; PROMPT 45c (g) : derrière le « ? » de la page (avant : sous les boutons).
+  assert.equal(await page.locator('#page-aide #sauvegarde-contenu').textContent(),'« Exporter sans les vols » : un fichier sans les vols, ni les mois passés.','ce que le second laisse, derrière le « ? »');
   assert.deepEqual(await page.locator('#sauvegarde-export, #sauvegarde-export-site').evaluateAll(bs=>bs.map(b=>b.title)),
     ['Le site et ses vols, dans un seul fichier','Le site seul : le plan, les équipes, les chemins et les réglages, sans les vols'],'et chacun le dit à son survol');
   assert.equal(await page.locator('#sauvegarde-export-site').evaluate(b=>b.classList.contains('btn-play')),false,'« Exporter sans les vols » n’est pas un bouton plein');

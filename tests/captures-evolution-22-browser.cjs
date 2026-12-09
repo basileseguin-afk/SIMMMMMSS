@@ -125,15 +125,15 @@ const MESURER=([racine,vue])=>{
     M.controles=await nouvellePage('Contrôles','#mu-pas','#view-ateliers',['#mu-pas .ct-niveau.bloquant .ct-liste','#mu-pas .ct-niveau.corriger .ct-liste','#mu-pas .ct-niveau.information .ct-liste']);
     await capturer('4-controles');
 
-    /* ---- « Fichiers » : la sauvegarde et les limites en haut, le tableau dessous ---------------------------- */
-    await nav.aller(page,'u-sauvegarde');
+    /* ---- « Fichiers » : le tableau dans sa vue « Classeurs Excel » (PROMPT 45c g ; avant : sous la sauvegarde) - */
+    await nav.classeurs(page);
     await page.locator('#fi-classeurs tbody tr').first().waitFor();
     assert.equal(await page.locator('#fi-classeurs tbody tr').count(),11,V+'onze classeurs');
     M.fichiers=await nouvellePage('Fichiers','#panel-donnees','#view-flux',['#fi-classeurs']);
     const tableau=await page.evaluate(()=>{const z=document.getElementById('fi-classeurs').getBoundingClientRect(),t=document.getElementById('sauvegarde-export').getBoundingClientRect();
-      return {entieres:[...document.querySelectorAll('#fi-classeurs tbody tr')].filter(tr=>{const r=tr.getBoundingClientRect();return r.top>=z.top&&r.bottom<=z.bottom+1;}).length,dessous:t.bottom<=z.top,
+      return {entieres:[...document.querySelectorAll('#fi-classeurs tbody tr')].filter(tr=>{const r=tr.getBoundingClientRect();return r.top>=z.top&&r.bottom<=z.bottom+1;}).length,dessous:t.height===0&&t.bottom<=z.top,
         tetes:[...document.querySelectorAll('#fi-classeurs thead th')].map(th=>Math.round(th.getBoundingClientRect().height))};});
-    assert.equal(tableau.dessous,true,V+'le tableau est sous la sauvegarde');
+    assert.equal(tableau.dessous,true,V+'le tableau a sa vue : la sauvegarde n’y est pas');
     // (Retouche de contrôle : deux lignes seulement se voyaient sur un portable.)
     assert.ok(tableau.entieres>=3,V+'le tableau montre trois classeurs entiers au moins sans défiler ('+tableau.entieres+')');
     assert.ok(Math.max(...tableau.tetes)<=40,V+'ses en-têtes tiennent sur une ligne ('+tableau.tetes+')');

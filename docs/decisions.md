@@ -145,12 +145,17 @@ Dernière mise à jour : 2026-11-27.
 - 2026-12-07 — Le tableau « Qui se fournit où » est retiré de « Chemins » : la fiche d'une commande est le seul endroit où ses fournisseurs se règlent.
 - 2026-12-07 — Le rapport d'import de l'export de l'ERP s'ouvre dans un panneau à côté de « Programme des vols », par « Voir le rapport » ; la page n'en garde qu'une ligne (« Rapport d'import : 30 vols gardés, 15 livraisons écartées. ») ; dans le panneau, rien ne se replie ; un seul panneau à la fois.
 - 2026-11-24 — Chemins : « Qui le suit » se lit comme la liste nommée des commandes du chemin ; le chemin par défaut d'une classe sort de l'écran.
+- 2026-12-08 — « Services et équipes » : la liste des services est une liste plate ; « + Ajouter un service » ouvre ses champs à la place de la fiche ; la fiche d'un service a trois onglets, « Équipes », « Temps par vol », « Réglages avancés », à la manière de « Liste · Étapes », et plus rien ne s'y replie ; l'onglet vaut pour la visite, un lien venu d'ailleurs ouvre le bon.
+- 2026-12-08 — La fiche d'une équipe : les têtes de compagnie et de classe de « Ce qu'elle prépare » sont des étiquettes ; on coche commande par commande (les chemins se font à la main, cela sert de contrôle). « Dans l'ordre : » est une ligne de texte.
+- 2026-12-08 — « Chemins » : la liste des chemins est une liste plate ; « + Ajouter un chemin » ouvre ses champs à la place de la fiche ; la fiche d'un chemin a trois vues, « Schéma », « Qui le suit » (un tableau : Commande, Son chemin, Pourquoi), « Commandes retirées ». « Points à regarder ici » devient une ligne qui compte les points et mène à « Contrôles », où chacun a son bouton.
+- 2026-12-08 — « Contrôles » : tous les points se lisent, sans repli ; chaque colonne défile dans sa zone.
+- 2026-12-08 — « Fichiers » : deux vues, « Sauvegarde » et « Classeurs Excel », et un seul « ? » pour la page ; un lien venu d'ailleurs ouvre « Classeurs Excel » ; un classeur vide est un lien.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
 - 2026-11-26 — Sur la page : le titre, l'objet principal, une action ; ce qui sert à chaque visite reste visible.
 - 2026-11-25 — Le reste s'ouvre dans un panneau à côté de la page, qui reste visible ; jamais un panneau dans un panneau ; une fenêtre par-dessus la page ne sert qu'à une question.
-- 2026-11-26 — Budget d'une page : 150 mots au plus hors tableaux ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus ; 7 colonnes au plus par tableau. Exceptions : le tableau de tous les temps ; la Synthèse, à huit colonnes.
+- 2026-11-26 — Budget d'une page : 150 mots au plus hors tableaux ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus ; 7 colonnes au plus par tableau. Exceptions : le tableau de tous les temps ; la Synthèse, à huit colonnes. (remplacée le 2026-12-08)
 - 2026-11-26 — Le budget est tenu par des tests à cliquet : l'écart d'une page d'aujourd'hui ne peut que baisser ; une page nouvelle n'a droit à aucun écart.
 - 2026-11-26 — Un seul bouton plein par écran ; « Contrôles » seul en a un par point bloquant.
 - 2026-11-26 — Dans « Contrôles », seul le premier bouton d'un point bloquant est plein. [À CONFIRMER]
@@ -166,8 +171,9 @@ Dernière mise à jour : 2026-11-27.
 - 2026-11-25 — Un clic sur l'état de sauvegarde télécharge la sauvegarde complète. [À CONFIRMER]
 - 2026-11-26 — Un changement non sauvegardé est une écriture dans une entrée de la sauvegarde ; ce que le calcul écrit de lui-même ne compte pas. [À CONFIRMER]
 - 2026-11-26 — Tout écran nouveau passe d'abord en maquette, dans le même visuel.
-- 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8.
-- 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget.
+- 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8. (remplacée le 2026-12-08)
+- 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget. (remplacée le 2026-12-08)
+- 2026-12-08 — Règle 8 de la charte : 150 mots au plus hors tableaux et listes ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus, sans compter les gestes d'une rangée de tableau ou de liste ni les étapes d'un schéma ; 7 colonnes au plus par tableau. Trois exceptions : la grille de tous les temps, dense par rôle ; la Synthèse, à huit colonnes ; la vue « Étapes » de « Détails › Commandes », une colonne par service. Les exceptions de « Contrôles » et de « Planche retour » disparaissent : la règle générale les couvre. Une liste, pour la mesure, est une liste plate au sens de la règle 11 (un seul cadre, des rangées) ; les phrases longues d'une rangée ne comptent pas comme phrases d'explication. Cette ligne remplace celles du 2026-11-26 (budget d'une page) et du 2026-12-07 (« Contrôles », « Étapes », « Planche retour »).
 
 ## 8. Visuel
 

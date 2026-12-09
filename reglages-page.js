@@ -143,9 +143,13 @@
       colonne.className = 'rs-colonne';
       colonne.innerHTML = '<div class="rs-liste-hote"></div><div class="rs-pied"></div>';
       hote.insertBefore(colonne, fiche);
-      // Ce qui vaut pour toute la page — où se règle le reste, « Remettre les chiffres d'exemple » — vient sous la liste.
-      const pied = colonne.querySelector('.rs-pied');
-      for (const sel of ['.rg-ailleurs', '.rg-reset-ligne']) { const e = fiche.querySelector(':scope>' + sel); if (e) pied.appendChild(e); }
+      // Ce qui vaut pour toute la page — « Remettre les chiffres d'exemple » — vient sous la liste. Où se règle le reste
+      // (reglages.js, commun avec la version 2) passe derrière le « ? » de la page (PROMPT 45c f : une seule phrase
+      // d'explication sur la page) ; sans lui, sous la liste, comme avant.
+      const pied = colonne.querySelector('.rs-pied'), aide = d.getElementById('page-aide-reglages');
+      const ailleurs = fiche.querySelector(':scope>.rg-ailleurs'), remise = fiche.querySelector(':scope>.rg-reset-ligne');
+      if (ailleurs && aide) { ailleurs.classList.remove('mini-note'); aide.appendChild(ailleurs); } else if (ailleurs) pied.appendChild(ailleurs);
+      if (remise) pied.appendChild(remise);
       hote.classList.add('rs');
       colonne.addEventListener('click', e => { const b = e.target.closest('[data-rs-choisir]'); if (b) this.choisir(b.dataset.rsChoisir, true); });
       // Flèches, Début et Fin : d'une section à l'autre, comme dans le menu.

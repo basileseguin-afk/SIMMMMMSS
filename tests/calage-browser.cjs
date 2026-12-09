@@ -43,7 +43,7 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   // 7 (e). Les vacations longues : l'encadrement de la cuisine, 2 personnes présentes 10 h pour 7 h 30 au contrat ;
   //    une équipe de cuisine avec une présence au contrat. La période compte leurs heures sup d'office.
   await nav.aller(page,'mu-services');await page.locator('#mu-services [data-mu-choisir=cuisine]').click();await attendre();
-  if(!(await page.locator('#mu-services [data-mu-section=avance]').evaluate(d=>d.open)))await page.locator('#mu-services [data-mu-section=avance] > summary').click();await attendre();
+  await nav.section(page,'avance');await attendre();   // (PROMPT 45c c : l'onglet « Réglages avancés »)
   const enc=page.locator('#mu-services [data-mu-encadrement=cuisine]');
   await enc.fill('2');await enc.press('Tab');await attendre();
   for(const [quoi,v] of [['presence','10:00'],['contrat','07:30']]){
@@ -61,7 +61,8 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   // (La fiche de l'équipe s'ouvre d'un clic sur sa ligne du tableau « Ses équipes » — évolution 22 b.)
   await nav.equipe(page,equipeCuisine);
   const plus=page.locator(`#mu-services article.mu-equipe[data-at="${equipeCuisine}"] details.mu-plus`);
-  if(!(await plus.evaluate(d=>d.open)))await plus.locator('> summary').click();await attendre();
+  // (PROMPT 45c d : « Plus de réglages » ne se replie plus.)
+  if(await plus.count()&&!(await plus.evaluate(d=>d.open)))await plus.locator('> summary').click();await attendre();
   const contrat=page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first();
   await contrat.fill('tard');await contrat.press('Tab');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),undefined,'une heure illisible est refusée');

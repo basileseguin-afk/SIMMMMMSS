@@ -163,14 +163,16 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
      await page.locator('#mu-services .se-liste [data-mu-choisir="armement"]').click();await attendre(500);
      const encart=page.locator('#mu-services .mu-lien-handling');
      assert.equal(await encart.count(),1,V+'l’encart « Lié au handling »');
-     assert.match((await encart.innerText()).replace(/\s+/g,' '),/Lié au handling\. Le handling attend Armement avant de charger un vol, pour les compagnies qui passent par lui : celles dont un chemin passe par ce service, ou qu’une de ses équipes a cochées\. Il charge les autres sans l’attendre\./,V+'sa phrase');
+     // (PROMPT 45c c : l'encart tient sur une ligne ; sa phrase est derrière le « ? » de la page.)
+     assert.match((await encart.innerText()).replace(/\s+/g,' '),/Lié au handling : relié au seul handling, dans chaque chemin\./,V+'sa ligne');
+     assert.match(await nav.aidePage(page),/Lié au handling\. Le handling attend Armement avant de charger un vol, pour les compagnies qui passent par lui : celles dont un chemin passe par ce service, ou qu’une de ses équipes a cochées\. Il charge les autres sans l’attendre\./,V+'sa phrase');
      assert.equal(await encart.locator('button',{hasText:/relier au seul handling|tous les chemins/}).count(),0,V+'plus de bouton qui relie tous les chemins');
      await encart.scrollIntoViewIfNeeded();await attendre(200);
      assert.equal(await page.evaluate(A_L_ECRAN,'#mu-services .mu-lien-handling'),true,V+'l’encart est à l’écran');
      await capturer('e-fiche-service-par-compagnie');
 
      // (g) « Tous les temps par vol » : depuis l'évolution 28 (e), l'entrée mène au récap des temps de « Commandes ».
-     await page.locator('#mu-services .se-tous-temps').click();
+     await page.locator('.at-actions .se-vers-temps').click();
      await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(500);
      const t=await page.evaluate(()=>{const f=document.querySelector('#mu-commandes .co-recap'),sc=f.querySelector('.rg-recap-scroll');
        return {lignes:f.querySelectorAll('.rg-recap-table tbody tr').length,recherche:!!f.querySelector('#rg-recap-filtre'),cadre:sc.scrollHeight>sc.clientHeight};});

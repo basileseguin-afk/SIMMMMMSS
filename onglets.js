@@ -126,9 +126,10 @@
       resume: 'Qui prépare quoi, quand, par où',
       pages: [
         // « Services et équipes » : six pages en une (évolution 22 b) — une liste à gauche, une fiche à droite.
-        { id: 'mu-services', intro: 'Chaque service : ce qu’il fait, ses équipes, ce que chacune prépare, ses temps par vol.' },
-        // « Chemins » : cinq pages en une (évolution 22 c) — la liste des chemins à gauche, le chemin choisi à droite.
-        { id: 'mu-flux', intro: 'Chaque chemin : ses étapes, les commandes qui le suivent, et l’équipe de chacune à chaque étape.' },
+        { id: 'mu-services', intro: 'Chaque service : ses équipes et ce qu’elles préparent.' },
+        // « Chemins » : cinq pages en une (évolution 22 c) — la liste des chemins à gauche, le chemin choisi à droite. Sa
+        // phrase (PROMPT 45c e) : l'équipe de chaque commande à chaque étape se lit dans le tableau d'une étape.
+        { id: 'mu-flux', intro: 'Chaque chemin : ses étapes et les commandes qui le suivent.' },
         // Évolution 19 (b) : ces liens ne servent qu'aux commandes sans chemin. La page n'est jamais au menu (`sous` : elle
         // s'ouvre depuis « Chemins », qui reste marquée) ; « Aller à… » et ses liens y mènent toujours.
         { id: 'u-liens', sous: 'mu-flux', intro: 'Qui livre qui dans l’unité : ces liens ne servent qu’aux commandes sans chemin.' },
@@ -155,12 +156,15 @@
         // « Contrôles » : deux pages et un panneau en un (évolution 22 d) — l'état du calcul, puis les avis par niveau.
         // `lisible` (évolution 23 d) : la page se lit ; la lecture seule, qui ferme les autres pages de « Régler », la
         // laisse ouverte, et son entrée passe sous « Lire ».
-        { id: 'mu-pas', jour: true, lisible: true, intro: 'Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle.' }
+        // PROMPT 45c (f) : la phrase de la page tient en moins de douze mots ; celle d'avant est derrière le « ? » (index.html).
+        { id: 'mu-pas', jour: true, lisible: true, intro: 'Chaque point mène là où il se règle.' }
       ] },
     { id: 'fichier', nom: 'Fichiers', ancien: 'Sauvegarde', ico: 'boite', couleur: 'var(--c-unite)', cache: true, bas: true,
       resume: 'Votre travail dans un fichier',
       pages: [
-        { id: 'u-sauvegarde', court: 'Fichiers', intro: 'Tout sauvegarder ou restaurer un fichier ; et, classeur par classeur : importer, exporter, classeur vide à remplir.' }
+        // PROMPT 45c (g) : deux vues, « Sauvegarde » et « Classeurs Excel » (fichiers-page.js) ; la phrase d'avant est derrière
+        // le « ? » (index.html).
+        { id: 'u-sauvegarde', court: 'Fichiers', intro: 'Sauvegardez votre travail, ou passez par Excel.' }
       ] }
   ];
   const CLE = 'ory-menu-pages';

@@ -73,7 +73,9 @@ const VolsExemple=require('./vols-exemple.cjs');
    await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id==='cu').lots.push(['AF/YC'],['TX/YC']);},''));await attendre();
    assert.match(await classe('AF/YC'),/hors-flux/);
    await nav.service(page,'cuisine');
-   assert.match(await page.locator('.mu-hors-flux').innerText(),/2 commandes sont encore cochées ici \(AF YC, TX YC\), mais leur (flux|chemin) ne passe plus par CUISINE/i);
+   // (v1, PROMPT 45c c : l'alerte tient sur une ligne ; ce qu'elle disait en entier est derrière le « ? » de la page.)
+   if(version==='v1')assert.match(await page.locator('.mu-hors-flux').innerText(),/2 commandes hors de leur chemin\./);
+   assert.match((await page.locator('.mu-hors-flux').innerText())+(version==='v1'?' '+await nav.aidePage(page):''),/2 commandes sont encore cochées ici \(AF YC, TX YC\), mais leur (flux|chemin) ne passe plus par CUISINE/i);
    await page.locator('.mu-hors-flux [data-mu-action=liberer]').click();await attendre();
    assert.deepEqual(await lots(),['AF/BC']);
    assert.equal(await page.locator('.mu-hors-flux').count(),0);

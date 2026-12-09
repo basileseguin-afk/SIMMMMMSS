@@ -1,7 +1,7 @@
 /* Retouche 50b.1 (i) — la carte « Sauvegarder tout votre travail » de « Fichiers », sur l'unité fictive de l'évolution 17 et
  * un classeur standard d'apprentissage fictif (tests/calage-17-fictif.cjs, tests/apprentissage-fictif.cjs), à 1 366 × 768 :
  *   1. la place prise : « Dans ce navigateur : 0,52 Mo sur 5 Mo environ. », un seul nombre ; elle suit un mois ajouté ;
- *      « Sans les vols : ni les mois passés. » sous les boutons ;
+ *      ce que laisse « Exporter sans les vols », derrière le « ? » de la page (PROMPT 45c g : avant, sous les boutons) ;
  *   2. « Remettre l'outil à zéro » : la question (son titre, ce qui sera effacé, ce qui serait perdu) et ses trois boutons,
  *      le clavier sur « Annuler » ; « Annuler » et Échap n'effacent rien ;
  *   3. « Remettre à zéro sans sauvegarder » : l'outil repart vide, comme au premier jour ; le tiroir de la version 2 et une
@@ -88,8 +88,11 @@ function classeur(dossier){
   const avant=await place();
   assert.match(avant,/^Dans ce navigateur : \d+,\d\d Mo sur 5 Mo environ\.$/,avant);
   assert.equal(avant,await page.evaluate(()=>OrlyFichiers.direPlace({caracteres:OrlyMoisAppris.place(localStorage).total})),'le nombre vient de `place`');
-  assert.equal(await page.locator('#sauvegarde-place + details.aide > summary').count(),1,'le « ? » qui suit reste');
-  assert.equal(net(await page.locator('#sauvegarde-contenu').innerText()),'Sans les vols : ni les mois passés.');
+  // PROMPT 45c (g) : la place prise est une rangée de la vue « Sauvegarde » ; ce que disaient ses « ? » est derrière celui
+  // de la page, avec ce que laisse « Exporter sans les vols » (avant : « Sans les vols : ni les mois passés. », sous les boutons).
+  assert.equal(await page.locator('#fi-sauvegarde details').count(),0,'plus de « ? » dans la vue');
+  assert.equal(await page.locator('#sauvegarde-place').evaluate(e=>e.closest('ul.fi-rangees')!==null),true,'une rangée');
+  assert.equal(net(await page.locator('#page-aide #sauvegarde-contenu').textContent()),'« Exporter sans les vols » : un fichier sans les vols, ni les mois passés.');
   await ajouterMois();
   await nav.aller(page,'u-sauvegarde');
   const apres=await place(),mo=t=>+t.match(/(\d+,\d\d) Mo sur/)[1].replace(',','.');

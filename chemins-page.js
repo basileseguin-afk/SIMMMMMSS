@@ -4,16 +4,20 @@
  * « Chemins de production », « Chemin d'une commande », « Étapes de chaque
  * commande » et « Liens entre services ».
  *
- *   à gauche   la liste des chemins, avec pour chacun son nombre de commandes
- *              et d'étapes ; en tête, « Ajouter un chemin » ; en bas, « Toutes
+ *   à gauche   la liste des chemins, une liste plate (PROMPT 45c e), avec pour
+ *              chacun son nombre de commandes et d'étapes ; en tête, le bouton
+ *              « + Ajouter un chemin », qui ouvre ses champs à la place de la
+ *              fiche ; en bas, « Toutes
  *              les commandes ont un chemin », ou le nombre de celles qui n'en
  *              ont pas, avec un lien qui les montre. L'entrée « Fournisseurs »
  *              et son tableau « Qui se fournit où » (évolution 24 a) sont
  *              retirés (évolution 33) : les fournisseurs d'une commande se
  *              règlent dans sa fiche (« Commandes »), étape par étape ; ce qui
  *              menait au tableau y mène ;
- *   à droite   le chemin choisi : ses étapes de l'amont vers l'aval, en cases
- *              reliées ; un clic sur une étape montre, dessous, le tableau
+ *   à droite   le chemin choisi, en trois vues (PROMPT 45c e) : « Schéma »,
+ *              « Qui le suit », « Commandes retirées ». Le schéma : ses étapes
+ *              de l'amont vers l'aval, en cases reliées ; un clic sur une étape
+ *              montre, dessous, le tableau
  *              « commande, équipe à cette étape, temps par vol ». Le schéma ne
  *              dessine pas les fournisseurs ni leurs liens (évolution 24 b) :
  *              une étape cliente porte une pastille au nom de son fournisseur,
@@ -147,16 +151,21 @@
   const pic = (nom, classe) => (I() ? I().ico(nom, classe) : '');
   /** Les fournisseurs et leurs clients (évolution 24 a) ; sans ce module, la page d'avant. */
   const FO = () => root.OrlyFournisseurs || null;
-  const GENRES = { chemin: 'Chemins', variante: 'Variantes', apart: 'Chemins à part' };
+  /** L'ordre de la liste : les chemins, leurs variantes, les chemins à part ; une liste plate (PROMPT 45c e), le genre se
+   *  dit sous le nom. */
+  const GENRES = ['chemin', 'variante', 'apart'];
+  const DIT_GENRE = { variante: ' · variante', apart: ' · chemin à part' };
+  /** Les trois vues de la fiche d'un chemin (PROMPT 45c e), à la manière des onglets d'une fiche de service. */
+  const VUES = [['schema', 'Schéma'], ['suivi', 'Qui le suit'], ['retirees', 'Commandes retirées']];
+  const NOM_VUE = Object.fromEntries(VUES);
   const COMMUNE = { dispo: 'mise à disposition : elle sert toutes les commandes', lavage: 'elle lave pour toutes les commandes',
     handling: 'elle charge les vols de toutes les commandes' };
 
   class PageChemins extends S.PageServices {
     constructor(a) {
       super(a);
-      this.cheminPanneau = null;        // 'sans' : les commandes sans chemin, à la place du chemin choisi
-      this.cheminAjout = false;         // « Ajouter un chemin », déplié
-      this.cheminSections = new Map();  // les sections repliées de la fiche d'un chemin
+      this.cheminPanneau = null;        // 'sans' : les commandes sans chemin ; 'ajout' : « Ajouter un chemin » ; à la place du chemin choisi
+      this.cheminVue = 'schema';        // la vue de la fiche (PROMPT 45c e) : elle vaut pour la visite de la page
       // « Montrer les fournisseurs sur le schéma » (évolution 24 b) : éteint par défaut ; gardé dans ce navigateur.
       this.fournisseursMontres = false;
       try { this.fournisseursMontres = root.localStorage.getItem(CLE_FOURNISSEURS) === '1'; } catch (e) { /* stockage indisponible */ }
@@ -169,6 +178,8 @@
     /** Ouvrir un chemin, sur une de ses étapes s'il y a lieu. */
     ouvrirFlux(id, service) {
       this.cheminPanneau = null; this.fluxChoisi = id; this.fluxSel = service ? { type: 'noeud', id: service } : null;
+      // Arrivé pour une étape : la vue « Schéma », où se lit son tableau.
+      if (service) this.cheminVue = 'schema';
       if (this.graphe) this.graphe.selection = this.fluxSel;
       if (this.page() !== 'mu-flux') this.a.page('mu-flux'); else this.rendreFlux();
       // Arrivé pour une étape : son tableau en vue, sous le diagramme — la ligne de la commande, si l'on vient pour elle.
@@ -182,19 +193,20 @@
     }
 
     /**
-     * Ouvrir un chemin sur « Qui le suit » (correction 23 c) : la liste où chaque commande choisit son chemin. Le clavier
-     * va sur le choix de la commande `cmd`, mise en évidence — pour lui donner un autre chemin.
+     * Ouvrir un chemin sur « Qui le suit » (correction 23 c ; une vue de la fiche depuis le PROMPT 45c e) : le tableau où
+     * chaque commande choisit son chemin. Le clavier va sur le choix de la commande `cmd`, mise en évidence — pour lui
+     * donner un autre chemin.
      */
     ouvrirSuivi(id, cmd) {
       const p = (this.etat.parcours || []).find(x => x.id === id) || (cmd ? PC.fluxDe(this.etat, (this.at.classes || []).find(c => c.id === cmd) || cmd) : null);
       if (!p) return void this.a.page('mu-flux');
-      this.cheminSections.set('suivi', true);
+      this.cheminVue = 'suivi';
       this.cheminPanneau = null; this.cheminCmd = cmd || null; this.fluxChoisi = p.id; this.fluxSel = null;
       if (this.graphe) this.graphe.selection = null;
       if (this.page() !== 'mu-flux') this.a.page('mu-flux'); else this.rendreFlux();
       (root.requestAnimationFrame || (f => setTimeout(f, 0)))(() => {
         const box = root.document.getElementById('mu-flux'); if (!box) return;
-        const choix = (cmd && box.querySelector(`[data-ch-section="suivi"] select[data-mu-cmd-chemin="${CSS.escape(cmd)}"]`)) || box.querySelector('[data-ch-section="suivi"] > summary');
+        const choix = (cmd && box.querySelector(`[data-ch-corps="suivi"] select[data-mu-cmd-chemin="${CSS.escape(cmd)}"]`)) || box.querySelector('[data-ch-onglet="suivi"]');
         if (!choix) return;
         choix.scrollIntoView({ block: 'center' });
         choix.focus({ preventScroll: true });
@@ -219,6 +231,7 @@
     allerChemins(lieu) {
       this.cheminPanneau = lieu === 'sans' && sansChemin(this.etat, this.at.classes).length ? 'sans' : null;
       const p = this.cheminChoisi() || (chemins(this.etat, this.at.classes, this.optionsFournisseurs())[0] || {}).p;
+      if (lieu === 'etapes') this.cheminVue = 'schema';
       if (lieu === 'etapes' && p && !(this.fluxSel && this.fluxSel.type === 'noeud')) {
         // La première étape que le schéma dessine : pas un fournisseur, tant qu'ils n'y sont pas montrés (évolution 24 b).
         const premiere = (this.fournisseursMontres ? P.servicesDuParcours(p) : this.partsDuChemin(p).etapes)[0];
@@ -260,36 +273,53 @@
         const ch = PC.chaines(st, y.p, y.commandes.map(c => c.id)).map(g => this.nom(g.avant) + ' + ' + this.nom(g.service));
         return `<button type="button" class="mu-svc ${y.commandes.length ? 'ok' : 'libre'}${ch.length ? ' en-chaine' : ''}${on ? ' actif' : ''}" data-mu-flux-choisir="${esc(y.p.id)}" aria-current="${on}">
           <span class="mu-svc-ico" aria-hidden="true">${pic('fleche')}</span>
-          <span class="mu-svc-txt"><b>${esc(y.p.nom)}</b><small>${esc(compte(y))}</small>${ch.length
+          <span class="mu-svc-txt"><b>${esc(y.p.nom)}</b><small>${esc(compte(y) + (DIT_GENRE[y.genre] || ''))}</small>${ch.length
             ? `<i class="mu-svc-chaine" title="Fait d’un bloc, à la chaîne, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(ch.join(' · '))} à la chaîne</i>` : ''}</span></button>`;
       };
-      const groupe = g => { const l = tous.filter(y => y.genre === g); return l.length ? `<p class="mu-groupe">${GENRES[g]}</p>` + l.map(ligne).join('') : ''; };
       const bas = sans.length
         ? `<button type="button" class="lien-discret ch-sans${this.cheminPanneau === 'sans' ? ' actif' : ''}" data-ch-panneau="sans" aria-current="${this.cheminPanneau === 'sans'}">${
           pl(sans.length, 'commande')} sans chemin →</button>`
         : '<span class="ch-tous">Toutes les commandes ont un chemin</span>';
+      // « + Ajouter un chemin » (se dépliait) : un bouton, qui ouvre ses champs à la place de la fiche (PROMPT 45c e). La
+      // liste est plate : les chemins, leurs variantes, les chemins à part, dans cet ordre ; le genre se dit sous le nom.
       const liste = `<nav class="mu-liste ch-liste" aria-label="Les chemins">
-        <details class="se-ajout" data-ch-ajout${this.cheminAjout ? ' open' : ''}><summary class="btn btn-sm">+ Ajouter un chemin</summary>
-          <form class="mu-nouveau" data-mu-flux-nouveau>
-          <label>Nom <input name="nom" maxlength="76" placeholder="ex. Économie robot" required></label>
-          <label>Partir de <select name="source"><option value="">rien (vide)</option>${PC.types(st).map(t => `<option value="${esc(t.id)}"${t.id === this.fluxChoisi ? ' selected' : ''}>${esc(t.nom)}</option>`).join('')}</select></label>
-          <button class="btn btn-sm" type="submit">+ Créer</button></form></details>
-        ${groupe('chemin')}${groupe('variante')}${groupe('apart')}${tous.some(y => y.genre === 'apart' && y.commandes.length)
+        <button type="button" class="btn btn-sm se-ajouter ch-ajouter" data-ch-panneau="ajout" aria-pressed="${this.cheminPanneau === 'ajout'}">+ Ajouter un chemin</button>
+        ${GENRES.map(g => tous.filter(y => y.genre === g).map(ligne).join('')).join('')}${tous.some(y => y.genre === 'apart' && y.commandes.length)
           ? `<button type="button" class="lien-discret ch-regrouper" data-mu-flux-action="regrouper" title="Chaque classe aura son chemin ; les commandes qui s’en écartent, leur variante">Regrouper les chemins à part</button>` : ''}
         <p class="ch-bas">${bas}</p>
       </nav>`;
       let corps, vue = 'chemin';
       try {
         if (this.cheminPanneau === 'sans') { vue = 'sans'; corps = this.ficheSansChemin(sans); }
+        else if (this.cheminPanneau === 'ajout') { vue = 'ajout'; corps = this.ficheAjoutChemin(); }
         else corps = x ? this.ficheChemin(x, classes) : '<p class="mini-note">Aucun chemin : ajoutez-en un (à gauche).</p>';
       } catch (e) {
         corps = `<p class="mu-q" role="alert">Ce chemin n’a pas pu s’afficher : ${esc(e.message)}. Envoyez ce message pour qu’on corrige.</p>`;
         if (root.console) root.console.error(e);
       }
+      const onglet = vue === 'chemin' ? this.vueChoisie() : '';
       this.poserChemins(box, `<div class="mu-cadre ch-cadre">${liste}<div class="mu-fiche ch-fiche" data-mu-flux-fiche="${esc(x ? x.p.id : '')}" data-ch-vue="${vue}"
-        data-ch-cle="${esc([this.fluxChoisi || '', vue].join('|'))}">${corps}</div></div>`);
-      const g = this.grapheFlux(); if (g && x && vue === 'chemin') g.rendre();
+        data-ch-cle="${esc([this.fluxChoisi || '', vue, onglet].join('|'))}">${corps}</div></div>`);
+      const g = this.grapheFlux(); if (g && x && vue === 'chemin' && onglet === 'schema') g.rendre();
       this.ajusterSchema();
+      if (vue === 'ajout') { const nom = box.querySelector('[data-mu-flux-nouveau] input[name="nom"]'); if (nom && !box.contains(root.document.activeElement)) nom.focus({ preventScroll: true }); }
+      // Le « ? » ouvert suit la page (comme celui de « Services et équipes »).
+      if (typeof root.majPageAide === 'function') root.majPageAide();
+    }
+
+    /** La vue choisie de la fiche d'un chemin : « Schéma » si rien d'autre n'est choisi. */
+    vueChoisie() { return NOM_VUE[this.cheminVue] ? this.cheminVue : 'schema'; }
+
+    /** « Ajouter un chemin » (PROMPT 45c e ; se dépliait en tête de la liste), à la place de la fiche : le nom, « Partir
+     *  de », « Créer ». Le même formulaire qu'avant (`data-mu-flux-nouveau`, unite.js le traite). */
+    ficheAjoutChemin() {
+      const st = this.etat;
+      return `<p class="se-retour"><button type="button" class="lien-fort" data-ch-retour>← Revenir aux chemins</button></p>
+        <h2 class="se-titre">Ajouter un chemin</h2>
+        <form class="mu-nouveau se-nouveau" data-mu-flux-nouveau>
+          <label>Nom <input name="nom" maxlength="76" placeholder="ex. Économie robot" required></label>
+          <label>Partir de <select name="source"><option value="">rien (vide)</option>${PC.types(st).map(t => `<option value="${esc(t.id)}"${t.id === this.fluxChoisi ? ' selected' : ''}>${esc(t.nom)}</option>`).join('')}</select></label>
+          <p class="se-nouveau-gestes"><button class="btn btn-sm" type="submit">Créer</button></p></form>`;
     }
 
     /* ---- le schéma sans les fournisseurs (évolution 24 b) --------------------------------------------------------
@@ -337,13 +367,14 @@
 
     /**
      * Le lien vers la fiche de cette commande, où ses fournisseurs se règlent ; sans commande qui suive le chemin, rien.
-     * `vise` ({fournisseur, service}) : la case où le clavier arrive, dans la fiche.
+     * `vise` ({fournisseur, service}) : la case où le clavier arrive, dans la fiche. En texte (`lien-discret`, l'en-tête du
+     * chemin), c'est un lien, pas un bouton (PROMPT 45c e) : il mène à une autre page.
      */
     lienVersLaFiche(p, classe, vise) {
       const cmd = this.commandeDuChemin(p); if (!cmd) return '';
-      const v = vise || {};
-      return `<button type="button" class="${classe}" data-fo-ouvrir data-fo-commande="${esc(cmd)}"${v.fournisseur ? ` data-fo-fournisseur="${esc(v.fournisseur)}"` : ''}${v.service ? ` data-fo-service="${esc(v.service)}"` : ''}
-          title="Les fournisseurs se règlent commande par commande, dans sa fiche : celle de ${esc(P.libelleClasse(cmd))}">Régler dans la fiche d’une commande →</button>`;
+      const v = vise || {}, lien = classe === 'lien-discret';
+      return `<${lien ? 'a href="#"' : 'button type="button"'} class="${classe}" data-fo-ouvrir data-fo-commande="${esc(cmd)}"${v.fournisseur ? ` data-fo-fournisseur="${esc(v.fournisseur)}"` : ''}${v.service ? ` data-fo-service="${esc(v.service)}"` : ''}
+          title="Les fournisseurs se règlent commande par commande, dans sa fiche : celle de ${esc(P.libelleClasse(cmd))}">Régler dans la fiche d’une commande →</${lien ? 'a' : 'button'}>`;
     }
 
     /**
@@ -447,12 +478,6 @@
       apres.scrollTop = garde.haut;
     }
 
-    /** Une section de la fiche, repliée ou non ; le repli est gardé d'un chemin à l'autre. */
-    sectionChemin(cle, titre, corps, note, ouvert) {
-      return `<details class="mu-etape se-section" data-ch-section="${cle}"${this.cheminSections.get(cle) ?? ouvert ? ' open' : ''}>
-        <summary><h3>${esc(titre)}${note ? `<small>${note}</small>` : ''}</h3></summary>${corps}</details>`;
-    }
-
     ficheChemin(x, classes) {
       const st = this.etat, p = x.p, dedans = P.servicesDuParcours(p), sel = this.fluxSel;
       const cabs = P.CABINES.filter(c => (st.parcoursCabine || {})[c] === p.id);
@@ -471,19 +496,33 @@
       this.outilsFlux = `<label class="gr-outil-choix">Ajouter une étape <select data-mu-flux-ajout><option value="">choisir…</option>${hors.map(s => `<option value="${esc(s.id)}">${esc(s.nom)}</option>`).join('')}</select></label>
           <button class="btn btn-sm" type="button" data-mu-flux-action="reorganiser" title="Ranger les étapes d’elles-mêmes, de l’amont vers l’aval">Réorganiser</button>
           <button class="btn btn-sm" type="button" data-ch-schema aria-pressed="false" hidden title="Réduire le schéma pour le voir en entier">Tout voir</button>`;
-      const choisi = !sel ? `<p class="mini-note ch-geste">Cliquez une étape : le tableau dit, dessous, quelle équipe y prépare chaque commande. Tirez le rond d’une étape jusqu’à une autre pour dire qu’elle la livre.</p>`
+      // Les deux phrases qui disaient le geste sous le schéma sont derrière le « ? » de la page (PROMPT 45c e).
+      const choisi = !sel ? ''
         : sel.type === 'lien' && this.estFournisseur(sel.id.split('>')[0]) ? `<p class="ch-lien ch-lien-fournisseur"><b>${esc(this.nom(sel.id.split('>')[0]))} → ${esc(this.nom(sel.id.split('>')[1]))}</b>
           <span class="mini-note">${esc(this.nom(sel.id.split('>')[0]))} est un fournisseur : il se règle dans la fiche de chaque commande.</span>
           ${this.lienVersLaFiche(x.p, 'btn btn-sm', { fournisseur: sel.id.split('>')[0], service: sel.id.split('>')[1] })}</p>`
         : sel.type === 'lien' ? `<p class="ch-lien"><b>${esc(this.nom(sel.id.split('>')[0]))} → ${esc(this.nom(sel.id.split('>')[1]))}</b>
           <button class="btn btn-sm svc-danger" type="button" data-mu-flux-action="retirer-lien" data-lien="${esc(sel.id)}">Retirer ce lien</button></p>`
         : this.tableEtape(x, sel.id);
-      const suivi = x.genre === 'apart' ? this.quiSuitApart(x) : this.sansVoir(this.quiSuit(p, classes));
-      return tete
-        + `<div class="pc-graphe mu-graphe ch-graphe" data-mu-graphe></div>${choisi}`
-        + this.sectionChemin('suivi', 'Qui le suit', suivi + this.cheminDeChacune(x) + this.variante(x), esc(pl(x.commandes.length, 'commande')), false)
-        + this.sectionChemin('commandes', 'Commandes exclues et ajoutées', this.exclues(classes), (this.at.retirees || []).length ? esc(pl(this.at.retirees.length, 'exclue')) : '', false)
-        + `<p class="ch-resultats"><button type="button" class="lien-discret" data-page="at-repas" data-lieu="etapes">Suivre ces commandes dans les résultats →</button></p>`;
+      // Trois vues (PROMPT 45c e ; « Qui le suit » et « Commandes exclues et ajoutées » se dépliaient sous le schéma) : la
+      // vue choisie seule est dans la page, elle vaut pour la visite.
+      const on = this.vueChoisie(), A = root.OrlyFichesAide;
+      const corps = on === 'suivi' ? this.quiSuitVue(x, classes)
+        : on === 'retirees' ? this.exclues(classes)
+        : `<div class="pc-graphe mu-graphe ch-graphe" data-mu-graphe></div>${choisi}`
+          + `<p class="ch-resultats"><button type="button" class="lien-discret" data-page="at-repas" data-lieu="etapes">Suivre ces commandes dans les résultats →</button></p>`;
+      return tete + A.barre(VUES, on, 'data-ch-onglet', 'Ce que montre la fiche du chemin')
+        + `<div class="ch-onglet-corps" data-ch-corps="${on}" aria-label="${esc(NOM_VUE[on])}">${corps}</div>`;
+    }
+
+    /**
+     * « Qui le suit » (PROMPT 45c e) : les classes qui le suivent, les exceptions, « Une autre commande suit ce chemin »
+     * (unite.js), puis le chemin de chaque commande, en un tableau : Commande, Son chemin, Pourquoi. Une variante se fait
+     * dessous. Un chemin à part : sa commande, au même tableau.
+     */
+    quiSuitVue(x, classes) {
+      if (x.genre === 'apart') return this.quiSuitApart(x);
+      return this.sansVoir(this.quiSuit(x.p, classes)) + this.cheminDeChacune(x) + this.variante(x);
     }
 
     /** « Qui le suit », sans la liste « voir le chemin d'une de ses commandes » : ses équipes sont dans le tableau de l'étape. */
@@ -493,20 +532,28 @@
       return t.innerHTML;
     }
 
-    /** Un chemin à part : la commande qui le suit, et le chemin qu'elle pourrait suivre à la place. */
+    /** Un chemin à part : la commande qui le suit, au tableau de « Qui le suit » (« son chemin à elle »). */
     quiSuitApart(x) {
-      const c = x.commandes[0];
-      if (!c) return '<p class="mini-note">Aucune commande ne suit ce chemin : rattachez-en une depuis un autre chemin, ou supprimez-le.</p>';
-      return `<p class="mini-note">C’est le chemin de <b>${esc(P.libelleClasse(c.id))}</b> seule. Une autre commande qui le choisit en fait un chemin partagé.</p>
-        <label class="mu-flux-ajout-cmd">Le chemin de ${esc(P.libelleClasse(c.id))} : ${PC.selectChemin(this.etat, c, 'data-mu-cmd-chemin')}</label>`;
+      if (!x.commandes.length) return '<p class="mini-note">Aucune commande ne suit ce chemin : rattachez-en une depuis un autre chemin, ou supprimez-le.</p>';
+      return '<p class="mini-note">Une autre commande qui le choisit en fait un chemin partagé.</p>' + this.cheminDeChacune(x);
     }
 
-    /** Le chemin que suit chacune de ses commandes : à choisir dans la liste de tous les chemins de l'unité. */
+    /**
+     * Le chemin de chaque commande (PROMPT 45c e ; avant, une grille de listes) : un tableau — la commande ; son chemin, à
+     * choisir dans la liste de tous les chemins de l'unité (le même choix qu'avant) ; pourquoi elle le suit.
+     */
     cheminDeChacune(x) {
-      if (x.genre === 'apart' || !x.commandes.length) return '';
-      return `<p class="mu-sous-titre">Ses commandes <small>chacune peut suivre un autre chemin : à choisir dans sa liste</small></p>
-        <div class="ch-suivent">${x.commandes.map(c => `<label class="ch-suit${c.id === this.cheminCmd ? ' ch-vise' : ''}"><span><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</span>
-          ${PC.selectChemin(this.etat, c, 'data-mu-cmd-chemin')}</label>`).join('')}</div>`;
+      if (!x.commandes.length) return '';
+      const st = this.etat, nomCab = c => (P.NOM_CABINE || {})[c] || c;
+      const pourquoi = c => x.genre === 'apart' ? 'son chemin à elle'
+        : (st.parcoursClasse || {})[c.id] === x.p.id ? (x.genre === 'variante' ? 'sa variante' : 'une exception : choisi pour elle')
+          : 'sa classe (' + nomCab(c.cabine) + ') le suit';
+      return `<p class="mu-sous-titre">Ses commandes <small>chacune peut suivre un autre chemin</small></p>
+        <div class="table-scroll"><table class="svc-table ch-table ch-chacune"><caption class="sr-only">Le chemin de chaque commande, et pourquoi elle le suit</caption>
+        <thead><tr><th scope="col">Commande</th><th scope="col">Son chemin</th><th scope="col">Pourquoi</th></tr></thead>
+        <tbody>${x.commandes.map(c => `<tr data-ch-cmd="${esc(c.id)}"${c.id === this.cheminCmd ? ' class="ch-vise"' : ''}>
+          <th scope="row"><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</th>
+          <td>${PC.selectChemin(st, c, 'data-mu-cmd-chemin')}</td><td>${esc(pourquoi(c))}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
     /** Donner à une commande sa variante de ce chemin : une copie, qu'elle est seule à suivre. */
@@ -569,11 +616,15 @@
       </section>`;
     }
 
-    /** Les commandes qu'on ajoute au programme, et celles qu'on en retire : elles se règlent ici. */
+    /**
+     * Les commandes qu'on ajoute au programme, et celles qu'on en retire : elles se règlent ici. Les retirées sont une
+     * liste plate (RETOUCHE 45c.1 a ; avant, une suite de pastilles) : une rangée par commande, et son geste au bout.
+     */
     exclues(classes) {
       const retirees = this.at.retirees || [];
-      const liste = retirees.length ? `<p class="at-exclues">Retirées du programme : ${retirees.map(c =>
-        `<button type="button" class="at-chip" data-at-action="classe-retablir" data-classe="${esc(c.id)}" title="La remettre au programme">${esc(P.libelleClasse(c.id))} ↺</button>`).join(' ')}</p>`
+      const liste = retirees.length ? `<p class="mu-sous-titre">Retirées du programme</p><ul class="ch-retirees">${retirees.map(c =>
+        `<li><span><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</span>
+          <button type="button" class="btn btn-sm" data-at-action="classe-retablir" data-classe="${esc(c.id)}">La remettre au programme</button></li>`).join('')}</ul>`
         : '<p class="mini-note">Aucune commande n’est retirée du programme.</p>';
       const retirer = classes.length ? `<label class="mu-flux-ajout-cmd">Retirer une commande du programme
         <select data-ch-exclure><option value="">choisir…</option>${classes.map(c => `<option value="${esc(c.id)}">${esc(P.libelleClasse(c.id))}</option>`).join('')}</select></label>` : '';
@@ -720,12 +771,23 @@
       }, true);
       d.addEventListener('click', e => {
         if (!dans(e.target)) return;
+        // Un lien de la page (<a href="#">) ne touche pas à l'adresse : son geste est le sien (PROMPT 45c e).
+        if (e.target.closest('a[href="#"]')) e.preventDefault();
         const p = this.cheminChoisi();
         const c = e.target.closest('[data-mu-flux-choisir]');
         // unite.js a choisi le chemin et redessiné, avant ce geste-ci : le panneau des commandes sans chemin se referme.
         if (c) { this.cheminPanneau = null; this.cheminCmd = null; if (this.graphe) this.graphe.selection = null; return this.rendreFlux(); }
         const pan = e.target.closest('[data-ch-panneau]');
         if (pan) { this.cheminPanneau = pan.dataset.chPanneau; return this.rendreFlux(); }
+        // « ← Revenir aux chemins », depuis « Ajouter un chemin » (PROMPT 45c e).
+        if (e.target.closest('[data-ch-retour]')) { this.cheminPanneau = null; return this.rendreFlux(); }
+        // Une vue de la fiche (PROMPT 45c e) : « Schéma », « Qui le suit », « Commandes retirées ». Le clavier reste sur elle.
+        const vue = e.target.closest('[data-ch-onglet]');
+        if (vue) {
+          this.cheminVue = vue.dataset.chOnglet; this.rendreFlux();
+          const b = root.document.querySelector(`#mu-flux [data-ch-onglet="${CSS.escape(this.cheminVue)}"]`); if (b) b.focus({ preventScroll: true });
+          return;
+        }
         // Les fournisseurs (évolution 33) : la fiche d'une commande, où ils se règlent ; l'interrupteur du schéma.
         const fo = e.target.closest('[data-fo-ouvrir]');
         if (fo) return this.ouvrirFicheCommande(fo.dataset.foCommande || this.commandeDuChemin(p), { fournisseur: fo.dataset.foFournisseur, service: fo.dataset.foService });
@@ -769,11 +831,13 @@
           return void this.changerFlux(y => { PC.insererService(st, y, s, o); }, this.nom(s) + ' entre dans « ' + p.nom + ' », à sa place ; ajustez les flèches si besoin.');
         }
       });
-      d.addEventListener('toggle', e => {
-        const t = e.target; if (!t.dataset || !dans(t)) return;
-        if (t.dataset.chAjout !== undefined) this.cheminAjout = t.open;
-        if (t.dataset.chSection) this.cheminSections.set(t.dataset.chSection, t.open);
-      }, true);
+      // « Créer » (PROMPT 45c e) : unite.js crée le chemin et le choisit ; la fiche du nouveau chemin vient à la place des
+      // champs. (À la descente : avant que unite.js ne redessine la page.)
+      d.addEventListener('submit', e => { if (dans(e.target) && e.target.closest('[data-mu-flux-nouveau]')) this.cheminPanneau = null; }, true);
+      // La vue choisie vaut pour la visite : quitter la page, et l'on revient sur « Schéma ».
+      if (typeof root.MutationObserver === 'function') new root.MutationObserver(r => {
+        if (r.some(x => x.oldValue === 'mu-flux' && d.body.dataset.sous !== 'mu-flux')) this.cheminVue = 'schema';
+      }).observe(d.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
     }
   }
 

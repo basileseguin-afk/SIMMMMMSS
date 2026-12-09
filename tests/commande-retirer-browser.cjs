@@ -90,10 +90,10 @@ async function sansListe(page) {
   assert.ok(ajoutees.length < ids.length, 'des commandes avec des vols');
   assert.deepEqual(await retirees(page), avec(avecVols), 'toutes retirées');
   assert.deepEqual((await commandesDuDetail(page)).sort(), ajoutees.filter(id => ids.includes(id)).sort(), '« Détails › Commandes » ne montre plus qu’elles');
-  // Chacune se remet depuis « Chemins » (« Commandes exclues et ajoutées »).
+  // Chacune se remet depuis « Chemins » (« Commandes exclues et ajoutées » ; depuis le PROMPT 45c e, la vue « Commandes
+  // retirées » de la fiche d'un chemin).
   await nav.aller(page, 'mu-flux'); await attendre(page, 400);
-  const section = page.locator('#mu-flux details[data-ch-section="commandes"]');
-  if (!(await section.evaluate(d => d.open))) await section.locator('summary').click();
+  await nav.sectionChemin(page, 'commandes');
   for (const id of avecVols) {
     await page.locator(`#mu-flux [data-at-action="classe-retablir"][data-classe="${id}"]`).click(); await attendre(page, 300);
     assert.ok(!(await retirees(page)).includes(id), id + ' : remise depuis « Chemins »');

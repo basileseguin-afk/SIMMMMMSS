@@ -1,8 +1,8 @@
 /* Correction 23 (g) — le tableau de tous les temps par vol revient (version 1), sur l'unité fictive, à 1 366 × 768.
  * Depuis l'évolution 28 (e), c'est le récap des temps de « Commandes », le seul endroit où il existe.
- *   1. Dans « Services et équipes », la liste de gauche a une entrée à part, au-dessus des services, sous « Pour toute
- *      l'unité » : « Tous les temps par vol ».
- *   2. Elle mène au récap des temps de « Commandes » : le panneau du tableau d'avant, avec sa recherche par compagnie et
+ *   1. Dans « Services et équipes », un lien en tête de la page : « Tous les temps par vol : Commandes → » (PROMPT 45c c ;
+ *      avant : une entrée à part de la liste de gauche, au-dessus des services).
+ *   2. Il mène au récap des temps de « Commandes » : le panneau du tableau d'avant, avec sa recherche par compagnie et
  *      sa légende ; annuler et rétablir sont ceux de la barre du haut, comme pour toute la page. L'import et l'export du
  *      classeur restent dans « Fichiers ».
  *   3. Il défile dans son cadre, en-tête figé, sans faire défiler la fenêtre.
@@ -34,21 +34,21 @@ const SERVICE='cuisine',COMMANDE='NORD/BC',VALEUR='0.75';
   await attendre();
   /** La sauvegarde des temps par vol : ce que le navigateur enregistre, et l'état en mémoire. */
   const sauvegarde=()=>page.evaluate(()=>({enregistre:localStorage.getItem('ory-modele-v1'),etat:JSON.stringify(Sim.reglages.etat),equipes:JSON.stringify(Sim.ateliers.state)}));
-  const ouvrirEntree=async()=>{await nav.aller(page,'mu-services');await page.locator(M+' .se-liste [data-se-panneau="temps"]').click();await attendre();};
+  const ouvrirEntree=async()=>{await nav.tousLesTemps(page);await attendre();};
   /** Le récap des temps est ouvert : « Commandes », sa vue « Récap des temps ». */
   const auRecap=async()=>[await sous(),await page.locator('#mu-commandes [data-co-vue="recap"]').getAttribute('aria-pressed')];
 
-  /* ---- 1. l'entrée, à part, au-dessus des services ------------------------------------------------------------------ */
-  const liste=await page.evaluate(sel=>[...document.querySelector(sel+' .se-liste').children].map(e=>e.matches('p.mu-groupe')?'« '+e.textContent.trim()+' »'
-    :e.matches('[data-se-panneau="temps"]')?'ENTRÉE '+e.querySelector('b').textContent:e.matches('.se-ajout')?'AJOUTER':e.matches('[data-mu-choisir]')?'service':e.tagName).filter((x,i,l)=>x!=='service'||l[i-1]!=='service'),M);
-  assert.deepEqual(liste.slice(0,5),['AJOUTER','« Pour toute l’unité »','ENTRÉE Tous les temps par vol','« Services »','service'],'« Ajouter un service », puis l’entrée à part, puis les services : '+liste);
-  const entree=page.locator(M+' .se-liste [data-se-panneau="temps"]');
-  assert.equal(await entree.getAttribute('aria-current'),'false');
+  /* ---- 1. le lien, en tête de la page ; la liste n'a plus que les services ------------------------------------------- */
+  const liste=await page.evaluate(sel=>[...document.querySelector(sel+' .se-liste').children].map(e=>e.matches('.se-ajouter')?'AJOUTER'
+    :e.matches('[data-mu-choisir]')?'service':e.matches('p.mu-groupe')?'« '+e.textContent.trim()+' »':e.tagName).filter((x,i,l)=>x!=='service'||l[i-1]!=='service'),M);
+  assert.deepEqual(liste.slice(0,2),['AJOUTER','service'],'« Ajouter un service », puis les services, sans entrée à part : '+liste);
+  const entree=page.locator('.at-actions .se-vers-temps');
+  assert.deepEqual([(await entree.innerText()).trim(),await entree.isVisible()],['Tous les temps par vol : Commandes →',true],'le lien, en tête de la page');
   assert.equal(await page.locator('#rg-recap-panneau').count(),0,'tant qu’on ne l’ouvre pas, le tableau n’est pas dans la page');
 
   /* ---- 2. elle mène au récap des temps de « Commandes » : recherche, légende, annuler, rétablir ------------------------ */
   await entree.click();await attendre();
-  assert.deepEqual(await auRecap(),['mu-commandes','true'],'l’entrée mène au récap des temps de « Commandes »');
+  assert.deepEqual(await auRecap(),['mu-commandes','true'],'le lien mène au récap des temps de « Commandes »');
   assert.equal(await page.locator(M+' #rg-recap-panneau').count(),0,'le tableau n’est plus dans « Services et équipes »');
   for(const [sel,quoi] of [['#rg-recap-filtre','sa recherche par compagnie'],['.rg-recap-legende','sa légende'],['.rg-recap-table','le tableau']])
     assert.equal(await page.locator(T+' '+sel).isVisible(),true,quoi);

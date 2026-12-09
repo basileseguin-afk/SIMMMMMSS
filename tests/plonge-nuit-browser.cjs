@@ -59,14 +59,15 @@ const UNITE=()=>{
   assert.deepEqual([n.personnes,n.cs.ouverte,n.cs.sale,n.cs.lavees],[2,true,760,760]);
   assert.equal(await fiche().locator('[data-at-champ=sale-a]').inputValue(),'22:00','sans heure : à son début');
   assert.equal(await fiche().locator('[data-at-action=sale-a-debut]').count(),0);
-  assert.match(await fiche().locator('.at-bilan-sale').innerText(),/Ouverte ce jour : 760 u de sale en attente à 22:00 \(seuil 1 u\) ; elle a lavé 760 u ; reste 0 u/);
+  // (PROMPT 45c d : le bilan, une phrase longue, se lit derrière le « ? » de la page : nav.note le lit.)
+  assert.match(await nav.note(page,fiche().locator('.at-bilan-sale')),/Ouverte ce jour : 760 u de sale en attente à 22:00 \(seuil 1 u\) ; elle a lavé 760 u ; reste 0 u/);
 
   // 3. Un seuil de 1 000 u : fermée, ses personnes ne viennent pas. Un seuil illisible est refusé.
   await saisir('[data-at-champ=sale-seuil]','1000');
   assert.deepEqual((await equipe()).condition,{mesure:'sale',seuil:1000});
   n=await nuit();
   assert.deepEqual([n.personnes,n.cs.ouverte],[0,false]);
-  assert.match(await fiche().locator('.at-bilan-sale').innerText(),/Fermée ce jour : 760 u de sale en attente à 22:00 \(seuil 1000 u\) ; ses personnes ne viennent pas ; reste 760 u/);
+  assert.match(await nav.note(page,fiche().locator('.at-bilan-sale')),/Fermée ce jour : 760 u de sale en attente à 22:00 \(seuil 1000 u\) ; ses personnes ne viennent pas ; reste 760 u/);
   await saisir('[data-at-champ=sale-seuil]','-3');
   assert.equal((await equipe()).condition.seuil,1000,'refusé');
 

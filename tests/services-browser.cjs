@@ -184,7 +184,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.evaluate(id=>Sim.editor.state.zones.find(z=>z.id===id).parent,cree),'cuisine');
   assert.ok(await page.evaluate(id=>Sim.ateliers.a.liaisons().some(l=>l.from===id||l.to===id),cree),'il hérite des liens de la cuisine');
   //    d. Supprimer : son équipe part avec lui, après une question.
-  await fiche(cree);await page.locator(`${M} [data-mu-action=equipe]`).first().click();await attendre();
+  await fiche(cree);await nav.section(page,'equipes');await page.locator(`${M} [data-mu-action=equipe]`).first().click();await attendre();   // (PROMPT 45c c : l'onglet « Équipes »)
   assert.equal((await cases(cree)).length,1);
   await avance(cree);
   await page.locator(`${M} [data-mu-action=supprimer]`).click();await attendre();

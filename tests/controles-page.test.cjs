@@ -108,12 +108,11 @@ test('la page : la ligne d’état, puis trois colonnes — les mêmes avis, au 
     for (const p of l.filter(x => x.niveau === id)) assert.ok(col.includes(p.titre.replace(/’/g, '’')), p.titre);
   }
   assert.deepEqual(C.colonnes(l).map(c => [c.niveau.id, c.avis.length]), [['bloquant', 3], ['corriger', 8], ['information', 4]]);
-  // Les informations : trois d'emblée, les suivantes repliées (pas d'attribut open).
+  // Les informations : toutes se lisent, sans repli (PROMPT 45c f ; avant : trois d'emblée, les suivantes repliées).
   const infos = html.slice(iI);
-  assert.equal(C.INFOS_VISIBLES, 3);
-  assert.match(infos, /<details class="ct-plus"><summary>1 autre information<\/summary>/);
-  assert.equal((infos.slice(0, infos.indexOf('<details')).match(/class="ct-point"/g) || []).length, 3);
-  assert.doesNotMatch(html, /<details[^>]* open/);
+  assert.equal(C.INFOS_VISIBLES, undefined);
+  assert.equal((infos.match(/class="ct-point"/g) || []).length, 4);
+  assert.doesNotMatch(html, /<details|ct-plus/);
   // Chaque avis a son bouton, nommé par sa destination ; « C'est voulu » quand il en a un. « Vos services et leurs
   // équipes » porte ici sur deux services : un bouton par service, soit un de plus (correction 23 c).
   assert.equal((html.match(/data-ct-aller=/g) || []).length, l.length + 1);
@@ -124,11 +123,11 @@ test('la page : la ligne d’état, puis trois colonnes — les mêmes avis, au 
   assert.match(html, /data-ct-voulu="EST" aria-label="C’est voulu : pas de chargement pour cette compagnie \(EST\)"[^>]*>C’est voulu<\/button>/);
 });
 
-test('une colonne vide le dit en une phrase ; trois informations ou moins ne se replient pas', () => {
+test('une colonne vide le dit en peu de mots', () => {
   const infos = A.lister({ anomalies: [{ code: 'commande-absente', message: 'Montage : SUD/YC n’a aucun vol ce jour-là.', service: 'montage' }] });
   const html = C.html(infos, { etat: 'vide', nomPage });
   assert.match(html, /data-ct-etat="vide"[^]*?Rien à calculer/);
-  assert.match(html, /<section class="ct-niveau bloquant vide"[^]*?<span class="ct-n">0<\/span>[^]*?<p class="ct-vide">[^]*?Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer\.<\/p>/);
+  assert.match(html, /<section class="ct-niveau bloquant vide"[^]*?<span class="ct-n">0<\/span>[^]*?<p class="ct-vide">[^]*?Rien de bloquant\.<\/p>/);
   assert.match(html, /<section class="ct-niveau corriger vide"[^]*?<p class="ct-vide">[^]*?Rien à corriger\.<\/p>/);
   assert.doesNotMatch(html, /ct-plus/);
   assert.equal((html.match(/class="ct-point"/g) || []).length, 1);
@@ -286,4 +285,21 @@ test('évolution 32 (seconde moitié) : un point de la page « Calage » mène �
   assert.deepEqual(C.destination({ niveau: 'information', titre: 'x', page: 'rg-calage' }), { page: 'rg-calage' });
   assert.equal(C.bouton(refaire, nom).texte, 'Régler dans Calage');
   assert.equal(C.bouton(mois, nom).texte, 'Voir dans Calage');
+});
+
+test('PROMPT 45c (e) : un point de l’organisation d’avant (« Points à regarder ici », sur « Chemins ») ramène au chemin, sur l’étape de son service ; son geste se fait dans « Contrôles »', () => {
+  const nom = id => (id === 'mu-flux' ? 'Chemins' : id === 'mu-services' ? 'Services et équipes' : id);
+  const handling = { niveau: 'corriger', cle: 'ancien-handling', titre: 'Handling : 1 équipe le prépare commande par commande (ancienne logique).',
+    page: 'mu-flux', service: 'quais', gestes: [{ action: 'handling-convertir', texte: 'Passer au handling par vol' }] };
+  assert.deepEqual(C.destination(handling), { page: 'mu-flux', service: 'quais' });
+  assert.equal(C.bouton(handling, nom).texte, 'Régler dans Chemins');
+  // Des boutiques par vagues : l'équipe qui les règle ; une copie d'avant la fusion : ses deux gestes, rien d'autre.
+  const vagues = { niveau: 'information', cle: 'par-vagues', titre: 'Légumerie sert par vagues.', page: 'mu-services', equipe: 'lg', service: 'decontam', gestes: [{ action: 'boutiques', texte: 'Les ouvrir de 07:00 à 18:00' }] };
+  assert.deepEqual(C.destination(vagues), { page: 'mu-services', equipe: 'lg', service: 'decontam' });
+  assert.equal(C.bouton(vagues, nom).texte, 'Voir dans Services et équipes');
+  const copie = { niveau: 'information', cle: 'avant-fonte', titre: 'Une copie…', page: 'mu-pas', gestes: [{ action: 'avant-fonte', texte: 'Revenir' }, { action: 'oublier-copie', texte: 'Oublier cette copie' }] };
+  assert.equal(C.destination(copie), null);
+  const h = C.html(A.lister({ points: [handling, vagues, copie] }), { etat: 'ok', nomPage: nom });
+  for (const a of ['handling-convertir', 'boutiques', 'avant-fonte', 'oublier-copie']) assert.match(h, new RegExp('data-ct-action="' + a + '"'), a);
+  assert.equal((h.match(/btn-play/g) || []).length, 0, 'aucun bouton plein : rien n’est bloquant');
 });

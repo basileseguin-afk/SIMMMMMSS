@@ -1,40 +1,6 @@
 {
  "note": "La dette de la charte (évolution 26 a) : relevée une fois, elle ne fait que baisser. « pages » : ce qui dépasse le budget de la règle 8, page par page (tests/charte-budget-browser.cjs) ; « couleurs » : les couleurs écrites en dur, feuille par feuille et script par script (tests/charte-couleurs.test.cjs).",
- "pages": {
-  "mu-services": {
-   "mots": 16,
-   "phrases": 2,
-   "deplier": 3,
-   "boutons": 8
-  },
-  "mu-flux": {
-   "deplier": 2,
-   "boutons": 8
-  },
-  "rg-simulation": {
-   "phrases": 1
-  },
-  "mu-pas": {
-   "mots": 158,
-   "phrases": 9,
-   "deplier": 1
-  },
-  "u-sauvegarde": {
-   "phrases": 4,
-   "deplier": 4,
-   "boutons": 8
-  },
-  "fiche-service": {
-   "mots": 32,
-   "phrases": 1,
-   "deplier": 4,
-   "boutons": 14
-  },
-  "fiche-equipe": {
-   "phrases": 1,
-   "boutons": 25
-  }
- },
+ "pages": {},
  "couleurs": {
   "controles-page.css": 1,
   "lecture-seule.css": 1,

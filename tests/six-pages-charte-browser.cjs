@@ -4,8 +4,9 @@
  * Sur l'unité fictive (et, pour le budget, la grande unité fictive), un programme daté fictif de trois jours, à
  * 1 366 × 768, dans les deux thèmes :
  *   1. chaque page tient le budget de la règle 8 (la mesure de tests/charte-budget-browser.cjs), sans dette ; la vue
- *      « Étapes » de « Détails › Commandes » et « Planche retour » à trois lignes le tiennent avec leur exception (le
- *      bouton de chaque étape, le ✕ de chaque ligne ne comptent pas : retouche 45b.1 a) ;
+ *      « Étapes » de « Détails › Commandes » (une colonne par service, son exception) et « Planche retour » à trois
+ *      lignes le tiennent : le bouton de chaque étape, le ✕ de chaque ligne sont les gestes d'une rangée de tableau, qui
+ *      ne comptent pas (règle 8 du PROMPT 45c a) ;
  *   2. « Détails › Commandes » : deux vues, « Liste · Étapes » ; « Trier par » (marge, prête avant, prête à, commande),
  *      les exceptions toujours d'abord ; 7 colonnes, plus de menu « … » ; le nom d'une commande ouvre sa fiche ;
  *      « Retirer du programme » se trouve dans la fiche (à côté de « Ôter de la liste ») et dans « Chemins » ; le « ? » de la page dit
@@ -59,7 +60,7 @@ async function ouvrir(browser, unite, theme) {
 }
 
 /** 1. Le budget de chaque page, sans dette ; et celui de la vue « Étapes » de « Détails › Commandes », avec son exception
- *  (une colonne par service, le bouton de chaque étape hors du compte : retouche 45b.1 a). */
+ *  (une colonne par service) ; le bouton de chaque étape est le geste d'une rangée de tableau (PROMPT 45c a). */
 async function budget(page, theme, unite) {
   for (const id of PAGES) {
     await nav.aller(page, id, { relief: true, panneau: false }); await attendre(page, id === 'j-plan' ? 1200 : 450);
@@ -72,7 +73,7 @@ async function budget(page, theme, unite) {
   await vue('etapes').click(); await attendre(page, 500);
   const m = await L.mesurer(page, 'at-repas-etapes');
   assert.deepEqual(m.ecart, {}, theme + ', ' + unite + ', vue « Étapes » : ' + L.dire('at-repas-etapes', m));
-  assert.ok(m.horsBoutons > 0, 'les boutons des étapes, à l’écran, ne comptent pas : ' + m.horsBoutons);
+  assert.ok(m.gestes.tableau > 0, 'les boutons des étapes, à l’écran, sont des gestes de rangée : ' + JSON.stringify(m.gestes));
   assert.ok(m.mesures.colonnes > 7, 'une colonne par service : ' + m.mesures.colonnes);
   await vue('liste').click(); await attendre(page, 300);
 }
@@ -118,8 +119,7 @@ async function commandes(page, theme) {
   assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer-programme"]').textContent()), 'Retirer du programme', 'la fiche porte « Retirer du programme »');
   assert.equal(L.net(await page.locator('#mu-commandes .co-fiche [data-cf-action="retirer"]').textContent()), 'Ôter de la liste', 'et « Ôter de la liste »');
   await nav.aller(page, 'mu-flux'); await attendre(page, 300);
-  const section = page.locator('#mu-flux details[data-ch-section="commandes"]');
-  if (!(await section.evaluate(d => d.open))) await section.locator('summary').click();
+  await nav.sectionChemin(page, 'commandes');   // (PROMPT 45c e : la vue « Commandes retirées »)
   assert.ok((await page.locator('#mu-flux [data-ch-exclure] option').allTextContents()).length > 1, '« Chemins » : « Retirer une commande du programme »');
   // La vue « Étapes » : le tableau d'avant, sans son « ? » ; « Trier par » ne vaut que pour la liste.
   await nav.aller(page, 'at-repas'); await attendre(page, 300);
@@ -295,11 +295,11 @@ async function planche(page) {
   await page.evaluate(() => Sim.ateliers.changer(() => { const m = Sim.ateliers.state.materiel;
     m.planche = [{ vol: 'NO101', cie: 'NORD', heure: '09:30', jour: 0, yc: 150 }, { vol: 'SU201', cie: 'SUD', heure: '10:10', jour: 0, bc: 12, yc: 140 }, { vol: 'ES301', cie: 'EST', heure: '11:00', jour: 1 }]; }, 'Une planche fictive.'));
   await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'v-planche'); await attendre(page, 300);
-  // Avec des lignes : le budget, le ✕ de chaque ligne hors du compte (une exception de la règle 8, retouche 45b.1 a).
+  // Avec des lignes : le budget ; le ✕ de chaque ligne est le geste d'une rangée de tableau (règle 8, PROMPT 45c a).
   const m = await L.mesurer(page, 'v-planche'), croix = await page.locator('#vols-planche [data-pl-action="retirer"]').count();
   assert.equal(croix, 3);
   assert.deepEqual(m.ecart, {}, 'avec trois lignes : ' + L.dire('v-planche', m));
-  assert.equal(m.horsBoutons, croix, 'seuls les ✕ des lignes ne comptent pas');
+  assert.equal(m.gestes.tableau, croix, 'les ✕ des lignes sont les gestes de leur rangée, et ne comptent pas');
   assert.deepEqual(await page.locator('#vols-planche .planche-table thead th').allTextContents().then(t => t.map(L.net)),
     ['Vol', 'Compagnie', 'Arrivée à l’unité', 'Jour', 'Classes ramenées', 'Retirer'], '6 colonnes');
   // Chaque ligne : cinq cases, chacune avec l'étiquette de sa classe ; cochées là où la classe est ramenée.

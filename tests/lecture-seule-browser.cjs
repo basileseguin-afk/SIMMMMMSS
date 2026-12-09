@@ -183,6 +183,7 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   // La notification de la partie 4 se ferme d'abord : survolée par le clic, elle resterait sur « Exporter » (évolution 32 :
   // la rangée du classeur d'apprentissage élargit la colonne « Importer », et « Exporter » passe sous elle).
   await fermerAvis();await page.waitForFunction(()=>!document.querySelector('#notifs .notif'));
+  await nav.classeurs(page);   // (PROMPT 45c g : les classeurs ont leur vue, « Classeurs Excel »)
   const exports=page.locator('#fi-classeurs td[data-fi-sens=exporter] button, #fi-classeurs td[data-fi-sens=vide] button');
   assert.deepEqual(await exports.evaluateAll(bs=>bs.filter(b=>b.disabled).map(b=>b.id)),['fi-planche-export','fi-periode'],'seuls restent grisés ceux qui n’ont rien à exporter (la planche vide, la période non simulée)');
   for(const [id,nom] of [['at-export',/^ory-ateliers-.*\.xlsx$/],['rg-export',/^ory-bareme-.*\.xlsx$/],['exp-vols',/\.(xlsx|csv)$/],['fi-journee-json',/\.json$/],['fi-planche-vide',/^ory-planche-retour-vide\.xlsx$/]])
@@ -222,8 +223,11 @@ const OUVERTES=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-st
   let passe=true,clics=0;
   page.on('download',d=>{if(passe)d.cancel().catch(()=>{});});
   const cliquables='#workspace button:not([disabled]), #workspace summary, #workspace [role=tab]';
-  for(const id of [...OUVERTES,'accueil']){
-    const ouvrir=async()=>{if(id==='accueil')await page.locator('#btn-accueil').click();else if(await sous()!==id)await page.evaluate(i=>Sim.onglets.choisir(i),id);await attendre(150);};
+  // (PROMPT 45c g : « Fichiers » a deux vues, « Sauvegarde » et « Classeurs Excel » : la passe clique dans chacune.)
+  for(const entree of [...OUVERTES,'u-sauvegarde/classeurs','accueil']){
+    const [id,vue]=entree.split('/'),vueFichiers=id==='u-sauvegarde'?(vue||'sauvegarde'):null;
+    const ouvrir=async()=>{if(id==='accueil')await page.locator('#btn-accueil').click();else if(await sous()!==id)await page.evaluate(i=>Sim.onglets.choisir(i),id);
+      if(vueFichiers)await page.evaluate(v=>OrlyFichiers.montrerVue(document.getElementById('panel-donnees'),v),vueFichiers);await attendre(150);};
     await ouvrir();
     const zone=id==='accueil'?'#view-accueil button:not([disabled])':cliquables;
     const n=await page.locator(zone).evaluateAll(es=>es.filter(e=>e.getClientRects().length).length);

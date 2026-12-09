@@ -31,6 +31,7 @@ const VolsExemple=require('./vols-exemple.cjs');
     await nav.cheminDe(page,cmd);await nav.sectionChemin(page,'suivi');
     // Elle suit un chemin partagé : on lui fait sa variante, modifiable sur place.
     if(await page.locator(`#mu-flux [data-ch-variante] option[value="${cmd}"]`).count()){await page.locator('#mu-flux [data-ch-variante]').selectOption(cmd);await attendre();}
+    await nav.sectionChemin(page,'schema');   // (PROMPT 45c e : le schéma est une vue de la fiche)
     await page.selectOption('#mu-flux [data-mu-flux-ajout]',H);await attendre();
     await page.locator(`#mu-flux [data-mu-graphe] [data-noeud="${H}"]`).click();await attendre();
   };
@@ -67,7 +68,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   const fiche=page.locator(`[data-at="${id}"]`);
   assert.equal(await fiche.locator('[data-at-champ=type]').inputValue(),'handling');
   assert.equal(await fiche.locator('[data-at-champ=jour]').count(),0,'pas de choix du jour : le handling travaille le jour J');
-  assert.match(await fiche.innerText(),/le jour J des vols/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/le jour J des vols/);   // (PROMPT 45c d : ou derrière le « ? »)
   await fiche.locator('[data-at-champ=avance]').fill('2');await fiche.locator('[data-at-champ=avance]').dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).avance,id),120,'saisi en heures, gardé en minutes');
   // Chaque compagnie des vols a sa ligne : sa durée se saisit directement.
@@ -96,7 +97,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).fill('3');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(()=>Sim.ateliers.resultat.vols.find(v=>v.cie==='AF'&&v.chauffeurs).chauffeurs),3,'réglable');
-  assert.match(await fiche.innerText(),/récupère les trolleys prêts dans la CF départ/);
+  assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/récupère les trolleys prêts dans la CF départ/);   // (PROMPT 45c d : ou derrière le « ? »)
   // Le camion (retour d'usage : « chauffeurs par camion, vols par camion, et le temps = aller sur
   // la piste + charger l'avion + revenir à l'unité ») : chaque partie se règle, le total se lit.
   const champ=async(sel,v)=>{await page.locator(`[data-at="${id}"] ${sel}`).fill(String(v));await page.locator(`[data-at="${id}"] ${sel}`).dispatchEvent('change');await attendre();};
@@ -162,12 +163,19 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 7. Même chose depuis l'Organisation, là où l'on travaille les chemins.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.push({id:'vieux-TX',nom:'CF départ food TX',service:H,type:'manuel',
     debut:'05:00',jour:0,personnes:2,pauses:[],lots:[['TX/YC']],regime:{actif:true}});},''));
+  //    (PROMPT 45c e : « Points à regarder ici » ne se déplie plus ; une ligne sur « Chemins », et le point dans « Contrôles »,
+  //    avec son geste et un bouton qui ramène au chemin, sur l'étape du handling.)
   await nav.aller(page,'mu-flux');
-  assert.equal(await page.locator('#at-anomalies').evaluate(d=>d.open),true,'ouvert d’office');
-  assert.match(await page.locator('#at-anomalies').innerText(),/1 équipe le prépare commande par commande/);
-  await page.locator('#at-anomalies [data-at-action=handling-convertir]').click();await attendre();
+  assert.match((await page.locator('#at-anomalies').innerText()).replace(/\s+/g,' ').trim(),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/,'une ligne, sur « Chemins »');
+  assert.match(await nav.pointsAnciens(page),/Handling : 1 équipe le prépare commande par commande \(ancienne logique\)\./);
+  const ancien=page.locator('#mu-pas .ct-point:has([data-ct-action=handling-convertir])');
+  assert.equal(await ancien.locator('[data-ct-aller]').innerText(),'Régler dans Chemins →');
+  await ancien.locator('[data-ct-aller]').click();await attendre();
+  assert.deepEqual([await page.evaluate(()=>document.body.dataset.sous),await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape')],['mu-flux',H],'il ramène au chemin, sur l’étape du handling');
+  await nav.gesteAncien(page,'handling-convertir');
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service===H).map(a=>a.type)),['handling'],'l’ancienne case rejoint le handling existant');
-  assert.doesNotMatch(await page.locator('#at-anomalies').innerText(),/ancienne logique/);
+  assert.doesNotMatch(await nav.pointsAnciens(page),/ancienne logique/);
+  await nav.aller(page,'mu-flux');
 
   // L'étape du handling s'ouvre dans le chemin, et son équipe se règle dans sa fiche, où mène son nom (évolution 22 c :
   // plus de fenêtre par-dessus le chemin). Rien ne dépasse de l'écran, même à 1280 px (retour d'usage : « la page est

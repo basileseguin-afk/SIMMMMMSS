@@ -104,7 +104,7 @@ const A_L_ECRAN=sel=>{const e=document.querySelector(sel);if(!e)return null;cons
 
     /* ---- (c, d) le tableau de tous les temps par vol : depuis l'évolution 28 (e), le récap des temps de « Commandes »,
      *      une rangée par commande ---------------------------------------------------------------------------------------- */
-    await page.locator('#mu-services .se-tous-temps').click();
+    await page.locator('.at-actions .se-vers-temps').click();
     await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');await attendre(400);
     assert.ok(await page.locator('#mu-commandes .co-recap-table tbody .co-nom .pa-cie').first().isVisible()&&await page.locator('#mu-commandes .co-recap-table tbody .co-classe .pa-classe').first().isVisible(),V+'la pastille d’une compagnie, l’étiquette de ses classes');
     assert.ok(await page.locator('#mu-commandes .co-recap .rg-recap-legende').isVisible(),V+'la légende du tableau');

@@ -41,10 +41,11 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.deepEqual((await lignes('prepa')).find(l=>l[0]==='Montage PC'),['Montage PC','05:00','J','3 pers.','AF PC, FWI PC']);
   assert.match((await lignes('plonge')).find(l=>l[0]==='Plonge')[4],/lave les retours/);
   // Dans la fiche de l'équipe : l'ordre de ses commandes — à la suite (1, 2), ou ensemble (sur une même ligne).
-  const ordre=async id=>{await nav.equipe(page,id);return page.locator('#mu-services .se-equipe .mu-ordre .mu-ordre-cmd').evaluateAll(xs=>xs.map(x=>[...x.querySelectorAll('[data-mu-chemin]')].map(b=>b.dataset.muChemin)));};
-  assert.deepEqual(await ordre('u1'),[['AF/BC']],'une seule commande');
-  assert.deepEqual(await ordre('s1'),[['AF/BC'],['TX/BC']],'deux à la suite, dans l’ordre');
-  assert.deepEqual(await ordre('e1'),[['AF/PC','FWI/PC']],'deux commandes sur une même ligne, ensemble');
+  // (PROMPT 45c d : une ligne de texte ; à la suite : « , » ; ensemble : « + ».)
+  const ordre=async id=>{await nav.equipe(page,id);return (await page.locator('#mu-services .se-equipe .mu-ordre').innerText()).trim();};
+  assert.equal(await ordre('u1'),'Dans l’ordre : AF BC.','une seule commande');
+  assert.equal(await ordre('s1'),'Dans l’ordre : AF BC, TX BC.','deux à la suite, dans l’ordre');
+  assert.equal(await ordre('e1'),'Dans l’ordre : AF PC + FWI PC.','deux commandes sur une même ligne, ensemble');
   assert.equal(await page.locator('#mu-services .se-equipe').innerText().then(t=>/\d\d:\d\d–\d\d:\d\d|→ fin/.test(t)),false,'sans les heures calculées : ce sont des résultats');
 
   // 2. L'heure et le jour d'arrivée se règlent dans la fiche de l'équipe ; le tableau du service suit.
@@ -61,8 +62,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 3. (Chercher une compagnie, une équipe ou un service dans la vue d'ensemble : la liste des services, à gauche, la
   //    remplace — un service, ses équipes.)
 
-  // 4. Le fichier de paramétrage : exporté, modifié dans « Excel », réimporté — depuis « Fichiers ».
-  await nav.aller(page,'u-sauvegarde');
+  // 4. Le fichier de paramétrage : exporté, modifié dans « Excel », réimporté — depuis « Fichiers » (sa vue « Classeurs
+  //    Excel », PROMPT 45c g).
+  await nav.classeurs(page);
   const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-classeurs tr[data-classeur=equipes] #rc-export').click()]);
   const fichier=path.join(os.tmpdir(),'cases-'+process.pid+'.xlsx');await dl.saveAs(fichier);
   const feuilles=await T.lireClasseur(fs.readFileSync(fichier));
@@ -79,17 +81,16 @@ const VolsExemple=require('./vols-exemple.cjs');
   fs.unlinkSync(fichier);
   assert.deepEqual((await lignes('dotation')).find(l=>l[0]==='Dotation matin'),['Dotation matin','01:45','J','5 pers.','TX BC, AF BC, FWI BC'],'la fiche du service suit le classeur');
 
-  // 5. Une commande mène à son chemin, ouvert sur le service de l'équipe
-  //    (retour d'usage : « quand je clique sur CRL BC, ça m'emmène sur CRL BC »).
-  await nav.equipe(page,'s1');
-  await page.locator('#mu-services .se-equipe .mu-ordre [data-mu-chemin="TX/BC"]').click();await attendre();
+  // 5. Le chemin d'une commande, ouvert sur le service de l'équipe (retour d'usage : « quand je clique sur CRL BC, ça
+  //    m'emmène sur CRL BC »). PROMPT 45c (d) : « Dans l'ordre » est une ligne de texte, sans rien à cliquer : le chemin
+  //    s'ouvre par « Chemins » (ici, par la même fonction).
+  await nav.cheminDe(page,'TX/BC','dotation');
   // (Évolution 22 c : dans « Chemins », sur le chemin que suit la commande ; le tableau de l'étape la met en évidence.)
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-flux','on arrive sur les chemins');
   assert.deepEqual(await page.evaluate(()=>[Sim.unite.fluxChoisi,Sim.unite.cheminCmd,(Sim.unite.fluxSel||{}).id]),
     [await page.evaluate(()=>OrlyParcours.fluxDe(Sim.ateliers.state,'TX/BC').id),'TX/BC','dotation'],'sur le chemin de TX BC, à la dotation');
   assert.equal(await page.locator('#mu-flux .ch-etape[data-ch-etape=dotation] tr.ch-vise[data-ch-cmd="TX/BC"]').count(),1,'TX BC est la commande en évidence');
-  await nav.equipe(page,'e1');
-  await page.locator('#mu-services .se-equipe .mu-ordre [data-mu-chemin="FWI/PC"]').click();await attendre();
+  await nav.cheminDe(page,'FWI/PC','prepa');
   assert.deepEqual(await page.evaluate(()=>[document.body.dataset.sous,Sim.unite.cheminCmd]),['mu-flux','FWI/PC'],'une commande « ensemble » aussi');
 
   assert.deepEqual(errors,[],'aucune erreur de page');

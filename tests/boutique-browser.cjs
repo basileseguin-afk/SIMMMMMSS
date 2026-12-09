@@ -25,14 +25,20 @@ const VolsExemple=require('./vols-exemple.cjs');
   const cuisine=()=>page.evaluate(()=>{const l=Sim.ateliers.resultat.lots.find(x=>x.atelier==='cu');return {debut:l.debut,attente:l.attente};});
   assert.equal((await cuisine()).debut,4*60,'par vagues : servie par celle de la veille');
 
-  // 1. Les points à regarder proposent d'en faire une boutique, d'un clic.
-  //    (Évolution 22 b : « Équipes une par une » n'est plus une page ; les mêmes points se lisent en tête de « Chemins ».)
+  // 1. Les points à regarder proposent d'en faire une boutique, d'un clic. (PROMPT 45c e : ils se lisaient dans « Points à
+  //    regarder ici », en tête de « Chemins » ; une ligne les y compte, et ils se lisent et se font dans « Contrôles ».)
   await nav.aller(page,'mu-flux');
-  await page.locator('#at-anomalies').evaluate(d=>d.open=true);
-  assert.match(await page.locator('#at-anomalies').innerText(),/Légumerie sert par vagues[\s\S]*Facultatif\s*Les ouvrir de 07:00 à 18:00/,'une information ; son geste dit « Facultatif »');
-  await page.locator('#at-anomalies [data-at-action=boutiques]').click();await attendre();
+  assert.match((await page.locator('#at-anomalies').innerText()).replace(/\s+/g,' ').trim(),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/);
+  assert.match(await nav.pointsAnciens(page),/Information .*Un geste proposé est facultatif\..*Légumerie sert par vagues\. Ouverts de telle à telle heure.*Les ouvrir de 07:00 à 18:00/,'une information ; son geste est facultatif');
+  // Son bouton ramène à l'équipe qui la règle.
+  assert.equal(await page.locator('#mu-pas .ct-point:has([data-ct-action=boutiques]) [data-ct-aller]').innerText(),'Voir dans Services et équipes →');
+  await nav.gesteAncien(page,'boutiques');
   assert.deepEqual(await page.evaluate(()=>{const a=Sim.ateliers.state.ateliers.find(x=>x.id==='lg');return [a.permanent,a.ouverture];}),[true,{de:'07:00',a:'18:00'}]);
-  assert.equal(await page.locator('#at-anomalies [data-at-action=boutiques]').count(),0,'plus rien à proposer');
+  assert.equal(await page.locator('#mu-pas [data-ct-action=boutiques]').count(),0,'plus rien à proposer');
+  // « Annuler » le défait ; le point revient. Puis on le refait.
+  await page.locator('#btn-annuler').click();await attendre();
+  assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.find(x=>x.id==='lg').permanent),false,'« Annuler » le défait');
+  await nav.gesteAncien(page,'boutiques');
 
   // 2. Fermée à 04:00 : la cuisine attend l'ouverture, et l'attente se voit.
   assert.deepEqual(await cuisine(),{debut:7*60,attente:180});

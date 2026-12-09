@@ -118,10 +118,12 @@ const SAUVEGARDE=cles=>{const c={};for(const cle of cles){let b=null;try{b=local
   };
   await vue('liste');
   await nav.aller(page,'mu-services');await attendre(200);
-  const entree=page.locator('#mu-services .se-liste [data-se-panneau="temps"]');
-  assert.match(await entree.innerText(),/Tous les temps par vol\s*le récap, dans « Commandes »/);
+  // (PROMPT 45c c : un lien en tête de la page, plus une entrée de la liste des services.)
+  const entree=page.locator('.at-actions .se-vers-temps');
+  assert.equal((await entree.innerText()).trim(),'Tous les temps par vol : Commandes →');
+  assert.equal(await entree.isVisible(),true,'le lien est en tête de « Services et équipes »');
   await entree.click();await attendre(500);
-  await auRecap('l’entrée « Tous les temps par vol »');
+  await auRecap('le lien « Tous les temps par vol »');
   for(const nom of ['Temps par vol','Temps par vol par service']){
     await vue('liste');await nav.aller(page,'mu-flux');await attendre(200);
     await nav.parNom(page,nom);await attendre(500);

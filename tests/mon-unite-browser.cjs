@@ -71,14 +71,26 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.ok(e1&&e2,'deux équipes');
   await nav.retour(page);
   assert.deepEqual(await page.locator('#mu-services .mu-fiche .se-equipes tbody tr').evaluateAll(ls=>ls.map(l=>l.dataset.seEquipe)),[e1,e2],'les deux équipes, dans le tableau du service');
+  // (PROMPT 45c d : une case à la fois, décision du chef de projet : les têtes de rangée et de colonne sont des
+  // étiquettes, plus des boutons qui cochent toute une rangée. On coche la rangée AF, puis la colonne YC, case par case,
+  // sans reprendre une commande déjà préparée par l'autre équipe.)
+  // (Un clic par case, sur la première case libre — pas cochée, cochable, pas prise ailleurs — de la rangée `cie` ou de la
+  // colonne `classe` : on la nomme, puis on la clique.)
+  const caseParCase=async(id,{cie,classe})=>{for(let n=0;n<200;n++){
+    const c=await page.evaluate(([id,cie,classe])=>{const x=[...document.querySelectorAll(`table[data-mu-equipe="${id}"] td.mu-c:not(.ailleurs) [data-mu-cocher]`)]
+      .find(i=>!i.disabled&&!i.checked&&(!cie||i.dataset.muCocher.startsWith(cie+'/'))&&(!classe||i.dataset.muCocher.endsWith('/'+classe)));return x?x.dataset.muCocher:null;},[id,cie,classe]);
+    if(!c)return;await page.locator(`table[data-mu-equipe="${id}"] [data-mu-cocher="${c}"]`).click();await attendre();}
+    throw new Error('trop de cases');};
   await nav.equipe(page,e1);
-  await page.locator(`table[data-mu-equipe="${e1}"] [data-mu-ligne=AF]`).click();await attendre();
+  assert.equal(await page.locator(`table[data-mu-equipe="${e1}"] [data-mu-ligne], table[data-mu-equipe="${e1}"] [data-mu-col]`).count(),0,'plus de bouton qui coche toute une rangée');
+  assert.ok(await page.locator(`table[data-mu-equipe="${e1}"] .se-etiquette`).count()>=4,'des étiquettes, en tête des rangées et des colonnes');
+  await caseParCase(e1,{cie:'AF'});
   await nav.equipe(page,e2);
-  await page.locator(`table[data-mu-equipe="${e2}"] [data-mu-col=YC]`).click();await attendre();
+  await caseParCase(e2,{classe:'YC'});
   let s=await st();
   const lots=id=>s.ateliers.find(a=>a.id===id).lots.flat();
   assert.ok(lots(e1).includes('AF/BC')&&lots(e1).includes('AF/YC'),'la ligne AF');
-  assert.ok(!lots(e2).includes('AF/YC'),'tout cocher ne prend rien à l’autre équipe');
+  assert.ok(!lots(e2).includes('AF/YC'),'la colonne cochée ne prend rien à l’autre équipe');
   assert.ok(lots(e2).includes('TX/YC')&&lots(e2).includes('FWI/YC'),'la colonne YC');
   // L'ordre suit les départs.
   const ech=await page.evaluate(ids=>ids.map(id=>Sim.ateliers.classes.find(c=>c.id===id).echeance),s.ateliers.find(a=>a.id===e1).lots.map(l=>l[0]));
@@ -151,6 +163,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('[data-mu-nouveau] button[type=submit]').click();await attendre();
   const apm=await page.locator('.mu-fiche[data-mu-fiche]').getAttribute('data-mu-fiche');
   assert.ok(apm&&apm!=='prepa','la fiche du nouveau service est ouverte');
+  await nav.section(page,'equipes');   // (PROMPT 45c c : « Ajouter une équipe » est dans l'onglet « Équipes »)
   await page.locator('#mu-services .mu-fiche [data-mu-action=equipe]').click();await attendre();
   const e3=(await st()).ateliers.find(a=>a.service===apm).id;
   // Aucun flux n'y passe : ses cases ne se cochent pas. Une variante du flux pour CRL Business seule…
@@ -209,9 +222,11 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator('#mu-flux .ch-etape [data-mu-ouvrir-svc=prepa]').click();await attendre();
   assert.equal(await sous(),'mu-services');
   assert.equal(await page.locator('#mu-services .mu-fiche').getAttribute('data-mu-fiche'),'prepa');
-  // Dans une équipe, une commande de « Dans l'ordre » ouvre son chemin.
+  // Le chemin d'une commande, ouvert sur le service de l'équipe. (PROMPT 45c d : « Dans l'ordre » est une ligne de texte,
+  // sans rien à cliquer ; avant, chaque commande y menait.)
   await nav.equipe(page,e1);
-  await page.locator(`.mu-equipe[data-at="${e1}"] [data-mu-chemin="AF/BC"]`).click();await attendre();
+  assert.match(await page.locator(`.mu-equipe[data-at="${e1}"] .mu-ordre`).innerText(),/^Dans l’ordre : .*AF BC/);
+  await nav.cheminDe(page,'AF/BC','prepa');
   // (Évolution 22 c : dans « Chemins », sur le chemin que suit la commande, à l'étape de l'équipe.)
   assert.equal(await sous(),'mu-flux');
   assert.equal(await page.evaluate(()=>Sim.unite.fluxChoisi),cf,'le chemin de sa classe, « Complet »');

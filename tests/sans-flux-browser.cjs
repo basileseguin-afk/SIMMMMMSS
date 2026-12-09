@@ -4,7 +4,8 @@
  * effectif : sa grille est grisée parce qu'aucun chemin ne passe par le
  * service. Le site le dit sous la grille, et « Faire passer tous les flux par
  * ici » la débloque ; ses commandes passent ensuite dans ses heures de
- * présence (poste constant : pas de minutes). CF départ food et Duty free, v1 et v2. */
+ * présence (poste constant : pas de minutes). CF départ food et Duty free, v1 et v2. Depuis le PROMPT 45c (d), la
+ * fiche de la version 1 le dit en une ligne, et le pourquoi derrière le « ? » de la page. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
 const {pathToFileURL}=require('node:url');
@@ -25,7 +26,11 @@ const VolsExemple=require('./vols-exemple.cjs');
     await page.locator(`${M} [data-mu-choisir=${s}]`).click();await attendre();
     await page.locator(`${M} [data-mu-action=equipe]`).first().click();await attendre();
     assert.equal(await page.locator(`${M} .mu-equipe [data-mu-cocher]:not(:disabled)`).count(),0,version+' '+s+' : grille grisée');
-    assert.match(await page.locator(`${M} .mu-aucun-flux`).innerText(),/Aucun (flux|chemin) ne passe par[\s\S]*Ce n’est pas son effectif/,version+' '+s+' : le site dit pourquoi');
+    // (PROMPT 45c d : en version 1, la fiche d'une équipe le dit en une ligne ; le pourquoi est derrière le « ? » de la page.)
+    if(version==='v1'){
+      assert.match(await page.locator(`${M} .mu-aucun-flux`).innerText(),/^Aucun chemin ne passe par /,version+' '+s+' : le site le dit, en une ligne');
+      assert.match(await nav.aidePage(page),/Ce n’est pas son effectif/,version+' '+s+' : et pourquoi, derrière le « ? »');
+    }else assert.match(await page.locator(`${M} .mu-aucun-flux`).innerText(),/Aucun (flux|chemin) ne passe par[\s\S]*Ce n’est pas son effectif/,version+' '+s+' : le site dit pourquoi');
     await page.locator(`${M} .mu-aucun-flux [data-mu-action=flux-tous]`).click();await attendre();
     assert.equal(await page.locator(`${M} .mu-aucun-flux`).count(),0,'plus de message');
     assert.ok(await page.evaluate(s=>Sim.ateliers.state.parcours.every(p=>p.noeuds.includes(s)),s),version+' '+s+' : dans tous les flux');

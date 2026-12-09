@@ -17,6 +17,7 @@
  * Données fictives : des compagnies, des vols et des équipes inventés. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
+const L1=t=>String(t).replace(/\s+/g,' ').trim();
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 
@@ -96,16 +97,10 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   // Les mêmes avis, au même niveau : colonne par colonne, les titres du registre, dans l'ordre.
   for(const n of ['bloquant','corriger','information'])
     assert.deepEqual(await page.locator(`${C} .ct-niveau.${n} .ct-point .ct-corps>b`).evaluateAll(bs=>bs.map(b=>b.textContent)),de(r,n).map(p=>p.titre),n+' : les avis du registre');
-  // Trois informations d'emblée ; les suivantes sont repliées, et se déplient.
+  // Toutes les informations se lisent, sans repli (PROMPT 45c f ; avant : trois d'emblée, les suivantes repliées).
   const infos=page.locator(`${C} .ct-niveau.information`);
-  assert.equal(await infos.locator('.ct-point:visible').count(),Math.min(nI,3),'trois informations au plus se lisent d’emblée');
-  if(nI>3){
-    const plus=infos.locator('details.ct-plus');
-    assert.equal(await plus.evaluate(d=>d.open),false,'au-delà de trois, les informations sont repliées');
-    assert.match(await plus.locator('summary').innerText(),new RegExp('^'+(nI-3)+' autres? informations?$'));
-    await plus.locator('summary').click();await attendre(150);
-    assert.equal(await infos.locator('.ct-point:visible').count(),nI,'elles se déplient');
-  }
+  assert.equal(await infos.locator('.ct-point').count(),nI,'chaque information est un point de la colonne');
+  assert.equal(await infos.locator('details').count(),0,'plus rien ne se replie');
   assert.match(await infos.innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
   // Chaque avis a un bouton nommé par sa destination ; celui d'une information se lit (« Voir dans… »).
   // Correction 23 (c) : le point bloquant porte sur les services où la commande est attendue — un bouton par service, à
@@ -139,22 +134,19 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.ok(ici.avecInfos>ici.services,'la commande sans vol se règlerait dans « Services et équipes », et n’y compte pas');
 
   // 5. Les mêmes mots dans les pages.
-  //    Les chemins : « À corriger », puis l'information repliée. (Évolution 22 b : « Équipes une par une », où ces avis
-  //    se lisaient aussi, n'est plus une page.)
+  //    Les chemins (PROMPT 45c e ; avant, « À corriger », puis l'information repliée, dans « Points à regarder ici ») :
+  //    une ligne les compte, sans repli ; son lien mène à « Contrôles », où ils se lisent par niveau.
   await nav.aller(page,'mu-flux');
-  const boite=page.locator('#at-anomalies');
-  await boite.evaluate(d=>{d.open=true;});
-  assert.deepEqual(await boite.locator('.avis-niveau').evaluateAll(s=>s.map(x=>x.tagName+' '+x.className)),
-    ['SECTION avis-niveau corriger','DETAILS avis-niveau information'],'les avis de la page, par niveau');
-  assert.match(await boite.locator('.avis-niveau.corriger h4').innerText(),/^À corriger$/);
-  assert.match(await boite.locator('.avis-niveau.corriger').innerText(),/1 vol EST : aucun handling ne charge cette compagnie/);
-  const infosPage=boite.locator('details.avis-niveau.information');
-  assert.equal(await infosPage.evaluate(d=>d.open),false,'l’information est repliée');
-  assert.match(await infosPage.locator('summary').innerText(),/^Information$/);
-  assert.doesNotMatch(await boite.innerText(),/aucun vol ce jour-là/,'repliée : pas encore lue');
-  await infosPage.locator('summary').click();await attendre(150);
-  assert.match(await boite.innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
-  assert.doesNotMatch(await boite.locator('summary').first().innerText(),/\d/,'pas de nombre à part');
+  const ligne=page.locator('#at-anomalies');
+  assert.equal(await ligne.evaluate(e=>e.tagName),'P','une ligne, pas une section à déplier');
+  const n=await page.evaluate(()=>(Sim.ateliers.resultat.anomalies||[]).filter(a=>a.code!=='parcours-trou').length);
+  assert.equal(L1(await ligne.innerText()),n+' points à regarder sur les chemins. Les voir dans Contrôles →');
+  assert.equal(await ligne.evaluate(e=>e.classList.contains('at-informations')),false,'un point à corriger : le ton d’un problème');
+  await ligne.locator('[data-page="mu-pas"]').click();await attendre();
+  assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','son lien mène à « Contrôles »');
+  assert.match(await page.locator('#mu-pas [data-ct-niveau="corriger"]').innerText(),/1 vol EST : aucun handling ne charge cette compagnie/);
+  await page.locator('#mu-pas details').evaluateAll(ds=>ds.forEach(d=>{d.open=true;}));
+  assert.match(await page.locator('#mu-pas [data-ct-niveau="information"]').innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
   //    « Contrôles » : ce que le calcul dit, aux mêmes niveaux. « Contrôles détaillés » y mène (évolution 22 d).
   await nav.aller(page,'u-lecture');await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','« Contrôles détaillés » mène à « Contrôles »');
@@ -182,10 +174,9 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   r=await registre();
   assert.ok(de(r,'bloquant').some(p=>/NORD\/CRWE/.test(p.titre)),'ce que le calcul refuse est bloquant : '+JSON.stringify(de(r,'bloquant')));
   assert.equal(await page.locator('#calcul-etat').getAttribute('title'),'Le calcul s’arrête sur un point bloquant : voir les contrôles');
+  // (PROMPT 45c e : sur « Chemins », une ligne les compte ; le point bloquant se lit dans « Contrôles », dessous.)
   await nav.aller(page,'mu-flux');
-  await boite.evaluate(d=>{d.open=true;});
-  assert.match(await boite.locator('.avis-niveau.bloquant h4').innerText(),/^Bloquant$/);
-  assert.match(await boite.locator('.avis-niveau.bloquant').innerText(),/NORD\/CRWE/);
+  assert.match(L1(await page.locator('#at-anomalies').innerText()),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/);
   // L'état du calcul, en tête, mène à « Contrôles » ; sa ligne d'état le dit, et la colonne « Bloquant » porte le point.
   await page.locator('#calcul-etat').click();await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas');
@@ -208,17 +199,17 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
     assert.equal(await page.locator('#menu .so-badge').count(),0,'plus de pastille au menu');
     // « Contrôles » : deux colonnes vides le disent en une phrase ; l'information reste lisible.
     await ouvrirControles();
-    assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),/^Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer\.$/);
+    assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),/^Rien de bloquant\.$/);
     assert.match(await page.locator(`${C} .ct-niveau.corriger .ct-vide`).innerText(),/^Rien à corriger\.$/);
     assert.deepEqual(await page.locator(`${C} .ct-niveau .ct-n`).allInnerTexts(),['0','0',String(de(r,'information').length)]);
     assert.equal(await page.locator(`${C} .ct-niveau.bloquant .ct-point, ${C} .ct-niveau.corriger .ct-point`).count(),0);
     assert.match(await page.locator(`${C} .ct-niveau.information`).innerText(),/aucun vol ce jour-là/);
-    // Les équipes : rien que des informations ; la boîte est leur repli, et elle le dit.
+    // Les chemins : rien que des informations ; la ligne (PROMPT 45c e ; avant, la boîte, leur repli) en prend le ton.
     await nav.aller(page,'mu-flux');
-    assert.match(await boite.locator('summary').first().innerText(),/^Information$/);
-    assert.equal(await boite.locator('.avis-niveau').count(),0,'pas de repli dans le repli');
-    assert.equal(await boite.evaluate(d=>d.classList.contains('at-informations')),true);
-    assert.match(await boite.evaluate(d=>d.textContent),/Montage : .* n’ont aucun vol ce jour-là/);
+    const ligne=page.locator('#at-anomalies');
+    assert.match(L1(await ligne.innerText()),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/);
+    assert.equal(await ligne.evaluate(d=>d.classList.contains('at-informations')),true);
+    assert.equal(await ligne.locator('details, .avis-niveau').count(),0,'rien ne se replie');
   }
   assert.equal(reste,0,'l’unité fictive, corrigée, n’a plus de problème : '+JSON.stringify(de(r,'corriger')));
 

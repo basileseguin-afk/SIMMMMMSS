@@ -12,9 +12,9 @@ body[data-sous="mu-flux"] #view-ateliers>#mu-flux{flex:1 1 0;min-height:300px}
 #mu-flux .ch-liste{position:static;max-height:none;min-height:0;overflow:auto;padding:2px 4px 2px 2px}
 #mu-flux .ch-fiche{min-height:0;overflow:auto;padding:12px 18px;font-size:var(--ds-t-13)}
 
-/* La liste : « Ajouter un chemin » en tête, les chemins, et en bas ce qu'il en est des commandes sans chemin. */
+/* La liste : « Ajouter un chemin » en tête, les chemins (une liste plate, PROMPT 45c e), et en bas ce qu'il en est des
+   commandes sans chemin. */
 .ch-liste .mu-svc{flex:none}
-.ch-liste .mu-groupe{margin:6px 0 0}
 .ch-regrouper{flex:none;align-self:flex-start;padding:2px;font-size:var(--ds-t-13);text-align:left}
 .ch-bas{flex:none;margin:8px 0 0;padding:6px 2px 2px;border-top:1px solid var(--ds-bordure);font-size:var(--ds-t-13);color:var(--ds-texte-2)}
 .ch-bas .ch-sans{padding:0;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);text-align:left}
@@ -42,14 +42,8 @@ body[data-sous="mu-flux"] #view-ateliers>#mu-flux{flex:1 1 0;min-height:300px}
 .ch-table tr.ch-manque>th{box-shadow:inset 3px 0 0 var(--warn-stroke)}
 .ch-table tr.ch-vise{background:var(--ds-accent-doux)}
 
-/* Les sections repliées, et le lien vers les résultats. */
-.ch-fiche .mu-etape{margin-top:8px;padding-top:8px}
+/* La variante, et le lien vers les résultats. */
 .ch-variante{margin-top:10px}
-.ch-suivent{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 18px;margin:6px 0 0}
-.ch-suit{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ch-suit>span{white-space:nowrap}
-.ch-suit .puce-classe{margin-right:6px}
-.ch-suit select{flex:1 1 200px;min-width:0;max-width:250px;height:32px;min-height:0;padding-top:0;padding-bottom:0}
 .ch-resultats{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--ds-bordure)}
 .ch-ajoutees{margin:0 0 8px}
 .ch-liens{display:flex;align-items:center;gap:10px;margin:12px 0 0}
@@ -124,5 +118,38 @@ body[data-sous="mu-flux"] #view-ateliers>#mu-flux{flex:1 1 0;min-height:300px}
 .ch-pastille rect{fill:var(--ds-surface-1);stroke:var(--ds-bordure-2,var(--ds-bordure));stroke-width:1}
 .ch-pastille text{font-size:var(--ds-t-12);font-weight:var(--ds-g-moyen);fill:var(--ds-texte-2);pointer-events:none}
 
-/* Correction 23 (c) : la commande à qui l'on vient donner un autre chemin, en évidence dans « Qui le suit ». */
-.ch-suit.ch-vise{margin:0 -6px;padding:2px 6px;border-radius:var(--ds-r-1);background:var(--ds-accent-doux)}
+/* Correction 23 (c) : la commande à qui l'on vient donner un autre chemin, en évidence dans « Qui le suit » (sa rangée du
+   tableau, PROMPT 45c e : `.ch-table tr.ch-vise`). */
+
+/* PROMPT 45c (e) : « Points à regarder ici » ne se déplie plus. Une ligne, « N points à regarder sur les chemins. », et
+   son lien vers « Contrôles », où chacun se lit et se règle ; rien que des informations, elle en prend le ton. */
+p.at-anomalies-ligne{margin:0 0 10px;padding:6px 12px}
+p.at-anomalies-ligne .lien-discret{padding:0 4px}
+/* Les liens de la page (PROMPT 45c e : des liens, pas des boutons, puisqu'ils mènent ailleurs) : une cible de 24 px. */
+p.at-anomalies-ligne a.lien-discret,#mu-flux .ch-fournis a.lien-discret{display:inline-flex;align-items:center;min-height:24px;vertical-align:middle}
+p.at-anomalies.at-informations{border-left-color:var(--ds-bordure-forte);background:var(--ds-surface-2)}
+
+/* La fiche d'un chemin, en trois vues : « Schéma · Qui le suit · Commandes retirées » (des onglets, comme la fiche d'un
+   service). « Ajouter un chemin » : un bouton en tête de la liste, ses champs à la place de la fiche. */
+.ch-fiche .fa-onglets{display:flex;flex-wrap:wrap;margin:0 0 10px}
+.ch-onglet-corps{font-size:var(--ds-t-13)}
+.ch-liste .ch-ajouter{flex:none;align-self:stretch;justify-content:center;margin-bottom:6px}
+/* Le chemin de chaque commande : un tableau, Commande · Son chemin · Pourquoi. */
+.ch-chacune select{max-width:260px;height:32px;min-height:0;padding-top:0;padding-bottom:0}
+.ch-chacune td:last-child{color:var(--ds-texte-2)}
+
+/* RETOUCHE 45c.1 (a) : dans « Qui le suit » et « Commandes retirées », ce qui se répète une fois par classe, par
+   compagnie ou par commande est une liste plate (règle 11), plus une suite de cadres séparés : un seul cadre, des
+   rangées séparées par un trait ; une classe qui suit le chemin (cochée) sur le fond pâle de l'accent, avec un trait
+   d'accent à gauche. Les gestes d'une exception restent au bout de sa rangée. unite.css et ateliers.css, communs avec la
+   version 2, ne sont pas modifiés. Les rangées se règlent sous `:where`, pour que le trait entre deux rangées l'emporte. */
+#mu-flux :is(.mu-classes,.mu-exceptions,.ch-retirees){display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;margin:0;padding:0;list-style:none;
+  border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1);overflow:hidden}
+#mu-flux :where(.mu-classes>.mu-classe,.mu-exceptions>li,.ch-retirees>li){display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0;padding:6px 12px;
+  border:0;border-radius:0;background:none;box-shadow:none;font-size:var(--ds-t-13)}
+#mu-flux .mu-classes>.mu-classe+.mu-classe,#mu-flux .mu-exceptions>li+li,#mu-flux .ch-retirees>li+li{border-top:1px solid var(--ds-bordure)}
+#mu-flux .mu-classes>.mu-classe:hover{background:var(--ds-survol)}
+#mu-flux .mu-classes>.mu-classe.on{background:var(--ds-accent-pale);box-shadow:inset 3px 0 0 var(--ds-accent)}
+#mu-flux .mu-classe b{font-size:var(--ds-t-13)}
+#mu-flux .ch-retirees>li>span{flex:1;min-width:200px}
+#mu-flux .ch-retirees .puce-classe{margin-right:6px}

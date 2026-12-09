@@ -51,12 +51,14 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 4. Des cases d'avant, une par commande : l'Organisation le dit, et les fond en une.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;st.ateliers=st.ateliers.filter(a=>a.service!=='decontam');
     for(const [c,h] of [['AF/BC','14:00'],['TX/BC','15:00']])st.ateliers.push({id:'vl'+c.replace('/',''),nom:'Légumerie '+c,service:'decontam',type:'manuel',debut:h,jour:-1,personnes:2,pauses:[],lots:[[c]],regime:{actif:true}});},''));
+  //    (PROMPT 45c e : sur « Chemins », une ligne les compte ; le point et son geste sont dans « Contrôles ».)
   await nav.aller(page,'mu-flux');
-  assert.match(await page.locator('#at-anomalies').innerText(),/Légumerie : 2 équipes préparent commande par commande/);
-  await page.locator('#at-anomalies [data-at-action=dispo-partager]').click();await attendre();
+  assert.match((await page.locator('#at-anomalies').innerText()).replace(/\s+/g,' ').trim(),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/);
+  assert.match(await nav.pointsAnciens(page),/Légumerie : 2 équipes préparent commande par commande\./);
+  await nav.gesteAncien(page,'dispo-partager');
   const leg=await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='decontam').map(a=>({type:a.type,vagues:a.vagues})));
   assert.deepEqual(leg,[{type:'dispo',vagues:[{debut:'14:00',jour:-1},{debut:'15:00',jour:-1}]}],'leurs heures deviennent ses vagues');
-  assert.doesNotMatch(await page.locator('#at-anomalies').innerText(),/commande par commande/);
+  assert.doesNotMatch(await nav.pointsAnciens(page),/équipes? préparen?t? commande par commande/);
 
   // 5. Une organisation enregistrée avec une case par commande (légumerie qui
   //    prépare, magasin en mises à disposition) : à l'ouverture, elles se fondent.
@@ -80,10 +82,10 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await p2.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='decontam').length),2);
 
   // 6. Une copie de l'organisation d'avant la fusion est gardée : on peut y revenir.
-  //    C'est une information, repliée sous ce qui est à corriger (évolution 19 d) : on la déplie ; son geste dit « Facultatif ».
-  await page.locator('#at-anomalies details.avis-niveau.information summary').click();await attendre();
-  assert.match(await page.locator('#at-anomalies').innerText(),/copie de l’organisation d’avant la fusion[\s\S]*Facultatif\s*Revenir à l’organisation d’avant la fusion/);
-  await page.locator('#at-anomalies [data-at-action=avant-fonte]').click();await attendre();
+  //    C'est une information (évolution 19 d) : un point de « Contrôles » (PROMPT 45c e), dans la colonne des informations,
+  //    dont le geste est facultatif.
+  assert.match(await nav.pointsAnciens(page),/Information .*Un geste proposé est facultatif\..*Une copie de l’organisation d’avant la fusion \(légumerie, magasin…\) est gardée dans ce navigateur\.\s*Revenir à l’organisation d’avant la fusion\s*Oublier cette copie/);
+  await nav.gesteAncien(page,'avant-fonte');
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='magasin').length),2,'l’organisation d’avant est rétablie');
   assert.equal(await page.evaluate(()=>localStorage.getItem('ory-ateliers-v1-avant-fonte')),null,'la copie a servi');
 
@@ -100,9 +102,11 @@ const VolsExemple=require('./vols-exemple.cjs');
   // La cuisine fondue par erreur : une seule mise à disposition.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;st.ateliers=st.ateliers.filter(a=>a.service!=='cuisine');
     st.ateliers.push({id:'cuF',nom:'Cuisine',service:'cuisine',type:'dispo',debut:'15:00',jour:-1,personnes:0,pauses:[],lots:[],regime:{actif:true},permanent:false,vagues:[{debut:'15:00',jour:-1}]});},''));
-  await nav.aller(page,'mu-flux');
-  assert.match(await page.locator('#at-anomalies').innerText(),/« Cuisine » est une mise à disposition/);
-  await page.locator('#at-anomalies [data-at-action=separer][data-service=cuisine]').click();await attendre();
+  assert.match(await nav.pointsAnciens(page),/« Cuisine » est une mise à disposition : elle sert toutes les commandes à la fois/);
+  // Son bouton ramène au chemin, sur l'étape de la cuisine ; le geste se fait dans « Contrôles ».
+  await page.locator('#mu-pas .ct-point:has([data-ct-action=separer]) [data-ct-aller]').click();await attendre();
+  assert.deepEqual([await page.evaluate(()=>document.body.dataset.sous),await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape')],['mu-flux','cuisine'],'le bon chemin, l’étape de la cuisine');
+  await nav.gesteAncien(page,'separer','cuisine');
   const cui=await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service==='cuisine').map(a=>({type:a.type,lots:a.lots,debut:a.debut})));
   assert.ok(cui.length>=2&&cui.every(a=>a.type==='manuel'&&a.lots.length===1&&a.debut==='15:00'),'une case par commande : '+JSON.stringify(cui));
 

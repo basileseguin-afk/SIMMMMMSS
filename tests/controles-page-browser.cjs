@@ -165,7 +165,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   const sansTemps=await page.evaluate(()=>Sim.unite.a.services().find(s=>Sim.ateliers.state.ateliers.some(a=>a.service===s.id&&a.type==='manuel')).id);
   await mener({niveau:'corriger',titre:'x',page:'mu-services',code:'bareme',service:sansTemps,equipe:'peu-importe'});
   assert.deepEqual([await sous(),await page.evaluate(()=>Sim.unite.choisi)],['mu-services',sansTemps],'un service sans temps par vol : sa fiche');
-  assert.equal(await page.locator('#mu-services details[data-mu-section=temps][open]').count(),1,'ses temps par vol, dépliés');
+  assert.equal(await page.locator('#mu-services [data-mu-section=temps]:not([hidden])').count(),1,'ses temps par vol, à l’écran (PROMPT 45c c : leur onglet)');
   await mener({niveau:'corriger',titre:'x',page:'mu-services',fantome:'un-service-supprime'});
   assert.equal(await sous(),'mu-services','un service supprimé encore cité : « Services et équipes »');
   await mener({niveau:'corriger',titre:'x',page:'u-liens',lien:true});
@@ -209,20 +209,16 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   await attendre(400);
   assert.deepEqual(await pastille(),[['mu-pas',7]],'le handling charge de nouveau toutes les compagnies');
 
-  /* ---- 5. les informations repliées au-delà de trois ; une colonne vide le dit -------------------------------------- */
+  /* ---- 5. toutes les informations se lisent ; une colonne vide le dit ------------------------------------------- */
+  // PROMPT 45c (f) : « N autres informations » ne se déplie plus — les cinq se lisent, et la colonne défile dans sa zone.
+  // (De l'évolution 22 d au PROMPT 45c : trois d'emblée, les suivantes repliées.)
   const infos=page.locator(`${C} .ct-niveau.information`);
-  assert.equal(await infos.locator('.ct-point:visible').count(),3,'trois informations d’emblée');
-  assert.equal(await infos.locator('details.ct-plus').evaluate(d=>d.open),false);
-  // (De l'évolution 24 a à l'évolution 33 : une information de plus, « 1 client réglé en partie ».)
-  assert.equal(await infos.locator('details.ct-plus>summary').innerText(),'2 autres informations');
-  await infos.locator('details.ct-plus>summary').click();await attendre(150);
-  assert.equal(await infos.locator('.ct-point:visible').count(),5,'elles se déplient');
-  // Le repli reste comme on l'a laissé quand la page se redessine.
-  await page.evaluate(()=>Sim.unite.rendrePas());await attendre(150);
-  assert.equal(await infos.locator('details.ct-plus').evaluate(d=>d.open),true);
+  assert.equal(await infos.locator('.ct-point').count(),5,'les cinq informations');
+  assert.equal(await page.locator(`${C} details`).count(),0,'plus rien ne se replie');
+  assert.equal(await infos.locator('.ct-liste').evaluate(l=>getComputedStyle(l).overflowY),'auto','la colonne défile dans sa zone');
   // Plus rien de bloquant : la colonne le dit en une phrase, et garde sa place.
   await page.evaluate(()=>{const u=Sim.unite,avis=u.a.avis;u.a.avis=()=>avis().filter(p=>p.niveau!=='bloquant');u.rendrePas();u.a.avis=avis;});await attendre(150);
-  assert.equal(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),'Rien de bloquant : le calcul se fait, et chaque commande a une équipe pour la préparer.');
+  assert.equal(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),'Rien de bloquant.');
   assert.deepEqual(await page.locator(`${C} .ct-niveau`).evaluateAll(s=>s.map(x=>x.dataset.ctNiveau)),['bloquant','corriger','information']);
   await page.evaluate(()=>Sim.unite.rendrePas());await attendre(150);
 

@@ -30,6 +30,9 @@ const VolsExemple=require('./vols-exemple.cjs');
    // (Ses minutes par compagnie : une section de sa fiche, repliée d'abord en v1 — évolution 22 b.)
    const fiche=async()=>{await nav.aller(page,'mu-services');await page.locator('[data-mu-choisir=armement]').click();await attendre();await nav.section(page,'temps');return page.locator('#mu-services');};
    assert.ok((await cases()).includes('TX'),version+' : TX a sa case');
+   // Version 1 (PROMPT 45c c) : ces explications sont derrière le « ? » de la page ; la version 2 les garde dans la fiche.
+   const dit=async(f,cls)=>version==='v1'?await nav.aidePage(page):await f.locator(cls).innerText();
+   const sansLe=async(f,cls,re)=>{if(version==='v1')assert.doesNotMatch(await nav.aidePage(page),re,version+' : '+cls);else assert.equal(await f.locator(cls).count(),0,version+' : '+cls);};
 
    // 1. TX a son chemin à elle, sans armement — mais une équipe d'armement l'a encore cochée :
    //    elle a un armement, et la fiche dit pourquoi.
@@ -39,9 +42,9 @@ const VolsExemple=require('./vols-exemple.cjs');
      for(const c of Sim.ateliers.classes.filter(c=>c.cie==='TX'))s.parcoursClasse[c.id]='tx';},''));await attendre();
    let f=await fiche();
    assert.ok((await cases()).includes('TX'),version+' : cochée dans une équipe, TX garde sa case');
-   assert.match(await f.locator('.mu-arm-equipe').innerText(),/TX : armée parce qu’une équipe l’a cochée, alors qu’aucun de ses chemins ne passe par/);
+   assert.match(await dit(f,'.mu-arm-equipe'),/TX : armée parce qu’une équipe l’a cochée, alors qu’aucun de ses chemins ne passe par/);
    assert.equal(await f.locator('.mu-arm-reprendre').count(),0,version+' : son chemin sans armement n’est pas « à reprendre »');
-   assert.match(await f.locator('.mu-arm-ok').innerText(),/Dans chaque chemin qui passe par lui/);
+   assert.match((await f.locator('.mu-arm-ok').innerText())+(version==='v1'?' '+await nav.aidePage(page):''),/Dans chaque chemin qui passe par lui/);
    // Plus de colonne « Armée ».
    assert.deepEqual((await f.locator('.mu-cat-table thead th').allInnerTexts()).map(t=>t.trim()),['Compagnie','Heures par vol','Vols du jour','Sur la journée']);
    assert.equal(await f.locator('[data-mu-cat-arme]').count(),0);
@@ -62,8 +65,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    f=await fiche();
    assert.ok(!(await cases()).includes('TX'),version+' : plus de case TX');
    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='ar').lots),[['AF/@'+code]]);
-   assert.match(await f.locator('.mu-arm-hors').innerText(),/Sans armement : TX\. Aucun de ses chemins ne passe par .+ et aucune équipe ne l’a cochée : le handling charge ses vols sans l’attendre/);
-   assert.equal(await f.locator('.mu-arm-equipe').count(),0);
+   assert.match(await dit(f,'.mu-arm-hors'),/Sans armement : TX\. Aucun de ses chemins ne passe par .+ et aucune équipe ne l’a cochée : le handling charge ses vols sans l’attendre/);
+   await sansLe(f,'.mu-arm-equipe',/armée parce qu’une équipe/);
    assert.equal(await f.locator('.mu-arm-reprendre').count(),0,version+' : rien à reprendre');
    assert.equal(await f.locator(`[data-mu-cocher="TX/@${code}"]`).count(),0,version+' : rien à cocher pour TX');
    assert.equal(await f.locator('.mu-cat-table tbody th',{hasText:/^TX$/}).count(),0,version+' : pas d’heures par vol à remplir pour TX');
@@ -80,7 +83,7 @@ const VolsExemple=require('./vols-exemple.cjs');
      p.noeuds=p.noeuds.concat(['armement']);p.liens=p.liens.concat([{de:'armement',vers:'quais'}]);},''));await attendre();
    f=await fiche();
    assert.ok((await cases()).includes('TX'),version+' : la case TX revient');
-   assert.equal(await f.locator('.mu-arm-hors').count(),0);
+   await sansLe(f,'.mu-arm-hors',/Sans armement :/);
    assert.equal(await aCocher(),avant+1,version+' : TX est à cocher dans une équipe');
    assert.deepEqual(errors,[],version+' : '+errors.join(' | '));
   }

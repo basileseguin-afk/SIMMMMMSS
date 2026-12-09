@@ -71,7 +71,7 @@ const CALCUL=()=>JSON.stringify([Sim.ateliers.resultat,Sim.reponses()]);
   await nav.aller(page,'mu-services');await page.evaluate(()=>Sim.unite.ouvrir('cuisine'));vues['fiche d’un service']=await pose();
   await page.evaluate(()=>Sim.unite.ouvrirEquipe('cu1'));vues['fiche d’une équipe']=await pose();
   // Le tableau de tous les temps : depuis l'évolution 28 (e), le récap des temps de « Commandes ».
-  await page.locator('#mu-services .se-tous-temps').click();
+  await page.locator('.at-actions .se-vers-temps').click();
   await page.waitForSelector('#mu-commandes .co-recap .rg-recap-table tbody tr');vues['tous les temps']=await pose();
   return {pages,vues};
  };

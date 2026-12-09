@@ -56,8 +56,8 @@ function classeur(dossier){
   await page.evaluate(c=>localStorage.setItem('ory-calage-v1',JSON.stringify({correspondance:c,decisions:{}})),AF.CORRESPONDANCE);
   await nav.recharger(page);
 
-  /* ==== 1. « Fichiers » : la rangée du classeur d'apprentissage ==== */
-  await nav.aller(page,'u-sauvegarde');
+  /* ==== 1. « Fichiers » : la rangée du classeur d'apprentissage (vue « Classeurs Excel », PROMPT 45c g) ==== */
+  await nav.classeurs(page);
   const rangee=page.locator('#fi-classeurs tr[data-classeur="apprentissage"]');
   assert.equal(net(await rangee.locator('th').innerText()),'Classeur d’apprentissage Les vols et les heures réelles de mois passés, pour le calage.');
   assert.equal(await page.locator('#fi-classeurs tbody tr').last().getAttribute('data-classeur'),'apprentissage','la dernière rangée');

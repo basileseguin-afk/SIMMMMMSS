@@ -59,11 +59,14 @@ function sauvegarde(){
     await page.waitForSelector(`#mu-services .se-equipe > article[data-at="${id}"]`);
     return page.locator(`#mu-services .se-equipe > article[data-at="${id}"]`).first();};
   /** Ce que dit la ligne sous une fiche : { n (le compte annoncé), lignes: [[libellé, valeur, raison, grisé ?]] } ; null sans ligne. */
+  // (PROMPT 45c c, d : dans « Services et équipes » — la fiche d'un service, puis celle d'une équipe —, la ligne ne se
+  // déplie plus ; ce qu'elle dépliait est derrière le « ? » de la page, qui le lit dans la fiche : on le lit au même endroit.)
   const ligne=async fiche=>{
     const d=fiche.locator(':scope > .nj-hote details.nj, :scope > .nj-hote > details.nj').first();
     if(!(await d.count()))return null;
-    const titre=(await d.locator('summary').innerText()).trim();
-    if(!(await d.evaluate(e=>e.open))){await d.locator('summary').click();await attendre(120);}
+    const plate=fiche.locator(':scope > .nj-hote > .nj-ligne');
+    const titre=await plate.count()?(await plate.innerText()).trim().replace(/\.$/,''):(await d.locator('summary').innerText()).trim();
+    if(!(await plate.count())&&!(await d.evaluate(e=>e.open))){await d.locator('summary').click();await attendre(120);}
     const lignes=await d.locator('li').evaluateAll(ls=>ls.map(li=>{const i=li.querySelector('input');
       return [li.querySelector('.nj-champ').textContent.trim(),i.value,li.querySelector('.nj-raison').textContent.trim(),i.disabled];}));
     return {titre,lignes};
@@ -175,9 +178,11 @@ function sauvegarde(){
   // 5. Les temps d'un service, dans sa fiche (évolution 22 b : « Temps par vol par service » n'est plus une page) : le
   // handling, la plonge par vol et l'armement (une équipe par compagnie) montrent leurs minutes par compagnie ; un service
   // qui prépare garde ses temps par classe.
-  const TEMPS='#mu-services details[data-mu-section=temps]';
+  // (PROMPT 45c c : l'onglet « Temps par vol » de la fiche ; son nom de toujours est son étiquette.)
+  const TEMPS='#mu-services [data-mu-section=temps]';
+  const titreTemps=d=>d.evaluate(e=>(e.tagName==='DETAILS'?e.querySelector(':scope > summary h3').firstChild.textContent:e.getAttribute('aria-label')).trim());
   const lire=async id=>{await nav.service(page,id);await nav.section(page,'temps');await attendre(150);const d=page.locator(TEMPS);
-    return {titre:(await d.locator(':scope > summary h3').evaluate(h=>h.firstChild.textContent)).trim(),
+    return {titre:await titreTemps(d),
       champs:await d.locator('[data-rg-champ="heures"]').evaluateAll(es=>es.filter(e=>e.offsetParent!==null).length),
       table:await d.locator('.se-durees tbody tr').evaluateAll(trs=>trs.map(tr=>[tr.children[0].textContent.trim(),tr.children[1].textContent.trim()])),
       entete:await d.locator('.se-durees thead th').evaluateAll(ths=>ths.map(t=>t.textContent.trim())),
@@ -195,7 +200,7 @@ function sauvegarde(){
   assert.deepEqual([s.titre,s.champs,s.entete,s.table],['Ses durées de lavage',0,['Compagnie','min par vol et par tunnel'],[['Toutes compagnies','30'],['NORD','45']]]);
   // L'armement : ses minutes par compagnie se règlent ici même (le tableau de sa fiche).
   await nav.service(page,'armement');await nav.section(page,'temps');await attendre(150);
-  assert.equal((await page.locator(`${TEMPS} > summary h3`).evaluate(h=>h.firstChild.textContent)).trim(),'Ses minutes par compagnie');
+  assert.equal(await titreTemps(page.locator(TEMPS)),'Ses minutes par compagnie');
   assert.equal(await page.locator(`${TEMPS} [data-rg-champ="heures"]`).count(),0,'l’armement : aucun temps par classe');
   assert.ok(await page.locator(`${TEMPS} .mu-cat-table tbody tr`).count()>=2,'ses minutes, une ligne par compagnie');
   s=await lire('prepa');

@@ -91,8 +91,9 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   await nav.sectionChemin(page,'suivi');
   assert.match(await page.locator('#mu-flux').innerText(),/NEUVE/,'la fiche de son chemin la nomme');
   // Dans le tableau de tous les temps par vol : sa ligne.
-  await nav.aller(page,'mu-services');await page.locator('#mu-services [data-se-panneau=temps]').click();await page.waitForTimeout(400);
-  assert.match(await page.locator('#mu-services').innerText(),/NEUVE/,'le tableau de tous les temps a sa ligne');
+  // (PROMPT 45c c : le lien « Tous les temps par vol : Commandes → », en tête de « Services et équipes » ; le récap des temps.)
+  await nav.tousLesTemps(page);
+  assert.match(await page.locator('#mu-commandes .co-recap').innerText(),/NEUVE/,'le tableau de tous les temps a sa ligne');
 
   /* 4. L'aller-retour de la sauvegarde garde la liste. */
   const apres=await exporter('apres.json');

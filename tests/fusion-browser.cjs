@@ -38,7 +38,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal((await kase('mo')).fusion,'preparation');
   assert.deepEqual((await kase('pr')).lots,[['TX/YC']],'AF quitte la case de la Prépa : les deux cases n’en font qu’une');
   // Le temps : à deux, le poste le plus lent donne le rythme.
-  const bilan=await fiche('.at-fusion-bilan').innerText();
+  // (PROMPT 45c d : le bilan, une phrase longue, se lit derrière le « ? » de la page : nav.note le lit.)
+  const bilan=await nav.note(page,fiche('.at-fusion-bilan'));
   assert.match(bilan,/1 au PRÉPA, 1 au MONTAGE/i);
   const fu=await lot('mo','AF/YC');
   assert.equal(fu.fusion,'preparation');
@@ -52,7 +53,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await pers.fill('1');await pers.dispatchEvent('change');await attendre();
   const seul=await lot('mo','AF/YC');
   assert.ok(Math.abs((seul.fin-seul.debut)-(seul.minutesFusion+seul.minutesIci))<0.01);
-  assert.match(await fiche('.at-fusion-bilan').innerText(),/seule/);
+  assert.match(await nav.note(page,fiche('.at-fusion-bilan')),/seule/);
 
   // 2. La fiche de l'équipe le dit. (Évolution 22 b : « Horaires des équipes », qui le disait aussi, a quitté l'écran.)
   assert.match(await page.locator('#mu-services [data-at="mo"] .mu-badge.chaine').first().innerText(),/PRÉPA à la chaîne/i);
@@ -84,7 +85,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await page.locator('.mu-liste [data-mu-choisir=preparation] .mu-svc-chaine').innerText(),/avec MONTAGE/i);
   assert.match(await page.locator('.mu-liste [data-mu-choisir=prepa] .mu-svc-chaine').innerText(),/\+ PRÉPA/i);
   await page.locator('.mu-liste [data-mu-choisir=preparation]').click();await attendre();
-  assert.match(await page.locator('#mu-services .mu-chaine-bloc').innerText(),/est fait par « Montage AF »[\s\S]*pas besoin d’équipe ici/);
+  // (PROMPT 45c c : l'alerte tient sur une ligne, avec son lien ; ce qu'elle disait en entier est derrière le « ? ».)
+  assert.match((await page.locator('#mu-services .mu-chaine-bloc').innerText()).replace(/\s+/g,' '),/^À la chaîne avec Montage : 1 commande\. Ouvrir Montage →$/);
+  assert.match(await nav.aidePage(page),/est fait par « Montage AF »[\s\S]*pas besoin d’équipe ici/);
   await page.locator('#mu-services .mu-chaine-bloc [data-mu-ouvrir=prepa]').click();await attendre();
   assert.equal(await page.locator('#mu-services .mu-fiche').getAttribute('data-mu-fiche'),'prepa');
   // La fiche de l'équipe s'ouvre d'un clic sur sa ligne du tableau « Ses équipes » (évolution 22 b).

@@ -78,11 +78,15 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   await supprimes();
   const fantomes=page.locator('#mu-services [data-svc-fantomes]');
   assert.match(await fantomes.innerText(),/Armement \(supprimé\)[\s\S]*1 équipe · 1 chemin/,'la page des services le montre');
+  // (PROMPT 45c e : « Points à regarder ici », en tête de « Chemins », est une ligne ; le point se lit dans « Contrôles », et
+  //  son bouton mène aux services supprimés, où « Effacer partout » l'efface.)
   await nav.aller(page,'at-chemins');
-  const points=await page.locator('#at-anomalies').innerText();
+  assert.match((await page.locator('#at-anomalies').innerText()).replace(/\s+/g,' ').trim(),/^\d+ points? à regarder sur les chemins\. Les voir dans Contrôles →$/);
+  const points=await nav.pointsAnciens(page);
   assert.match(points,/« Armement \(supprimé\) » n’existe plus dans l’unité/);
   assert.doesNotMatch(points,/« armement »/,'jamais son identifiant brut');
-  await page.locator('#at-anomalies [data-at-action=fantome-effacer][data-service=armement]').click();await attendre();
+  await page.locator('#mu-pas .ct-point',{hasText:'Armement (supprimé)'}).locator('[data-ct-aller]').click();await attendre();
+  await page.locator('#mu-services [data-svc-effacer=armement]').click();await attendre();
   const reste=await page.evaluate(()=>{const st=Sim.ateliers.state;
     return {cases:st.ateliers.filter(a=>a.service==='armement').length,
       chemins:st.parcours.filter(p=>MoteurProduction.servicesDuParcours(p).includes('armement')).length,
@@ -92,7 +96,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   // un geste ne lui en donne pas. Sans client dans ce chemin, elle en sort. (Avant : le lien « appros>prepa ».)
   assert.deepEqual(reste,{cases:0,chemins:0,lien:[]},'effacé des cases et des chemins');
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.parcours.find(p=>p.id==='pfa').noeuds),['prepa']);
-  assert.equal(await page.locator('#at-anomalies [data-at-action=fantome-effacer]').count(),0);
+  assert.doesNotMatch(await nav.pointsAnciens(page),/Armement \(supprimé\)/,'plus de point');
   await supprimes();
   assert.equal(await fantomes.count(),0,'plus rien à effacer');
 
