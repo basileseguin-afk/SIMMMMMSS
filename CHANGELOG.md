@@ -28,7 +28,8 @@ sans commit.
   n'est pas un pas ; un glissé du curseur, un seul pas. Tests :
   `tests/reglages-defaire-browser.cjs` et `tests/reglages-defaire.test.cjs`
   (nouveaux), `tests/reglages-sections-browser.cjs` (chaque geste se défait de
-  toutes les façons).
+  toutes les façons), `tests/coquille-browser.cjs` (sur « Réglages », Annuler
+  défait aussi le dernier geste sur les équipes).
 - **(c) « Contrôles ».** La ligne « Dernier réglage changé à HH:MM : … » tient
   en moins de douze mots : un texte plus long se coupe, « … » au bout ; le texte
   entier derrière le « ? » de la page (`controles-page.js` `direDernier`,

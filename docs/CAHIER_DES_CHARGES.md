@@ -2261,7 +2261,9 @@ vols », un seul pas, quand on le lâche. La lecture seule verrouille comme
 avant : la page se ferme, ni Ctrl+Z ni ↶ ne changent rien.
 
 **Quatre historiques.** ↶ et ↷ défont et refont, sur « Réglages », le dernier
-geste, quel que soit l'historique qu'il a touché :
+geste, quel que soit l'historique qu'il a touché ; un geste fait sur une autre
+page dans l'un d'eux (une équipe ajoutée dans « Services et équipes »), s'il
+est le dernier, s'y défait aussi :
 
 | Ce qui se règle | Son historique |
 |---|---|
@@ -2301,7 +2303,8 @@ Code : `reglages-defaire.js` (nouveau : `Pile`, `direBareme`,
 notification, par Ctrl+Z, par ↶ et ↷ ; la valeur à l'écran, la valeur gardée
 et le résultat d'une journée ; les saisies refusées, les frappes, la lecture
 seule, les dix sections au budget), `tests/reglages-defaire.test.cjs`
-(nouveau), `tests/reglages-sections-browser.cjs`,
+(nouveau), `tests/reglages-sections-browser.cjs`, `tests/coquille-browser.cjs`
+(sur « Réglages », Annuler défait aussi le dernier geste sur les équipes),
 `tests/controles-page-browser.cjs` et `tests/controles-page.test.cjs`.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
