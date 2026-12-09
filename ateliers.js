@@ -3081,8 +3081,11 @@
       const hote = this.a.hote(); if (hote) hote.dataset.repasVue = this.vueRepas === 'etapes' ? 'etapes' : 'liste';
       this.rendreBarreRepas();
 
-      const exclues = retirees.length ? `<p class="at-exclues">Retirées du programme :
-        ${retirees.map(c => `<button class="at-chip" data-at-action="classe-retablir" data-classe="${esc(c.id)}" title="Remettre cette commande au programme">${pic('recommencer')}${esc(c.id)}</button>`).join(' ')}</p>` : '';
+      // Les commandes retirées du programme : la liste plate de « Chemins › Commandes retirées » (PROMPT 45d d ; avant,
+      // une suite de pastilles « ↺ ») ; une rangée par commande, et son geste au bout, qui écrit ce qu'il écrivait.
+      const exclues = retirees.length ? `<section class="at-retirees"><p class="mu-sous-titre">Retirées du programme</p><ul class="at-retirees-liste">${retirees.map(c =>
+        `<li><span><span class="puce-classe" data-cab="${esc(c.cabine)}"></span>${esc(P.libelleClasse(c.id))}</span>
+          <button type="button" class="btn btn-sm" data-at-action="classe-retablir" data-classe="${esc(c.id)}">La remettre au programme</button></li>`).join('')}</ul></section>` : '';
 
       if (!classes.length) {
         box.innerHTML = exclues +

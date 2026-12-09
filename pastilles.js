@@ -192,7 +192,7 @@
    * Seuls les textes posés directement dans ces éléments sont lus ; une phrase n'y est jamais habillée (`lire`).
    */
   const LIEUX = [
-    '#at-classes tbody th[data-classe]', '.at-exclues .at-chip',                 // « Commandes » : la rangée, les commandes retirées
+    '#at-classes tbody th[data-classe]', '.at-retirees li > span',              // « Commandes » : la rangée, les commandes retirées (45d)
     '.qf-id > b',                                                                 // les étapes de chaque commande
     '.vp-table tbody th[scope="row"] + td', '#flight-rows td small',              // les vols : la compagnie d'un vol, au programme et aux départs
     '.tp-table td small',                                                         // les stocks : la commande qui attend

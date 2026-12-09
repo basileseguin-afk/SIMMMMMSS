@@ -27,7 +27,12 @@
  *  10. « Programme des vols » juste après l'import d'un export fictif de l'ERP qui écarte des livraisons pour chaque raison
  *      (retouche 45b.1 d) : le budget tenu ; du rapport, la page ne garde qu'une ligne de moins de 12 mots et « Voir le
  *      rapport », qui l'ouvre dans un panneau à côté, où rien ne se replie ; un seul panneau à la fois ; la ligne reste
- *      quand on revient sur la page ; un import sans rien d'écarté le dit ; ↶ retire la ligne.
+ *      quand on revient sur la page ; un import sans rien d'écarté le dit ; ↶ retire la ligne ;
+ *  11. « Détails › Commandes » avec cinq commandes retirées du programme (PROMPT 45d d), retirées à la souris dans
+ *      « Chemins › Commandes retirées » : la liste plate de « Chemins » (un titre « Retirées du programme », une rangée par
+ *      commande, « La remettre au programme » au bout), plus de pastilles « ↺ » ; la page tient le budget, la fenêtre ne
+ *      défile pas, le tableau reste lisible, la liste longue défile dans sa zone ; le geste écrit ce qu'il écrivait (la
+ *      commande revient au programme) et se défait (« Annuler ») ; en lecture seule, la liste se lit, son geste se cache.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), path = require('node:path'), crypto = require('node:crypto');
 const nav = require('./nav.cjs');
@@ -149,6 +154,70 @@ async function commandes(page, theme) {
   await vue('liste').click(); await attendre(page, 300);
   assert.equal(await page.locator('#at-etapes .qf').count(), 0, 'sous « Liste », les étapes ne se dessinent pas');
   void theme;
+}
+
+/** 11. « Détails › Commandes » avec cinq commandes retirées du programme (PROMPT 45d d). */
+async function cinqRetirees(page, theme, unite) {
+  const ou = theme + ', ' + unite + ', cinq commandes retirées';
+  const exclues = () => page.evaluate(() => [...(Sim.ateliers.state.exclues || [])]);
+  const avant = await exclues();
+  // Retirées à la souris, dans « Chemins › Commandes retirées » : « Retirer une commande du programme ».
+  await nav.aller(page, 'mu-flux'); await attendre(page, 300);
+  await nav.sectionChemin(page, 'commandes');
+  for (let i = 0; i < 5; i++) { await page.locator('#mu-flux [data-ch-exclure]').selectOption({ index: 1 }); await attendre(page, 400); }
+  const ids = (await exclues()).filter(x => !avant.includes(x));
+  assert.equal(ids.length, 5, ou + ' : cinq commandes retirées à la souris');
+  await nav.aller(page, 'at-repas', { panneau: false }); await attendre(page, 450);
+  // La liste plate : un titre, une rangée par commande, le geste écrit au bout ; plus de pastilles.
+  const bloc = page.locator('#at-classes .at-retirees');
+  assert.equal(L.net(await bloc.locator('.mu-sous-titre').innerText()), 'Retirées du programme', ou + ' : le titre');
+  const lignes = await bloc.locator('.at-retirees-liste > li').evaluateAll(ls => ls.map(l => {
+    const b = l.querySelector('button'); return [b && b.dataset.classe, b && b.textContent.trim(), !!l.querySelector('.puce-classe')];
+  }));
+  assert.equal(lignes.length, await page.evaluate(() => Sim.ateliers.retirees.length), ou + ' : une rangée par commande retirée');
+  for (const id of ids) assert.ok(lignes.some(([c]) => c === id), ou + ' : une rangée pour la commande retirée');
+  assert.ok(lignes.every(([, t, puce]) => t === 'La remettre au programme' && puce), ou + ' : « La remettre au programme » au bout de chaque rangée');
+  assert.equal(await page.locator('#at-classes .at-chip, .at-exclues').count(), 0, ou + ' : plus de pastilles « ↺ »');
+  // Le budget : la liste est une liste plate (ses rangées et leurs gestes ne comptent pas) ; la fenêtre ne défile pas.
+  const m = await L.mesurer(page, 'at-repas');
+  assert.deepEqual(m.ecart, {}, ou + ' : ' + L.dire('at-repas', m));
+  assert.ok(m.listes.includes('.at-retirees-liste : ' + lignes.length + ' rangées'), ou + ' : la mesure la lit en liste plate : ' + JSON.stringify(m.listes));
+  assert.ok(m.gestes.liste > 0 && !m.detail.boutons.some(b => /remettre/i.test(b)), ou + ' : ses gestes sont ceux d’une rangée : ' + JSON.stringify(m.gestes));
+  // Longue, la liste défile dans sa zone (le tableau garde la sienne) : sa dernière rangée s'atteint à la molette, la
+  // fenêtre ne bouge pas, et la page tient encore le budget.
+  const ul = bloc.locator('.at-retirees-liste');
+  const z = await ul.evaluate(u => ({ defile: getComputedStyle(u).overflowY, deborde: u.scrollHeight > u.clientHeight + 1 }));
+  assert.equal(z.defile, 'auto', ou + ' : la liste défile dans sa zone');
+  if (z.deborde) {
+    await ul.hover(); await page.mouse.wheel(0, 2000); await attendre(page, 300);
+    const fin = await ul.evaluate(u => { const r = u.lastElementChild.querySelector('button').getBoundingClientRect(), z = u.getBoundingClientRect();
+      return { vue: r.top >= z.top - 1 && r.bottom <= z.bottom + 1, fenetre: document.scrollingElement.scrollTop }; });
+    assert.deepEqual(fin, { vue: true, fenetre: 0 }, ou + ' : la molette atteint la dernière rangée, la fenêtre ne bouge pas');
+    const m2 = await L.mesurer(page, 'at-repas');
+    assert.deepEqual(m2.ecart, {}, ou + ', la liste au bas de sa zone : ' + L.dire('at-repas', m2));
+    await ul.evaluate(u => { u.scrollTop = 0; });
+  }
+  const tailles = await page.evaluate(() => ({ fenetre: document.scrollingElement.scrollHeight <= innerHeight + 1,
+    tableau: document.querySelector('#at-classes .at-cadre').getBoundingClientRect().height }));
+  assert.equal(tailles.fenetre, true, ou + ' : la fenêtre ne défile pas');
+  assert.ok(tailles.tableau > 150, ou + ' : le tableau des commandes reste lisible sous la liste : ' + tailles.tableau);
+  // Le geste écrit ce qu'il écrivait : la commande revient au programme ; « Annuler » la retire de nouveau (sur
+  // « Détails », ↶ n'a rien à annuler, comme avant).
+  const avantGeste = await exclues();
+  await bloc.locator(`[data-at-action="classe-retablir"][data-classe="${ids[0]}"]`).click(); await attendre(page, 400);
+  assert.deepEqual(await exclues(), avantGeste.filter(x => x !== ids[0]), ou + ' : la commande revient au programme');
+  assert.equal(await bloc.locator('.at-retirees-liste > li').count(), lignes.length - 1, ou + ' : sa rangée s’en va');
+  await page.locator('#notifs .notif .notif-annuler').last().click(); await attendre(page, 400);
+  assert.deepEqual((await exclues()).slice().sort(), avantGeste.slice().sort(), ou + ' : « Annuler », dans sa notification, la retire de nouveau');
+  // En lecture seule, la liste se lit ; son geste ne se montre plus.
+  await page.locator('#btn-lecture-seule').click(); await attendre(page, 400);
+  assert.equal(await page.evaluate(() => document.body.dataset.lecture), 'seule');
+  assert.equal(await bloc.locator('.at-retirees-liste > li').first().isVisible(), true, ou + ' : en lecture seule, la liste se lit');
+  assert.equal(await bloc.locator('[data-at-action="classe-retablir"]:visible').count(), 0, ou + ' : en lecture seule, le geste ne se montre plus');
+  await page.locator('#btn-lecture-seule').click(); await attendre(page, 400);
+  // Toutes reviennent au programme, par leur geste.
+  for (const id of ids) { await bloc.locator(`[data-at-action="classe-retablir"][data-classe="${id}"]`).click(); await attendre(page, 350); }
+  assert.deepEqual((await exclues()).slice().sort(), avant.slice().sort(), ou + ' : toutes reviennent');
 }
 
 /** Le « ? » de la page ouverte : il s'ouvre à côté ; son texte ; Échap le referme. */
@@ -478,6 +547,7 @@ async function principal() {
       await planche(page);
       await direct(page);
       await rapportImport(page, theme);
+      await cinqRetirees(page, theme, 'fictive');
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
@@ -485,6 +555,7 @@ async function principal() {
       const { page, erreurs, site } = await ouvrir(browser, 'grande', 'clair');
       await resultat(page, 'grande');
       await budget(page, 'clair', 'grande');
+      await cinqRetirees(page, 'clair', 'grande');
       assert.deepEqual(erreurs, [], 'aucune erreur de page');
       await site.effacer(); await page.close();
     }
