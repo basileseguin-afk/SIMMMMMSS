@@ -5,6 +5,40 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
+
+Chaque geste des dix sections de « Réglages », et « Remettre les temps par vol
+d'exemple », affiche une notification qui dit ce qui a changé, en moins de
+douze mots, avec « Annuler » ; Ctrl+Z et ↶ le défont, ↷ le refait, sur la page
+(règle 19 de la charte). Aucun calcul ne change ; la sauvegarde non plus ;
+`moteur/`, `v2/` et les jumeaux ne changent pas. (a) est le tableau du rapport,
+sans commit.
+
+- **(b) Tout se défait.** Les horaires des vols (le décalage, « Repas prêts …
+  avant le départ ») et les seuils d'alerte ont leur historique
+  (`reglages-defaire.js`, nouveau : `Pile`) ; sur « Réglages », ↶ et ↷ jouent
+  aussi celui des équipes (les retours et le matériel, « Qui peut aider qui »,
+  les repas spéciaux) et ces deux-là (`sim.js`, `HISTOIRES_DES_PAGES`). Le
+  rythme, une pause et la présence, que `reglages.js` (commun avec la version 2)
+  ne dit que par « … enregistré(e). », ont une notification qui dit leur valeur
+  (`sim.js` `direLeBareme`, `reglages-defaire.js` `direBareme`) ; le matériel
+  aussi (`ateliers.js` `direMateriel`). Les phrases de douze mots ou plus sont
+  raccourcies (`sim.js` ; « Remettre les temps par vol d'exemple » par
+  `outils/vocabulaire-regles.cjs`, `mots/reglages.js`). Une saisie refusée
+  n'est pas un pas ; un glissé du curseur, un seul pas. Tests :
+  `tests/reglages-defaire-browser.cjs` et `tests/reglages-defaire.test.cjs`
+  (nouveaux), `tests/reglages-sections-browser.cjs` (chaque geste se défait de
+  toutes les façons).
+- **(c) « Contrôles ».** La ligne « Dernier réglage changé à HH:MM : … » tient
+  en moins de douze mots : un texte plus long se coupe, « … » au bout ; le texte
+  entier derrière le « ? » de la page (`controles-page.js` `direDernier`,
+  `couperMots`, `aideDernier` ; `sim.js` `AIDES_DE_PAGE` ; `index.html`). Tests :
+  `tests/controles-page.test.cjs`, `tests/controles-page-browser.cjs` (la
+  notification la plus longue de l'outil).
+- **(d) Les documents.** `docs/decisions.md` (deux lignes du 2026-12-09),
+  `docs/CAHIER_DES_CHARGES.md` (« Tout réglage de « Réglages » se défait »), ce
+  journal.
+
 ## 2026-12-09 — Prompt 45d : évolution 36, les sections de « Réglages » tiennent le budget de la charte
 
 Les dix sections de « Réglages » tiennent le budget de la règle 8, sans écart

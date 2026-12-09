@@ -2235,6 +2235,75 @@ budget, réglages éteints puis allumés), `tests/six-pages-charte-browser.cjs`
 (cinq commandes retirées), `tests/reglages-page.test.cjs` et les tests des
 pages.
 
+### Tout réglage de « Réglages » se défait (version 1, évolution 37)
+
+La règle 19 de la charte : « Tout réglage se défait. « Annuler » et Ctrl+Z
+partout ; chaque saisie affiche une notification avec « Annuler ». » Sur
+« Réglages », ce n'était pas le cas : les horaires des vols, les retours et le
+matériel, les seuils d'alerte n'avaient ni notification, ni Ctrl+Z, ni ↶ ; une
+case de « Qui peut aider qui » et les repas spéciaux par cabine ne se
+défaisaient que par « Annuler » dans leur notification ; le rythme, une pause
+et la présence se défaisaient, sans rien dire. Maintenant, chaque geste des dix
+sections, et « Remettre les temps par vol d'exemple » :
+
+- affiche une notification qui dit ce qui a changé, en moins de douze mots,
+  avec « Annuler » (« Délai après atterrissage : 40 min. », « Pause 1 : 20 min,
+  après 180 min de travail. », « Retard : 5 min. ») ;
+- se défait par Ctrl+Z et par ↶, et se refait par ↷, tant qu'on est sur la
+  page ;
+- une fois défait, l'écran montre l'ancienne valeur, le calcul est celui
+  d'avant, et l'état « Non sauvegardé » suit (un retour en arrière s'écrit).
+
+Une saisie refusée (règle 21) n'entre pas dans l'historique : un ↶ juste après
+défait ce qui la précédait. Plusieurs frappes dans un champ font un seul pas, à
+la sortie du champ ou à la validation ; un glissé du curseur « Décaler tous les
+vols », un seul pas, quand on le lâche. La lecture seule verrouille comme
+avant : la page se ferme, ni Ctrl+Z ni ↶ ne changent rien.
+
+**Quatre historiques.** ↶ et ↷ défont et refont, sur « Réglages », le dernier
+geste, quel que soit l'historique qu'il a touché :
+
+| Ce qui se règle | Son historique |
+|---|---|
+| Rythme de travail, pauses et présence, heures supplémentaires, renforts (marche, efficacités, délai, heures supplémentaires), ordre des lots, « Remettre les temps par vol d'exemple » | Les temps par vol et les règles de poste (`reglages.js`, commun avec la version 2, qui ne change pas). |
+| Retours des vols à la plonge, matériel en boucle, « Qui peut aider qui », repas spéciaux par cabine | Les équipes (`ateliers.js`). |
+| Horaires des vols : le décalage, « Repas prêts … avant le départ » | Nouveau (`reglages-defaire.js`) ; ils valent le temps de la page, hors de la sauvegarde, comme avant. |
+| Seuils d'alerte, « Revenir aux défauts » | Nouveau (`reglages-defaire.js`) ; l'entrée gardée par le navigateur ne change pas de forme. |
+
+`reglages.js` ne dit le rythme, une pause et la présence que par
+« … enregistré(e). », une routine que les notifications taisent : la version 1
+ajoute, quand le geste a fait un pas, une notification qui dit ce qui a changé
+(`sim.js`, `direLeBareme` ; `reglages-defaire.js`, `direBareme`). Les phrases
+de douze mots ou plus sont raccourcies (heures supplémentaires, renforts,
+ordre strict, « Qui peut aider qui », « Revenir au défaut », « Matériel en
+boucle », « Remettre les temps par vol d'exemple », par la règle de
+vocabulaire).
+
+**« Contrôles » : la ligne du dernier réglage.** « Dernier réglage changé à
+14:32 : » suivi du texte de la dernière notification tient en moins de douze
+mots : un texte plus long se coupe, « … » au bout ; le texte entier se lit
+derrière le « ? » de la page, sous « Le dernier réglage changé ». Le test de la
+page le vérifie avec la notification la plus longue de l'outil (un nom de
+compagnie changé, ses vols suivis par une règle d'import, deux noms de
+40 signes).
+
+Aucun calcul ne change ; la sauvegarde non plus. Ce qui ne se défait pas
+ailleurs dans l'outil est relevé dans le rapport du PROMPT 45e, sans être
+corrigé.
+
+Code : `reglages-defaire.js` (nouveau : `Pile`, `direBareme`,
+`direHoraires`), `sim.js` (les piles `ho` et `se`, `HISTOIRES_DES_PAGES`,
+`direLeBareme`, les messages raccourcis, `AIDES_DE_PAGE.controles`),
+`ateliers.js` (`direMateriel`), `controles-page.js` (`direDernier`,
+`couperMots`, `aideDernier`), `outils/vocabulaire-regles.cjs` et
+`mots/reglages.js`, `index.html`. Contrôlé par
+`tests/reglages-defaire-browser.cjs` (nouveau : chaque geste par sa
+notification, par Ctrl+Z, par ↶ et ↷ ; la valeur à l'écran, la valeur gardée
+et le résultat d'une journée ; les saisies refusées, les frappes, la lecture
+seule, les dix sections au budget), `tests/reglages-defaire.test.cjs`
+(nouveau), `tests/reglages-sections-browser.cjs`,
+`tests/controles-page-browser.cjs` et `tests/controles-page.test.cjs`.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
