@@ -236,13 +236,15 @@
   /** Des caractères gardés (le navigateur en compte un pour chacun), en Mo, à deux décimales : « 0,52 Mo ». */
   const enMo = n => (Math.max(0, n || 0) / MO).toFixed(2).replace('.', ',') + ' Mo';
   /**
-   * Ce que le navigateur garde, en mots : l'unité, les vols chargés, les mois passés, les calages — ce qui n'y est pas
-   * ne se dit pas. `articles` : « les 6 mois passés et les 3 calages » (la question) ; sinon « 6 mois passés et 3 calages ».
-   * @param {{vols?:boolean, mois?:number, calages?:number}} o
+   * Ce que le navigateur garde, en mots : l'unité, ses horaires des vols, les vols chargés, les mois passés, les
+   * calages — ce qui n'y est pas ne se dit pas. `articles` : « les 6 mois passés et les 3 calages » (la question) ; sinon
+   * « 6 mois passés et 3 calages ». `horaires` (évolution 38) : les horaires des vols ne sont pas à leurs défauts.
+   * @param {{horaires?:boolean, vols?:boolean, mois?:number, calages?:number}} o
    */
   function ceQuiVit(o, articles) {
     const compte = (n, un, plusieurs, seul) => (articles ? (n > 1 ? 'les ' + n + ' ' + plusieurs : seul) : n + ' ' + (n > 1 ? plusieurs : un));
     const l = ['l’unité'];
+    if (o.horaires) l.push('les horaires des vols');
     if (o.vols) l.push('les vols chargés');
     if (o.mois > 0) l.push(compte(o.mois, 'mois passé', 'mois passés', 'le mois passé'));
     if (o.calages > 0) l.push(compte(o.calages, 'calage', 'calages', 'le calage'));
@@ -260,7 +262,7 @@
   /**
    * Les textes de la question « Remettre l'outil à zéro ? » : ce qui sera effacé, et ce qui serait perdu depuis la
    * dernière sauvegarde (`derniere`, ISO ; aucune : tout).
-   * @param {{vols?:boolean, mois?:number, calages?:number, derniere?:string|null}} o
+   * @param {{horaires?:boolean, vols?:boolean, mois?:number, calages?:number, derniere?:string|null}} o
    * @returns {{titre:string, efface:string, perte:string}}
    */
   function questionRemise(o = {}) {
@@ -345,7 +347,7 @@
   /**
    * Ce que l'outil garde dans ce navigateur, en une rangée de la vue « Sauvegarde » (PROMPT 45c g) : « Ce que l'outil
    * garde dans ce navigateur : l'unité, les vols chargés et 2 calages. »
-   * @param {{vols?:boolean, mois?:number, calages?:number}} o
+   * @param {{horaires?:boolean, vols?:boolean, mois?:number, calages?:number}} o
    */
   function direGarde(o = {}) {
     return 'Ce que l’outil garde dans ce navigateur : ' + ceQuiVit(o) + '.';

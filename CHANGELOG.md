@@ -94,6 +94,42 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   `README.md`, ce journal ; l'en-tête de `direct-scene.js` dit la règle 18 au
   lieu de « Rien n'est décoratif ».
 
+## 2026-12-10 — Prompt 45f : évolution 38, les horaires des vols se gardent ; « Détails » se défait
+
+Deux questions du rapport du PROMPT 45e, tranchées par le chef de projet.
+Aucun calcul ne change : à réglages égaux, la journée est celle de la base ;
+`moteur/`, `v2/` et les jumeaux ne changent pas.
+
+- **(a) Les horaires des vols dans la sauvegarde.** Le décalage de tous les
+  vols et « Repas prêts … avant le départ » se gardent dans une entrée neuve,
+  `ory-horaires-vols-v1` (`horaires-vols.js`, nouveau), absente à leurs
+  défauts : un navigateur qui n'y a jamais touché, et son fichier, ne changent
+  pas. La page la lit au démarrage ; chaque geste l'écrit (« Non sauvegardé »,
+  défait aussi) ; « Tout sauvegarder », « Exporter sans les vols » et la page
+  de secours la portent ; une sauvegarde sans elle remet les défauts (la
+  question le dit) ; « Remettre l'outil à zéro » la retire et la nomme. Le code
+  d'avant lit un fichier qui la porte sans erreur, et l'ignore. « Contrôles »
+  dit un décalage qui n'est pas nul, en information, avec un bouton vers
+  « Réglages › Horaires des vols » (`sim.js`, `controles-page.js`,
+  `fichiers-page.js`, `secours.html`, `index.html`). Tests :
+  `tests/horaires-vols.test.cjs` et `tests/horaires-vols-browser.cjs`
+  (nouveaux), `tests/etat-sauvegarde.test.cjs` (12 parties),
+  `tests/controles-page.test.cjs`, `tests/fichiers-page.test.cjs`,
+  `tests/reglages-defaire-browser.cjs` (les deux gestes des horaires changent
+  l'état de sauvegarde).
+- **(b) « Détails » se défait.** Les quatre pages « Détails » jouent
+  l'historique des équipes : « La remettre au programme » (« Détails ›
+  Commandes ») et les gestes de la carte du handling (« Détails › Vols ») se
+  défont par ↶ et Ctrl+Z et se refont par ↷ ; la carte du handling suit
+  (`sim.js`, `HISTOIRES_DES_PAGES`). Test : `tests/details-defaire-browser.cjs`
+  (nouveau).
+- **(c) Les documents.** `docs/decisions.md` (trois lignes du 2026-12-10 ; la
+  ligne du 2026-12-09 sur « Réglages » ne dit plus que les horaires restent
+  hors de la sauvegarde), `docs/CAHIER_DES_CHARGES.md` (« Les horaires des vols
+  se gardent ; « Détails » se défait »), `docs/BANC_ESSAI.md` (les outils ne
+  lisent pas l'entrée : leurs horaires viennent de `options.json`), le README,
+  ce journal.
+
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 
 Chaque geste des dix sections de « Réglages », et « Remettre les temps par vol

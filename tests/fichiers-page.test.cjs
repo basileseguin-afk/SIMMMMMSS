@@ -147,3 +147,10 @@ test('PROMPT 45c (g) : ce que l’outil garde dans ce navigateur, en une rangée
   assert.equal(F.direGarde({ vols: true }), 'Ce que l’outil garde dans ce navigateur : l’unité et les vols chargés.');
   assert.equal(F.direGarde({ vols: true, mois: 6, calages: 1 }), 'Ce que l’outil garde dans ce navigateur : l’unité, les vols chargés, 6 mois passés et 1 calage.');
 });
+
+test('PROMPT 45f (a) : les horaires des vols, gardés hors de leurs défauts, se comptent dans ce que l’outil garde et dans ce que la remise à zéro efface', () => {
+  assert.equal(F.direGarde({ horaires: true }), 'Ce que l’outil garde dans ce navigateur : l’unité et les horaires des vols.');
+  assert.equal(F.direGarde({ horaires: true, vols: true, calages: 2 }), 'Ce que l’outil garde dans ce navigateur : l’unité, les horaires des vols, les vols chargés et 2 calages.');
+  assert.equal(F.questionRemise({ horaires: true }).efface, 'Tout ce que ce navigateur garde sera effacé : l’unité et les horaires des vols. L’outil repart vide, comme au premier jour.');
+  assert.ok(F.estEntreeDeLOutil('ory-horaires-vols-v1'), 'la remise à zéro efface l’entrée');
+});

@@ -326,3 +326,19 @@ test('PROMPT 45c (e) : un point de l’organisation d’avant (« Points à rega
   for (const a of ['handling-convertir', 'boutiques', 'avant-fonte', 'oublier-copie']) assert.match(h, new RegExp('data-ct-action="' + a + '"'), a);
   assert.equal((h.match(/btn-play/g) || []).length, 0, 'aucun bouton plein : rien n’est bloquant');
 });
+
+test('PROMPT 45f (a) : le point du décalage des vols est une information ; il mène à « Réglages », sur la section « Horaires des vols »', () => {
+  const H = require('../horaires-vols.js');
+  const nom = id => (id === 'rg-simulation' ? 'Réglages' : id);
+  const p = H.point({ decalage: 10 });
+  assert.deepEqual(C.destination(p), { page: 'rg-simulation', lieu: 'horaires' });
+  assert.deepEqual(C.boutons(p, nom), [{ page: 'rg-simulation', lieu: 'horaires', texte: 'Voir dans Réglages › Horaires des vols' }]);
+  const [l] = A.lister({ points: [p] });
+  assert.ok(!A.estProbleme(l), 'une information : elle ne compte pas parmi les points à corriger');
+  const h = C.html([l], { etat: 'ok', nomPage: nom });
+  assert.match(h, /Les vols sont décalés de \+10 min\./);
+  assert.match(h, /data-ct-aller="0" data-ct-page="rg-simulation">Voir dans Réglages › Horaires des vols →<\/button>/);
+  assert.equal((h.match(/btn-play/g) || []).length, 0, 'aucun bouton plein : rien n’est bloquant');
+  // Sans lieu, la page seule.
+  assert.deepEqual(C.destination({ niveau: 'information', titre: 'x', page: 'rg-simulation' }), { page: 'rg-simulation' });
+});
