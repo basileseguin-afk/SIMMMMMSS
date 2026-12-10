@@ -341,3 +341,26 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-r-pourquoi{display:inline-flex;align-items:center;gap:6px;color:var(--ds-texte-1)}
 .pv-r-n{color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
 .pv-tous{white-space:nowrap}
+
+/* ---- « Par service » (évolution 39 d) ------------------------------------------------------------------------ */
+/* Les choix de la vue : la mesure, le mois. */
+.pv-choix{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-5)}
+.pv-champ{display:flex;align-items:center;gap:6px;font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+/* Le tableau : la rangée « Unité » d'abord, séparée des services ; les nombres alignés à droite, en couleur de texte. */
+.pv-services{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13)}
+.pv-services caption{caption-side:top;text-align:left;padding:0 0 var(--ds-e-2);color:var(--ds-texte-2);font-size:var(--ds-t-13)}
+.pv-services th,.pv-services td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle}
+.pv-services thead th{white-space:nowrap;text-align:left;position:sticky;top:var(--pv-haut,0px);z-index:2;background:var(--ds-surface-1)}
+.pv-services thead th.pv-n{text-align:right}
+.pv-services tbody th{text-align:left;font-weight:var(--ds-g-normal);white-space:nowrap}
+.pv-services tr.pv-unite>*{font-weight:var(--ds-g-fort);border-bottom:1px solid var(--ds-bordure-forte)}
+.pv-services .pv-quand{display:inline-flex;align-items:center;gap:5px;margin-left:6px;color:var(--ds-texte-2);font-weight:var(--ds-g-normal)}
+#pv-periode a.pv-lien-service{color:var(--ds-texte-1);text-decoration:underline;text-decoration-color:var(--ds-bordure-forte);text-underline-offset:3px}
+#pv-periode a.pv-lien-service:hover{text-decoration-color:currentColor}
+/* La petite courbe : la ligne des personnes (ou de la mesure), le jour le plus chargé ; sa bulle passe au-dessus. */
+.pv-mini-td{width:160px;padding-top:2px;padding-bottom:2px}
+.pv-mini{display:inline-block;line-height:0;border-radius:var(--ds-r-1)}
+.pv-mini .pvg-bulle{line-height:1.4;white-space:nowrap;max-width:none;z-index:6}
+.pvg-mini-ligne{fill:none;stroke:var(--ds-d1);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.pvg-mini-incomplet{fill:var(--ds-surface-1);stroke:var(--ds-texte-3);stroke-width:1.2}
+.pvg-mini .pvg-curseur{stroke:var(--ds-texte-2);stroke-width:1}

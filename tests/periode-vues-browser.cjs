@@ -14,18 +14,8 @@
  *      clavier) ; « ‹ » et « › » sur deux mois ; les trois jours à regarder ; « Tous les jours → » ;
  *   4. chaque vue tient le budget de la règle 8, en haut et en bas de sa zone, dans les deux thèmes, sur les deux unités.
  * Unité, vols, compagnies et équipes fictifs. */
-const assert = require('node:assert/strict'), path = require('node:path');
-const nav = require('./nav.cjs'), F = require('./plan-rejoue-fictif.cjs'), T = require('./periode-vues-fictif.cjs'), LC = require('./lire-charte.cjs');
-const { pathToFileURL } = require('node:url');
-const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright') : 'playwright');
-const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
-const VUES = ['ensemble', 'services', 'jours', 'calage'];
-/** Une seconde au plus pour passer d'une vue à l'autre (règle 20). */
-const SECONDE = 1000;
-const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-const jourCourt = d => JOURS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + d.slice(8, 10) + '/' + d.slice(5, 7);
-const fr = (x, k = 0) => (Math.round(x * 10 ** k) / 10 ** k + 0).toLocaleString('fr-FR', { maximumFractionDigits: k }).replace(/\s+/g, ' ');
-const net = s => String(s || '').replace(/\s+/g, ' ').trim();
+const assert = require('node:assert/strict');
+const { nav, VUES, SECONDE, jourCourt, net, fr, lancer, ouvrir, simuler, vue, budget } = require('./periode-vues-page.cjs');
 
 /** Ce que le bilan dit, sans passer par la page : les jours, leur état, les quatre chiffres, les jours à regarder. */
 function attendu(b, vols) {
@@ -61,28 +51,6 @@ const ENSEMBLE = () => {
     legendeMois: [...document.querySelectorAll('#pv-periode .pvm-legende .pvm-l')].map(e => e.dataset.etat + ':' + n(e.textContent)),
     regarder: [...document.querySelectorAll('#pv-periode .pv-regarder .pv-rangee')].map(li => ({ date: li.dataset.pvRegarder, raison: li.dataset.raison, texte: n(li.textContent) })) };
 };
-
-/** Mesurer la vue au budget de la règle 8, en haut puis en bas de sa zone (l'en-tête et les vues restent en haut). */
-async function budget(page, U, vue, bilan) {
-  const zone = '#journee-periode > .page-zone';
-  const r = [];
-  // Au repos : ni survol ni focus dans un graphique ou le calendrier (leurs bulles sont passagères).
-  await page.mouse.move(1, 1); await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); }); await page.waitForTimeout(60);
-  for (const ou of ['haut', 'bas']) {
-    await page.evaluate(([z, ou]) => { const e = document.querySelector(z); e.scrollTop = ou === 'haut' ? 0 : e.scrollHeight; }, [zone, ou]); await page.waitForTimeout(120);
-    const m = await LC.mesurer(page, 'j-periode');
-    assert.deepEqual(m.ecart, {}, LC.dire(U + vue + ', ' + ou, m));
-    assert.ok(m.mesures.deplier === 0 && m.mesures.phrases <= 1, U + vue + ', ' + ou + ' : ' + JSON.stringify(m.mesures));
-    r.push(ou + ' ' + JSON.stringify(m.mesures));
-    const tete = await page.evaluate(() => { const h = document.querySelector('#pv-periode .pv-haut').getBoundingClientRect(), z = document.querySelector('#journee-periode > .page-zone').getBoundingClientRect(); return h.top >= z.top - 1 && h.bottom <= z.bottom; });
-    assert.ok(tete, U + vue + ', ' + ou + ' : l’en-tête et les vues restent visibles');
-  }
-  await page.evaluate(z => { document.querySelector(z).scrollTop = 0; }, zone);
-  bilan.push(U + vue + ' au budget : ' + r.join(' ; '));
-}
-
-/** Choisir une vue à la souris. */
-const vue = async (page, v) => { await page.locator('#pv-periode .pv-vues [data-pv="vue"][data-vue="' + v + '"]').click(); await page.waitForTimeout(150); };
 
 /** La vue d'ensemble, contre le bilan : les chiffres, la courbe, les barres, le calendrier, les jours à regarder. */
 async function ensemble(page, U, bilan, o = {}) {
@@ -168,25 +136,8 @@ async function ensemble(page, U, bilan, o = {}) {
   bilan.push(U + 'vue d’ensemble : les quatre chiffres du bilan, la courbe (' + n + ' jours), les heures sup sur le même axe, le mois (' + duMois.length + ' jours), les trois jours à regarder');
 }
 
-/** Une unité, un programme, un thème : la page chargée et la période simulée. */
-async function ouvrir(browser, unite, jours, theme) {
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
-  const page = await ctx.newPage(), erreurs = [];
-  page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
-  const U = T.UNITES[unite];
-  const site = await F.charger(page, nav, URL_V1, { sauvegarde: U.sauvegarde(), csv: U.csv(jours, '2031-03-01'), pageId: 'j-periode' });
-  if (theme === 'sombre') await page.evaluate(() => { document.documentElement.dataset.theme = 'sombre'; });
-  return { ctx, page, erreurs, site };
-}
-async function simuler(page) {
-  await page.locator('#journee-periode [data-pv=lancer]').click();
-  await page.waitForFunction(() => Sim.periode.etat() === 'a-jour', null, { timeout: 300000 });
-  await page.evaluate(() => document.querySelectorAll('.notif .notif-fermer').forEach(b => b.click()));
-  await page.waitForTimeout(200);
-}
-
 (async () => {
-  const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH, args: ['--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--no-zygote', '--single-process'] } : {}) });
+  const browser = await lancer();
   const bilan = [];
   try {
     // ---- L'unité fictive, un mois, thème clair : l'en-tête, les quatre vues, la vue d'ensemble. ----

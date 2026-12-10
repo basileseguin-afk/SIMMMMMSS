@@ -193,7 +193,8 @@
     const serie = x.jours.map(w => ({ date: w.date, complet: !!w.complet, v: valeur(w) }));
     const resume = moyenne => (id ? PV().valeurService(m, id, cumul(moyenne)) : PV().valeurUnite(m, x.complets, cumul(moyenne)));
     const pic = plusHaut(serie, p => p.v), t = x.bloc.total, s = id ? (t.services || {})[id] : t;
-    return { id, serie, moyenne: resume(true), total: m.personnes ? null : resume(false), pic: pic ? { date: pic.date, v: pic.v } : null,
+    // Un jour le plus chargé à 0 (un service sans personne, une mesure nulle partout) ne se nomme pas.
+    return { id, serie, moyenne: resume(true), total: m.personnes ? null : resume(false), pic: pic && pic.v > 0 ? { date: pic.date, v: pic.v } : null,
       heuresSup: s ? s.heuresSup || 0 : null, retards: s ? s.commandesEnRetard || 0 : null };
   }
   /** « Par service » : la rangée « Unité », puis une par service, dans l'ordre donné. `services` : [{ id, nom }]. */

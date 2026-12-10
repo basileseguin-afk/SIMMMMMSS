@@ -30,7 +30,8 @@
   const fini = x => typeof x === 'number' && Number.isFinite(x);
   const f1 = x => x.toFixed(1);
   /** Des heures, depuis des minutes : « 30 h », « 2,5 h ». */
-  const heures = min => nombre((min || 0) / 60, 1) + ' h';
+  /** Des heures : une décimale sous 10 h, des heures entières au-delà (comme le chiffre « Heures sup »). */
+  const heures = min => { const h = (min || 0) / 60; return nombre(h, h < 10 ? 1 : 0) + ' h'; };
 
   /** Un haut d'échelle « rond » au-dessus de `v` : 1, 2, 5 × 10^k. */
   function hautRond(v) {
@@ -237,8 +238,10 @@
     if (b.textContent !== texte) b.textContent = texte;
     b.hidden = false;
     const l = b.offsetWidth, w = cadre.clientWidth;
+    // Un petit cadre (`data-bulle-libre` : une petite courbe dans un tableau) laisse sa bulle passer au-dessus de lui.
+    const libre = cadre.hasAttribute('data-bulle-libre');
     b.style.left = Math.max(0, Math.min(w - l, x - l / 2)) + 'px';
-    b.style.top = Math.max(0, y - b.offsetHeight - 10) + 'px';
+    b.style.top = (libre ? -b.offsetHeight - 6 : Math.max(0, y - b.offsetHeight - 10)) + 'px';
   }
 
   /**

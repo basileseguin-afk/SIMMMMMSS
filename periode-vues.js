@@ -136,7 +136,58 @@
     return chiffres(L.chiffres, L.calage) + blocCourbe(L) + `<div class="pv-deux">${blocMois(L)}${blocARegarder(L)}</div>`;
   }
 
-  const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble };
+  /* ---- « Par service » (évolution 39 d) ------------------------------------------------------------------ */
+
+  const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+  /** Une valeur de la mesure `m` (periode-vue.js, MESURES), « — » sans valeur. */
+  const ecrireMesure = (m, x) => (fini(x) ? m.ecrire(x) : '—');
+  /** La bulle d'un jour d'une petite courbe : le jour, la valeur de la mesure. */
+  const bulleDuService = (m, p) => jourCourt(p.date) + ' : ' + ecrireMesure(m, p.v) + (p.complet ? '' : ' (jour incomplet, hors des totaux)');
+  /** Le nom d'une petite courbe, pour un lecteur d'écran : la mesure, du plus bas au plus haut, le jour le plus chargé. */
+  function decrireLaPetiteCourbe(nom, m, r) {
+    const v = r.serie.filter(p => p.complet && fini(p.v)).map(p => p.v);
+    return nom + ', ' + m.nom + ', jour par jour' + (v.length ? ' : de ' + ecrireMesure(m, Math.min(...v)) + ' à ' + ecrireMesure(m, Math.max(...v)) : '')
+      + (r.pic ? ' ; le plus haut, ' + jourCourt(r.pic.date) : '') + '. Les flèches gauche et droite lisent un jour.';
+  }
+  /** Les choix de la vue : la mesure (toutes celles d'avant), le mois si la période en a plusieurs. */
+  function choixDesServices(o) {
+    const { m, mesures, mois, choisi } = o;
+    return `<div class="pv-choix">
+      <label class="pv-champ">Mesure <select id="periode-mesure"${m.note ? ` title="${esc(m.note)}"` : ''}>${mesures.map(x => `<option value="${x.id}"${x.id === m.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label>
+      ${mois.length ? `<label class="pv-champ">Mois <select id="pv-mois-service"><option value="">Toute la période</option>${
+    mois.map(x => `<option value="${x}"${x === choisi ? ' selected' : ''}>${esc(PL().nomDuMois(x))}</option>`).join('')}</select></label>` : ''}</div>`;
+  }
+  /** Une rangée : « Unité » (tous les services réunis) ou un service, lien vers sa fiche. */
+  function rangeeDuService(r, o) {
+    const { m } = o, unite = !r.id, nom = unite ? 'Unité' : r.nom;
+    return `<tr data-pv-service="${unite ? '' : esc(r.id)}"${unite ? ' class="pv-unite"' : ''}>
+      <th scope="row">${unite ? '<span title="Tous les services réunis">Unité</span>' : `<a href="#" class="pv-lien-service" data-pv="service" data-service="${esc(r.id)}" title="La fiche du service">${esc(nom)}</a>`}</th>
+      <td class="pv-mini-td"><div class="pvg-cadre pv-mini" data-service="${unite ? '' : esc(r.id)}" data-bulle-libre tabindex="0" role="group" aria-label="${esc(decrireLaPetiteCourbe(nom, m, r))}">${
+    PG().petiteCourbe(r.serie, r.pic ? r.pic.date : null)}<p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div></td>
+      <td class="pv-n" data-col="moyenne">${ecrireMesure(m, r.moyenne)}</td>${m.personnes ? '' : `<td class="pv-n" data-col="total">${ecrireMesure(m, r.total)}</td>`}
+      <td class="pv-n" data-col="pic">${r.pic ? `${ecrireMesure(m, r.pic.v)} <span class="pv-quand"><span class="pv-marque pv-m-pic" aria-hidden="true"></span>${jourCourt(r.pic.date)}</span>` : '—'}</td>
+      <td class="pv-n" data-col="heures-sup">${fini(r.heuresSup) ? heures(r.heuresSup) : '—'}</td>
+      <td class="pv-n" data-col="retards">${fini(r.retards) ? nombre(r.retards, 0) : '—'}</td></tr>`;
+  }
+  /**
+   * La vue « Par service » (évolution 39 d) : les choix (la mesure, le mois), puis un tableau, la rangée « Unité » d'abord,
+   * puis une par service dans l'ordre des chemins : le service ; sa petite courbe, jour par jour, le jour le plus chargé
+   * marqué ; sa moyenne par jour ; son total (une mesure qui n'est pas en personnes : comme les lignes « Total » d'avant) ;
+   * son jour le plus chargé ; ses heures sup et ses commandes en retard, sur le mois choisi ou la période.
+   * `o` : { ps: PL.parService(…), m, mesures, mois (les mois au choix), choisi (null : la période) }
+   */
+  function vueServices(o) {
+    const { ps, m, choisi } = o;
+    const lequel = choisi ? majuscule(PL().nomDuMois(choisi)) : 'La période';
+    return `${choixDesServices(o)}
+      <div class="pv-services-cadre"><table class="svc-table pv-services" data-mesure="${m.id}">
+        <caption>${esc(lequel)} : ${pluriel(ps.complets, 'jour complet', 'jours complets')} ; les jours incomplets, hors des totaux.</caption>
+        <thead><tr><th scope="col">Service</th><th scope="col">Jour par jour</th><th scope="col" class="pv-n">Moyenne par jour</th>${m.personnes ? '' : '<th scope="col" class="pv-n">Total</th>'}
+          <th scope="col" class="pv-n">Jour le plus chargé</th><th scope="col" class="pv-n">Heures sup</th><th scope="col" class="pv-n">Commandes en retard</th></tr></thead>
+        <tbody>${[ps.unite, ...ps.services].map(r => rangeeDuService(r, o)).join('')}</tbody></table></div>`;
+  }
+  const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble,
+    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeVues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

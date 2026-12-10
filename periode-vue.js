@@ -198,15 +198,17 @@
      *   prevu(jours)      — l'effectif prévu de ces jours de travail par le calage utilisé (`prevuDesJours`), ou null (facultatif, évolution 39)
      *   departsFixes()    — les départs des commandes fixes, jour par jour (Map date → nombre) : les vols d'un jour ne les comptent pas
      *   ordre(ids)        — les services de l'amont vers l'aval (facultatif, correction 17 b) : l'ordre des colonnes
+     *   ouvrirService(id) — la fiche d'un service (facultatif, évolution 39 d : son nom, dans « Par service »)
      * } */
     constructor(a) {
       this.a = a; this.resultat = null; this.signature = null; this.calcul = null; this.erreur = null;
       // `panneau` (évolution 29 d) : ce qui est ouvert à côté du tableau — { genre: 'jour', date }, { genre: 'aide' }.
       this.mesure = 'personnes'; this.programme = null; this.desc = null; this.panneau = null;
       // La vue choisie (évolution 39 b) : elle vaut pour la visite ; quitter la page ramène à « Vue d'ensemble ».
-      this.vue = 'ensemble'; this.moisIndex = 0; this.lu = null;
+      // Le mois du calendrier et celui de « Par service » valent aussi pour la visite ; la mesure, pour la session (comme avant).
+      this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; this.lu = null;
       if (typeof root.MutationObserver === 'function' && document.body) new root.MutationObserver(r => {
-        if (r.some(x => x.oldValue === 'j-periode') && !surLaPagePeriode()) { this.vue = 'ensemble'; this.moisIndex = 0; }
+        if (r.some(x => x.oldValue === 'j-periode') && !surLaPagePeriode()) { this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; }
       }).observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
       const bandeau = document.getElementById('periode-bandeau'), vue = document.getElementById('journee-periode');
       for (const el of [bandeau, vue]) if (el) {
@@ -302,6 +304,7 @@
       else if (f === 'vue') this.choisirVue(b.dataset.vue);
       else if (f === 'journee') this.ouvrirJournee(b.dataset.date);
       else if (f === 'mois') this.changerDeMois(+b.dataset.pas);
+      else if (f === 'service') { if (this.a.ouvrirService) this.a.ouvrirService(b.dataset.service); }
       else if (f === 'precedent' || f === 'suivant') this.decaler(f === 'precedent' ? -1 : 1);
     }
     /** Entrée ou Espace sur une ligne de jour : son détail. */
@@ -313,7 +316,8 @@
     choix(e) {
       const t = e.target;
       if (t.id === 'periode-jour') this.a.choisirJour(t.value);
-      else if (t.id === 'periode-mesure') { this.mesure = t.value; this.rendreVue(); }
+      else if (t.id === 'periode-mesure') { this.mesure = t.value; this.rendreVue(); this.focaliser('#periode-mesure'); }
+      else if (t.id === 'pv-mois-service') { this.moisService = t.value || null; this.rendreVue(); this.focaliser('#pv-mois-service'); }
     }
     decaler(k) {
       const d = this.description(); if (!d) return;
@@ -511,11 +515,28 @@
     /** Le corps de la vue choisie. */
     corpsDeLaVue() {
       if (this.vue === 'ensemble') return PVS().vueEnsemble({ ...this.lecture(), moisIndex: this.moisIndex });
+      if (this.vue === 'services') return PVS().vueServices(this.parService());
       return this.ancien();
+    }
+    /**
+     * « Par service » (évolution 39 d) : la mesure choisie, le mois choisi (s'il y en a plusieurs ; sinon la période) et la
+     * lecture de chaque service, dans l'ordre des chemins. Gardée pour peindre les petites courbes.
+     */
+    parService() {
+      const b = this.resultat.bilan, m = this.mesureChoisie(), mois = PL().moisAuChoix(b);
+      const choisi = mois.includes(this.moisService) ? this.moisService : null;
+      const ps = PL().parService(b, m, servicesOrdonnes(b, this.a.ordre), choisi);
+      this.servicesLus = { ps, m };
+      return { ps, m, mesures: MESURES.filter(x => !x.office || avecOffice(b)), mois, choisi };
+    }
+    /** Le focus, après un nouveau dessin, sur ce qui l'avait (un choix de la vue). */
+    focaliser(sel) {
+      const el = document.querySelector('#pv-periode ' + sel); if (el) el.focus();
     }
     /** Après le dessin : les graphiques, à la largeur de leur cadre. */
     peindre(box) {
       if (this.vue === 'ensemble') { this.peindreEnsemble(box); return; }
+      if (this.vue === 'services') { this.peindreServices(box); return; }
       this.rendreCourbe(box);
       this.suivreDefilement(box);
     }
@@ -537,6 +558,16 @@
       PG().suivre(cadre, i => PVS().bulleDuJour(L.jours[i], L.calage), Math.max(0, pic));
       if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
       this.suivreLeMois(box);
+    }
+    /** « Par service » : la bulle de chaque petite courbe suit la souris et les flèches ; le jour le plus chargé d'abord. */
+    peindreServices(box) {
+      const x = this.servicesLus; if (!x) return;
+      const parId = new Map([x.ps.unite, ...x.ps.services].map(r => [r.id || '', r]));
+      for (const cadre of box.querySelectorAll('.pv-mini[data-service]')) {
+        const r = parId.get(cadre.dataset.service); if (!r) continue;
+        const pic = r.pic ? r.serie.findIndex(p => p.date === r.pic.date) : 0;
+        PG().suivre(cadre, i => PVS().bulleDuService(x.m, r.serie[i]), Math.max(0, pic));
+      }
     }
     /** La bulle d'un jour du calendrier, au survol ou au focus de sa place. */
     suivreLeMois(box) {
