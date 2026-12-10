@@ -103,8 +103,8 @@ node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv > resu
 
 | Option | Effet | Par défaut |
 | --- | --- | --- |
-| `delaiChargement` | Le délai de chargement (minutes entre l'échéance des commandes et le départ), celui de « Horaires de vols » : un entier de 10 à 120 | 45 |
-| `decalage` | Le décalage de tous les vols, celui de « Horaires de vols » : un entier de −60 à 60 minutes | 0 |
+| `delaiChargement` | Le délai de chargement (minutes entre l'échéance des commandes et le départ), celui de « Horaires de vols » : un entier de 10 à 120 | celui de la sauvegarde, sinon 45 |
+| `decalage` | Le décalage de tous les vols, celui de « Horaires de vols » : un entier de −60 à 60 minutes | celui de la sauvegarde, sinon 0 |
 | `modele` | Des règles de calcul forcées, fondues dans `ory-modele-v1` **avant** validation (par exemple `{ "rendement": 0.9 }`) | — |
 | `ateliers` | Des réglages forcés de l'état des équipes (`ory-ateliers-v1`), hors de la liste des équipes (par exemple `{ "materiel": { "delaiRetour": 45 } }`) | — |
 | `equipes` | Des réglages forcés d'une équipe, désignée par son identifiant ou par son nom (`{ "Plonge soir": { "debut": "14:00" } }`) | — |
@@ -123,10 +123,28 @@ options des évolutions suivantes s'ajoutent à ce tableau ; celles d'une
 Les horaires des vols se gardent aussi dans la sauvegarde, depuis
 l'évolution 38 (l'entrée `ory-horaires-vols-v1`, quand ils ne sont pas à
 leurs défauts : `docs/CAHIER_DES_CHARGES.md`, « Les horaires des vols se
-gardent »). Les outils ne la lisent pas : leurs horaires sont ceux de
-`options.json` (`decalage`, `delaiChargement`), et sans eux les défauts, comme
-avant. Pour rejouer la journée de la page sur une sauvegarde qui la porte,
-recopiez ses deux valeurs dans `options.json`.
+gardent »). Depuis l'évolution 41, les outils la lisent, valeur par valeur
+(`horairesDeLaSauvegarde`, `moteur/journee.js`) : le décalage et le délai de
+chargement d'`options.json` s'il les donne (une valeur `null` ne compte pas) ;
+sinon ceux de la sauvegarde ; sinon les défauts. Une sauvegarde qui la porte
+rejoue donc la journée de la page sans rien recopier. Une entrée invalide
+refuse la sauvegarde, avec le message de la page (« horaires des vols : … »),
+même quand `options.json` donne les deux valeurs. `journee.options` (et, pour
+une période, `periode.options` et les `options` de chaque journée) portent
+les valeurs prises dans la sauvegarde : une journée se rejoue seule avec les
+mêmes. L'outil dit sur la sortie d'erreur les deux valeurs jouées et d'où
+vient chacune ; le JSON garde sa forme :
+
+```
+Horaires des vols joués : décalage +10 min (sauvegarde), repas prêts 50 min avant le départ (options.json).
+```
+
+Sans l'entrée, la sortie standard est celle d'avant, au caractère près. Les
+quatre outils suivent la même règle : `simuler-journee`, `simuler-periode`,
+`caler-periode` (avec `--travail` : les options de la période lue, sinon la
+sauvegarde, sinon les défauts ; sans `--travail`, il ne joue rien) et
+`apprendre-calage` (la sauvegarde, sinon les défauts : un calage appris sur
+une sauvegarde aux horaires réglés a la signature de celui de la page).
 
 ### Ce que rend chaque équipe
 
