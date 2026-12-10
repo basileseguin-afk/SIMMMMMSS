@@ -22,6 +22,19 @@
   const JOUENT = () => (enNode ? require('./jouent.js') : root.OrlyJouent);
   // La liste des compagnies (évolution 26 b) : sans ce module, l'unité d'avant.
   const CO = () => root.OrlyCompagnies || (enNode ? require('./compagnies.js') : null);
+  // La chaîne manuelle (évolution 42) : son genre, et son passage par le classeur des équipes.
+  const CM = () => (enNode ? require('./chaine-manuelle.js') : root.OrlyChaineManuelle);
+  /** Le choix « Chaîne manuelle » de la fiche : une équipe qui prépare, marquée `tapis` (décision du 10/12). */
+  const CHOIX_CHAINE = 'chaine-manuelle';
+  const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
+  /* Ce que dit le « title » de ses deux bornes : moins de douze mots chacun, ce que la borne fait à la chaîne. */
+  const AIDE_MIN_CHAINE = 'Sous ce nombre de personnes, la chaîne ne tourne pas.';
+  const AIDE_POSTES_CHAINE = 'L’effectif calculé et les renforts s’arrêtent là ; vide : aucune limite.';
+  const NOMS_DES_GENRES = { manuel: 'équipe qui prépare', [CHOIX_CHAINE]: 'chaîne manuelle', robot: 'robot', lavage: 'lavage (plonge)',
+    dispo: 'mise à disposition', handling: 'handling (par vol)', appui: 'hors tunnel, hors chemin' };
+  /** La notification d'un changement de genre qui entre dans la chaîne manuelle, ou qui en sort (avant le changement). */
+  const direGenre = (a, v) => ('Type : ' + (NOMS_DES_GENRES[v] || v) + '. '
+    + (v === CHOIX_CHAINE ? 'Son minimum pour tourner est à saisir.' : Number.isInteger(a.personnesMin) && v !== 'robot' ? 'Son minimum pour tourner est retiré.' : '')).trim();
   /** « 2 réglages qui ne jouent pas ici sont gardés de la page (Plonge matin : temps pour laver un vol, par compagnie). » ; rien, si rien n'est gardé. */
   const direGardes = gardes => (!gardes.length ? '' : ' ' + (gardes.length > 1 ? gardes.length + ' réglages qui ne jouent pas ici sont gardés' : '1 réglage qui ne joue pas ici est gardé')
     + ' de la page, le classeur ne les portant pas (' + gardes.slice(0, 4).map(g => g.equipe + ' : ' + g.libelle.charAt(0).toLowerCase() + g.libelle.slice(1)).join(' ; ')
@@ -199,6 +212,12 @@
 
   /* La nature d'une case change : ce qui n'a plus de sens s'efface. */
   function typer(a, v) {
+    // La chaîne manuelle (évolution 42) : une équipe qui prépare, marquée. La choisir pose la marque, sans minimum pour
+    // tourner — il se saisit, jamais un défaut ; la quitter retire la marque et son minimum, qui n'a de sens que pour elle.
+    const chaine = v === CHOIX_CHAINE, etait = estChaine(a);
+    if (chaine) v = 'manuel';
+    if (chaine !== etait) delete a.personnesMin;
+    if (chaine) a.tapis = true; else delete a.tapis;
     a.type = v;
     // Les postes de travail (renforts, évolution 5) : à la main ou au robot seulement.
     if (v !== 'manuel' && v !== 'robot') { delete a.personnesMax; delete a.ordreSouple; }
@@ -217,7 +236,7 @@
       a.lots = []; a.pauses = []; a.personnes = 0;
       if (a.permanent === undefined) a.permanent = true;
     }
-    else { delete a.debit; delete a.personnesMin; }
+    else { delete a.debit; if (!chaine) delete a.personnesMin; }
   }
 
   /** Les catégories propres à un service (l'armement : trolleys bar, thé/café…),
@@ -992,6 +1011,17 @@
      */
     effectifSeCalcule(a) { return !!a && !!this.effectifCalcule(a); }
 
+    /**
+     * Les deux bornes d'une chaîne manuelle (évolution 42), avec les mots du robot : « Minimum pour tourner » —
+     * obligatoire, vide et marqué « à saisir » tant qu'il ne l'est pas — et « Postes de travail », facultatifs.
+     */
+    bornesDeLaChaine(a) {
+      const min = Number.isInteger(a.personnesMin) ? a.personnesMin : null;
+      return `<label title="${AIDE_MIN_CHAINE}">Minimum pour tourner${avecUnite(`<input type="number" min="0" max="999" step="1" value="${min ?? ''}"
+            placeholder="à saisir" data-at-champ="personnesMin"${min === null ? ' class="at-a-saisir"' : ''}>`, 'pers.')}</label>
+          <label title="${AIDE_POSTES_CHAINE}">Postes de travail${avecUnite(`<input type="number" min="1" max="999" step="1" value="${Number.isInteger(a.personnesMax) ? a.personnesMax : ''}" placeholder="sans limite" data-at-champ="personnesMax">`, 'pers.')}</label>`;
+    }
+
     /* Le champ « Personnes » d'une équipe : à saisir, ou calculé (en lecture). */
     champPersonnes(a, classe) {
       // Dans « Services et équipes » (évolution 22 b), aucun résultat : un effectif calculé le dit, sans donner son nombre.
@@ -1706,6 +1736,8 @@
             break;
           }
           case 'personnesMin': {
+            // Une chaîne manuelle (évolution 42) : son minimum est obligatoire, et saisi — ni vide, ni deviné.
+            if (estChaine(a) && !/^\s*\d{1,3}\s*$/.test(String(v))) throw new Error(String(v).trim() ? 'Minimum pour tourner : un nombre entier de personnes, 0 ou plus.' : 'Minimum pour tourner : à saisir, un nombre entier de personnes.');
             const n = Math.max(0, parseInt(v, 10) || 0);
             // Entre son minimum et ses postes de travail (évolution 21 b) : le minimum ne passe pas au-dessus.
             if (Number.isInteger(a.personnesMax) && n > a.personnesMax) throw new Error('Minimum pour tourner : au plus ses postes de travail (' + a.personnesMax + '). Augmentez-les d’abord, ou videz-les.');
@@ -1742,6 +1774,8 @@
             else if (!Number.isInteger(n) || n < 1 || n > 999) throw new Error('Postes de travail : un nombre entier de 1 à 999, ou vide.');
             // Un robot (évolution 21 b) : son effectif calculé va de son minimum à ses postes de travail.
             else if (a.type === 'robot' && n < (a.personnesMin === undefined ? 1 : a.personnesMin)) throw new Error('Postes de travail : au moins son minimum pour tourner (' + (a.personnesMin === undefined ? 1 : a.personnesMin) + '), ou vide.');
+            // Une chaîne manuelle (évolution 42) : la même borne, quand son minimum est saisi.
+            else if (estChaine(a) && Number.isInteger(a.personnesMin) && n < a.personnesMin) throw new Error('Postes de travail : au moins son minimum pour tourner (' + a.personnesMin + '), ou vide.');
             else a.personnesMax = n;
             break;
           }
@@ -1936,6 +1970,8 @@
         }
       }, champ === 'plonge-mode' && this.equipesDePlonge(a).length > 1
         ? 'Les ' + this.equipesDePlonge(a).length + ' équipes de la plonge lavent maintenant ' + (v === 'vol' ? 'par vol' : 'au débit') + ' : une plonge lave d’une seule façon.'
+        // Entrer dans le genre « Chaîne manuelle », ou en sortir (évolution 42) : la notification le dit, avec « Annuler ».
+        : champ === 'type' && (v === CHOIX_CHAINE) !== estChaine(a) ? direGenre(a, v)
         : 'Enregistré.', el);
       // Refusé : le champ reprend la valeur enregistrée. Le rendu, identique, ne
       // le redessinerait pas, et l'écran montrerait ce qui n'est pas retenu.
@@ -2023,8 +2059,9 @@
       // Les équipes telles qu'elles sont réglées : une case d'une compagnie hors de la liste, que le calcul ne lit pas
       // (retouche 40.1 c), y reste.
       const eff = this.etatPourLeCalcul(), pourLeClasseur = eff === this.state ? eff : { ...this.state, exclues: eff.exclues, ajoutees: eff.ajoutees };
-      const octets = T.ecrireClasseur(E.ateliersVersClasseur(pourLeClasseur,
-        { services: this.a.services(), classes: this.classesCalculees, resultat: this.resultat }));
+      // Une chaîne manuelle (évolution 42) : son genre et son minimum, que le module commun n'écrit pas.
+      const octets = T.ecrireClasseur(CM().classeurAvecChaines(E.ateliersVersClasseur(pourLeClasseur,
+        { services: this.a.services(), classes: this.classesCalculees, resultat: this.resultat }), pourLeClasseur.ateliers));
       T.telecharger('ory-ateliers-' + new Date().toISOString().slice(0, 10) + '.xlsx', octets);
       this.rendre('Classeur exporté : modifiez-le dans Excel, puis « Importer ».');
     }
@@ -2053,9 +2090,13 @@
           const feuilles = await T.lireFichier(f, 8 * 1024 * 1024);
           // Un classeur d'horaires seuls ne remplace rien : il décale des équipes.
           if (E.estClasseurHoraires(feuilles)) return this.importerHoraires(E.classeurVersHoraires(feuilles, this.state, { services: this.a.services() }));
+          // Une chaîne manuelle (évolution 42) : le module commun la relit comme une équipe qui prépare ; elle reprend ensuite
+          // sa marque et son minimum pour tourner.
+          const chaines = CM().lireChaines(feuilles);
           // `banc` : les réglages du banc d'essai que seule la version 1 lit (une plonge qui ne vient que s'il reste du sale…).
-          const r = E.classeurVersAteliers(feuilles, this.state,
+          const r = E.classeurVersAteliers(chaines.feuilles, this.state,
             { services: this.a.services(), programme: this.a.classes() || [], banc: true });
+          CM().poserChaines(r.etat.ateliers, chaines);
           // Une valeur masquée ne se perd pas par Excel : ce que le classeur ne porte pas garde la valeur de la page.
           gardes = JOUENT().garderMasques(r.etat, this.state);
           etat = valider(r.etat); ajouts = r.ajouteesAuto;
@@ -2347,7 +2388,7 @@
           : a.ouverture ? 'ouverte de ' + esc(a.ouverture.de) + ' à ' + esc(a.ouverture.a) : 'toujours ouverte')
           + (+a.personnes > 0 ? ' · ' + a.personnes + ' pers. sur la journée' : '')
         : esc(a.debut) + jour + (handling && (a.creneaux || []).length ? '' : ' · ' + a.personnes + ' pers.')
-          + (a.type === 'robot' ? ' · robot ' + a.debit + ' pl/h' : a.type === 'lavage' ? (a.parVol ? ' · lave par vol' : ' · ' + P.debitLavage(a) + ' u/h')
+          + (a.type === 'robot' ? ' · robot ' + a.debit + ' pl/h' : estChaine(a) ? ' · chaîne manuelle' : a.type === 'lavage' ? (a.parVol ? ' · lave par vol' : ' · ' + P.debitLavage(a) + ' u/h')
             : handling ? ((a.creneaux || []).length ? ' · camion : ' + (a.chauffeurs || {}).long + ' chauffeurs en long courrier, ' + (a.chauffeurs || {}).court + ' en court · ' + (a.volsParCamion || 1) + ' vol' + ((a.volsParCamion || 1) > 1 ? 's' : '') + ' par camion' + (Object.keys(a.volsCamion || {}).length ? ' (sauf ' + Object.entries(a.volsCamion).map(([c, n]) => c + ' : ' + n).join(', ') + ')' : '')
               : ' · ' + a.simultanes + ' vol' + (a.simultanes > 1 ? 's' : '') + ' à la fois') : '')
           + (sansResultat ? '' : ' → fin ' + esc(fin));
@@ -2425,7 +2466,8 @@
           ${o.compact ? '' : `<label>Nom<input value="${esc(a.nom)}" data-at-champ="nom" maxlength="160"></label>`}
           ${reduit ? '' : `<label>Service<select data-at-champ="service">${services.map(s => `<option value="${esc(s.id)}" ${s.id === a.service ? 'selected' : ''}>${esc(s.nom)}</option>`).join('')}</select></label>
           <label>Type<select data-at-champ="type">
-            <option value="manuel" ${a.type === 'manuel' ? 'selected' : ''}>Équipe qui prépare</option>
+            <option value="manuel" ${a.type === 'manuel' && !estChaine(a) ? 'selected' : ''}>Équipe qui prépare</option>
+            <option value="${CHOIX_CHAINE}" ${estChaine(a) ? 'selected' : ''}>${CM().GENRE}</option>
             <option value="robot" ${a.type === 'robot' ? 'selected' : ''}>Robot</option>
             <option value="lavage" ${a.type === 'lavage' ? 'selected' : ''}>Lavage (plonge)</option>
             <option value="dispo" ${dispo ? 'selected' : ''}>Mise à disposition</option>
@@ -2443,7 +2485,8 @@
             title="Le débit des commandes qui n’ont pas le leur (réglable à côté de chaque commande)">`, 'pl/h')}</label>`}
           <label title="Sous ce nombre de personnes, le robot ne tourne pas">Minimum pour tourner${avecUnite(`<input type="number" min="0" value="${a.personnesMin}" data-at-champ="personnesMin">`, 'pers.')}</label>
           <label title="Autour de la ligne, jamais plus de personnes que de postes de travail : son effectif calculé s’y arrête, et les renforts ne la portent pas au-delà. Des personnes en plus n’accélèrent pas la ligne. Vide : pas de limite">Postes de travail <small>au plus, renforts compris</small>${avecUnite(`<input type="number" min="1" max="999" step="1" value="${Number.isInteger(a.personnesMax) ? a.personnesMax : ''}" placeholder="sans limite" data-at-champ="personnesMax">`, 'pers.')}</label>` : ''}
-          ${a.type === 'manuel' && !reduit && (this.renfortsActifs() || Number.isInteger(a.personnesMax)) ? `
+          ${estChaine(a) ? this.bornesDeLaChaine(a) : ''}
+          ${a.type === 'manuel' && !estChaine(a) && !reduit && (this.renfortsActifs() || Number.isInteger(a.personnesMax)) ? `
           <label title="Les renforts ne la portent pas au-delà de ses postes de travail. Vide : pas de limite">Postes de travail${avecUnite(`<input type="number" min="1" max="999" step="1" value="${Number.isInteger(a.personnesMax) ? a.personnesMax : ''}" placeholder="sans limite" data-at-champ="personnesMax">`, 'pers.')}</label>` : ''}
           ${(a.type === 'manuel' || a.type === 'robot') && !reduit ? this.champOrdre(a) : ''}
           ${reduit ? '' : this.champPoste(a)}

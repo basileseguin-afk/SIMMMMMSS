@@ -334,6 +334,8 @@ body[data-lecture="seule"] :is(#workspace,body) :is(input:not([type=checkbox]):n
 :is(#workspace,body) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea):focus:not(:where(#pal-texte)){
   border-color:var(--ds-accent);box-shadow:var(--ds-focus)}
 :is(#workspace,body) :is(input,select)[aria-invalid="true"]{border-color:var(--ds-retard)}
+/* Une valeur à compléter (évolution 42 : le minimum pour tourner d'une chaîne manuelle) : son cadre en tirets, à la couleur d'« à corriger ». */
+:is(#workspace,body) input.at-a-saisir:not(:focus):not([aria-invalid="true"]){border-color:var(--ds-attente);border-style:dashed}
 /* Une case à cocher, un bouton radio, un curseur : à l'accent. */
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--ds-accent)}
 /* Un nombre calculé : du texte. */
