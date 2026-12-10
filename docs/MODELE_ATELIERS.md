@@ -491,6 +491,26 @@ la main, au moins son minimum ; ailleurs, s'il le demande. Sa ligne va
 toujours à son débit. Sans ces heures, ou à effectif « Constant (saisi) », il
 garde son effectif saisi.
 
+### La chaîne manuelle (version 1, évolution 42)
+
+Un tapis, des personnes placées le long, qui posent chacune leurs articles :
+une équipe qui prépare, avec les deux bornes du robot (`CAHIER_DES_CHARGES.md`,
+« La chaîne manuelle »).
+
+| Champ | Sens |
+|---|---|
+| `type: 'manuel'`, `tapis: true` | une équipe qui prépare, marquée : son genre se lit « Chaîne manuelle » |
+| `personnesMin` | son minimum pour tourner, saisi, sans défaut ; sous lui (son effectif de la journée), **elle ne tourne pas** et le dit ; absent, un avis « à corriger », et la borne ne joue pas |
+| `personnesMax` | ses postes de travail, facultatifs : son effectif calculé et ses renforts s'y arrêtent |
+
+```
+durée = homme-minutes de ses commandes ÷ personnes ÷ rendement   (celle d'une équipe à la main)
+```
+
+Son effectif calculé va de son minimum, dès qu'elle a du travail, à ses
+postes de travail. Au minimum de 1, sans postes de travail, sa journée est
+celle de la même équipe sans la marque.
+
 ### Le poste : pauses et heure de fin
 
 Une équipe ne travaille pas huit heures d'affilée, et elle s'en va à la fin de

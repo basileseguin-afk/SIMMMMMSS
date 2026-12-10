@@ -632,6 +632,30 @@
   const TYPES = ['manuel', 'robot', 'lavage', 'dispo', 'handling', 'appui'];
 
   /*
+   * LA CHAÎNE MANUELLE (évolution 42, décision du 2026-12-10) : un tapis, des
+   * personnes placées le long, qui posent chacune leurs articles. C'est une
+   * équipe qui prépare (`type: 'manuel'`), marquée `tapis: true` : elle avance
+   * au temps par vol, et chaque personne en plus la fait aller plus vite. Elle
+   * a les deux bornes du robot :
+   *   personnesMin — le minimum pour tourner. Sous ce nombre (son effectif, pas
+   *                  les présents à chaque instant : une pause ne l'arrête pas),
+   *                  elle ne tourne pas ce jour-là et ses commandes ne se font
+   *                  pas ; calculée, son effectif est au moins ce nombre dès
+   *                  qu'elle a du travail. Il n'a pas de valeur par défaut :
+   *                  tant qu'il manque, un avis à corriger le dit, et cette
+   *                  borne ne joue pas ;
+   *   personnesMax — ses postes de travail, au plus : son effectif calculé s'y
+   *                  arrête, ses renforts aussi. Vide : pas de limite.
+   * Une chaîne au minimum de 1, sans postes de travail, rend la journée de la
+   * même équipe sans la marque.
+   */
+  const chaineManuelle = a => !!a && (a.type === 'manuel' || !a.type) && a.tapis === true;
+  /** Le minimum pour tourner d'une chaîne manuelle, tel qu'il est saisi ; null s'il manque (ou pour une autre équipe). */
+  const minimumDeLaChaine = a => (chaineManuelle(a) && a.personnesMin !== undefined && a.personnesMin !== null ? a.personnesMin : null);
+  /** Une chaîne manuelle dont l'effectif est sous son minimum : elle ne tourne pas. */
+  const chaineArretee = a => { const m = minimumDeLaChaine(a); return m !== null && !(a.personnes >= m); };
+
+  /*
    * L'ÉQUIPE D'APPUI (retour d'usage du 06/10 : « pouvoir rajouter des équipes
    * qui ne dépendent pas du tunnel, comme pour les autres, avec le choix si cela
    * dépend des vols ou non »). Elle est là, à ses heures, et ne fait attendre
@@ -1519,6 +1543,14 @@
         if (!Number.isInteger(mini) || mini < 0) dire('personnesMin', 'effectif minimum entier attendu.');
         else if (Number.isInteger(gens) && gens < mini)
           dire('robot-arret', gens + (gens > 1 ? ' personnes' : ' personne') + ' pour un minimum de ' + mini + ' : le robot ne tourne pas.');
+      }
+      // Une chaîne manuelle (évolution 42) : son minimum pour tourner est obligatoire, et saisi par l'utilisateur. Tant
+      // qu'il manque, elle est à compléter : le calcul se fait, sans cette borne. (Son arrêt sous le minimum se juge
+      // sur l'effectif qu'elle a dans la journée, calculé ou saisi : plus bas, `chaine-arret`.)
+      if (chaineManuelle(a)) {
+        const mini = minimumDeLaChaine(a);
+        if (mini === null) dire('chaine-minimum', 'chaîne manuelle sans minimum pour tourner : saisissez-le. D’ici là, aucun minimum ne l’arrête.');
+        else if (!Number.isInteger(mini) || mini < 0) dire('personnesMin', 'effectif minimum entier attendu.');
       }
 
       for (const p of (a.pauses || [])) {
@@ -2609,7 +2641,9 @@
       // Une case sans personne, un robot sous son effectif, une plonge dont aucun
       // tunnel ne tourne : cette case ne produit rien, et on le dit — mais le reste
       // de la journée se calcule. Mettre une case à 0 effaçait tous les résultats.
-      'sans-personne', 'robot-arret', 'plonge-arret']);
+      'sans-personne', 'robot-arret', 'plonge-arret',
+      // Une chaîne manuelle sans son minimum pour tourner, ou sous lui (évolution 42) : à compléter, à corriger.
+      'chaine-minimum', 'chaine-arret']);
     const bloquant = anomalies.some(a => !NON_BLOQUANTES.has(a.code));
     if (bloquant) return { ok: false, anomalies, classes, lots: [], ateliers: [], conditions: regles.conditions };
 
@@ -2770,19 +2804,32 @@
       if (n === 0 && lots.some(c => (c.vols || []).length > 0 && !(travailDans(a, c, bareme, SPML) > 0))) n = 1;
       // Un robot ne tourne qu'à partir de son minimum : au moins `personnesMin` dès qu'il a du travail. Sa ligne
       // va toujours à son débit : des personnes en plus ne l'accélèrent pas.
-      if (a.type === 'robot' && n > 0) n = Math.max(n, a.personnesMin === undefined ? 1 : a.personnesMin);
+      // Une chaîne manuelle (évolution 42) a les deux mêmes bornes ; sans minimum saisi (`mini` null), seule la seconde joue.
+      const borne = a.type === 'robot' || chaineManuelle(a);
+      const mini = a.type === 'robot' ? (a.personnesMin === undefined ? 1 : a.personnesMin) : minimumDeLaChaine(a);
+      if (borne && n > 0 && mini !== null) n = Math.max(n, mini);
       // … et jamais plus que ses postes de travail (`personnesMax`, évolution 21 b), qui ne limitaient que ses renforts.
       // `plafond` : le calcul les atteignait ; le besoin, les indicateurs et les classeurs lisent l'effectif plafonné.
       // Un maximum sous le minimum (la fiche le refuse ; il peut venir d'un fichier d'avant) ne s'applique pas : le
       // minimum l'emporte, comme avant, et un avis à corriger le dit — la journée se joue.
-      const max = a.type === 'robot' && n > 0 && Number.isInteger(a.personnesMax) && a.personnesMax > 0 ? a.personnesMax : null;
-      const mini = a.personnesMin === undefined ? 1 : a.personnesMin;
-      if (max !== null && max < mini) anomalies.push({ code: 'personnesMax', atelier: a.id,
+      const max = borne && n > 0 && Number.isInteger(a.personnesMax) && a.personnesMax > 0 ? a.personnesMax : null;
+      if (max !== null && mini !== null && max < mini) anomalies.push({ code: 'personnesMax', atelier: a.id,
         message: (a.nom || a.id) + ' : Postes de travail (' + max + ') sous le minimum pour tourner (' + mini + '). Le plafond n’est pas appliqué : augmentez les postes de travail, ou baissez le minimum.' });
-      const postes = max !== null && max >= mini && n > max ? max : null;
+      const postes = max !== null && (mini === null || max >= mini) && n > max ? max : null;
       if (postes !== null) n = postes;
       effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}) };
       a.personnes = n;
+    }
+    // Une chaîne manuelle sous son minimum pour tourner (évolution 42) : elle ne tourne pas ce jour-là, ses commandes ne
+    // se font pas (comme celles d'un robot sous le sien), et un avis à corriger le dit. Calculée, elle a au moins son
+    // minimum dès qu'elle a du travail : seul un effectif saisi (ou imposé) la laisse sous lui. Sans personne, c'est
+    // l'avis de toute équipe qui prépare (`sans-personne`) qui le dit.
+    for (const a of ateliers) {
+      if (!chaineArretee(a) || !(a.personnes > 0) || effectifs[a.id] || !(a.lots || []).some(l => classesDuLot(l).length)) continue;
+      const gens = a.personnes;
+      anomalies.push({ code: 'chaine-arret', atelier: a.id,
+        message: (a.nom || a.id) + ' : ' + gens + (gens > 1 ? ' personnes' : ' personne') + ' pour un minimum de ' + minimumDeLaChaine(a)
+          + ' : la chaîne ne tourne pas, ses commandes ne se font pas.' });
     }
     // L'équipe d'appui calculée : ses minutes par vol × les vols de chaque compagnie.
     // Sans minutes renseignées, son effectif saisi reste.
@@ -3482,6 +3529,9 @@
           detail = { hommeMinutes };
           base = hommeMinutes / rendement;
         }
+        // Une chaîne manuelle sous son minimum ne tourne pas (évolution 42) : ses commandes ne se font pas. Le minimum se
+        // juge sur son effectif, pas sur les présents à chaque instant : une pause ne l'arrête pas, un renfort ne la lance pas.
+        if (chaineArretee(a)) duree = Infinity;
         // Une équipe calculée à 0 personne n'a rien à faire ce jour-là (correction 10) : ses commandes sans vol
         // se font en temps nul, comme avec la personne « en temps nul » d'avant, et l'aval est servi.
         if (effectifs[a.id] && !(a.personnes > 0) && !(detail.hommeMinutes > 0)) { duree = 0; base = 0; }
@@ -3512,6 +3562,8 @@
         // Un handling dont le moteur calcule les chauffeurs (§ 4) n'en reçoit pas : son plan les compte déjà au plus juste.
         if (a.type === 'handling' ? !(a.handling24h === true && plan24 && creneauxDe(a).length && !(a.chauffeurs && a.chauffeurs.mode === 'calcules'))
           : !((a.type === 'manuel' || a.type === 'robot') && (a.lots || []).some(l => classesDuLot(l).length))) continue;
+        // Une chaîne manuelle sous son minimum (évolution 42) ne tourne pas de la journée : un renfort n'y changerait rien.
+        if (chaineArretee(a)) continue;
         if (!preteurs.some(x => x !== a && peutAider(x.service, a))) continue;
         const v = parId.get(a.id), reg = normaliserRegime(a.regime, opts.regime);
         const lotsIds = (a.lots || []).map(classesDuLot).filter(ids => ids.length);
@@ -5397,7 +5449,7 @@
     minutesDuPoste, effectifPour, PLAFOND_EFFECTIF,
     PAX_TYPE, TOUTES, cleBareme, normaliserBareme, minutesParVol, versHeures, versMinutes, heuresFr,
     arcsDuParcours, servicesDuParcours, routesDesClasses,
-    fournisseurs, cycles, validerAteliers, debitLavage, tunnelsQuiTournent, NOM_CABINE,
+    fournisseurs, cycles, validerAteliers, debitLavage, tunnelsQuiTournent, NOM_CABINE, chaineManuelle, minimumDeLaChaine,
     pausesDe, fusionnerPauses, arretsDeLigne, finAvecPauses, vaguesDe, disponibleDes, debitRobot, ouvertureDe, prochaineOuverture,
     categorieVol, chauffeursDe, creneauxDe, chauffeursPresents, dureeLavageVol, trajetHandling, debutTrajet, volsParCamionDe, volsParTourneeDe, quaiParVolDe, vitesseTunnel, machinesDesTunnels, partsDuLot, absorptionDuReste,
     parCompagnie, escaleDe, quaiDepartDe, quaiRetourDe, dechargementDe, vehiculeDe, vlDesDe, echangeDe, reglages24h, arriveeDe, besoin24h,

@@ -2446,6 +2446,100 @@ Code : `ateliers.js` (`supprimerClasse`, `retirees`, `brancherHandling`),
 `tests/handling-defaire-browser.cjs`, `tests/horaires-outils.test.cjs` et
 `tests/horaires-outils-browser.cjs` (nouveaux).
 
+### La chaîne manuelle (version 1, évolution 42)
+
+Un nouveau genre d'équipe, demandé par le chef de projet le 2026-11-23 et
+précisé le 2026-12-10 (PROMPT 54) : un tapis, des personnes placées le long,
+qui posent chacune leurs articles. Trois règles (`docs/decisions.md`) :
+
+1. **Elle avance au temps par vol**, comme une équipe qui prépare : son
+   travail est celui du barème, chaque personne en plus la fait aller plus
+   vite. Aucun débit, aucun coefficient.
+2. **Un minimum pour tourner**, obligatoire, saisi par l'utilisateur : sous ce
+   nombre de personnes, elle ne démarre pas ; dès qu'elle a du travail, son
+   effectif calculé est au moins ce minimum.
+3. **Des postes de travail, au plus** (facultatifs) : son effectif calculé et
+   ses renforts s'y arrêtent. Vide : pas de limite.
+
+Les règles 2 et 3 sont celles du robot : mêmes mots, mêmes refus, même avis
+quand le maximum est sous le minimum. Une chaîne est donc une équipe qui
+prépare, avec les deux bornes du robot.
+
+**Dans la sauvegarde** (décision du maître d'œuvre, 2026-12-10). Une chaîne
+garde `type: 'manuel'` et porte une marque, `tapis: true`, avec son minimum
+(`personnesMin`, sans défaut) et ses postes de travail (`personnesMax`). Les
+modules communs avec la version 2 (les chemins, le récapitulatif des temps,
+le classeur) ne reconnaissent une équipe qui prépare que par ce type : ils la
+lisent ainsi sans changer. La marque ne se montre jamais : partout où le
+genre d'une équipe s'écrit dans la page et dans le classeur des équipes, il
+se lit « Chaîne manuelle ». Le code d'avant (la base, la version 2) lit une
+sauvegarde qui porte une chaîne sans erreur : sa validation ne garde ni la
+marque ni le minimum (la version 2, pas non plus les postes de travail), la
+chaîne y est une équipe qui prépare ; réenregistrée par lui, elle le reste.
+
+**Le calcul** (`moteur/production.js`, pour les seules chaînes ; sans chaîne,
+le résultat d'avant, octet pour octet) :
+
+- Partout où le calcul traite une équipe qui prépare (ses commandes, son
+  temps par vol, l'étape d'avant faite à la chaîne, ses pauses, l'ordre de
+  ses commandes, l'aide reçue ou donnée), la chaîne est traitée de même. Au
+  minimum de 1, sans postes de travail, sa journée est celle de la même
+  équipe sans la marque, octet pour octet.
+- Calculée, son effectif va de son minimum (dès qu'elle a du travail) à ses
+  postes de travail (`plafond`, comme le robot) ; des postes sous le minimum
+  ne s'appliquent pas, l'avis à corriger du robot le dit.
+- Un effectif saisi (ou imposé par le service) entre 1 et son minimum : elle
+  ne tourne pas de la journée, ses lots ne se font pas (« impossible », sans
+  fin), ses commandes ne sont pas finies, aucun renfort ne la lance ; un
+  avis à corriger le dit : « Montage : 2 personnes pour un minimum de 3 : la
+  chaîne ne tourne pas, ses commandes ne se font pas. » Le minimum se juge
+  sur l'effectif de l'équipe, pas sur les présents à chaque instant : une
+  pause ne l'arrête pas. Sans personne, l'avis de toute équipe qui prépare.
+- Sans minimum saisi : un avis à corriger, comme une valeur à compléter
+  (« chaîne manuelle sans minimum pour tourner : saisissez-le. D'ici là,
+  aucun minimum ne l'arrête. ») ; le calcul se fait, sans cette borne ; ses
+  postes de travail jouent.
+
+**La fiche d'une équipe.** Le choix du genre gagne « Chaîne manuelle », après
+« Équipe qui prépare ». La choisir pose la marque, sans minimum ; la quitter
+retire la marque et le minimum, et garde ce qui a un sens (les postes de
+travail, l'ordre de ses lots) ; chaque geste est un pas, que « Annuler », ↶
+et Ctrl+Z défont. Ses deux bornes ont les mots du robot, en tête de la fiche,
+après ses personnes : « Minimum pour tourner » (vide, marqué « à saisir »
+tant qu'il ne l'est pas ; obligatoire : vidé ou négatif, refusé) et « Postes
+de travail » (vide : pas de limite ; sous le minimum, refusé). Leur aide, en
+moins de douze mots : « Sous ce nombre de personnes, la chaîne ne tourne
+pas. » ; « L'effectif calculé et les renforts s'arrêtent là ; vide : aucune
+limite. » Sous son minimum, la fiche dit « à l'arrêt », comme celle du
+robot. Son sous-titre dit « chaîne manuelle ».
+
+**Contrôles.** Les deux avis sont des points « à corriger » ; celui du
+minimum manquant a un bouton qui met le clavier sur le champ.
+
+**Le classeur des équipes.** Sa feuille « Équipes » écrit « chaîne manuelle »
+dans « Type », son minimum dans « Effectif mini robot » et ses postes de
+travail dans « Postes de travail » ; le Lisez-moi dit ce genre. Le module
+commun l'écrit et le relit comme une équipe qui prépare ; `chaine-manuelle.js`
+(propre à la version 1) écrit et relit son genre et son minimum autour de lui.
+Exporté puis relu, il rend la même équipe ; une chaîne sans minimum relue
+reste à saisir. Le code d'avant refuse un classeur qui porte une chaîne
+(« type inconnu »). Les feuilles de résultats (« Charge », la feuille
+« Équipes » de la période) écrivent le genre du résultat du calcul, qui ne
+connaît la chaîne que comme une équipe qui prépare : « manuel ».
+
+Ce qui ne change pas : le dessin de la chaîne dans « En direct » (un autre
+prompt), le format des autres entrées de la sauvegarde, `v2/` et les
+jumeaux.
+
+Code : `moteur/production.js` (`chaineManuelle`, `minimumDeLaChaine`, la
+boucle de l'effectif calculé, `travailDuLot`, les renforts), `avis.js`,
+`ateliers.js` (`valider`, `typer`, la fiche, le classeur), `chaine-manuelle.js`
+(nouveau), `services-page.js`, `controles-page.js`, `visuel.css`,
+`index.html`. Contrôlé par `tests/chaine-manuelle.test.cjs`,
+`tests/chaine-manuelle-classeur.test.cjs`,
+`tests/chaine-manuelle-sauvegarde.test.cjs` et
+`tests/chaine-manuelle-browser.cjs` (nouveaux).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

@@ -54,7 +54,9 @@
     'tunnel-personnes', 'parcours-trou', 'hors-parcours', 'handling-duree', 'handling-sans',
     'plonge-duree', 'plonge-mixte', 'sans-personne', 'robot-arret', 'plonge-arret',
     // Des postes de travail sous le minimum d'un robot calculé (évolution 21 b) : le plafond ne s'applique pas.
-    'personnesMax'];
+    'personnesMax',
+    // Une chaîne manuelle sans son minimum pour tourner (une valeur à compléter), ou sous lui (évolution 42).
+    'chaine-minimum', 'chaine-arret'];
   const PAR_CODE = new Map(INFORMATIONS.map(c => [c, 'information']).concat(A_CORRIGER.map(c => [c, 'corriger'])));
 
   /** Le niveau d'un point du calcul. Un code que le moteur ne laisse pas passer,
