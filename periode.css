@@ -53,43 +53,47 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-tete .mini-note{max-width:110ch;margin:0}
 .pv-calage{display:inline-flex;align-items:center;gap:6px}
 .pv-vues{align-self:flex-start}
-/* Sous l'en-tête et les vues, qui restent en haut de la zone, le cadre d'un tableau tient dans ce qui reste (--pv-haut : leur hauteur). */
-#journee-periode .pv-corps .pv-tableau .table-scroll{max-height:calc(min(70vh,calc(100vh - 240px)) - var(--pv-haut,0px))}
 .pv-haut{position:sticky;top:0;z-index:4;display:flex;flex-direction:column;gap:var(--ds-e-3);padding-bottom:var(--ds-e-2);background:var(--ds-fond)}
 .pv-corps{display:flex;flex-direction:column;gap:var(--ds-e-4);min-width:0}
-.pv-outils{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);margin-bottom:var(--ds-e-3)}
-.pv-outils label{display:flex;align-items:center;gap:6px;font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
-
-/* Le tableau : la tête et la colonne des jours restent en place quand il défile. */
-.pv-tableau .table-scroll{max-height:min(70vh,900px);overflow:auto;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3)}
-.pv-table{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13);box-shadow:none;border:0}
-.pv-table thead th{position:sticky;top:0;z-index:2;background:var(--ds-surface-1);text-align:right;white-space:nowrap}
-.pv-table thead th:first-child,.pv-table tbody th{text-align:left;position:sticky;left:0;z-index:1;background:var(--ds-surface-1)}
-.pv-table thead th:first-child{z-index:3}
-.pv-table th,.pv-table td{padding:5px 10px;border-bottom:1px solid var(--ds-bordure)}
-.pv-table tbody th{font-weight:var(--ds-g-normal);white-space:nowrap}
 .pv-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pv-zero{color:var(--ds-texte-4)}
-/* « Unité » : la première colonne de chiffres, juste après le jour (correction 17 d) ; un trait la sépare des services. */
-.pv-table td[data-pv-total]{font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
-.pv-table [data-pv-total]{border-right:1px solid var(--ds-bordure-forte)}
-.pv-table tr[data-pv-jour]{cursor:pointer}
-.pv-table tr[data-pv-jour]:hover>*{background:var(--ds-survol)}
-/* Évolution 29 (d) : une ligne de jour se choisit (un clic, Entrée) ; la choisie a son fond et son trait, comme dans la Synthèse. */
-.pv-table tr[data-pv-jour]:focus{outline:none}
-.pv-table tr[data-pv-jour]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
-.pv-table tr.pv-choisi>*{background:var(--ds-accent-pale)}
-.pv-table tr.pv-choisi>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.pv-zero{color:var(--ds-texte-2)}
+
+/* ---- « Jour par jour » (évolution 39 e) ---------------------------------------------------------------------------
+   Une rangée par jour ; un clic ou Entrée ouvre son détail à côté (évolution 29 d) ; la choisie a son fond et son trait,
+   comme dans la Synthèse. L'en-tête du tableau reste sous celui de la page. */
+.pv-jours{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13)}
+.pv-jours th,.pv-jours td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle;text-align:left}
+.pv-jours .pv-n{text-align:right}
+.pv-jours thead th{position:sticky;top:var(--pv-haut,0px);z-index:2;background:var(--ds-surface-1);white-space:nowrap}
+.pv-jours tbody th{font-weight:var(--ds-g-normal);white-space:nowrap}
+.pv-jours tr[data-pv-jour]{cursor:pointer}
+.pv-jours tr[data-pv-jour]:hover>*{background:var(--ds-survol)}
+.pv-jours tr[data-pv-jour]:focus{outline:none}
+.pv-jours tr[data-pv-jour]:focus-visible{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.pv-jours tr.pv-choisi>*{background:var(--ds-accent-pale)}
+.pv-jours tr.pv-choisi>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
+.pv-jours [data-col="personnes"]{min-width:5.5rem}
+.pv-place-marque{display:inline-block;width:16px;text-align:center}
+.pv-jours [data-col="commandes"]{white-space:nowrap}
+.pv-jours [data-col="commandes"] .pv-marque{margin-right:8px}
+.pv-jours .pv-ouvrir{text-align:right;white-space:nowrap}
+.pv-jours tr.pv-vide td{color:var(--ds-texte-2);cursor:default}
+/* Le détail d'un jour ouvert à côté (évolution 39 e) : « Jour par jour » se resserre pour tenir sans défiler sur le côté ;
+   « Ouvrir → » s'efface (le panneau a « Ouvrir sa journée de vols → »), « incomplet » passe sous le jour. */
+.pv-panneau-large .pv-jours th,.pv-panneau-large .pv-jours td{padding-left:8px;padding-right:8px}
+.pv-panneau-large .pv-jours .pv-ouvrir,.pv-panneau-large .pv-jours thead th:last-child{display:none}
+.pv-panneau-large .pv-jours tbody th .pv-badge{display:block;width:max-content;margin:2px 0 0}
+.pv-legende-jours{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;color:var(--ds-texte-2)}
+.pv-legende-jours .pv-marque+*,.pv-legende-jours .pv-marque{margin-left:4px}
+/* Au-dessus de la moyenne : un triangle vers le haut, en --ds-d4 ; en dessous : vers le bas, en gris. À l'heure : une coche. */
+.pv-marque.pv-m-dessus{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--ds-d4)}
+.pv-marque.pv-m-dessous{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--ds-texte-2)}
+.pv-marque.pv-m-a-l-heure{width:11px;height:6px;border-radius:0;background:none;border-left:2px solid var(--ds-ok);border-bottom:2px solid var(--ds-ok);transform:translateY(-2px) rotate(-45deg)}
 .pv-jour-nom{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
 /* Un jour de travail incomplet : montré, à part des totaux et des moyennes. */
-.pv-incomplet>*{color:var(--ds-texte-3)}
+.pv-incomplet>*{color:var(--ds-texte-2)}
 .pv-badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:var(--ds-t-11);font-weight:var(--ds-g-fort);
   line-height:1.6;color:var(--ds-attente-texte);background:var(--ds-attente-doux)}
-.pv-cumul>*{background:var(--ds-surface-2);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
-/* Le premier rang d'un bloc de cumul (évolution 15 d : pour les personnes, la moyenne seule) le sépare des jours. */
-.pv-cumul.pv-tete-bloc>*{border-top:1px solid var(--ds-bordure-forte)}
-.pv-moyenne>*{font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
-.pv-table .pv-cumul th,.pv-table .pv-moyenne th{white-space:normal}
 
 /* Le détail d'un jour, dans le panneau (évolution 29 d ; avant, déplié sous sa ligne) : par équipe, puis par compagnie. */
 .pv-detail-corps{display:flex;flex-direction:column;gap:var(--ds-e-4);align-items:stretch;min-width:0}
@@ -152,39 +156,14 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pcn-curseur{fill:none;stroke:var(--ds-texte-1);stroke-width:1.5}
 .pcn-bulle{min-height:2.8em;margin-top:var(--ds-e-1)}
 
-/* ---- Évolution 15 (d) : la courbe de l'unité, le défilement qui se voit ---- */
-/* Les jours incomplets, expliqués une fois, en une phrase ; le détail du compte des jours se déplie (correction 17 d). */
+/* ---- Les points et le réel des courbes (évolution 15 d ; évolution 39 : la courbe des personnes et « Avant et après »
+   les reprennent) ---- */
 .pv-tete .pv-explique{margin:0 0 var(--ds-e-2)}
-.pv-courbe{margin:0 0 var(--ds-e-3)}
-.pv-trace{position:relative;width:100%;overflow:hidden;border-radius:var(--ds-r-2)}
-.pv-trace:focus-visible{outline:2px solid var(--ds-focus);outline-offset:2px}
-.pv-bulle{min-height:1.4em;margin:var(--ds-e-1) 0 0}
-.pvc-legende{display:flex;flex-wrap:wrap;gap:var(--ds-e-4);margin:0 0 var(--ds-e-2);font-size:var(--ds-t-12);color:var(--ds-texte-2)}
-.pvc-legende span::before{content:"";display:inline-block;margin-right:6px;vertical-align:middle}
-.pvc-l-unite::before{width:14px;height:0;border-top:2px solid var(--ds-d1)}
-.pvc-l-incomplet::before{width:8px;height:8px;box-sizing:border-box;border:2px solid var(--ds-d1);border-radius:50%;background:var(--ds-surface-1)}
-.pvc-l-reel::before{width:14px;height:0;border-top:2px dashed var(--ds-texte-2)}
-.pvc-svg{display:block}
-.pvc-grille{stroke:var(--ds-bordure);stroke-width:1}
-.pvc-echelle{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:end}
-.pvc-jour{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:middle}
 .pvc-unite{fill:none;stroke:var(--ds-d1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .pvc-point{fill:var(--ds-d1);stroke:var(--ds-surface-1);stroke-width:2}
 .pvc-point.pvc-incomplet{fill:var(--ds-surface-1);stroke:var(--ds-d1)}
 .pvc-reel{fill:none;stroke:var(--ds-texte-2);stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round}
 .pvc-reel-point{fill:var(--ds-texte-2);stroke:var(--ds-surface-1);stroke-width:1.5}
-.pvc-curseur{stroke:var(--ds-texte-1);stroke-width:1;stroke-dasharray:3 3}
-
-/* Le tableau défile sur le côté : la colonne des jours reste (collante), une ombre la borde dès qu'on a défilé, un fondu
-   dit qu'il continue à droite, et la barre de défilement reste dessinée. */
-.pv-defile{position:relative}
-.pv-defile::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:28px;pointer-events:none;opacity:0;
-  border-radius:0 var(--ds-r-3) var(--ds-r-3) 0;background:linear-gradient(to right,transparent,color-mix(in srgb,var(--ds-texte-1) 12%,transparent));
-  transition:opacity var(--ds-t-rapide)}
-.pv-tableau[data-defile~="droite"] .pv-defile::after{opacity:1}
-.pv-tableau .table-scroll{scrollbar-width:thin;scrollbar-color:var(--ds-bordure-forte) var(--ds-surface-2)}
-.pv-tableau[data-defile~="gauche"] .pv-table thead th:first-child,
-.pv-tableau[data-defile~="gauche"] .pv-table tbody th{box-shadow:6px 0 6px -4px color-mix(in srgb,var(--ds-texte-1) 22%,transparent)}
 
 /* ---- Le panneau de la Période, à côté du tableau (évolution 29 d) ----------------------------------------------------
    Le détail d'un jour et « ? » s'ouvrent dans un même panneau, à droite ; la période et le panneau

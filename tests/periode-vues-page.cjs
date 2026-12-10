@@ -17,8 +17,16 @@ const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const jourCourt = d => JOURS[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + d.slice(8, 10) + '/' + d.slice(5, 7);
 const net = s => String(s || '').replace(/\s+/g, ' ').trim();
 const fr = (x, k = 0) => net((Math.round(x * 10 ** k) / 10 ** k + 0).toLocaleString('fr-FR', { maximumFractionDigits: k }));
-/** Des minutes en heures, comme la page : une décimale sous 10 h. */
-const heures = min => { const h = (min || 0) / 60; return fr(h, h < 10 ? 1 : 0) + ' h'; };
+/** Des minutes en heures, comme ailleurs dans l'outil : le nombre et son unité, à part (« 45 » « min », « 2 h 30 » « »,
+ * « 375 » « h ») ; jamais de décimale, jamais de minutes au-delà de 59. */
+function enDeux(min) {
+  const m = Math.round(min || 0);
+  if (!m) return ['0', 'h'];
+  if (m < 60) return [String(m), 'min'];
+  if (m < 600) return [Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'), ''];
+  return [fr(m / 60), 'h'];
+}
+const heures = min => enDeux(min).filter(Boolean).join(' ');
 
 function lancer() {
   return chromium.launch({ headless: true, ...(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
@@ -87,4 +95,4 @@ async function utiliserUnCalage(page, site, unite, jours) {
   return { calage: garde.calages.find(c => c.id === garde.utilise), bilan: await page.evaluate(() => JSON.parse(JSON.stringify(Sim.periode.resultat.bilan))) };
 }
 
-module.exports = { nav, T, LC, URL_V1, VUES, SECONDE, jourCourt, net, fr, heures, lancer, ouvrir, simuler, vue, budget, utiliserUnCalage };
+module.exports = { nav, T, LC, URL_V1, VUES, SECONDE, jourCourt, net, fr, enDeux, heures, lancer, ouvrir, simuler, vue, budget, utiliserUnCalage };

@@ -54,7 +54,7 @@
       chiffre('personnes', 'Personnes par jour', nombre(p.moyenne, 0), 'personnes', p.min === null ? 'aucun jour complet' : p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max + ' selon le jour',
         calage ? ' <span class="pv-ch-source">d’après les heures réelles</span>' : ''),
       chiffre('pic', 'Jour le plus chargé', pic ? nombre(pic.personnes, 0) : '—', 'personnes', pic ? jourCourt(pic.date) + (fini(pic.vols) ? ', ' + pluriel(pic.vols, 'vol', 'vols') : '') : 'aucun jour complet'),
-      chiffre('heures-sup', 'Heures sup', nombre(ch.heuresSup.total / 60, ch.heuresSup.total < 600 ? 1 : 0), 'h', surJours(ch.heuresSup.jours)),
+      chiffre('heures-sup', 'Heures sup', ...PG().enDeux(ch.heuresSup.total), surJours(ch.heuresSup.jours)),
       chiffre('retards', 'Commandes en retard', nombre(ch.retards.total, 0), ch.retards.total >= 2 ? 'commandes' : 'commande', surJours(ch.retards.jours))].join('')}</div>`;
   }
 
@@ -186,6 +186,47 @@
           <th scope="col" class="pv-n">Jour le plus chargé</th><th scope="col" class="pv-n">Heures sup</th><th scope="col" class="pv-n">Commandes en retard</th></tr></thead>
         <tbody>${[ps.unite, ...ps.services].map(r => rangeeDuService(r, o)).join('')}</tbody></table></div>`;
   }
+  /* ---- « Jour par jour » (évolution 39 e) --------------------------------------------------------------- */
+
+  /** La cellule « Commandes » : « à l'heure », ou « N en retard », chacun avec sa marque. */
+  const commandes = n => (n > 0 ? `<span class="pv-marque pv-m-retards" aria-hidden="true"></span>${nombre(n, 0)} en retard`
+    : '<span class="pv-marque pv-m-a-l-heure" aria-hidden="true"></span>à l’heure');
+  /** La marque des personnes d'un jour : au-dessus ou en dessous de la moyenne (une forme, un nom). */
+  const MARQUES = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moyenne' };
+  const marque = m => (m ? ` <span class="pv-marque pv-m-${m}" role="img" aria-label="${MARQUES[m]}" title="${MARQUES[m]}"></span>` : '');
+  /** Une rangée : un clic ou Entrée ouvre le détail du jour à côté ; « Ouvrir → » ouvre sa journée. */
+  function rangeeDuJour(l, fourchette) {
+    const titre = l.complet ? 'Le détail du ' + PE().dateLongue(l.date) + ', par équipe et par compagnie' : 'Incomplet : il manque les vols du ' + (l.manque || []).map(PE().dateLongue).join(', ');
+    return `<tr data-pv-jour="${l.date}" data-etat="${l.etat}" class="${l.complet ? '' : 'pv-incomplet'}" title="${esc(titre)}" tabindex="0" aria-controls="pv-panneau">
+      <th scope="row"><span class="pv-jour-nom">${jourCourt(l.date)}</span>${l.complet ? '' : ' <span class="pv-badge">incomplet</span>'}</th>
+      <td class="pv-n" data-col="vols">${fini(l.vols) ? nombre(l.vols, 0) : '—'}</td>
+      <td class="pv-n" data-col="personnes">${fini(l.personnes) ? nombre(l.personnes, 0) : '—'}<span class="pv-place-marque">${marque(l.marque)}</span></td>
+      ${fourchette ? `<td class="pv-n" data-col="fourchette">${fini(l.p10) ? l.p10 + ' à ' + l.p90 : '—'}</td>` : ''}
+      <td class="pv-n" data-col="heures-sup">${l.heuresSup > 0 ? heures(l.heuresSup) : '<span class="pv-zero">0 h</span>'}</td>
+      <td data-col="commandes">${commandes(l.retards)}</td>
+      <td class="pv-ouvrir"><a href="#" class="lien-discret" data-pv="journee" data-date="${l.date}" aria-label="Ouvrir la journée du ${esc(jourCourt(l.date))}">Ouvrir →</a></td></tr>`;
+  }
+  /**
+   * La vue « Jour par jour » (évolution 39 e) : les choix « Montrer » et « Service » ; un tableau de sept colonnes au
+   * plus : Jour, Vols, Personnes (sa marque : au-dessus ou en dessous de la moyenne), Fourchette (avec un calage, pour
+   * l'unité), Heures sup, Commandes, « Ouvrir → ».
+   * `o` : { jp: PL.jourParJour(…), montrer, service, services: [{ id, nom }], calage }
+   */
+  function vueJours(o) {
+    const { jp, montrer, service, services } = o, fourchette = o.calage && !service;
+    const vide = { retards: 'Aucun jour avec des retards.', 'heures-sup': 'Aucun jour avec des heures sup.', tous: 'Aucun jour.' }[montrer];
+    const repere = fini(jp.moyenne) ? Math.round(jp.moyenne) : null;
+    return `<div class="pv-choix">
+      <label class="pv-champ">Montrer <select id="pv-montrer">${PL().MONTRER.map(([k, t]) => `<option value="${k}"${k === montrer ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="pv-champ">Service <select id="pv-service"><option value="">Toute l’unité</option>${services.map(s => `<option value="${esc(s.id)}"${s.id === service ? ' selected' : ''}>${esc(s.nom)}</option>`).join('')}</select></label>
+      ${repere === null ? '' : `<p class="pv-legende-jours"><span class="pv-marque pv-m-dessus" aria-hidden="true"></span>au-dessus de la moyenne (${nombre(repere, 0)})
+        <span class="pv-marque pv-m-dessous" aria-hidden="true"></span>en dessous</p>`}</div>
+      <table class="svc-table pv-jours"${fourchette ? ' data-fourchette' : ''}>
+        <thead><tr><th scope="col">Jour</th><th scope="col" class="pv-n">Vols</th><th scope="col" class="pv-n">Personnes</th>${fourchette ? '<th scope="col" class="pv-n">Fourchette</th>' : ''}
+          <th scope="col" class="pv-n">Heures sup</th><th scope="col">Commandes</th><th scope="col"><span class="sr-only">Sa journée</span></th></tr></thead>
+        <tbody>${jp.lignes.length ? jp.lignes.map(l => rangeeDuJour(l, fourchette)).join('') : `<tr class="pv-vide"><td colspan="${fourchette ? 7 : 6}">${esc(vide)}</td></tr>`}</tbody></table>`;
+  }
+
   /* ---- « Avant et après calage » (évolution 39 f) ---------------------------------------------------------- */
 
   /** Un nombre de personnes signé : « +3,2 », « −1,5 », « 0 ». */
@@ -265,7 +306,7 @@
   }
 
   const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble,
-    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices, signe, pct, valeurDuCritere, zoneDuCritere, bulleAvantApres, vueCalage };
+    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices, vueJours, signe, pct, valeurDuCritere, zoneDuCritere, bulleAvantApres, vueCalage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeVues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

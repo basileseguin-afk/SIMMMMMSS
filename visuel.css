@@ -323,10 +323,10 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
   background-color:var(--ds-surface-1);border-color:var(--ds-bordure-forte);font-weight:var(--ds-g-normal)}
 :is(#workspace,body) :is(input,textarea)::placeholder{font-style:italic;color:var(--ds-texte-3);opacity:1}
 /* La valeur saisie. Une liste porte une valeur dès que son choix n'est plus l'option vide (« comme… », « choisir… »).
-   Ce qui commande une vue n'est pas une donnée — une recherche, le jour affiché, la mesure, un filtre : le fond de
-   carte, même rempli. En lecture seule, aucun champ n'a le fond du saisi. */
+   Ce qui commande une vue n'est pas une donnée — une recherche, le jour affiché, la mesure, un filtre (les choix des vues
+   de « Période », évolution 39) : le fond de carte, même rempli. En lecture seule, aucun champ n'a le fond du saisi. */
 :is(#workspace,body) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(:placeholder-shown),
-    textarea:not(:placeholder-shown),select:not(:has(option:checked[value=""]))):not(:disabled):not([readonly]):not(:where(#pal-texte,#periode-jour,#periode-mesure,#flight-filter,#fc-map-filter,#fc-graphe-type,#zone-picker,body[data-lecture="seule"] *)){
+    textarea:not(:placeholder-shown),select:not(:has(option:checked[value=""]))):not(:disabled):not([readonly]):not(:where(#pal-texte,#periode-jour,#periode-mesure,#pv-mois-service,#pv-montrer,#pv-service,#flight-filter,#fc-map-filter,#fc-graphe-type,#zone-picker,body[data-lecture="seule"] *)){
   background-color:var(--ds-saisi-fond);border-color:var(--ds-saisi-bord);font-weight:var(--ds-g-fort)}
 /* Un champ désactivé, et tout champ en lecture seule : le fond en retrait, graisse normale, pas de pêche. */
 :is(#workspace,body) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea):is(:disabled,[readonly]):not(:where(#pal-texte)),

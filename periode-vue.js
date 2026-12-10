@@ -39,7 +39,6 @@
   const enNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
   const PE = () => (enNode ? require('./moteur/periode.js') : root.OrlyPeriode);
   const P = () => (enNode ? require('./moteur/production.js') : root.MoteurProduction);
-  const PC = () => (enNode ? require('./periode-courbe.js') : root.OrlyPeriodeCourbe);
   const PL = () => (enNode ? require('./periode-lecture.js') : root.OrlyPeriodeLecture);
   const PG = () => (enNode ? require('./periode-graphiques.js') : root.OrlyPeriodeGraphiques);
   const PVS = () => (enNode ? require('./periode-vues.js') : root.OrlyPeriodeVues);
@@ -73,11 +72,11 @@
   // (des personnes de jours différents ne s'additionnent pas). `reel` : une mesure qui se compare au réel en ETP par jour
   // (évolution 32 : les heures des mois passés) ; la courbe y montre le réel — pas sur un surplus d'arrondi ni sur un pic de 15 min.
   const MESURES = [
-    { id: 'personnes', nom: 'Personnes', ecrire: x => nombre(x, 0), personnes: true, reel: true },
-    { id: 'besoin', nom: 'Besoin exact (pers.)', ecrire: x => nombre(x, 1), personnes: true, reel: true },
+    { id: 'personnes', nom: 'Personnes', ecrire: x => nombre(x, 0), personnes: true },
+    { id: 'besoin', nom: 'Besoin exact (pers.)', ecrire: x => nombre(x, 1), personnes: true },
     // L'arrondi au service (banc d'essai, évolution 11 a).
-    { id: 'charge', nom: 'Charge (ETP)', ecrire: x => nombre(x, 2), personnes: true, reel: true },
-    { id: 'personnesService', nom: 'Personnes du service (⌈charge⌉)', ecrire: x => nombre(x, 0), personnes: true, reel: true },
+    { id: 'charge', nom: 'Charge (ETP)', ecrire: x => nombre(x, 2), personnes: true },
+    { id: 'personnesService', nom: 'Personnes du service (⌈charge⌉)', ecrire: x => nombre(x, 0), personnes: true },
     { id: 'surplusArrondi', nom: 'Surplus d’arrondi (pers.)', ecrire: x => nombre(x, 0), personnes: true },
     { id: 'heuresSup', nom: 'Heures sup (heures × personnes)', ecrire: duree },
     { id: 'commandesEnRetard', nom: 'Commandes en retard', ecrire: x => nombre(x, 0) },
@@ -92,14 +91,12 @@
     { id: 'picAuTravail', nom: 'Pic au travail (pers.)', ecrire: x => nombre(x, 1), page: 'at-planning', personnes: true,
       jour: k => (k.picAuTravail ? k.picAuTravail.personnes : null), cumul: (k, moyenne) => (moyenne ? k.picAuTravailMoyen : k.picAuTravail ? k.picAuTravail.personnes : null),
       unite: (k, moyenne) => (moyenne ? k.picAuTravailMoyen : k.picAuTravail ? k.picAuTravail.personnes : null),
-      note: 'Pic au travail : le plus haut créneau de 15 min du jour ; sur une ligne Moyenne, la moyenne des pics des jours complets ; dans la colonne Unité, tous les services réunis, créneau par créneau.' },
+      note: 'Pic au travail : le plus haut créneau de 15 min du jour ; en moyenne, la moyenne des pics des jours complets ; dans la rangée « Unité », tous les services réunis, créneau par créneau.' },
     { id: 'occupation', nom: 'Occupation (%)', ecrire: x => nombre(x * 100, 0) + ' %', page: 'at-planning',
       jour: k => k.occupation, cumul: k => k.occupation, unite: k => k.occupation,
-      note: 'Occupation : minutes au travail ÷ minutes de présence hors pauses, pondérée par les personnes des équipes ; sur un Total ou une Moyenne, celle de tous les jours complets ; dans la colonne Unité, toutes les équipes.' }
+      note: 'Occupation : minutes au travail ÷ minutes de présence hors pauses, pondérée par les personnes des équipes ; sur un total ou une moyenne, celle de tous les jours complets ; dans la rangée « Unité », toutes les équipes.' }
   ];
   const chargeDe = s => (s && s.indicateursCharge) || null;
-  /** Le débordement (en pixels) à partir duquel le tableau se dit « défiler » sur le côté. */
-  const DEFILE_MIN = 8;
   const avecOffice = b => (b.joursTravail || []).some(w => w.total && (w.total.heuresSupOffice > 0 || w.total.heuresSupOfficeEncadrement > 0));
 
   /**
@@ -138,7 +135,8 @@
   }
 
   /**
-   * Les lignes de cumul du tableau, dans l'ordre : par mois (seulement les mois qui ont des jours complets, et seulement s'il
+   * Les lignes de cumul du tableau d'avant l'évolution 39 (« Par service » les redit : sa rangée « Unité », le choix du
+   * mois ; tests/periode-lecture.test.cjs les compare), dans l'ordre : par mois (seulement les mois qui ont des jours complets, et seulement s'il
    * y en a plusieurs), puis sur la période. Une mesure en personnes : la moyenne par jour seule, qui dit sur combien de jours ;
    * les autres : le total et la moyenne. [{ lib, mois (null : la période), bloc, moyenne, jours }]
    */
@@ -165,7 +163,7 @@
   /** Le bouton du panneau, à droite de la ligne des gestes (évolution 29 d) : « ? ». (« Réel et calage », à côté jusqu'à
    *  l'évolution 32, est devenu la page « Calage ».) */
   const BOUTONS_PANNEAU = '<button type="button" class="btn btn-sm pv-aide" data-pv="panneau" data-genre="aide" aria-pressed="false" aria-controls="pv-panneau"'
-    + ' aria-label="Lire la période : comment les jours sont comptés, le tableau, la mesure" title="Lire la période : comment les jours sont comptés, le tableau, la mesure">?</button>';
+    + ' aria-label="Lire la période : comment les jours sont comptés, les quatre vues, la mesure" title="Lire la période : comment les jours sont comptés, les quatre vues, la mesure">?</button>';
   /**
    * Les quatre vues de la page (évolution 39 b), à la manière de « Liste · Étapes » : un choix qui vaut pour la visite (on
    * revient sur la page : « Vue d'ensemble »). Passer d'une vue à l'autre ne recalcule rien.
@@ -207,9 +205,9 @@
       this.mesure = 'personnes'; this.programme = null; this.desc = null; this.panneau = null;
       // La vue choisie (évolution 39 b) : elle vaut pour la visite ; quitter la page ramène à « Vue d'ensemble ».
       // Le mois du calendrier et celui de « Par service » valent aussi pour la visite ; la mesure, pour la session (comme avant).
-      this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; this.lu = null;
+      this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; this.montrer = 'tous'; this.serviceJours = null; this.lu = null;
       if (typeof root.MutationObserver === 'function' && document.body) new root.MutationObserver(r => {
-        if (r.some(x => x.oldValue === 'j-periode') && !surLaPagePeriode()) { this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; }
+        if (r.some(x => x.oldValue === 'j-periode') && !surLaPagePeriode()) { this.vue = 'ensemble'; this.moisIndex = 0; this.moisService = null; this.montrer = 'tous'; this.serviceJours = null; }
       }).observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
       const bandeau = document.getElementById('periode-bandeau'), vue = document.getElementById('journee-periode');
       for (const el of [bandeau, vue]) if (el) {
@@ -320,6 +318,8 @@
       if (t.id === 'periode-jour') this.a.choisirJour(t.value);
       else if (t.id === 'periode-mesure') { this.mesure = t.value; this.rendreVue(); this.focaliser('#periode-mesure'); }
       else if (t.id === 'pv-mois-service') { this.moisService = t.value || null; this.rendreVue(); this.focaliser('#pv-mois-service'); }
+      else if (t.id === 'pv-montrer') { this.montrer = t.value || 'tous'; this.rendreVue(); this.focaliser('#pv-montrer'); }
+      else if (t.id === 'pv-service') { this.serviceJours = t.value || null; this.rendreVue(); this.focaliser('#pv-service'); }
     }
     decaler(k) {
       const d = this.description(); if (!d) return;
@@ -519,7 +519,14 @@
       if (this.vue === 'ensemble') return PVS().vueEnsemble({ ...this.lecture(), moisIndex: this.moisIndex });
       if (this.vue === 'services') return PVS().vueServices(this.parService());
       if (this.vue === 'calage') return PVS().vueCalage(this.avantApres());
-      return this.ancien();
+      return PVS().vueJours(this.jourParJour());
+    }
+    /** « Jour par jour » (évolution 39 e) : les jours de la période, ceux que « Montrer » garde, pour l'unité ou un service. */
+    jourParJour() {
+      const L = this.lecture(), b = this.resultat.bilan, services = servicesOrdonnes(b, this.a.ordre);
+      const service = services.some(x => x.id === this.serviceJours) ? this.serviceJours : null;
+      const montrer = PL().MONTRER.some(([k]) => k === this.montrer) ? this.montrer : 'tous';
+      return { jp: PL().jourParJour(b, L.jours, { montrer, service }), montrer, service, services, calage: L.calage };
     }
     /**
      * « Par service » (évolution 39 d) : la mesure choisie, le mois choisi (s'il y en a plusieurs ; sinon la période) et la
@@ -553,9 +560,7 @@
     peindre(box) {
       if (this.vue === 'ensemble') { this.peindreEnsemble(box); return; }
       if (this.vue === 'services') { this.peindreServices(box); return; }
-      if (this.vue === 'calage') { this.peindreCalage(box); return; }
-      this.rendreCourbe(box);
-      this.suivreDefilement(box);
+      if (this.vue === 'calage') this.peindreCalage(box);
     }
     /**
      * La vue d'ensemble : la courbe des personnes et les barres des heures sup, à la largeur de leur cadre, sur un même axe
@@ -611,33 +616,6 @@
       cadre.addEventListener('focusin', e => { const a = lien(e); if (a) montrer(a); });
       cadre.addEventListener('mouseleave', () => { if (!cadre.contains(document.activeElement)) PG().montrerBulle(cadre, null); });
       cadre.addEventListener('focusout', e => { if (!cadre.contains(e.relatedTarget)) PG().montrerBulle(cadre, null); });
-    }
-
-    /** La mesure, la courbe et le tableau d'avant l'évolution 39 (les parties c à f les répartissent dans les vues). */
-    ancien() {
-      const b = this.resultat.bilan, mesures = MESURES.filter(x => !x.office || avecOffice(b)), m = this.mesureChoisie();
-      const services = servicesOrdonnes(b, this.a.ordre);
-      const cellule = (x, extra = '') => `<td class="pv-n"${extra}>${x == null || (m.id !== 'retardMax' && !x) ? '<span class="pv-zero">' + (x == null ? '—' : m.ecrire(x)) + '</span>' : m.ecrire(x)}</td>`;
-      // Une ligne de jour se choisit (un clic, Entrée) : son détail s'ouvre à côté (évolution 29 d) ; plus de bouton dans la ligne.
-      const ligneJour = w => {
-        const titre = (w.complet ? 'Le détail du ' + PE().dateLongue(w.date) + ', et sa journée de vols' : 'Incomplet : il manque les vols du ' + w.manque.map(PE().dateLongue).join(', '));
-        return `<tr data-pv-jour="${w.date}" class="${w.complet ? '' : 'pv-incomplet'}" title="${esc(titre)}" tabindex="0" aria-controls="pv-panneau">
-            <th scope="row"><span class="pv-jour-nom">${jourDeSemaine(w.date)} ${PE().dateCourte(w.date)}</span>${w.complet ? '' : ' <span class="pv-badge">incomplet</span>'}</th>
-            ${cellule(valeurUnite(m, [w]), ' data-pv-total')}${services.map(s => cellule(valeurService(m, s.id, null, w))).join('')}</tr>`;
-      };
-      // Le premier rang d'un bloc de cumul porte le trait qui le sépare des jours.
-      const ligneCumul = (l, i, tous) => `<tr class="pv-cumul${l.moyenne ? ' pv-moyenne' : ''}${i === 0 || tous[i - 1].mois !== l.mois ? ' pv-tete-bloc' : ''}"><th scope="row">${esc(l.lib)}</th>${
-        cellule(valeurUnite(m, l.jours, l), ' data-pv-total')}${services.map(s => cellule(valeurService(m, s.id, l))).join('')}</tr>`;
-      const cumuls = lignesDeCumul(b, m), rangs = cumuls.map((l, i) => ({ mois: l.mois, html: ligneCumul(l, i, cumuls) }));
-      const corps = b.mois.map(mo => b.joursTravail.filter(w => w.date.startsWith(mo.mois)).map(ligneJour).join('')
-        + rangs.filter(x => x.mois === mo.mois).map(x => x.html).join('')).join('') + rangs.filter(x => !x.mois).map(x => x.html).join('');
-      return `<div class="panneau pv-tableau">
-        <div class="pv-outils"><label>Mesure <select id="periode-mesure"${m.note ? ` title="${esc(m.note)}"` : ''}>${mesures.map(x => `<option value="${x.id}"${x.id === m.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label></div>
-        <figure class="pv-courbe"><div class="pv-trace" id="pv-trace" tabindex="0" aria-label="La courbe de l’unité : les flèches gauche et droite lisent un jour"></div>
-          <figcaption class="pv-bulle mini-note" role="status" aria-live="polite"></figcaption></figure>
-        <div class="pv-defile"><div class="table-scroll"><table class="svc-table pv-table" data-mesure="${m.id}">
-          <thead><tr><th scope="col">Jour de travail</th><th scope="col" data-pv-total title="Tous les services réunis">Unité</th>${services.map(s => `<th scope="col">${esc(s.nom)}</th>`).join('')}</tr></thead>
-          <tbody>${corps}</tbody></table></div></div></div>`;
     }
 
     /**
@@ -720,48 +698,27 @@
         html: `<p class="pv-p-actions"><button type="button" class="btn btn-sm" data-pv="ouvrir" data-date="${w.date}">${m.page ? 'Ouvrir sa journée dans le Planning →' : 'Ouvrir sa journée de vols →'}</button></p>
           ${w.complet ? '' : `<p class="pv-p-texte pv-explique">${esc(c.explication)}</p>`}${this.detail(w, r.bilan)}` };
     }
-    /** « ? » : comment les jours sont comptés, les jours incomplets, le tableau et la courbe, la mesure choisie. */
+    /** « ? » : comment les jours sont comptés, les jours incomplets, les quatre vues, les courbes, la mesure choisie. */
     aide() {
       const d = this.description(), r = this.resultat, m = r ? this.mesureChoisie() : null;
-      const bloc = (titre, html) => `<section class="pv-p-bloc"><h4>${esc(titre)}</h4>${html}</section>`;
+      const bloc = (titre, html) => `<section class="pv-p-bloc"><h4>${esc(titre)}</h4>${html}</section>`, p = t => `<p class="pv-p-texte">${t}</p>`;
       return { titre: 'Lire la période', sous: 'Les jours de travail, service par service',
         html: (d ? bloc('Comment les jours sont comptés', motsDesJours(d)) : '')
-          + bloc('Les jours incomplets', `<p class="pv-p-texte">${esc(comptesDesJours({ joursTravail: [] }).explication)}</p>`)
-          + bloc('Le tableau et la courbe', `<p class="pv-p-texte">Un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols${
-            m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.</p>
-            <p class="pv-p-texte">Le tableau défile sur le côté ; la colonne des jours reste.</p>
-            <p class="pv-p-texte">La courbe de l’unité : les flèches gauche et droite lisent un jour.</p>`)
-          + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : `<p class="pv-p-texte">Le choix « Mesure » change le tableau et la courbe.</p>`) : '') };
+          + bloc('Les jours incomplets', p(esc(comptesDesJours({ joursTravail: [] }).explication)))
+          // Évolution 39 : ce que dit chaque vue, et où se lit ce que le tableau d'avant montrait.
+          + bloc('Les quatre vues', p('« Vue d’ensemble » : les chiffres de la période, la courbe des personnes et des heures sup, le mois, les jours à regarder ; un jour du calendrier ouvre sa journée.')
+            + p('« Par service » : une rangée par service, et l’unité ; la liste « Mesure » change la petite courbe, la moyenne et le jour le plus chargé ; le choix du mois, ses totaux et ses moyennes.')
+            + p(`« Jour par jour » : un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols${
+              m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.`)
+            + p('« Avant et après calage » : ce que le calage utilisé change, jour par jour et par groupe, et son verdict sur vos mois passés.'))
+          + bloc('Les courbes', p('Les flèches gauche et droite lisent un jour ; la bulle dit ses valeurs.'))
+          + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : p('Le choix « Mesure » de « Par service » change la petite courbe, la moyenne et le jour le plus chargé.')) : '') };
     }
 
     /** La mesure choisie, parmi celles que la période montre. */
     mesureChoisie() {
       const b = this.resultat.bilan, mesures = MESURES.filter(x => !x.office || avecOffice(b));
       return mesures.find(x => x.id === this.mesure) || mesures[0];
-    }
-
-    /** La courbe de l'unité, jour par jour, à la largeur de son cadre ; le réel des mois passés pour une mesure en personnes. */
-    rendreCourbe(box = document.getElementById('pv-periode') || document.getElementById('journee-periode')) {
-      const trace = box && box.querySelector('.pv-trace'); if (!trace || !this.resultat) return;
-      const m = this.mesureChoisie(), reel = m.reel && this.a.reel ? this.a.reel(this.resultat.bilan) : null;
-      PC().peindre(trace, box.querySelector('.pv-bulle'), PC().points(this.resultat.bilan, w => valeurUnite(m, [w]), reel),
-        { ecrire: m.ecrire, nom: m.nom.replace(/\s*\(.*\)$/, '') });
-    }
-
-    /** Le défilement sur le côté se voit : une ombre au bord de la colonne des jours, un fondu du côté où le tableau continue. */
-    suivreDefilement(box) {
-      const t = box.querySelector('.pv-tableau'), sc = t && t.querySelector('.table-scroll'); if (!sc) return;
-      // Quelques pixels cachés ne se signalent pas : le tableau « défile » au-delà de DEFILE_MIN.
-      const marquer = () => {
-        const max = sc.scrollWidth - sc.clientWidth, x = sc.scrollLeft, defile = max > DEFILE_MIN;
-        const d = [defile && x > 1 ? 'gauche' : '', defile && x < max - 1 ? 'droite' : ''].filter(Boolean).join(' ');
-        if (t.dataset.defile !== d) t.dataset.defile = d;
-      };
-      marquer();
-      if (sc.__suivi) return;
-      sc.__suivi = true;
-      sc.addEventListener('scroll', marquer, { passive: true });
-      if (root.ResizeObserver) new root.ResizeObserver(marquer).observe(sc);
     }
 
     /** Le détail d'un jour de travail : ses équipes, et ses compagnies par service. */

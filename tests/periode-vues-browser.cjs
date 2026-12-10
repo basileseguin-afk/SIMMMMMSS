@@ -15,7 +15,7 @@
  *   4. chaque vue tient le budget de la règle 8, en haut et en bas de sa zone, dans les deux thèmes, sur les deux unités.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict');
-const { nav, VUES, SECONDE, jourCourt, net, fr, lancer, ouvrir, simuler, vue, budget } = require('./periode-vues-page.cjs');
+const { nav, VUES, SECONDE, jourCourt, net, fr, enDeux, lancer, ouvrir, simuler, vue, budget } = require('./periode-vues-page.cjs');
 
 /** Ce que le bilan dit, sans passer par la page : les jours, leur état, les quatre chiffres, les jours à regarder. */
 function attendu(b, vols) {
@@ -26,7 +26,7 @@ function attendu(b, vols) {
   return { jours, regarder, pic,
     chiffres: { personnes: [fr(b.periode.moyenne.personnes), Math.min(...p) === max ? 'chaque jour' : 'de ' + Math.min(...p) + ' à ' + max + ' selon le jour'],
       pic: [fr(pic.personnes), jourCourt(pic.date) + (vols.has(pic.date) ? ', ' + vols.get(pic.date) + (vols.get(pic.date) >= 2 ? ' vols' : ' vol') : '')],
-      heuresSup: [fr(b.periode.total.heuresSup / 60, b.periode.total.heuresSup < 600 ? 1 : 0), c.filter(j => j.heuresSup > 0).length],
+      heuresSup: [enDeux(b.periode.total.heuresSup), c.filter(j => j.heuresSup > 0).length],
       retards: [fr(b.periode.total.commandesEnRetard), c.filter(j => j.retards > 0).length] } };
 }
 const surJours = n => (n ? 'sur ' + n + (n >= 2 ? ' jours' : ' jour') : 'aucun jour');
@@ -61,7 +61,7 @@ async function ensemble(page, U, bilan, o = {}) {
   // 1. Les quatre chiffres.
   assert.deepEqual(e.chiffres.personnes, ['Personnes par jour', A.chiffres.personnes[0], 'personnes', A.chiffres.personnes[1]], U + 'personnes par jour');
   assert.deepEqual(e.chiffres.pic, ['Jour le plus chargé', A.chiffres.pic[0], 'personnes', A.chiffres.pic[1]], U + 'le jour le plus chargé');
-  assert.deepEqual(e.chiffres['heures-sup'], ['Heures sup', A.chiffres.heuresSup[0], 'h', surJours(A.chiffres.heuresSup[1])], U + 'les heures sup');
+  assert.deepEqual(e.chiffres['heures-sup'], ['Heures sup', ...A.chiffres.heuresSup[0], surJours(A.chiffres.heuresSup[1])], U + 'les heures sup');
   assert.deepEqual(e.chiffres.retards, ['Commandes en retard', A.chiffres.retards[0], +r.b.periode.total.commandesEnRetard >= 2 ? 'commandes' : 'commande', surJours(A.chiffres.retards[1])], U + 'les commandes en retard');
   // 2. La courbe et les barres, sur le même axe des jours.
   const n = A.jours.length;

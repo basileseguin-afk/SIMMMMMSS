@@ -1,19 +1,25 @@
 /* Évolution 15 (d) — la page Période (v1), sur l'unité fictive de la référence
- * de non-régression et deux programmes datés fictifs :
- *   — la colonne « Unité » : le total des services, chaque jour, celui du module ;
- *   — la courbe au-dessus du tableau : un point par jour, la valeur de la
- *     colonne Unité ; la bulle (souris, flèches) ; le réel des jours qui ont
- *     des heures dans les mois passés (évolution 32 ; avant, le réel importé
- *     dans « Réel et calage »), pour une mesure en personnes ;
- *   — la première colonne reste quand le tableau défile sur le côté, et le
- *     défilement se voit (l'ombre, le fondu ; la phrase, derrière « ? » depuis
- *     l'évolution 29 d) ;
+ * de non-régression et deux programmes datés fictifs ; depuis l'évolution 39,
+ * la page en quatre vues :
+ *   — la rangée « Unité » de « Par service » : chaque jour (la bulle de sa
+ *     petite courbe), le total des services, celui du module, pour chaque
+ *     mesure (avant : la colonne « Unité » du tableau) ;
+ *   — la courbe de la vue d'ensemble : un point par jour, creux pour un jour
+ *     incomplet ; la bulle (souris, flèches) ;
  *   — les personnes en moyenne par jour seulement, les heures en total et en
- *     moyenne ; un seul bloc quand la période tient dans un mois ;
+ *     moyenne (« Par service », sur la période ou un mois) ; pas de choix du
+ *     mois quand la période tient dans un mois ;
  *   — les jours complets comptés d'abord, l'incomplet expliqué ;
- *   — aucune durée en minutes au-delà de 60, pas d'heures décimales ;
+ *   — aucune durée en minutes au-delà de 60, pas d'heures décimales, ni dans
+ *     les vues ni dans le détail d'un jour (ouvert depuis « Jour par jour ») ;
+ *   — le réel des mois passés (évolution 32) : sans calage utilisé, il n'a
+ *     plus de trait dans « Période » (évolution 39 f : il va à « Avant et
+ *     après calage ») ; le réel d'un jour, celui du module ;
  *   — les rôles et services (la correspondance) proposent 7,5 h / 7 h quand
  *     rien n'est réglé ; un réglage enregistré ne change pas.
+ * Le tableau d'avant défilait sur le côté (sa première colonne restait) :
+ * « Jour par jour » tient en sept colonnes au plus, sans défilement sur le
+ * côté (tests/periode-jours-browser.cjs).
  * Données fictives ; aucune capture d'écran ici (voir l'évolution 15 e). */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
@@ -33,7 +39,6 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
- await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=250)=>page.waitForTimeout(ms);
  const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-periode-page15-'));
@@ -42,8 +47,11 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
    await page.waitForFunction(n=>document.getElementById('source-label').textContent===n,nom);await attendre(150);};
  const simuler=async()=>{await nav.aller(page,'j-periode');await page.locator('#journee-periode [data-pv=lancer]').click();
    await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:120000});await attendre(300);};
- const mesure=async id=>{await page.locator('#periode-mesure').selectOption(id);await attendre(150);};
- const cumuls=()=>page.locator('#journee-periode tr.pv-cumul th').allInnerTexts();
+ const vue=async k=>{await page.locator(`#journee-periode .pv-vues [data-pv="vue"][data-vue="${k}"]`).click();await attendre(150);};
+ const mesure=async id=>{await vue('services');await page.locator('#periode-mesure').selectOption(id);await attendre(150);};
+ const caption=()=>page.locator('#pv-periode .pv-services caption').innerText();
+ /** La bulle d'un cadre (une courbe, une petite courbe), ou '' : elle est cachée. */
+ const bulleDe=cadre=>page.locator(cadre).evaluate(c=>{const b=c.querySelector(':scope > .pvg-bulle');return b&&!b.hidden?b.textContent.replace(/\s+/g,' ').trim():'';});
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);
@@ -70,128 +78,115 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   // Sur la page Période, la bande du haut ne redit pas « Période simulée : … » (correction 18 c) : sa carte la donne, une fois.
   assert.doesNotMatch(await page.locator('#periode-bandeau').innerText(),/Période simulée|jours complets/);
 
-  // 2. La colonne « Unité » : le total des services, chaque jour, celui du module, pour chaque mesure.
-  assert.equal(await page.locator('#journee-periode .pv-table thead th').nth(1).textContent(),'Unité','la première colonne de chiffres (correction 17 d)');
+  // 2. La rangée « Unité » de « Par service » (avant : la colonne « Unité ») : chaque jour, sa petite courbe le dit dans sa
+  //    bulle (« Début », puis la flèche droite) ; c'est le total des services, celui du module, pour chaque mesure.
   for(const id of ['personnes','charge','heuresSup','hommeMinutes','picAuTravail','occupation']){
    await mesure(id);
    const r=await page.evaluate(id=>{
-    const b=Sim.periode.resultat.bilan,m=OrlyPeriodeVue.MESURES.find(x=>x.id===id);
-    const lu=[...document.querySelectorAll('#journee-periode tr[data-pv-jour]')].map(tr=>tr.querySelector('td[data-pv-total]').innerText);
-    const attendu=b.joursTravail.map(w=>{const v=OrlyPeriodeVue.valeurUnite(m,[w]);return v==null?'—':m.ecrire(v);});
+    const b=Sim.periode.resultat.bilan,m=OrlyPeriodeVue.MESURES.find(x=>x.id===id),J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+    const court=d=>J[new Date(d+'T12:00:00Z').getUTCDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);
+    const attendu=b.joursTravail.map(w=>{const v=OrlyPeriodeVue.valeurUnite(m,[w]);return court(w.date)+' : '+(typeof v==='number'&&Number.isFinite(v)?m.ecrire(v):'—')+(w.complet?'':' (jour incomplet, hors des totaux)');});
     // Une mesure qui s'additionne : la somme des services, à la main.
     const somme=m.jour?null:b.joursTravail.map(w=>Object.values(w.services).reduce((n,s)=>n+(s[m.id]||0),0)-OrlyPeriodeVue.valeurUnite(m,[w]));
-    return {lu,attendu,somme};
+    return {attendu:attendu.map(t=>t.replace(/\s+/g,' ')),somme};
    },id);
-   assert.deepEqual(r.lu,r.attendu,id+' : la colonne Unité');
+   const cadre='#pv-periode .pv-mini[data-service=""]',lu=[];
+   await page.locator(cadre).focus();
+   for(let i=0;i<r.attendu.length;i++){await page.keyboard.press(i?'ArrowRight':'Home');lu.push(await bulleDe(cadre));}
+   assert.deepEqual(lu,r.attendu,id+' : la rangée Unité, jour par jour');
    if(r.somme)assert.ok(r.somme.every(d=>Math.abs(d)<1e-9),id+' : la somme des services');
+   await page.evaluate(()=>document.activeElement.blur());
   }
 
-  // 3. La courbe : un point par jour de travail, la valeur de la colonne Unité ; la bulle à la souris et aux flèches.
-  await mesure('personnes');
-  const courbe=page.locator('#journee-periode .pv-trace svg');
+  // 3. La courbe de la vue d'ensemble : un point par jour de travail, creux pour un jour incomplet ; la bulle à la souris et
+  //    aux flèches.
+  await vue('ensemble');
+  const courbe=page.locator('#pv-periode svg.pvg-personnes'),cadreCourbe='#pv-periode .pvg-cadre[data-graphique="ensemble"]';
   assert.equal(await courbe.count(),1);
-  assert.equal(await page.locator('#journee-periode .pvc-point:not(.pvc-incomplet)').count(),complets);
-  assert.equal(await page.locator('#journee-periode .pvc-point.pvc-incomplet').count(),incomplets);
+  assert.equal(await page.locator('#pv-periode svg.pvg-personnes circle.pvg-point:not(.pvc-incomplet)').count(),complets);
+  assert.equal(await page.locator('#pv-periode svg.pvg-personnes circle.pvg-point.pvc-incomplet').count(),incomplets);
   assert.match(await courbe.getAttribute('aria-label'),/^Personnes de l’unité, jour par jour/);
-  assert.equal(await page.locator('#journee-periode .pvc-reel').count(),0,'sans réel, pas de trait du réel');
   const boite=await courbe.boundingBox();
   await page.mouse.move(boite.x+boite.width-30,boite.y+boite.height/2);await attendre(100);
+  const J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],court=d=>J[new Date(d+'T12:00:00Z').getUTCDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);
   const derniere=b.joursTravail[b.joursTravail.length-1].date;
-  assert.match(await page.locator('#journee-periode .pv-bulle').innerText(),new RegExp(derniere.slice(8,10)+'/'+derniere.slice(5,7)+' : Unité \\d+'));
-  await page.locator('#pv-trace').focus();await page.keyboard.press('ArrowLeft');await attendre(100);
+  assert.match(await bulleDe(cadreCourbe),new RegExp('^'+court(derniere)+' : (\\d+ personnes?|—)'));
+  await page.mouse.move(1,1);await page.locator(cadreCourbe).focus();await page.keyboard.press('End');await page.keyboard.press('ArrowLeft');await attendre(100);
   const avant=b.joursTravail[b.joursTravail.length-2].date;
-  assert.match(await page.locator('#journee-periode .pv-bulle').innerText(),new RegExp(avant.slice(8,10)+'/'+avant.slice(5,7)+' : '));
+  assert.match(await bulleDe(cadreCourbe),new RegExp('^'+court(avant)+' : '));
+  await page.evaluate(()=>document.activeElement.blur());
 
-  // 4. Les cumuls : pour les personnes, la moyenne par jour seule ; pour les heures, le total et la moyenne.
-  const sans=l=>l.map(t=>t.replace(/\s*\(.*\)$/,''));
-  assert.deepEqual(sans(await cumuls()),['Moyenne par jour, octobre 2026','Moyenne par jour, novembre 2026','Moyenne par jour sur la période']);
-  assert.match((await cumuls()).pop(),new RegExp('\\('+complets+' jours complets\\)$'));
-  const moyenne=await page.locator('#journee-periode tr.pv-cumul').last().locator('td[data-pv-total]').innerText();
-  assert.equal(moyenne,(Math.round(b.periode.moyenne.personnes)+0).toLocaleString('fr-FR'),'la moyenne des personnes par jour');
-  await mesure('hommeMinutes');
-  assert.deepEqual(sans(await cumuls()),['Total octobre 2026','Moyenne par jour, octobre 2026','Total novembre 2026','Moyenne par jour, novembre 2026','Total de la période','Moyenne par jour sur la période']);
+  // 4. « Par service » (avant : les lignes de cumul) : pour les personnes, la moyenne par jour seule ; pour les heures, le
+  //    total et la moyenne ; sur la période ou sur un mois (le choix « Mois »).
+  await mesure('personnes');
+  assert.deepEqual(await page.locator('#pv-mois-service option').allInnerTexts(),['Toute la période','octobre 2026','novembre 2026']);
+  assert.match(await caption(),new RegExp('^La période : '+complets+' jours complets ;'));
+  const unite=page.locator('#pv-periode .pv-services tr.pv-unite');
+  assert.equal(await unite.locator('[data-col="moyenne"]').innerText(),(Math.round(b.periode.moyenne.personnes)+0).toLocaleString('fr-FR'),'la moyenne des personnes par jour');
+  assert.equal(await unite.locator('[data-col="total"]').count(),0,'des personnes : pas de total');
+  await page.locator('#pv-mois-service').selectOption('2026-11');await attendre(150);
+  const nov=b.joursTravail.filter(w=>w.complet&&w.date.startsWith('2026-11')).length;
+  assert.match(await caption(),new RegExp('^Novembre 2026 : '+nov+' jours? complets? ;'));
+  await page.locator('#periode-mesure').selectOption('hommeMinutes');await attendre(150);
+  assert.deepEqual(await page.locator('#pv-periode .pv-services thead th').allInnerTexts(),['Service','Jour par jour','Moyenne par jour','Total','Jour le plus chargé','Heures sup','Commandes en retard']);
+  assert.match(await unite.locator('[data-col="total"]').innerText(),/^\d[\d\s]* h$/,'des homme-heures en heures entières');
+  await page.locator('#pv-mois-service').selectOption('');await attendre(150);
 
   // 5. Une seule écriture du temps : jamais plus de 59 minutes, jamais d'heures décimales ; le détail d'un jour aussi (dans son
-  // panneau, à côté du tableau : évolution 29 d).
-  await page.locator('#journee-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
+  // panneau, à côté, ouvert depuis « Jour par jour » : évolution 29 d, 39 e).
+  await vue('jours');
+  await page.locator('#pv-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
   assert.equal(await page.locator('#pv-panneau .pv-equipes').isVisible(),true,'le détail du jour, à côté');
+  {const t=await page.locator('#journee-periode').innerText();
+   assert.deepEqual(tropDeMinutes(t),[],'Jour par jour : une durée de plus d’une heure s’écrit en heures');
+   assert.doesNotMatch(t,/\d,\d+ h\b/,'Jour par jour : pas d’heures décimales');}
   for(const id of ['heuresSup','retardMax','hommeMinutes']){
    await mesure(id);
-   const t=await page.locator('#journee-periode').innerText();
-   assert.deepEqual(tropDeMinutes(t),[],id+' : une durée de plus d’une heure s’écrit en heures');
-   assert.doesNotMatch(t,/\d,\d+ h\b/,id+' : pas d’heures décimales');
+   for(const k of ['services','ensemble']){
+    await vue(k);
+    const t=await page.locator('#journee-periode').innerText();
+    assert.deepEqual(tropDeMinutes(t),[],id+', '+k+' : une durée de plus d’une heure s’écrit en heures');
+    assert.doesNotMatch(t,/\d,\d+ h\b/,id+', '+k+' : pas d’heures décimales');
+   }
   }
-  assert.match(await page.locator('#journee-periode tr[data-pv-jour] td[data-pv-total]').first().innerText(),/^\d[\d   ]* h$/,'des homme-heures en heures entières');
-  await page.locator('#journee-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
+  await vue('jours');
+  assert.equal(await page.locator('#pv-panneau').isVisible(),true,'le détail reste ouvert d’une vue à l’autre');
+  await page.locator('#pv-periode tr[data-pv-jour] th').nth(5).click();await attendre(150);
   assert.equal(await page.locator('#pv-panneau').isHidden(),true,'la même ligne le referme');
 
-  // 6. Le défilement sur le côté : la colonne des jours reste, et le défilement se voit (l'ombre, le fondu) ; la phrase qui le
-  // disait est derrière « ? » (évolution 29 d).
-  await mesure('personnes');
-  await page.setViewportSize({width:760,height:1000});await attendre(400);
-  const sc=page.locator('#journee-periode .pv-tableau .table-scroll');
-  assert.ok(await sc.evaluate(e=>e.scrollWidth>e.clientWidth+20),'à 760 px, le tableau déborde');
-  assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'droite');
-  assert.equal(await page.locator('#journee-periode .pv-defile-aide').count(),0,'plus de phrase sous le tableau');
-  await page.locator('#journee-periode [data-pv="panneau"][data-genre="aide"]').click();await attendre(150);
-  assert.match(await page.locator('#pv-panneau').innerText(),/Le tableau défile sur le côté ; la colonne des jours reste\./,'« ? » dit que le tableau défile');
-  await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(150);
-  assert.ok(await page.evaluate(()=>getComputedStyle(document.querySelector('#journee-periode .pv-defile'),'::after').opacity)==='1','le fondu à droite');
-  const premiere=page.locator('#journee-periode tr[data-pv-jour] th').first(),seconde=page.locator('#journee-periode tr[data-pv-jour] td').first();
-  const [g0,c0]=[(await premiere.boundingBox()).x,(await seconde.boundingBox()).x];
-  await sc.evaluate(e=>{e.scrollLeft=e.scrollWidth;});await attendre(200);
-  const [g1,c1]=[(await premiere.boundingBox()).x,(await seconde.boundingBox()).x];
-  assert.ok(Math.abs(g1-g0)<1,'la première colonne reste : '+g0+' → '+g1);
-  assert.ok(c1<c0-20,'les autres défilent : '+c0+' → '+c1);
-  assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'gauche');
-  assert.notEqual(await premiere.evaluate(e=>getComputedStyle(e).boxShadow),'none','une ombre borde la colonne des jours');
-  // (Évolution 23 g : les en-têtes du tableau font 13 px, plus 11 — il lui faut plus de largeur pour tenir en entier.)
-  await page.setViewportSize({width:1920,height:1000});await attendre(400);
-  assert.equal(await page.locator('#journee-periode .pv-tableau').getAttribute('data-defile'),'','à 1 920 px, il tient à quelques pixels près : rien ne le dit');
-
-  // 7. Le réel des mois passés (évolution 32 ; avant, importé dans « Réel et calage ») : sur la courbe, pour une mesure en
-  //    personnes. Un groupe de rôles (« Rôles et services » de la page Calage) couvre tous les services ; six jours complets
-  //    ont leurs heures dans les mois passés (le classeur standard, sa feuille « Heures » seule).
+  // 6. Le réel des mois passés (évolution 32 ; avant, importé dans « Réel et calage ») : un groupe de rôles (« Rôles et
+  //    services » de la page Calage) couvre tous les services ; six jours complets ont leurs heures dans les mois passés (le
+  //    classeur standard, sa feuille « Heures » seule). Sans calage utilisé, « Période » ne le trace plus (évolution 39 f :
+  //    il va à « Avant et après calage », avec le calage utilisé) ; le réel d'un jour reste celui du module.
   const services=await page.evaluate(()=>Sim.calagePage.services().map(s=>s.id));
   await page.evaluate(s=>Sim.calagePage.changerReglages('',x=>{x.correspondance.lignes.push({nom:'Toute l’unité',roles:['Secteur fictif / Agent fictif'],services:s});}),services);
   const jours=b.joursTravail.filter(w=>w.complet).slice(0,6).map(w=>w.date);
   const lu=MA.lireClasseur([{nom:'Heures',lignes:[AF.ENTETES,...jours.map((d,i)=>[d,'Secteur fictif','Agent fictif',60+i*7.5,14,0,0])]}],{fichier:'heures-fictives.xlsx',importeLe:'2026-12-01T08:00:00.000Z'});
   await page.evaluate(e=>{localStorage.setItem('ory-apprentissage-v1',JSON.stringify(e));Sim.calagePage.a.changement();},MA.ajouterA(MA.vide(),lu).entree);await attendre(300);
-  assert.equal(await page.locator('#journee-periode .pvc-reel').count(),1,'le trait du réel');
-  assert.equal(await page.locator('#journee-periode .pvc-reel-point').count(),jours.length);
-  assert.match(await page.locator('#journee-periode .pvc-legende').innerText(),/réel/);
   assert.deepEqual(await bases(),{titulaires:7.5,interim:7},'la proposition, enregistrée avec les rôles et services');
   assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('ory-calage-v1'))).correspondance.bases.defaut,{titulaires:7.5,interim:7});
   const r0=await page.evaluate(()=>Sim.calagePage.reelDeLUnite(Sim.periode.resultat.bilan)[0]);
   assert.equal(r0.date,jours[0]);assert.ok(Math.abs(r0.reel-(60/7.5+14/7))<1e-9,'le réel du jour : 60 h ÷ 7,5 + 14 h ÷ 7');
-  await mesure('charge');
-  assert.equal(await page.locator('#journee-periode .pvc-reel').count(),1,'le réel sur la charge (ETP)');
-  for(const id of ['heuresSup','surplusArrondi','picAuTravail']){
-   await mesure(id);
-   assert.equal(await page.locator('#journee-periode .pvc-reel').count(),0,'pas de réel sur '+id);
-  }
-  await mesure('personnes');
-  // La bulle d'un dessin d'avant ne reste pas : un autre réel, et elle s'efface.
-  // Le premier jour est incomplet, sans réel ; le deuxième, le premier jour complet, en a un.
-  await page.locator('#pv-trace').focus();await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');await attendre(100);
-  assert.match(await page.locator('#journee-periode .pv-bulle').innerText(),new RegExp('^\\S+ '+jours[0].slice(8,10)+'/'+jours[0].slice(5,7)+' : Unité \\d+ · réel '));
-  await page.evaluate(()=>Sim.calagePage.changerReglages('',x=>{x.correspondance.bases.defaut.titulaires=8;}));await attendre(300);
-  assert.equal(await page.locator('#journee-periode .pv-bulle').innerText(),'','la bulle d’avant s’efface');
-  await page.evaluate(()=>Sim.calagePage.changerReglages('',x=>{x.correspondance.bases.defaut.titulaires=7.5;}));await attendre(300);
+  await vue('ensemble');
+  assert.equal(await page.locator('#pv-periode .pvc-reel').count(),0,'la vue d’ensemble ne trace pas le réel');
+  await vue('calage');
+  assert.match(await page.locator('#pv-periode [data-pv-aucun]').innerText(),/^Aucun calage utilisé\./,'sans calage utilisé, « Avant et après calage » le dit');
 
-  // 8. Un réglage enregistré ne change pas : 7 h et 7 h, gardés, restent après rechargement.
+  // 7. Un réglage enregistré ne change pas : 7 h et 7 h, gardés, restent après rechargement.
   await page.evaluate(()=>{const r=JSON.parse(localStorage.getItem('ory-calage-v1'));r.correspondance.bases.defaut={titulaires:7,interim:7};localStorage.setItem('ory-calage-v1',JSON.stringify(r));});
   await page.reload();await attendre(600);
   assert.deepEqual(await bases(),{titulaires:7,interim:7});
 
-  // 9. Une période dans un seul mois : un seul bloc de totaux.
+  // 8. Une période dans un seul mois : pas de choix du mois ; les totaux et les moyennes de la période.
   await importer('vols-un-mois.csv',programme('2026-11-02','2026-11-08'));
   await simuler();
-  assert.deepEqual(sans(await cumuls()),['Moyenne par jour sur la période']);
+  await mesure('personnes');
+  assert.equal(await page.locator('#pv-mois-service').count(),0,'un mois : pas de choix du mois');
+  assert.match(await caption(),/^La période : \d+ jours? complets? ;/);
   await mesure('heuresSup');
-  assert.deepEqual(sans(await cumuls()),['Total de la période','Moyenne par jour sur la période']);
+  assert.equal(await page.locator('#pv-periode .pv-services tr.pv-unite [data-col="total"]').count(),1,'des heures : le total de la période');
 
   assert.deepEqual(errors,[],errors.join(' | '));
-  console.log('periode-page-browser : ok — colonne Unité, courbe et réel, première colonne collante, moyennes des personnes, un seul bloc dans un mois, jours complets d’abord, durées en heures, bases des rôles et services.');
+  console.log('periode-page-browser : ok — rangée Unité jour par jour, courbe, moyennes des personnes et totaux des heures, pas de choix du mois dans un mois, jours complets d’abord, durées en heures, réel du module, bases des rôles et services.');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();fs.rmSync(dossier,{recursive:true,force:true});}
 })();

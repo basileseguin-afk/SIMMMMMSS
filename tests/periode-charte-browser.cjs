@@ -6,10 +6,12 @@
  *      une phrase, aucune section à déplier ; « ? » ouvre à côté comment les jours sont comptés et ce qu'est un jour
  *      incomplet ; « Réel et calage », qui ouvrait à côté le calage de la base, est devenu la page « Calage » (évolution 32,
  *      seconde moitié) : sous le résumé, « Aucun calage : le calcul tel quel → » y mène ;
- *   2. la période simulée : sa ligne d'état, le tableau de chaque mesure, valeur pour valeur, comme à la base ; une phrase,
- *      rien à déplier, 12 boutons au plus ; la note d'une mesure dans l'infobulle du choix et sous « ? » ; un jour (un clic,
- *      Entrée) ouvre à côté son détail par équipe et par compagnie de la base, et le lien vers sa journée de vols ; Échap
- *      ferme le panneau ; la fenêtre ne défile pas ;
+ *   2. la période simulée : sa ligne d'état ; chaque vue tient le budget, sans dette (depuis l'évolution 39, plus de colonne
+ *      par service) ; le tableau de chaque mesure de la base, valeur pour valeur, se retrouve dans « Par service » : chaque
+ *      jour de l'unité et de chaque service dans la bulle de sa petite courbe, la moyenne et le total de la période dans
+ *      leurs colonnes ; la note d'une mesure dans l'infobulle du choix et sous « ? » ; dans « Jour par jour », un jour (un
+ *      clic, Entrée) ouvre à côté son détail par équipe et par compagnie de la base, et le lien vers sa journée de vols ;
+ *      Échap ferme le panneau ; la fenêtre ne défile pas ;
  *   3. Comparer tient le budget sans dette ; son « ? » ouvre à côté du tableau le texte de la base ; les notes et le tableau
  *      A contre B sont ceux de la base.
  * Le relevé de la base : tests/lire-base.attendu.json (periode, comparer). Unité, vols, compagnies et équipes fictifs. */
@@ -20,8 +22,6 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright') : 'playwright');
 const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 const attendre = (page, ms = 250) => page.waitForTimeout(ms);
-/** Une rangée de tableau en une ligne, comme le relevé l'écrit ; le « ▸ » de la base (le bouton qui dépliait le jour) ôté. */
-const rangee = cases => cases.join(' | ').replace(/^▸ /, '');
 
 /** Le panneau de la Période : ouvert, à côté du tableau ; son genre, son titre, ses blocs « ? ». */
 const PANNEAU = () => {
@@ -44,12 +44,48 @@ const JOUR = () => {
     explique: n((a.querySelector('.pv-explique') || {}).textContent), ouvrir: n((a.querySelector('[data-pv="ouvrir"]') || {}).textContent),
     choisies: [...document.querySelectorAll('#pv-periode tr.pv-choisi')].map(t => t.dataset.pvJour) };
 };
-/** Le tableau de la période : ses colonnes et ses rangées. */
-const TABLEAU = () => {
-  const t = document.querySelector('#pv-periode table.pv-table'), n = s => String(s || '').replace(/\s+/g, ' ').trim();
-  return { colonnes: [...t.tHead.rows[0].cells].map(c => n(c.textContent)), lignes: [...t.tBodies[0].rows].map(tr => [...tr.cells].map(c => n(c.textContent))),
-    titre: document.getElementById('periode-mesure').title, notes: [...document.querySelectorAll('#pv-periode .pv-note-mesure,#pv-periode .pv-outils .mini-note')].filter(e => e.checkVisibility()).length };
+/**
+ * « Par service », lu dans la page pour la mesure choisie (évolution 39 d) : pour l'unité et chaque service (par son nom),
+ * la bulle de sa petite courbe à chaque jour (« Début », puis la flèche droite), sa moyenne et son total ; la légende du
+ * tableau ; la note de la mesure (l'infobulle du choix).
+ */
+const PAR_SERVICE = () => {
+  const n = s => String(s || '').replace(/\s+/g, ' ').trim(), t = document.querySelector('#pv-periode table.pv-services'), r = {};
+  for (const tr of t.tBodies[0].rows) {
+    const cadre = tr.querySelector('.pv-mini'), bulle = cadre.querySelector(':scope > .pvg-bulle'), jours = [];
+    cadre.focus();
+    const n0 = +cadre.querySelector('svg').dataset.n;
+    for (let i = 0; i < n0; i++) { cadre.dispatchEvent(new KeyboardEvent('keydown', { key: i ? 'ArrowRight' : 'Home', bubbles: true })); jours.push(n(bulle.textContent)); }
+    cadre.blur();
+    const c = k => { const td = tr.querySelector('[data-col="' + k + '"]'); return td ? n(td.textContent) : null; };
+    r[n(tr.querySelector('th').textContent)] = { jours, moyenne: c('moyenne'), total: c('total') };
+  }
+  return { rangs: r, caption: n(t.caption.textContent), titre: document.getElementById('periode-mesure').title,
+    notes: [...document.querySelectorAll('#pv-periode .pv-note-mesure,#pv-periode .mini-note')].filter(e => e.checkVisibility()).length };
 };
+/**
+ * Le tableau d'une mesure de la base (« Jour de travail | Unité | services… », une rangée par jour, puis les rangées de
+ * cumul), écrit comme « Par service » le montre : pour chaque colonne, la bulle de chaque jour, la moyenne, le total.
+ */
+/** La note d'une mesure de la base, dite pour la page d'aujourd'hui : plus de colonne « Unité », plus de lignes de cumul
+ *  (évolution 39 : la rangée « Unité » de « Par service », ses colonnes « Moyenne par jour » et « Total »). */
+const noteDuJour = t => t.replace('sur une ligne Moyenne', 'en moyenne').replace('sur un Total ou une Moyenne', 'sur un total ou une moyenne')
+  .replace('dans la colonne Unité', 'dans la rangée « Unité »');
+function attenduDeLaBase(x) {
+  const cols = x.colonnes.split(' | ').slice(1), r = Object.fromEntries(cols.map(c => [c, { jours: [], moyenne: null, total: null }]));
+  let complets = null;
+  for (const l of x.lignes) {
+    const [tete, ...v] = l.replace(/^▸ /, '').split(' | ');
+    const jour = /^(\S+ \d\d\/\d\d)( incomplet)?$/.exec(tete), cumul = /^(Moyenne par jour|Total) sur la période|^Total de la période/.exec(tete);
+    const k = /\((\d+) jours? complets?\)/.exec(tete); if (k) complets = +k[1];
+    cols.forEach((c, i) => {
+      if (jour) r[c].jours.push(jour[1] + ' : ' + v[i] + (jour[2] ? ' (jour incomplet, hors des totaux)' : ''));
+      else if (cumul && /^Total/.test(tete)) r[c].total = v[i];
+      else if (cumul) r[c].moyenne = v[i];
+    });
+  }
+  return { rangs: r, complets };
+}
 
 async function periodeALOuverture(page, U, B, bilan) {
   await nav.aller(page, 'j-periode'); await page.waitForSelector('#pv-periode .pv-etat'); await attendre(page, 400);
@@ -82,38 +118,50 @@ async function periodeSimulee(page, U, B, bilan) {
   await page.evaluate(() => document.querySelectorAll('.notif .notif-fermer').forEach(b => b.click()));
   assert.equal(L.net(await page.locator('#pv-periode .pv-etat').textContent()), B.apres.etat.replace(/^Période simulée : .* ; /, 'Simulée : '), U + 'l’état en peu de mots');
   assert.ok((await page.locator('#periode-bandeau .pj-mot').getAttribute('title')).startsWith(B.apres.etat), U + 'la ligne d’état de la base, dans l’infobulle de la barre');
-  const m = await L.mesurer(page, 'j-periode');
-  // Le tableau a une colonne par service, comme à la base : son nombre de colonnes est une question au chef de projet.
-  const base = B.mesures.personnes.colonnes.split(' | ').length;
-  assert.deepEqual(Object.keys(m.ecart).filter(k => k !== 'colonnes'), [], L.dire(U + 'j-periode simulée', m));
-  assert.equal(m.mesures.colonnes, base, U + 'le tableau garde ses colonnes : une par service, comme à la base');
-  assert.ok(m.mesures.deplier === 0 && m.mesures.phrases <= 1, U + 'une phrase, rien à déplier : ' + JSON.stringify(m.mesures));
-  bilan.push(U + 'Période simulée : ' + JSON.stringify(m.mesures) + ' (le tableau : ' + base + ' colonnes, comme à la base)');
+  // Chaque vue tient le budget, sans dette (évolution 39 : plus de colonne par service, sept au plus).
+  const vue = async k => { await page.locator(`#pv-periode .pv-vues [data-pv="vue"][data-vue="${k}"]`).click(); await attendre(page, 200); };
+  for (const k of ['ensemble', 'services', 'jours', 'calage']) {
+    await vue(k); await page.mouse.move(1, 1); await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    const m = await L.mesurer(page, 'j-periode');
+    assert.deepEqual(m.ecart, {}, L.dire(U + 'j-periode simulée, ' + k, m));
+    assert.ok(m.mesures.deplier === 0 && m.mesures.phrases <= 1 && m.mesures.colonnes <= 7, U + k + ' : une phrase, rien à déplier, sept colonnes au plus : ' + JSON.stringify(m.mesures));
+    bilan.push(U + 'Période simulée, ' + k + ' : ' + JSON.stringify(m.mesures));
+  }
 
-  // Chaque mesure : le tableau de la base, valeur pour valeur ; sa note dans l'infobulle du choix et sous « ? ».
+  // Chaque mesure : le tableau de la base, valeur pour valeur, dans « Par service » ; sa note dans l'infobulle du choix et
+  // sous « ? ».
+  await vue('services');
   const mesures = await page.evaluate(() => [...document.querySelectorAll('#periode-mesure option')].map(o => o.value));
   assert.deepEqual(mesures, Object.keys(B.mesures), U + 'les mesures de la base');
   await page.locator('#pv-periode [data-pv="panneau"][data-genre="aide"]').click(); await attendre(page, 300);
   for (const id of mesures) {
     await page.locator('#periode-mesure').selectOption(id); await attendre(page, 100);
-    const t = await page.evaluate(TABLEAU), x = B.mesures[id], p = await page.evaluate(PANNEAU);
-    assert.equal(t.colonnes.join(' | '), x.colonnes, U + id + ' : les colonnes de la base');
-    assert.deepEqual(t.lignes.map(rangee), x.lignes.map(l => l.replace(/^▸ /, '')), U + id + ' : chaque jour, chaque cumul, la valeur de la base');
-    assert.equal(t.notes, 0, U + id + ' : plus de note sous le tableau');
+    const t = await page.evaluate(PAR_SERVICE), x = B.mesures[id], a = attenduDeLaBase(x), p = await page.evaluate(PANNEAU);
+    assert.deepEqual(Object.keys(t.rangs), Object.keys(a.rangs), U + id + ' : l’unité et les services de la base, dans le même ordre');
+    for (const [c, v] of Object.entries(a.rangs)) {
+      assert.deepEqual(t.rangs[c].jours, v.jours, U + id + ', ' + c + ' : chaque jour, la valeur de la base');
+      assert.equal(t.rangs[c].moyenne, v.moyenne, U + id + ', ' + c + ' : la moyenne par jour de la base');
+      assert.equal(t.rangs[c].total, v.total, U + id + ', ' + c + ' : le total de la base');
+    }
+    assert.match(t.caption, new RegExp('^La période : ' + a.complets + ' jours? complets? ;'), U + id + ' : les jours complets de la base');
+    assert.equal(t.notes, 0, U + id + ' : pas de note sous le tableau');
     const sousAide = Object.entries(p.blocs).find(([h]) => h.startsWith('La mesure : '));
     if (x.note) {
-      assert.equal(t.titre, x.note, U + id + ' : sa note, dans l’infobulle du choix');
-      assert.equal(sousAide && sousAide[1], x.note, U + id + ' : sa note, sous « ? »');
+      assert.equal(t.titre, noteDuJour(x.note), U + id + ' : sa note, dans l’infobulle du choix');
+      assert.equal(sousAide && sousAide[1], noteDuJour(x.note), U + id + ' : sa note, sous « ? »');
     } else assert.ok(sousAide, U + id + ' : « ? » nomme la mesure');
   }
   await page.locator('#periode-mesure').selectOption('personnes'); await attendre(page, 100);
   const p = await page.evaluate(PANNEAU);
   assert.equal(p.blocs['Comment les jours sont comptés'], B.apres.comment, U + '« Comment les jours sont comptés », mot pour mot');
   assert.equal(p.blocs['Les jours incomplets'], B.apres.explique, U + 'ce qu’est un jour incomplet, mot pour mot');
-  assert.ok(p.blocs['Le tableau et la courbe'].includes(B.apres.defile), U + 'la note du défilement : « ' + B.apres.defile + ' »');
-  assert.match(p.blocs['Le tableau et la courbe'], /^Un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols/, U + 'ce que fait un clic sur un jour');
-  bilan.push(U + mesures.length + ' mesures : le tableau de la base, valeur pour valeur ; leurs notes dans l’infobulle et sous « ? »');
+  // La note du défilement (« Le tableau défile sur le côté… ») part avec le tableau d'avant : plus rien ne défile sur le côté.
+  assert.ok(!Object.values(p.blocs).some(t => t.includes(B.apres.defile)), U + 'plus de note du défilement');
+  assert.match(p.blocs['Les quatre vues'], /« Jour par jour » : un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols/, U + 'ce que fait un clic sur un jour');
+  await page.keyboard.press('Escape'); await attendre(page, 150);
+  bilan.push(U + mesures.length + ' mesures : le tableau de la base, valeur pour valeur, dans « Par service » ; leurs notes dans l’infobulle et sous « ? »');
 
+  await vue('jours');
   // Chaque jour : son détail de la base, à côté.
   for (const j of B.jours) {
     await page.locator(`#pv-periode tr[data-pv-jour="${j.date}"] th`).click(); await attendre(page, 200);
@@ -185,7 +233,6 @@ async function comparer(page, U, C, bilan) {
       // défaut) : la page la joue coupée.
       await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
       const page = await ctx.newPage(), erreurs = [];
-      await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
       page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
       const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');
       try {

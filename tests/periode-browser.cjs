@@ -9,7 +9,8 @@
  *     au champ près, tant que rien n'a changé ; un réglage modifié la marque
  *     « à relancer », et la journée repart du sale de la veille saisi ;
  *   — la page Période : jours incomplets, moyennes par mois (évolution 15 d), un clic
- *     ouvre la journée, le détail par équipe et par compagnie se déplie ;
+ *     ouvre la journée, le détail par équipe et par compagnie se déplie (depuis
+ *     l'évolution 39 : « Jour par jour » et « Par service ») ;
  *   — (e) « Exporter les résultats » propose le classeur de la période, le même
  *     que celui de l'outil (--xlsx) ; la journée reste en JSON.
  * Données fictives ; aucune capture d'écran (le plan est confidentiel). */
@@ -37,7 +38,6 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];
- await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
  page.on('pageerror',e=>errors.push(e.message));
  const attendre=(ms=250)=>page.waitForTimeout(ms);
  const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-periode-page-'));
@@ -156,43 +156,58 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   await page.locator('#periode-jour').selectOption('2026-10-25');await attendre(200);
   await verifier('2026-10-25',null,'le premier jour : le sale de la veille saisi');
 
-  // 7. La page Période : le tableau jour de travail × service, les jours incomplets, les totaux et moyennes par mois.
+  // 7. La page Période (évolution 39) : « Jour par jour », un jour de travail par rangée, les jours incomplets ; « Par service »,
+  //    les moyennes de la période et de chaque mois, et chaque service jour par jour (sa petite courbe).
   await page.locator('#periode-bandeau [data-pv=voir]').click();await attendre(200);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-periode');
-  const lignes=page.locator('#journee-periode tr[data-pv-jour]');
+  const vue=async k=>{await page.locator(`#pv-periode .pv-vues [data-pv="vue"][data-vue="${k}"]`).click();await attendre(150);};
+  await vue('jours');
+  const lignes=page.locator('#pv-periode tr[data-pv-jour]');
   assert.equal(await lignes.count(),periode.bilan.joursTravail.length);
-  const incomplets=await page.locator('#journee-periode tr.pv-incomplet').evaluateAll(l=>l.map(x=>x.dataset.pvJour));
+  const incomplets=await page.locator('#pv-periode tr.pv-incomplet').evaluateAll(l=>l.map(x=>x.dataset.pvJour));
   assert.deepEqual(incomplets,periode.periode.joursIncomplets);
-  assert.equal(await page.locator('#journee-periode tr.pv-incomplet .pv-badge').count(),incomplets.length);
-  // Évolution 15 (d) : pour les personnes, la moyenne par jour seule ; des personnes de jours différents ne s'additionnent pas.
-  const cumuls=await page.locator('#journee-periode tr.pv-cumul th').allInnerTexts();
-  assert.deepEqual(cumuls.map(t=>t.replace(/\s*\(.*\)/,'')),['Moyenne par jour, octobre 2026','Moyenne par jour, novembre 2026','Moyenne par jour sur la période']);
-  // Les personnes d'un jour, service par service : celles du bilan.
+  assert.equal(await page.locator('#pv-periode tr.pv-incomplet .pv-badge').count(),incomplets.length);
+  // Les personnes d'un jour : celles de l'unité, puis service par service (le choix « Service ») : celles du bilan.
   const w=periode.bilan.joursTravail.find(x=>x.date==='2026-10-28');
-  // Les colonnes des services : dans l'ordre des chemins (correction 17 b), celui de la page.
+  const personnesDuJour=()=>page.locator('#pv-periode tr[data-pv-jour="2026-10-28"] td[data-col="personnes"]').innerText();
+  assert.equal(await personnesDuJour(),String(w.total.personnes));
+  // Les services : dans l'ordre des chemins (correction 17 b), celui de la page.
   const ordreColonnes=await page.evaluate(()=>OrlyPeriodeVue.servicesOrdonnes(Sim.periode.resultat.bilan,Sim.periode.a.ordre).map(s=>s.id));
   const services=ordreColonnes.map(id=>periode.bilan.services.find(s=>s.id===id));
   assert.deepEqual(ordreColonnes.slice().sort(),periode.bilan.services.filter(s=>periode.bilan.joursTravail.some(x=>x.services[s.id])).map(s=>s.id).sort(),'les mêmes services, dans un autre ordre');
-  const cases=await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] td').allInnerTexts();
-  // « Unité » d'abord, juste après le jour (correction 17 d), puis les services.
-  assert.deepEqual(cases,[String(w.total.personnes),...services.map(s=>w.services[s.id]?String(w.services[s.id].personnes):'—')]);
-  const moyennePeriode=await page.locator('#journee-periode tr.pv-cumul.pv-moyenne').last().locator('td[data-pv-total]').innerText();
+  assert.deepEqual(await page.locator('#pv-service option').evaluateAll(l=>l.map(o=>o.value)),['',...ordreColonnes],'le choix « Service » : l’unité, puis les services dans l’ordre');
+  for(const s of services){
+    await page.locator('#pv-service').selectOption(s.id);await attendre(100);
+    assert.equal(await personnesDuJour(),w.services[s.id]?String(w.services[s.id].personnes):'—',s.id);
+  }
+  await page.locator('#pv-service').selectOption('');await attendre(100);
+  // Évolution 15 (d) : pour les personnes, la moyenne par jour seule ; des personnes de jours différents ne s'additionnent pas.
+  await vue('services');
+  assert.deepEqual(await page.locator('#pv-mois-service option').allInnerTexts(),['Toute la période','octobre 2026','novembre 2026']);
+  assert.equal(await page.locator('#pv-periode .pv-services thead th').filter({hasText:/^Total$/}).count(),0,'des personnes : pas de total');
+  const moyennePeriode=await page.locator('#pv-periode .pv-services tr.pv-unite [data-col="moyenne"]').innerText();
   assert.equal(moyennePeriode,(Math.round(periode.bilan.periode.moyenne.personnes)+0).toLocaleString('fr-FR'));
-  // L'arrondi au service (banc d'essai, évolution 11 a) : la charge, ⌈charge⌉ par service, le surplus d'arrondi.
+  // L'arrondi au service (banc d'essai, évolution 11 a) : la charge, ⌈charge⌉ par service, le surplus d'arrondi — le jour
+  // dans la bulle de la petite courbe de l'unité et de chaque service.
   const fr=(x,k)=>(Math.round(x*10**k)/10**k+0).toLocaleString('fr-FR',{maximumFractionDigits:k});
+  const k28=periode.bilan.joursTravail.findIndex(x=>x.date==='2026-10-28');
+  const leJour=async id=>{const c=page.locator(`#pv-periode .pv-mini[data-service="${id}"]`);await c.focus();await page.keyboard.press('Home');
+    for(let i=0;i<k28;i++)await page.keyboard.press('ArrowRight');
+    const t=await c.evaluate(x=>x.querySelector(':scope > .pvg-bulle').textContent.replace(/\s+/g,' '));await page.evaluate(()=>document.activeElement.blur());return t.replace(/^\S+ 28\/10 : /,'');};
   for(const [m,k] of [['personnesService',0],['surplusArrondi',0],['charge',2]]){
     await page.locator('#periode-mesure').selectOption(m);await attendre(100);
-    assert.equal(await page.locator('#journee-periode table.pv-table').getAttribute('data-mesure'),m);
-    assert.deepEqual(await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] td').allInnerTexts(),
-      [fr(w.total[m],k),...services.map(s=>w.services[s.id]?fr(w.services[s.id][m],k):'—')],m);
+    assert.equal(await page.locator('#pv-periode table.pv-services').getAttribute('data-mesure'),m);
+    const lu=[];for(const id of ['',...ordreColonnes])lu.push(await leJour(id));
+    assert.deepEqual(lu,[fr(w.total[m],k),...services.map(s=>w.services[s.id]?fr(w.services[s.id][m],k):'—')].map(t=>t.replace(/\s+/g,' ')),m);
   }
   // Une autre mesure : les heures sup.
   await page.locator('#periode-mesure').selectOption('heuresSup');await attendre(100);
-  assert.equal(await page.locator('#journee-periode table.pv-table').getAttribute('data-mesure'),'heuresSup');
+  assert.equal(await page.locator('#pv-periode table.pv-services').getAttribute('data-mesure'),'heuresSup');
 
-  // 8. Le détail d'un jour, par équipe et par compagnie, sans quitter la page : un clic sur le jour l'ouvre à côté du tableau
-  // (évolution 29 d ; avant, il se dépliait sous sa ligne).
-  await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
+  // 8. Le détail d'un jour, par équipe et par compagnie, sans quitter la page : un clic sur le jour, dans « Jour par jour »,
+  // l'ouvre à côté du tableau (évolution 29 d ; avant, il se dépliait sous sa ligne).
+  await vue('jours');
+  await page.locator('#pv-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'j-periode');
   assert.deepEqual(await page.evaluate(()=>{const a=document.getElementById('pv-panneau');return [a.hidden,a.dataset.genre,document.querySelectorAll('#journee-periode tr.pv-choisi').length];}),[false,'jour',1]);
   assert.deepEqual((await page.locator('#pv-panneau .pv-equipes tr[data-pv-equipe]').evaluateAll(l=>l.map(x=>x.dataset.pvEquipe))).sort(),Object.keys(w.equipes).sort());
@@ -206,18 +221,25 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   // La page tient dans l'écran : c'est la vue qui défile, ni en hauteur ni en largeur la page.
   assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollHeight-innerHeight,document.documentElement.scrollWidth-innerWidth]),[0,0]);
   assert.equal(await page.locator('#periode-bandeau [data-pv=voir]').isVisible(),false,'sur la page Période, pas de lien vers elle');
-  await page.locator('#journee-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
+  await page.locator('#pv-periode tr[data-pv-jour="2026-10-28"] th').click();await attendre(150);
   assert.equal(await page.evaluate(()=>document.getElementById('pv-panneau').hidden),true,'la même ligne referme le détail');
 
-  // 9. Le panneau d'un jour ouvre sa journée de vols ; un jour de travail avant la période, la première.
-  await page.locator('#journee-periode tr[data-pv-jour="2026-11-03"] th').click();await attendre(150);
+  // 9. Le panneau d'un jour ouvre sa journée de vols ; un jour de travail avant la période, la première. « Ouvrir → », au bout
+  //    de la rangée, aussi (évolution 39 e).
+  await page.locator('#pv-periode tr[data-pv-jour="2026-11-03"] th').click();await attendre(150);
   await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(200);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),['2026-11-03','j-chiffres']);
   await verifier('2026-11-03',periode.journees[9].entree);
-  await nav.aller(page,'j-periode');
-  await page.locator('#journee-periode tr[data-pv-jour="'+incomplets[0]+'"] th').click();await attendre(150);
+  await nav.aller(page,'j-periode');await vue('jours');
+  await page.locator('#pv-periode tr[data-pv-jour="'+incomplets[0]+'"] th').click();await attendre(150);
   await page.locator('#pv-panneau [data-pv=ouvrir][data-date="'+incomplets[0]+'"]').click();await attendre(200);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),['2026-10-25','j-chiffres']);
+  // (Le détail du jour est resté ouvert à côté : le tableau resserré n'a pas « Ouvrir → » ; « Fermer » le rend.)
+  await nav.aller(page,'j-periode');await vue('jours');
+  assert.equal(await page.locator('#pv-periode tr[data-pv-jour="2026-11-05"] [data-pv="journee"]').isVisible(),false,'le détail ouvert : pas de « Ouvrir → »');
+  await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(150);
+  await page.locator('#pv-periode tr[data-pv-jour="2026-11-05"] [data-pv="journee"]').click();await attendre(200);
+  assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),['2026-11-05','j-chiffres'],'« Ouvrir → » : sa journée de vols');
 
   // 10. Un réglage modifié : « à relancer », et la journée repart du sale de la veille saisi.
   await page.locator('#periode-jour').selectOption('2026-10-26');await attendre(200);

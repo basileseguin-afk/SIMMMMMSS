@@ -30,8 +30,18 @@
   const fini = x => typeof x === 'number' && Number.isFinite(x);
   const f1 = x => x.toFixed(1);
   /** Des heures, depuis des minutes : « 30 h », « 2,5 h ». */
-  /** Des heures : une décimale sous 10 h, des heures entières au-delà (comme le chiffre « Heures sup »). */
-  const heures = min => { const h = (min || 0) / 60; return nombre(h, h < 10 ? 1 : 0) + ' h'; };
+  /**
+   * Des heures, à la manière de toute la page (évolution 15 d : jamais plus de 59 minutes, jamais d'heures décimales) :
+   * « 45 min », « 2 h 05 » sous 10 h, « 260 h » au-delà ; « 0 h » pour rien. `enDeux` : [le nombre, son unité], pour un chiffre.
+   */
+  function enDeux(min) {
+    const m = Math.round(min || 0);
+    if (!m) return ['0', 'h'];
+    if (m < 60) return [String(m), 'min'];
+    if (m < 600) return [Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'), ''];
+    return [nombre(m / 60, 0), 'h'];
+  }
+  const heures = min => enDeux(min).filter(Boolean).join(' ');
 
   /** Un haut d'échelle « rond » au-dessus de `v` : 1, 2, 5 × 10^k. */
   function hautRond(v) {
@@ -289,7 +299,7 @@
     });
   }
 
-  const api = { MARGE_G, MARGE_D, geometrie, hautRond, heures, etiquette, decrirePersonnes, courbeDesPersonnes, decrireHeuresSup, barresDesHeuresSup,
+  const api = { MARGE_G, MARGE_D, geometrie, hautRond, heures, enDeux, etiquette, decrirePersonnes, courbeDesPersonnes, decrireHeuresSup, barresDesHeuresSup,
     petiteCourbe, decrireAvantApres, courbeAvantApres, haltere, barreDuCritere, montrerBulle, suivre };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeGraphiques = api;

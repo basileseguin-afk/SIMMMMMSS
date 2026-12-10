@@ -1,7 +1,9 @@
 /* Correction 17 (d) — la page Période se lit sans chercher (v1), sur l'unité et
  * les vols fictifs (tests/plan-rejoue-fictif.cjs), à 1 280 px de large :
- *   — la colonne « Unité » est la première colonne de chiffres, juste après le
- *     jour : elle se voit sans faire défiler, même quand le tableau déborde ;
+ *   — l'unité se lit d'abord : la rangée « Unité » est la première de « Par
+ *     service », juste sous l'en-tête ; « Jour par jour » donne ses personnes,
+ *     jour par jour ; les deux se voient sans faire défiler, à 1 280 px
+ *     (évolution 39 ; avant, la colonne « Unité », juste après le jour) ;
  *   — les champs des heures d'un ETP (« 7,5 h titulaire », « 7 h intérim »)
  *     montrent leur valeur entière, écrite à la française ; une valeur refusée
  *     est nommée, rien n'est écrit (évolution 32, seconde moitié : dans
@@ -29,7 +31,6 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const site=siteSansPlan(),page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
- await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=300)=>page.waitForTimeout(ms);
  const ch=await F.charger(page,nav,site.url('index.html'),{pageId:'j-chiffres'});
@@ -58,32 +59,34 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   assert.equal(((await page.evaluate(()=>document.body.innerText)).match(/Période simulée :/g)||[]).length,1,'ailleurs : une fois, dans la bande');
   await nav.aller(page,'j-periode');await page.waitForSelector('#journee-periode .pv-etat');
 
-  // 1. « Unité » : la première colonne de chiffres, juste après le jour, sur chaque ligne.
-  const tetes=await page.locator('#journee-periode .pv-table thead th').allTextContents();
-  assert.deepEqual(tetes.slice(0,2),['Jour de travail','Unité'],'la colonne Unité juste après le jour');
-  assert.ok(tetes.length>=8,'l’unité fictive a assez de services pour que le tableau soit large : '+tetes.length+' colonnes');
-  const rangs=await page.evaluate(()=>[...document.querySelectorAll('#journee-periode .pv-table tbody tr:not(.pv-detail)')].map(tr=>({n:tr.cells.length,unite:tr.cells[1].hasAttribute('data-pv-total'),
-    seule:tr.querySelectorAll('[data-pv-total]').length})));
-  assert.ok(rangs.length>=8&&rangs.every(r=>r.unite&&r.seule===1&&r.n===tetes.length),'chaque ligne (jours et cumuls) : sa case Unité en deuxième — '+JSON.stringify(rangs.slice(0,3)));
-  // Les chiffres : ceux du module, dans la colonne déplacée.
+  // 1. « Unité » : la première rangée de « Par service », juste sous l'en-tête ; ses chiffres, ceux du module.
+  const vueDe=async k=>{await page.locator(`#pv-periode .pv-vues [data-pv="vue"][data-vue="${k}"]`).click();await attendre(200);};
+  await vueDe('services');
+  const rangs=await page.evaluate(()=>[...document.querySelectorAll('#pv-periode .pv-services tbody tr')].map(tr=>({unite:tr.classList.contains('pv-unite'),nom:tr.cells[0].textContent.trim()})));
+  assert.deepEqual(rangs[0],{unite:true,nom:'Unité'},'la rangée « Unité » d’abord');
+  assert.ok(rangs.length>=8&&rangs.slice(1).every(r=>!r.unite),'puis une rangée par service : '+rangs.length+' rangées');
+  const moyenne=await page.evaluate(()=>{const b=Sim.periode.resultat.bilan,PV=OrlyPeriodeVue,m=PV.MESURES.find(x=>x.id==='personnes');
+    const c=b.joursTravail.filter(w=>w.complet),v=PV.valeurUnite(m,c,{bloc:b.periode,moyenne:true});
+    return {lu:document.querySelector('#pv-periode .pv-services tr.pv-unite [data-col="moyenne"]').innerText,attendu:v==null?'—':m.ecrire(v)};});
+  assert.equal(moyenne.lu,moyenne.attendu,'la moyenne de l’unité, celle du module');
+  // « Jour par jour » : les personnes de l'unité, chaque jour, celles du module.
+  await vueDe('jours');
   const chiffres=await page.evaluate(()=>{const b=Sim.periode.resultat.bilan,m=OrlyPeriodeVue.MESURES.find(x=>x.id==='personnes');
-    return {lu:[...document.querySelectorAll('#journee-periode tr[data-pv-jour]')].map(tr=>tr.cells[1].innerText),
+    return {lu:[...document.querySelectorAll('#pv-periode tr[data-pv-jour] [data-col="personnes"]')].map(td=>td.innerText.trim()),
       attendu:b.joursTravail.map(w=>{const v=OrlyPeriodeVue.valeurUnite(m,[w]);return v==null?'—':m.ecrire(v);})};});
-  assert.deepEqual(chiffres.lu,chiffres.attendu,'les valeurs de l’unité');
+  assert.deepEqual(chiffres.lu,chiffres.attendu,'les personnes de l’unité, jour par jour');
 
-  // 2. À 1 280 px, elle se voit sans faire défiler : dans le cadre du tableau (qui n'a pas défilé) et dans la fenêtre.
-  const vue=await page.evaluate(()=>{const sc=document.querySelector('#journee-periode .pv-tableau .table-scroll');sc.scrollIntoView({block:'center'});
-    const cadre=sc.getBoundingClientRect(),r=x=>{const b=x.getBoundingClientRect();return {g:b.left,d:b.right,h:b.top,b:b.bottom};};
-    const th=sc.querySelectorAll('thead th'),tr=sc.querySelector('tbody tr[data-pv-jour]');
-    return {largeur:innerWidth,defile:sc.scrollLeft,deborde:sc.scrollWidth-sc.clientWidth,cadre:{g:cadre.left,d:cadre.left+sc.clientWidth},jour:r(th[0]),tete:r(th[1]),case:r(tr.cells[1]),
-      page:document.documentElement.scrollWidth-innerWidth};});
-  assert.equal(vue.largeur,1280);assert.equal(vue.defile,0,'le tableau n’a pas défilé');assert.equal(vue.page,0,'la page tient sur la largeur');
-  for(const [nom,x] of [['l’en-tête',vue.tete],['la case du premier jour',vue.case]]){
-   assert.ok(x.g>=vue.cadre.g-1&&x.d<=vue.cadre.d+1&&x.d<=vue.largeur,nom+' de la colonne Unité est dans le cadre, sans défiler : '+JSON.stringify(vue));
-   assert.ok(x.d-x.g>30,nom+' a une largeur');
+  // 2. À 1 280 px, elles se voient sans faire défiler : la zone n'a pas défilé, rien ne déborde sur le côté.
+  const visible=sel=>page.evaluate(sel=>{const z=document.querySelector('#journee-periode>.page-zone'),q=z.getBoundingClientRect(),r=x=>{const b=x.getBoundingClientRect();return {g:b.left,d:b.right,h:b.top,b:b.bottom};};
+    return {largeur:innerWidth,defile:z.scrollTop,cote:z.scrollWidth-z.clientWidth,page:document.documentElement.scrollWidth-innerWidth,zone:{g:q.left,d:q.left+z.clientWidth,h:q.top,b:q.bottom},
+      cases:[...document.querySelectorAll(sel)].map(r)};},sel);
+  for(const [k,sel] of [['services','#pv-periode .pv-services tr.pv-unite > *:is(th,[data-col="moyenne"])'],['jours','#pv-periode .pv-jours tr[data-pv-jour]:first-child > *:is(th,[data-col="personnes"]), #pv-periode .pv-jours thead th:nth-child(3)']]){
+   await vueDe(k);
+   const v=await visible(sel);
+   assert.equal(v.largeur,1280);assert.equal(v.defile,0,k+' : la zone n’a pas défilé');assert.equal(v.page,0,k+' : la page tient sur la largeur');assert.ok(v.cote<=0,k+' : rien ne déborde sur le côté');
+   assert.ok(v.cases.length===(k==='services'?2:3),k+' : '+v.cases.length+' cases');
+   for(const x of v.cases)assert.ok(x.g>=v.zone.g-1&&x.d<=v.zone.d+1&&x.h>=v.zone.h-1&&x.b<=v.zone.b+1&&x.d-x.g>30,k+' : l’unité se voit sans défiler : '+JSON.stringify([x,v.zone]));
   }
-  assert.ok(Math.abs(vue.tete.g-vue.jour.d)<=1,'elle touche la colonne des jours');
-  assert.ok(vue.tete.d<vue.cadre.g+(vue.cadre.d-vue.cadre.g)/2,'dans la moitié gauche du tableau');
 
   // 3. Les jours incomplets : comptés dans la ligne d'état ; expliqués derrière « ? » (évolution 29 d), une seule fois, en une
   // phrase, avec comment les jours sont comptés ; le panneau reste ouvert d'un rendu à l'autre.
@@ -103,11 +106,14 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   const phrase=await page.locator('#pv-panneau .pv-p-bloc').filter({hasText:'Les jours incomplets'}).locator('.pv-p-texte').innerText();
   assert.equal(fois(phrase,/[.!?](\s|$)/g),1,'en une phrase : « '+phrase+' »');
   assert.match(await page.locator('#pv-panneau').innerText(),/Chaque équipe compte au[\s\S]*incomplet[\s\S]*Passent d’un jour au suivant/,'« ? » : comment les jours sont comptés');
-  // Il reste ouvert d'un rendu à l'autre (une autre mesure redessine la page).
+  // Il reste ouvert d'un rendu à l'autre (une autre mesure redessine la page ; une autre vue aussi).
+  await vueDe('services');
   await page.locator('#periode-mesure').selectOption('charge');await attendre(250);
   assert.equal(await page.locator('#pv-panneau').evaluate(a=>!a.hidden&&a.dataset.genre==='aide'),true,'ouvert après un nouveau rendu');
   assert.equal(fois((await lire()).page,/manque des vols d’un jour voisin/g),1,'la phrase, toujours une seule fois');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(200);
+  await vueDe('ensemble');
+  assert.equal(await page.locator('#pv-panneau').evaluate(a=>!a.hidden&&a.dataset.genre==='aide'),true,'ouvert d’une vue à l’autre');
 
   // 4. Les heures d'un ETP : « 7,5 h titulaire », « 7 h intérim » — la valeur entière, à la française. (Évolution 32 : dans
   //    « Rôles et services » de la page Calage, un groupe de rôles ouvert.)
@@ -144,6 +150,6 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   assert.equal(await page.locator(BASE).inputValue(),'7,5');
 
   assert.deepEqual(errors,[],errors.join(' | '));
-  console.log('periode-lisible-browser : ok — la colonne Unité juste après le jour, visible à 1 280 px sans défiler ; « 7,5 » en entier ; les jours incomplets expliqués une fois, derrière « ? ».');
+  console.log('periode-lisible-browser : ok — la rangée Unité d’abord, ses personnes jour par jour, visibles à 1 280 px sans défiler ; « 7,5 » en entier ; les jours incomplets expliqués une fois, derrière « ? ».');
  }catch(e){console.error(e);process.exitCode=1;}finally{ch.effacer();site.effacer();await browser.close();}
 })();
