@@ -78,6 +78,12 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   recouvrement, pâlies par un vol suivi), `tests/direct-legende-browser.cjs`
   (les deux signes, entre les personnes et ce qui circule) ;
   `tests/direct-temoin.cjs` donne aussi les scènes des deux unités (`scenes`).
+- **(f) Les couleurs.** Toute couleur de la scène vient d'un jeton `--dv-…` de
+  `direct.css`, fait des jetons du visuel, dans les deux thèmes ; aucune couleur
+  en dur dans `direct-*.js`. Contre le sol d'une zone, 3 pour 1 au moins pour le
+  corps d'une personne dans chaque état, le trait d'une bulle, chaque marque de
+  chariot ; les meubles pas moins qu'avant (valeurs dans le rapport). Tests :
+  `tests/direct-jetons.test.cjs`, `tests/direct-couleurs-browser.cjs` (nouveaux).
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 
