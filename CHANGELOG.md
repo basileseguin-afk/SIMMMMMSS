@@ -33,6 +33,16 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   sur ce sol. De loin (sous 14 px par mètre), pas de dalles (`direct.css`,
   `direct-dessin.js` `socle`, `dalles`, `direct-vue.js` `ZOOM_DETAILS`). Test :
   `tests/direct-details-browser.cjs` (nouveau).
+- **(c) Les ombres.** Chaque boîte (machine, meuble, mur du fond, chariot,
+  véhicule, avion) porte une ombre au sol : une seule couleur transparente
+  (`--dv-ombre`), sans flou, dont la longueur suit la hauteur ; la lumière ne
+  tourne pas avec la caméra. Dessinées après les sols et leurs teintes, avant
+  les objets ; là où deux se croisent, le sol n'est pas plus sombre ; un vol
+  suivi pâlit celles de ce qui n'est pas à lui. Les chemins se bâtissent une fois
+  par heure rejouée, dans le repère du site (`direct-dessin.js` `ombre`,
+  `ombres`, `auSol`, `chariotBoite`, `vehiculeBoites`, `avionBoites` ;
+  `direct-vue.js` `ombresDe`). Les ombres restent de loin. Test :
+  `tests/direct-details-browser.cjs`.
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 

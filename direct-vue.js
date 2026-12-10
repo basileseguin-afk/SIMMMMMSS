@@ -69,7 +69,7 @@
     const v = { cam: C().camera(), ajustee: true, cadre: [], site: null, decor: null, ilots: [], aire: null, places: null, tranche: null, circule: null, journee: null, etat: null, t: null, selection: null, lecture: false, pal: null, poses: [], personnes: [], noms: [], marques: [], extras: null,
       lu: null, suivi: null, tons: {}, goulot: null,
       stats: { images: 0, ms: 0, dernier: 0 } };
-    let ecran = { w: 0, h: 0, ...BANDES }, image = 0, anim = null, boites = null, cleBoites = '', perime = true, ateliers = null, circuleDe = null, battement = 0;
+    let ecran = { w: 0, h: 0, ...BANDES }, image = 0, anim = null, boites = null, cleBoites = '', perime = true, ateliers = null, circuleDe = null, battement = 0, ombresFixes = null, ombresDuMoment = null, zonesDe = null;
     const largeurs = new Map(), pointeurs = new Map();
     let geste = null;
 
@@ -221,6 +221,46 @@
 
     /* ---- le dessin ------------------------------------------------------------ */
 
+    /** Les ombres du décor : chaque machine, chaque meuble, chaque mur dessiné (ceux du fond) — un chemin au sol, bâti une fois. */
+    function ombresDuDecor(decor, fond) {
+      const l = decor.objets.map(o => [o.x, o.y, o.z || 0, o.w, o.d, o.h]);
+      for (const m of decor.murs) if (fond[m.cote]) l.push([m.x, m.y, 0, m.w, m.d, m.h]);
+      return { chemin: G().ombres(l), n: l.length };
+    }
+    /**
+     * Les ombres au sol : celles du décor (`ombresFixes`) et celles de ce qui circule (chariots, véhicules, avions ; une
+     * personne porte la sienne, sous ses pieds), dans un seul chemin : là où deux ombres se croisent, le sol n'est pas plus
+     * sombre. Un vol suivi pâlit les ombres de ce qui n'est pas à lui ; un avion qui décolle, son ombre s'efface avec lui.
+     * Les chemins se bâtissent dans le repère du site, une fois par heure rejouée : à chaque image, ils se remplissent au
+     * sol (direct-dessin.js, `auSol`), sans rien recalculer. Rend le nombre d'ombres dessinées.
+     */
+    function ombresDe(p, pal, r, c, extras, suivi) {
+      const cle = [c, extras, suivi, ombresFixes];
+      if (!ombresDuMoment || ombresDuMoment.cle.some((x, i) => x !== cle[i])) {
+        const nettes = [], pales = [], effacees = [];
+        for (const o of [].concat(c.chariots, c.vehicules, c.avions, extras || [])) {
+          const pale = suivi && (o.quoi === 'chariot' || o.quoi === 'vehicule' || o.quoi === 'avion') && !LIRE().estDuVol(suivi, o);
+          const vers = pale ? pales : nettes;
+          if (o.quoi === 'chariot') vers.push(G().chariotBoite(o.x, o.y));
+          else if (o.quoi === 'vehicule') { const b = G().vehiculeBoites(o.x, o.y, o.phase === 'retour' ? -1 : 1, o.type === 'vl'); vers.push(b.caisse, b.cabine); }
+          else if (o.quoi === 'avion') {
+            const b = G().avionBoites(o.x, o.y, D().AVION.long, o.dz), l = [...b.ailes, b.nez, b.fuselage, b.derive];
+            if (o.alpha < 1) effacees.push({ l, a: Math.max(0, o.alpha) * (pale ? PALE : 1) }); else vers.push(...l);
+          }
+        }
+        ombresDuMoment = { cle, nettes: G().ombres(nettes, ombresFixes.chemin), pales: pales.length ? G().ombres(pales) : null,
+          effacees: effacees.map(e => ({ chemin: G().ombres(e.l), a: e.a })), n: ombresFixes.n + nettes.length + pales.length + effacees.reduce((s, e) => s + e.l.length, 0) };
+      }
+      const o = ombresDuMoment, couleur = pal.c('ombre');
+      G().auSol(ctx, p, r, x => {
+        x.fillStyle = couleur; x.fill(o.nettes);
+        if (o.pales) { x.globalAlpha = PALE; x.fill(o.pales); }
+        for (const e of o.effacees) { x.globalAlpha = e.a; x.fill(e.chemin); }
+        x.globalAlpha = 1;
+      });
+      return o.n;
+    }
+
     function objet(o, p, devant, pal, anime) {
       // Un vol est suivi : ses lots, sa tournée et son avion restent nets ; les autres pâlissent (les personnes, un peu moins).
       if (anime.suivi && (o.quoi === 'chariot' || o.quoi === 'vehicule' || o.quoi === 'avion' || o.quoi === 'personne')) {
@@ -282,7 +322,7 @@
       }
       const p = C().projecteur(v.cam, ecran), devant = C().facesDevant(v.cam), fond = C().mursDuFond(v.cam);
       // Ce qui se dessine à cette image, pour le contrôle : le zoom des détails est-il atteint, et combien de chaque détail.
-      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0 };
+      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0 };
       v.details = compte;
       // Le socle : une dalle épaisse sous le sol du site (et, du côté des avions, sous la route et l'aire) ; on en voit les tranches tournées vers l'œil.
       for (const s of v.decor.sols) if (SOUS_LE_SOCLE.has(s.ton)) { G().socle(ctx, p, devant, s.x, s.y, s.w, s.d, SOCLE, pal.boite('socle')); compte.socle++; }
@@ -299,6 +339,23 @@
         v.teintes[z.id] = x.ton;
         if (teinte) G().sol(ctx, p, z.x, z.y, z.w, z.h, pal.voile(teinte[0], teinte[1]), null, 0);
       }
+      // Les personnes : celles des indicateurs, à leur poste. Au travail, elles bougent légèrement pendant la lecture.
+      // Ce qui circule : les chariots, les véhicules, les avions — lus dans le résultat pour l'heure rejouée, avant les
+      // ombres (les chariots, les véhicules et les avions en portent une).
+      if (a.enLecture) v.lecture = !!a.enLecture();
+      const bouge = v.lecture && !immobile();
+      v.personnes = v.journee && Number.isFinite(v.t) ? D().personnages({ site: v.site, ilots: v.ilots }, v.journee, v.t) : [];
+      if (bouge) { const h = ts / 230; for (const q of v.personnes) q.bob = q.etat === 'auTravail' && !q.enChemin ? Math.sin(h + q.i * 1.7 + q.x) * 1.2 : 0; }
+      if (!circuleDe || circuleDe.journee !== v.journee || circuleDe.t !== v.t || circuleDe.ilots !== v.ilots) {
+        v.circule = D().circulation({ site: v.site, ilots: v.ilots, aire: v.aire, places: v.places, tranche: v.tranche }, v.journee, v.t);
+        circuleDe = { journee: v.journee, t: v.t, ilots: v.ilots };
+      }
+      const c = v.circule, suivi = v.suivi && LIRE() ? v.suivi : null, extras = v.extras ? v.extras(v) : null;
+      const cle = [fond.x0, fond.x1, fond.y0, fond.y1].map(Number).join('');
+      if (!boites || cle !== cleBoites) { boites = D().boitesDe(v.decor, fond, C().decouper); ombresFixes = ombresDuDecor(v.decor, fond); cleBoites = cle; }
+      // Les ombres au sol, après les sols et leurs teintes, avant les objets : celles du décor, puis celles de ce qui
+      // circule (pâles, comme leurs objets, quand un vol est suivi). Une seule couleur, transparente, sans flou.
+      compte.ombres = ombresDe(p, pal, r, c, extras, suivi);
       const choisie = v.selection ? D().zoneDuService(v.site, v.selection) : null;
       if (choisie) G().sol(ctx, p, choisie.x, choisie.y, choisie.w, choisie.h, pal.voile('choisi', 0.12), pal.c('choisi'), 2);
       // Le goulot du moment porte un contour qui pulse (fixe avec « réduire les animations »).
@@ -308,22 +365,9 @@
         // Seul le contour bouge (la journée est en pause, la caméra au repos) : vingt images par seconde lui suffisent.
         if (pouls != null && !battement) battement = root.setTimeout(() => { battement = 0; demander(); }, POULS.pause);
       }
-      const cle = [fond.x0, fond.x1, fond.y0, fond.y1].map(Number).join('');
-      if (!boites || cle !== cleBoites) { boites = D().boitesDe(v.decor, fond, C().decouper); cleBoites = cle; }
-      // Les personnes : celles des indicateurs, à leur poste. Au travail, elles bougent légèrement pendant la lecture.
-      if (a.enLecture) v.lecture = !!a.enLecture();
-      const bouge = v.lecture && !immobile();
-      v.personnes = v.journee && Number.isFinite(v.t) ? D().personnages({ site: v.site, ilots: v.ilots }, v.journee, v.t) : [];
-      if (bouge) { const h = ts / 230; for (const q of v.personnes) q.bob = q.etat === 'auTravail' && !q.enChemin ? Math.sin(h + q.i * 1.7 + q.x) * 1.2 : 0; }
-      // Ce qui circule : les chariots, les véhicules, les avions — lus dans le résultat pour l'heure rejouée.
-      if (!circuleDe || circuleDe.journee !== v.journee || circuleDe.t !== v.t || circuleDe.ilots !== v.ilots) {
-        v.circule = D().circulation({ site: v.site, ilots: v.ilots, aire: v.aire, places: v.places, tranche: v.tranche }, v.journee, v.t);
-        circuleDe = { journee: v.journee, t: v.t, ilots: v.ilots };
-      }
       // Les lignes au travail : chacune par sa zone et son rang — plusieurs zones peuvent en porter (évolution 20 a).
-      const c = v.circule, zoneDe = c.lignes.length ? new Map(v.site.zones.map(z => [z.id, z])) : null;
-      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zoneDe.get(o.zone).lignes[o.ref], suivi: v.suivi && LIRE() ? v.suivi : null };
-      const extras = v.extras ? v.extras(v) : null;
+      if (!zonesDe || zonesDe.site !== v.site) zonesDe = { site: v.site, par: new Map(v.site.zones.map(z => [z.id, z])) };
+      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zonesDe.par.get(o.zone).lignes[o.ref], suivi };
       const mobiles = [].concat(v.personnes, c.pousseurs, c.chariots, c.vehicules, c.avions, extras || []);
       for (const o of C().ordre(v.cam, mobiles.length ? boites.concat(mobiles) : boites)) objet(o, p, devant, pal, anime);
       // Les étiquettes : celles des services, celles des avions et les mots posés dans la scène (« arrêté » devant un

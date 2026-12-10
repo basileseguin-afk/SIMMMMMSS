@@ -14,11 +14,17 @@
   'use strict';
 
   /** Les jetons de couleur de la scène (`--dv-<nom>`, direct.css). */
-  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'pause', 'mur', 'machine', 'bras', 'rayonnage', 'table', 'peau',
+  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'pause', 'mur', 'machine', 'bras', 'rayonnage', 'table', 'peau',
     'travail', 'attente', 'neutre',
     'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion'];
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
   const OMBRES = { x1: 0.30, y1: 0.16, x0: 0.22, y0: 0.36 };
+  /**
+   * La lumière, dans le repère du site : elle ne tourne pas avec la caméra. Elle vient du côté des faces les plus claires
+   * (y1, puis x0, `OMBRES`) ; l'ombre d'un point à z mètres du sol y tombe à (z·x, z·y) de lui : une boîte haute de h porte
+   * une ombre longue d'environ 0,75 h.
+   */
+  const SOLEIL = { x: 0.42, y: -0.62 };
 
   /** Une couleur calculée par le navigateur (« rgb(1, 2, 3) », « color(srgb 0.1 0.2 0.3) », « #abc ») en [r, v, b]. */
   function rvb(texte) {
@@ -31,25 +37,34 @@
     if (m) return m[1].split(/[\s/]+/).filter(Boolean).slice(0, 3).map(x => Math.round(Math.max(0, Math.min(1, parseFloat(x))) * 255));
     return [128, 128, 128];
   }
+  /** Sa transparence (de 0 à 1) : 1 pour une couleur pleine. */
+  function alphaDe(texte) {
+    const t = String(texte || '').trim();
+    let m = /^rgba\(([^)]+)\)$/i.exec(t) || /^rgb\(([^)]*\/[^)]+)\)$/i.exec(t);
+    if (m) { const l = m[1].split(/[\s,/]+/).filter(Boolean); return l.length > 3 ? Math.max(0, Math.min(1, parseFloat(l[3]))) : 1; }
+    m = /^color\(\s*srgb\s+[^/)]+\/\s*([\d.]+)\s*\)$/i.exec(t);
+    return m ? Math.max(0, Math.min(1, parseFloat(m[1]))) : 1;
+  }
   const css = c => 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
   const melange = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
 
   /**
    * La palette de la scène, lue dans la page : chaque jeton `--dv-<nom>` de l'hôte, calculé par le navigateur pour le
-   * thème courant. `pal.c(nom)` : la couleur ; `pal.ton(nom, f)` : assombrie (f > 0) ou éclaircie (f < 0) ;
-   * `pal.boite(nom)` : les tons des faces d'une boîte ; `pal.voile(nom, a)` : la couleur, transparente.
+   * thème courant. `pal.c(nom)` : la couleur (transparente si son jeton l'est : l'ombre) ; `pal.ton(nom, f)` : assombrie
+   * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom)` : les tons des faces d'une boîte ; `pal.voile(nom, a)` : la couleur,
+   * transparente.
    */
   function palette(hote) {
-    const base = {}, tons = new Map(), boites = new Map();
+    const base = {}, alpha = {}, tons = new Map(), boites = new Map();
     const sonde = hote.ownerDocument.createElement('span');
     sonde.style.display = 'none'; hote.appendChild(sonde);
-    for (const nom of JETONS) { sonde.style.color = 'var(--dv-' + nom + ')'; base[nom] = rvb(root.getComputedStyle(sonde).color); }
+    for (const nom of JETONS) { sonde.style.color = 'var(--dv-' + nom + ')'; const c = root.getComputedStyle(sonde).color; base[nom] = rvb(c); alpha[nom] = alphaDe(c); }
     sonde.remove();
     const NOIR = [0, 0, 0], BLANC = [255, 255, 255];
     const brut = (nom, f) => (f ? melange(base[nom] || NOIR, f > 0 ? NOIR : BLANC, Math.abs(f)) : base[nom] || NOIR);
     const pal = {
-      base,
-      c: nom => pal.ton(nom, 0),
+      base, alpha,
+      c: nom => (alpha[nom] < 1 ? pal.voile(nom, alpha[nom]) : pal.ton(nom, 0)),
       ton(nom, f) { const k = nom + '|' + f; let v = tons.get(k); if (!v) { v = css(brut(nom, f)); tons.set(k, v); } return v; },
       boite(nom) {
         let v = boites.get(nom);
@@ -106,6 +121,42 @@
   }
 
   /**
+   * L'ombre au sol d'une boîte (x, y, z, w, d, h) : son emprise poussée par la lumière (`SOLEIL`) de z à z + h, un hexagone
+   * ajouté au chemin `chemin` (un Path2D, ou le contexte), dans le repère du site, en mètres (voir `auSol`). Toutes les
+   * ombres se remplissent d'un coup : là où deux se croisent, le sol n'est pas plus sombre.
+   */
+  function ombre(chemin, x, y, z, w, d, h) {
+    const x0 = x + SOLEIL.x * z, y0 = y + SOLEIL.y * z, vx = SOLEIL.x * h, vy = SOLEIL.y * h;
+    const c = [[x0, y0], [x0 + w, y0], [x0 + w, y0 + d], [x0, y0 + d]];
+    // Les bords de l'emprise que la lumière pousse devant elle (leur normale va dans son sens).
+    const pousse = [-vy > 0, vx > 0, vy > 0, -vx > 0], pts = [];
+    for (let i = 0; i < 4; i++) {
+      const avant = pousse[(i + 3) % 4], apres = pousse[i], q = c[i], r = [q[0] + vx, q[1] + vy];
+      if (!avant && !apres) pts.push(q); else if (avant && apres) pts.push(r); else if (apres) pts.push(q, r); else pts.push(r, q);
+    }
+    chemin.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) chemin.lineTo(pts[i][0], pts[i][1]);
+    chemin.closePath();
+  }
+  /** Le chemin des ombres d'une liste de boîtes ([x, y, z, w, d, h]), dans le repère du site : un Path2D, à remplir au sol. */
+  function ombres(liste, base) {
+    const chemin = new root.Path2D(base);
+    for (const b of liste) ombre(chemin, b[0], b[1], b[2], b[3], b[4], b[5]);
+    return chemin;
+  }
+  /**
+   * Dessine au sol (z = 0) dans le repère du site, en mètres : la projection du sol est affine, le contexte la prend le
+   * temps de `trace(ctx)` — un chemin bâti une fois se remplit à tout angle sans rien recalculer. `r` : les pixels de la
+   * toile par pixel de l'écran.
+   */
+  function auSol(ctx, p, r, trace) {
+    const ox = p.x(0, 0), oy = p.y(0, 0, 0);
+    ctx.setTransform(r * (p.x(1, 0) - ox), r * (p.y(1, 0, 0) - oy), r * (p.x(0, 1) - ox), r * (p.y(0, 1, 0) - oy), r * ox, r * oy);
+    trace(ctx);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+  }
+
+  /**
    * Un personnage debout en (x, y) : son ombre, ses jambes, son corps de la couleur de son état, sa tête. `bob` : un léger
    * mouvement vertical, en pixels (au travail). De loin (moins de 5 px par mètre), un simple pion.
    */
@@ -121,19 +172,27 @@
     ctx.fillStyle = peau; ctx.beginPath(); ctx.arc(sx, sy - 1.1 * hh - b - 0.12 * s, 0.17 * s, 0, 7); ctx.fill();
   }
 
-  /** Un chariot en (x, y) : une boîte de 0,6 m sur 0,48, haute de 0,85. */
-  function chariot(ctx, p, devant, x, y, tons) { boite(ctx, p, devant, x - 0.3, y - 0.24, 0.1, 0.6, 0.48, 0.85, tons); }
+  /** Un chariot : une boîte de 0,6 m sur 0,48, haute de 0,85, posée à 10 cm du sol (sur ses roues). */
+  const CHARIOT = { w: 0.6, d: 0.48, z: 0.1, h: 0.85 };
+  /** La boîte d'un chariot en (x, y) : [x, y, z, w, d, h]. */
+  const chariotBoite = (x, y) => [x - CHARIOT.w / 2, y - CHARIOT.d / 2, CHARIOT.z, CHARIOT.w, CHARIOT.d, CHARIOT.h];
+  /** Un chariot en (x, y) : sa boîte, aux tons `tons`. */
+  function chariot(ctx, p, devant, x, y, tons) { boite(ctx, p, devant, ...chariotBoite(x, y), tons); }
 
   /**
    * Un véhicule du handling en (x, y) : une caisse et, devant elle, une cabine — un camion (2,9 m) ou un véhicule léger
    * (2 m). `sens` : 1 s'il roule vers les avions (les x croissants), -1 s'il revient. `tons` : la caisse ; `cabine` : la cabine.
    */
   function vehicule(ctx, p, devant, x, y, sens, leger, tons, cabine) {
-    const L = leger ? 1.2 : 2.1, l = leger ? 1.0 : 1.2, h = leger ? 1.0 : 1.5, c = leger ? 0.7 : 0.8, hc = leger ? 0.85 : 1.0, d = sens < 0 ? -1 : 1;
-    const caisse = () => boite(ctx, p, devant, d > 0 ? x - (L + c) / 2 : x + (L + c) / 2 - L, y - l / 2, 0.25, L, l, h, tons);
-    const avant = () => boite(ctx, p, devant, d > 0 ? x + (L + c) / 2 - c : x - (L + c) / 2, y - l / 2 + 0.05, 0.25, c, l - 0.1, hc, cabine);
+    const b = vehiculeBoites(x, y, sens, leger), d = sens < 0 ? -1 : 1;
+    const caisse = () => boite(ctx, p, devant, ...b.caisse, tons), avant = () => boite(ctx, p, devant, ...b.cabine, cabine);
     // Du fond vers l'avant : la cabine est devant la caisse si l'œil regarde du côté où elle se trouve.
     if ((d > 0) === !!devant.x1) { caisse(); avant(); } else { avant(); caisse(); }
+  }
+  /** Les deux boîtes d'un véhicule ([x, y, z, w, d, h]) : sa caisse, sa cabine. */
+  function vehiculeBoites(x, y, sens, leger) {
+    const L = leger ? 1.2 : 2.1, l = leger ? 1.0 : 1.2, h = leger ? 1.0 : 1.5, c = leger ? 0.7 : 0.8, hc = leger ? 0.85 : 1.0, d = sens < 0 ? -1 : 1;
+    return { caisse: [d > 0 ? x - (L + c) / 2 : x + (L + c) / 2 - L, y - l / 2, 0.25, L, l, h], cabine: [d > 0 ? x + (L + c) / 2 - c : x - (L + c) / 2, y - l / 2 + 0.05, 0.25, c, l - 0.1, hc] };
   }
 
   /**
@@ -141,15 +200,20 @@
    * hauteur au-dessus du sol (il décolle) ; `tons` : sa couleur ; `aile` : celle des ailes ; `derive` : celle de la dérive.
    */
   function avion(ctx, p, devant, x, y, L, dz, tons, aile, derive) {
-    const u = L / 7.4, x0 = x - L / 2, z = 0.7 * u + (dz || 0), l = 1.2 * u;
-    const aileA = cote => boite(ctx, p, devant, x0 + 2.8 * u, cote > 0 ? y + l / 2 : y - l / 2 - 2.7 * u, z + 0.25 * u, 1.3 * u, 2.7 * u, 0.14 * u, aile);
-    const nez = () => boite(ctx, p, devant, x0 + L, y - 0.4 * u, z + 0.15 * u, 0.5 * u, 0.8 * u, 0.8 * u, tons);
+    const b = avionBoites(x, y, L, dz), aileA = cote => boite(ctx, p, devant, ...(cote > 0 ? b.ailes[1] : b.ailes[0]), aile), nez = () => boite(ctx, p, devant, ...b.nez, tons);
     aileA(devant.y1 ? -1 : 1);
     if (!devant.x1) nez();
-    boite(ctx, p, devant, x0, y - l / 2, z, L, l, 1.15 * u, tons);
+    boite(ctx, p, devant, ...b.fuselage, tons);
     if (devant.x1) nez();
-    boite(ctx, p, devant, x0 + 0.1 * u, y - 0.15 * u, z + 1.15 * u, 0.9 * u, 0.3 * u, 1.1 * u, derive);
+    boite(ctx, p, devant, ...b.derive, derive);
     aileA(devant.y1 ? 1 : -1);
+  }
+  /** Les boîtes d'un avion ([x, y, z, w, d, h]) : ses deux ailes (du côté des y décroissants, puis croissants), son nez, son fuselage, sa dérive. */
+  function avionBoites(x, y, L, dz) {
+    const u = L / 7.4, x0 = x - L / 2, z = 0.7 * u + (dz || 0), l = 1.2 * u;
+    const aile = cote => [x0 + 2.8 * u, cote > 0 ? y + l / 2 : y - l / 2 - 2.7 * u, z + 0.25 * u, 1.3 * u, 2.7 * u, 0.14 * u];
+    return { ailes: [aile(-1), aile(1)], nez: [x0 + L, y - 0.4 * u, z + 0.15 * u, 0.5 * u, 0.8 * u, 0.8 * u], fuselage: [x0, y - l / 2, z, L, l, 1.15 * u],
+      derive: [x0 + 0.1 * u, y - 0.15 * u, z + 1.15 * u, 0.9 * u, 0.3 * u, 1.1 * u] };
   }
 
   /** La police d'un texte de la scène. */
@@ -178,7 +242,8 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, rvb, css, melange, palette, poly, sol, boite, socle, dalles, personne, chariot, vehicule, avion, police, etiquette };
+  const api = { JETONS, OMBRES, SOLEIL, CHARIOT, rvb, alphaDe, css, melange, palette, poly, sol, boite, socle, dalles, ombre, ombres, auSol,
+    personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
