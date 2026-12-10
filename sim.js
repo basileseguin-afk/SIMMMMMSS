@@ -2142,11 +2142,16 @@ const PILES={
   ho:{pile:()=>(pileHoraires?{faits:pileHoraires.faits,refaits:pileHoraires.refaits}:null),etat:()=>JSON.stringify(lireHoraires()),entree:e=>JSON.stringify(e),
     jouer:r=>pileHoraires.jouer(r)},
   se:{pile:()=>(pileSeuils?{faits:pileSeuils.faits,refaits:pileSeuils.refaits}:null),etat:()=>String(seuilsGardes()),entree:e=>String(e),
-    jouer:r=>pileSeuils.jouer(r)}
+    jouer:r=>pileSeuils.jouer(r)},
+  // Le plan (évolution 41, PROMPT 45g b) : « Mettre en place le handling » y crée un service, quand l'unité n'en a pas. Ce
+  // service est une part de son geste : ↶ et ↷ le jouent avec lui (`unGeste`). Aucune page ne défait le plan seul par ↶ :
+  // en édition du plan, l'éditeur a ses propres boutons (`boutonsAnnuler`).
+  pl:{pile:()=>(Sim.editor?{faits:Sim.editor.undoStack,refaits:Sim.editor.redoStack}:null),etat:()=>JSON.stringify(Sim.editor.state),
+    entree:e=>JSON.stringify(e),jouer:r=>(r?Sim.editor.redo():Sim.editor.undo())}
 };
 function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importeLe+'|'+(pas.entree.fichier||''):'');}
 /** Le nom qu'un historique donne à notifications.js, et sa clé ici. */
-const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca',horaires:'ho',seuils:'se'};
+const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca',horaires:'ho',seuils:'se',plan:'pl'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
   // « Programme des vols » : les vols, et les règles d'import de son panneau (prompt 45b e).
@@ -5435,10 +5440,13 @@ function initHandlingVols() {
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-vh-action]'); if (!b) return;
     if (b.dataset.vhAction === 'brancher') {
-      const r = Sim.ateliers.brancherHandling();
+      // Évolution 41 (PROMPT 45g b) : un seul geste, un seul pas, le service créé compris (`unGeste`) ; la notification dit
+      // que le service a été créé, quand il l'a été (règle 23 : moins de 12 mots).
+      const r = unGeste(() => Sim.ateliers.brancherHandling()), aux = n => ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
       if (r) toast(r.converties ? r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient') + ' une équipe Handling par vol'
           + (r.chemins ? ', ajoutée à ' + r.chemins + (r.chemins > 1 ? ' autres chemins.' : ' autre chemin.') : '.')
-        : (r.cree ? 'Équipe Handling créée' : 'Handling') + ' ajouté' + (r.chemins ? ' à ' + r.chemins + (r.chemins > 1 ? ' chemins.' : ' chemin.') : '.'));
+        : r.serviceCree ? 'Service et équipe Handling créés' + (r.chemins ? ', ajoutés' + aux(r.chemins) : '.')
+        : (r.cree ? 'Équipe Handling créée' : 'Handling') + ' ajouté' + (r.chemins ? aux(r.chemins) : '.'));
       renderFlights();
     } else if (b.dataset.vhAction === 'regler') {
       // La fiche de l'équipe, dans « Services et équipes » (évolution 22 b) : elle ne se règle que là.

@@ -2356,7 +2356,8 @@ enveloppe, comme les seuils d'alerte et les couleurs des compagnies
 - Les outils en ligne de commande (`outils/simuler-journee.cjs`,
   `outils/simuler-periode.cjs`, `outils/caler-periode.cjs`) ne la lisent pas :
   leurs horaires viennent de leur fichier d'options (`decalage`,
-  `delaiChargement`), comme avant (`moteur/` ne change pas).
+  `delaiChargement`), comme avant (`moteur/` ne change pas). Depuis
+  l'évolution 41, ils la lisent (« Trois corrections », plus bas).
 
 **« Contrôles » le dit.** Un décalage qui n'est pas nul se lit sans ouvrir
 « Réglages » : une information, « Les vols sont décalés de +10 min. », dont le
@@ -2469,6 +2470,65 @@ Contrôlé par `tests/periode-lecture.test.cjs`,
 vues (`periode-page`, `periode-browser`, `periode-charte`, `periode-entete`,
 `periode-lisible`, `periode-calage`, `charge`, `calage-browser`,
 `ordre-services`, les captures des évolutions 15 et 29).
+
+### Trois corrections : une commande déclarée se retire, le handling se défait, les outils lisent les horaires (version 1, évolution 41)
+
+Trois corrections décidées par le chef de projet le 2026-12-10 (PROMPT 45g).
+Aucun calcul ne change ; le format de la sauvegarde ne change pas.
+
+**« Retirer du programme » sur une commande déclarée à la main.** Une
+commande que le programme de vols porte, un jour ou un autre
+(`idsDuProgramme`), et qu'on a aussi déclarée à la main (`ajoutees`), perdait
+sa déclaration sans être exclue : elle restait au calcul, sans équipe, et
+n'avait pas de « La remettre au programme ». Un retrait qu'on ne pouvait pas
+défaire. Maintenant :
+
+- « Retirer du programme » l'exclut (`exclues`), déclarée ou non ; sa
+  déclaration reste. Elle quitte « Détails › Commandes » et le calcul, tous
+  les jours ; elle se lit dans « Retirées du programme » (« Détails ›
+  Commandes », « Chemins »), avec « La remettre au programme », tous les
+  jours : les jours où aucun vol ne la porte, sa déclaration l'y fait lire.
+- « La remettre au programme » la ramène, déclaration comprise. Retrait et
+  remise sont chacun un pas : « Annuler », ↶, Ctrl+Z, ↷.
+- Une commande que sa déclaration fait exister (aucun vol ne la porte) perd
+  sa déclaration, comme avant ; une commande du programme non déclarée est
+  exclue, comme avant. Le geste de « Chemins » suit la même règle.
+- Avec la liste des compagnies, le même piège n'existe pas : la commande
+  sortait déjà du calcul. « Retirer du programme » perdait sa déclaration ;
+  elle la garde maintenant. « Ôter de la liste » ne change pas : ses équipes
+  gardent sa préparation, sa déclaration ne la suit pas hors de la liste.
+- Une unité déjà touchée par ce défaut ne se reconnaît pas sans risque :
+  rien n'est réparé.
+
+**« Mettre en place le handling » se défait en entier.** Sur une unité sans
+service de handling, le geste de la carte du handling (« Détails › Vols »)
+crée un service dans le plan, puis l'équipe Handling, et l'ajoute au bout de
+chaque chemin. C'est un seul geste, un seul pas : « Annuler » de sa
+notification, ↶ et Ctrl+Z défont tout, le service compris ; ↷ refait tout. La
+notification le dit, en moins de 12 mots : « Service et équipe Handling
+créés, ajoutés à 2 chemins. » Sur une unité qui a déjà son service, rien ne
+change.
+
+**Les outils lisent les horaires de la sauvegarde.** Pour chacune des deux
+valeurs (le décalage de tous les vols, le délai de chargement) : celle
+d'`options.json` si elle y est ; sinon celle de la sauvegarde
+(`ory-horaires-vols-v1`) ; sinon le défaut. Une entrée invalide est refusée,
+avec le message de la page. La règle tient en un endroit,
+`horairesDeLaSauvegarde` (`moteur/journee.js`, à côté de la lecture de la
+sauvegarde), et vaut pour `outils/simuler-journee.cjs`,
+`outils/simuler-periode.cjs`, `outils/caler-periode.cjs` (`--travail`) et
+`outils/apprendre-calage.cjs` : un calage appris par l'outil sur une
+sauvegarde aux horaires réglés a la signature de celui de la page. Chaque
+outil dit sur la sortie d'erreur les deux valeurs jouées et d'où vient
+chacune. La page ne change pas. Sans l'entrée, la sortie des outils est
+celle d'avant (`docs/BANC_ESSAI.md`, « Les options »).
+
+Code : `ateliers.js` (`supprimerClasse`, `retirees`, `brancherHandling`),
+`sim.js` (le plan parmi les historiques de ↶ et ↷, la carte du handling),
+`moteur/journee.js` (`horairesDeLaSauvegarde`), les quatre outils,
+`index.html`. Contrôlé par `tests/retirer-declaree-browser.cjs`,
+`tests/handling-defaire-browser.cjs`, `tests/horaires-outils.test.cjs` et
+`tests/horaires-outils-browser.cjs` (nouveaux).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
