@@ -5,6 +5,49 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
+
+Trois corrections décidées par le chef de projet. Aucun calcul ne change ; le
+format de la sauvegarde ne change pas ; `v2/` et les jumeaux ne changent pas ;
+dans `moteur/`, seul `moteur/journee.js` change, pour la lecture de la
+sauvegarde par les outils.
+
+- **(a) « Retirer du programme » sur une commande déclarée à la main.** Une
+  commande que le programme de vols porte, déclarée aussi à la main, perdait
+  sa déclaration sans être exclue : elle restait au calcul, sans équipe, sans
+  « La remettre au programme ». Elle est maintenant exclue, sa déclaration
+  gardée ; elle se lit dans « Retirées du programme » tous les jours, et « La
+  remettre au programme » la ramène avec sa déclaration ; un pas chacun
+  (« Annuler », ↶, Ctrl+Z, ↷). Une commande seulement déclarée perd sa
+  déclaration, comme avant ; le geste de « Chemins » suit la même règle ; avec
+  la liste des compagnies, « Retirer du programme » garde aussi la
+  déclaration, « Ôter de la liste » ne change pas (`ateliers.js`
+  `supprimerClasse`, `retirees`). Test : `tests/retirer-declaree-browser.cjs`
+  (nouveau).
+- **(b) « Mettre en place le handling » se défait en entier.** Le service que
+  le geste crée dans le plan, sur une unité qui n'en a pas, fait partie du
+  même pas : « Annuler », ↶ et Ctrl+Z défont tout, ↷ refait tout ; la
+  notification le dit (« Service et équipe Handling créés, ajoutés à 2
+  chemins. »). Sur une unité qui a son service, rien ne change (`sim.js` : le
+  plan parmi les historiques que ↶ et ↷ jouent, le geste dans `unGeste` ;
+  `ateliers.js` `brancherHandling`). Test :
+  `tests/handling-defaire-browser.cjs` (nouveau).
+- **(c) Les outils lisent les horaires de la sauvegarde.** Pour chaque
+  valeur (le décalage, le délai de chargement) : celle d'`options.json`,
+  sinon celle de la sauvegarde (`ory-horaires-vols-v1`), sinon le défaut ;
+  une entrée invalide est refusée avec le message de la page
+  (`moteur/journee.js` `horairesDeLaSauvegarde`). `outils/simuler-journee.cjs`,
+  `outils/simuler-periode.cjs`, `outils/caler-periode.cjs` (`--travail`),
+  `outils/apprendre-calage.cjs` ; chacun dit sur la sortie d'erreur les deux
+  valeurs jouées et leur source. La page ne change pas ; sans l'entrée, la
+  sortie des outils est celle d'avant. Tests :
+  `tests/horaires-outils.test.cjs` et `tests/horaires-outils-browser.cjs`
+  (nouveaux : la journée de l'outil est celle de la page, à l'octet près).
+- **(d) Les documents.** `docs/BANC_ESSAI.md` (les outils lisent l'entrée ;
+  les défauts du tableau des options), `docs/CAHIER_DES_CHARGES.md` (« Trois
+  corrections », évolution 41), `docs/decisions.md` (trois lignes du
+  2026-12-10), le README (`horaires-vols.js`), ce journal.
+
 ## 2026-12-10 — Prompt 45f : évolution 38, les horaires des vols se gardent ; « Détails » se défait
 
 Deux questions du rapport du PROMPT 45e, tranchées par le chef de projet.

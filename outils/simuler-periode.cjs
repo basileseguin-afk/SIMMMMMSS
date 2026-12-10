@@ -25,6 +25,10 @@
  *  `options` d'une journée : celles qui la font rejouer seule par
  *  outils/simuler-journee.cjs, au champ près (le banc s'en sert pour vérifier) ;
  *  une journée rejouée avec son planning n'en a pas (`rejeu: true`).
+ *  Les horaires des vols (évolution 41) : ceux d'options.json, sinon ceux de
+ *  la sauvegarde (« ory-horaires-vols-v1 »), sinon les défauts, valeur par
+ *  valeur ; `periode.options` porte ceux qui viennent de la sauvegarde, et
+ *  l'outil dit sur la sortie d'erreur les deux valeurs jouées et leur source.
  *  ⚠ Une sauvegarde contient le plan réel de l'unité : elle ne va jamais dans
  *  le dépôt (`.gitignore` refuse `ory-sauvegarde*.json`), le résultat non plus.
  * ==========================================================================*/
@@ -41,7 +45,7 @@ const Z = require('../classeur-compresse.js');
 const E = require('../mots/echanges.js');
 const EC = require('../echanges-charge.js');
 const ECal = require('../echanges-calage.js');
-const { lireJson, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil } = require('./simuler-journee.cjs');
+const { lireJson, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil, direHoraires } = require('./simuler-journee.cjs');
 const R = require('../moteur/reel.js');
 const C = require('../moteur/calage-periode.js');
 const PL = require('../moteur/planning.js');
@@ -69,8 +73,11 @@ async function planningDuFichier(chemin, sauvegarde, options) {
  *  sauvegarde porte (évolution 30 c). */
 async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { detail = true, planning: cheminPlanning = null, sansEnchainer = false } = {}) {
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
-  const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
-  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('options : un objet JSON est attendu.');
+  const donnees = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
+  if (!donnees || typeof donnees !== 'object' || Array.isArray(donnees)) throw new Error('options : un objet JSON est attendu.');
+  // Les horaires des vols (évolution 41) : ceux d'options.json, sinon ceux de la sauvegarde, sinon les défauts. Les options
+  // de la période et de chaque journée portent ceux de la sauvegarde : une journée se rejoue seule avec les mêmes.
+  const { options, horaires } = J.horairesDeLaSauvegarde(sauvegarde, donnees);
   const lus = await volsDeLOutil(sauvegarde, cheminVols);
   let vols = lus.vols;
   if (!PE.estDate(vols)) throw new Error('vols : le programme n’est pas daté (colonne date, docs/FORMATS_EXCEL.md) ; une seule journée : node outils/simuler-journee.cjs.');
@@ -81,7 +88,8 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
   const p = PE.depuisSauvegarde(pret.sauvegarde, vols, options, { detail, ...(planning ? { planning } : {}), ...(sansEnchainer ? { enchainer: false } : {}) });
   // Une politique d'effectif dans la sauvegarde (banc d'essai, évolution 11 d) : le prévu calé de chaque jour, même sans réel.
   const prevu = prevuDeLaSauvegarde(sauvegarde, p.bilan);
-  return {
+  // Les horaires joués et d'où vient chacun (évolution 41), hors du JSON : l'outil les dit sur la sortie d'erreur.
+  return Object.defineProperty({
     periode: { ...p.periode, sauvegarde: path.basename(cheminSauvegarde), vols: lus.nom, options,
       ...(cheminPlanning ? { planning: path.basename(cheminPlanning) } : {}) },
     bilan: p.bilan, ...(prevu ? { prevuCale: prevu } : {}),
@@ -92,7 +100,7 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
       ...(j.extrait && j.extrait.indicateursCharge ? { indicateursCharge: j.extrait.indicateursCharge } : {}) })) } : {}),
     // Pour l'export Excel de la période (le même que celui de la page) : les extraits, hors du JSON.
     _journees: p.journees, _vols: vols
-  };
+  }, 'horaires', { value: horaires, enumerable: false });
 }
 
 /** Le prévu calé de la période, si la sauvegarde a une politique d'effectif (« ory-calage-v1 ») ; sinon null. */
@@ -146,6 +154,7 @@ if (require.main === module) {
     .then(sortie => {
       if (xlsx) fs.writeFileSync(xlsx, classeurDeLaPeriode(sortie));
       ecrireJson(sortie, process.stdout);
+      console.error(direHoraires(sortie.horaires));
       if (xlsx) console.error('Classeur de la période : ' + xlsx + '.');
       if (sansEnchainer) console.error(SANS_ENCHAINER);
       const p = sortie.periode;

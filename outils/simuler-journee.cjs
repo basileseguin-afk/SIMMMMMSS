@@ -31,6 +31,11 @@
  *  `--sans-enchainer` (évolution 31) coupe la règle d'enchaînement du moteur
  *  (une équipe enchaîne les commandes d'une même compagnie) : la journée
  *  d'avant la règle, pour les tests et les mesures. La sortie ne le note pas.
+ *  Les horaires des vols (évolution 41) : pour chacune des deux valeurs (le
+ *  décalage, le délai de chargement), celle d'options.json si elle y est,
+ *  sinon celle de la sauvegarde (« ory-horaires-vols-v1 »), sinon le défaut ;
+ *  `journee.options` porte celles qui viennent de la sauvegarde. L'outil dit
+ *  sur la sortie d'erreur les deux valeurs jouées et d'où vient chacune.
  *  ⚠ Une sauvegarde contient le plan réel de l'unité : elle ne va jamais dans
  *  le dépôt (`.gitignore` refuse `ory-sauvegarde*.json`), le résultat non plus.
  * ==========================================================================*/
@@ -49,12 +54,27 @@ const ER = require('../echanges-reponses.js');
 const EC = require('../echanges-charge.js');
 // Les vols que porte la sauvegarde (évolution 30 c) : le module de la page.
 const V = require('../vols-enregistres.js');
+// Les horaires des vols (évolution 41) : les mots de la page.
+const HV = require('../horaires-vols.js');
 
 const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--sans-enchainer] [--xlsx charge.xlsx] sauvegarde.json [vols.csv|vols.xlsx] [options.json] > resultat.json\n'
   + '  Sans fichier de vols : les vols que la sauvegarde porte.';
 
 /** Ce que l'outil dit (hors du JSON) quand la règle d'enchaînement est coupée. */
 const SANS_ENCHAINER = 'Règle d’enchaînement coupée (--sans-enchainer) : chaque équipe suit l’ordre de sa liste, comme avant la règle.';
+
+/** D'où vient chacun des horaires des vols joués, en mots (évolution 41). */
+const SOURCES_DES_HORAIRES = { sauvegarde: 'sauvegarde', 'défaut': 'par défaut' };
+/**
+ * Ce que l'outil dit (hors du JSON) des horaires des vols qu'il joue, et d'où vient chacun (évolution 41,
+ * `J.horairesDeLaSauvegarde`) : « Horaires des vols joués : décalage +10 min (sauvegarde), repas prêts 50 min avant le
+ * départ (options.json). » `nomOptions` : d'où viennent les options (`options.json`, ou la période lue).
+ */
+function direHoraires(h, nomOptions = 'options.json') {
+  const d = x => (x.source === 'options' ? nomOptions : SOURCES_DES_HORAIRES[x.source]);
+  return 'Horaires des vols joués : décalage ' + HV.direDecalage(h.decalage.valeur) + ' (' + d(h.decalage) + '), repas prêts '
+    + h.delaiChargement.valeur + ' min avant le départ (' + d(h.delaiChargement) + ').';
+}
 
 /** Un fichier JSON lu, ou une erreur qui dit lequel. */
 function lireJson(chemin, quoi, max) {
@@ -94,8 +114,10 @@ async function volsDeLOutil(sauvegarde, cheminVols) {
 async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arguments: seulementArguments = false, reponses = false, sansEnchainer = false } = {}) {
   // Une sauvegarde complète tient en 20 Mo, comme « Restaurer » l'accepte.
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
-  const options = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
-  if (!options || typeof options !== 'object' || Array.isArray(options)) throw new Error('options : un objet JSON est attendu.');
+  const donnees = cheminOptions ? lireJson(cheminOptions, 'options', 1024 * 1024) : {};
+  if (!donnees || typeof donnees !== 'object' || Array.isArray(donnees)) throw new Error('options : un objet JSON est attendu.');
+  // Les horaires des vols (évolution 41) : ceux d'options.json, sinon ceux de la sauvegarde, sinon les défauts.
+  const { options, horaires } = J.horairesDeLaSauvegarde(sauvegarde, donnees);
   const lus = await volsDeLOutil(sauvegarde, cheminVols);
   let vols = lus.vols;
   // Un programme daté (évolution 10) : d'un seul jour, il se joue comme une journée ; de plusieurs, c'est une période.
@@ -111,7 +133,8 @@ async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arg
   const args = J.argumentsDeLaJournee(pret.sauvegarde, vols, options);
   // La règle d'enchaînement coupée (évolution 31) : l'interrupteur du moteur, que la page ne règle pas.
   if (sansEnchainer) args.enchainer = false;
-  if (seulementArguments) return args;
+  // Les horaires joués et d'où vient chacun (évolution 41), hors du JSON : l'outil les dit sur la sortie d'erreur.
+  if (seulementArguments) return Object.defineProperty(args, 'horaires', { value: horaires, enumerable: false });
   const resultat = J.jouer(args);
   const sortie = {
     journee: { schema: 'ory-journee', version: 1, sauvegarde: path.basename(cheminSauvegarde), vols: lus.nom, ...(dates.length ? { date: dates[0] } : {}),
@@ -125,6 +148,7 @@ async function simulerJournee(cheminSauvegarde, cheminVols, cheminOptions, { arg
   if (reponses) sortie.reponses = REP.reponses(resultat, args, { seuils, k: sortie.indicateursCharge });
   // Les arguments et les seuils restent, hors du JSON (non énumérables) : les noms des services et la feuille « Réponses », pour le classeur.
   Object.defineProperty(sortie, 'seuils', { value: seuils, enumerable: false });
+  Object.defineProperty(sortie, 'horaires', { value: horaires, enumerable: false });
   return Object.defineProperty(sortie, 'args', { value: args, enumerable: false });
 }
 
@@ -154,6 +178,7 @@ if (require.main === module) {
   const f = fichiersDeLOutil(fichiers);
   simulerJournee(f.sauvegarde, f.vols, f.options, { arguments: seulementArguments, reponses, sansEnchainer })
     .then(sortie => {
+      console.error(direHoraires(sortie.horaires));
       if (xlsx) { fs.writeFileSync(xlsx, classeurDeLaJournee(sortie)); console.error('Classeur de la charge : ' + xlsx + '.'); }
       if (sansEnchainer) console.error(SANS_ENCHAINER);
       process.stdout.write(JSON.stringify(sortie) + '\n');
@@ -161,4 +186,4 @@ if (require.main === module) {
     .catch(e => { console.error('Journée non jouée : ' + e.message); process.exitCode = 1; });
 }
 
-module.exports = { simulerJournee, lireJson, classeurDeLaJournee, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil };
+module.exports = { simulerJournee, lireJson, classeurDeLaJournee, SANS_ENCHAINER, fichiersDeLOutil, volsDeLOutil, direHoraires };

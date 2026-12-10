@@ -21,6 +21,9 @@
  *      node outils/apprendre-calage.cjs --modele modele.xlsx
  *          écrit le modèle vide du classeur : « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls en-têtes
  *
+ *  Les horaires des vols (évolution 41) : ceux de la sauvegarde (« ory-horaires-vols-v1 »), sinon les défauts, comme la
+ *  page les a ; l'outil dit sur la sortie d'erreur les deux valeurs jouées et d'où vient chacune.
+ *
  *  Le JSON : { calage, rapport, verdict } — `calage`, tel qu'il se garderait
  *  (calages-gardes.js : son nom, sa date, ses mois appris, sa politique, la
  *  correspondance, sa signature, son verdict) ; `rapport`, le calage de
@@ -37,7 +40,8 @@ const T = require('../tableur.js');
 const W = require('../moteur/import-flights.js');
 const MA = require('../mois-appris.js');
 const A = require('../moteur/apprendre.js');
-const { lireJson, SANS_ENCHAINER } = require('./simuler-journee.cjs');
+const J = require('../moteur/journee.js');
+const { lireJson, SANS_ENCHAINER, direHoraires } = require('./simuler-journee.cjs');
 
 const USAGE = 'Usage : node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance correspondance.json] [--sans-enchainer] > calage.json\n'
   + '        node outils/apprendre-calage.cjs --modele modele.xlsx';
@@ -58,6 +62,9 @@ async function feuillesDe(chemin, quoi) {
  */
 async function apprendreCalage(cheminSauvegarde, cheminClasseur, { vols = null, correspondance = null, sansEnchainer = false, date } = {}) {
   const sauvegarde = lireJson(cheminSauvegarde, 'sauvegarde', 20 * 1024 * 1024);
+  // Les horaires des vols (évolution 41) : ceux de la sauvegarde, sinon les défauts. Ils entrent dans la signature du
+  // calage, comme ceux de la page : un calage appris ici sur une sauvegarde aux horaires réglés a la signature de la page.
+  const { options, horaires } = J.horairesDeLaSauvegarde(sauvegarde, {});
   let regles;
   try { regles = W.reglesDeLaSauvegarde(sauvegarde); } catch (e) { throw new Error('sauvegarde, ' + e.message); }
   let entree = MA.vide();
@@ -74,8 +81,8 @@ async function apprendreCalage(cheminSauvegarde, cheminClasseur, { vols = null, 
     // Les décisions (jours et cellules écartés, cellules réintégrées) peuvent accompagner la correspondance, comme pour outils/caler-periode.cjs.
     o = { correspondance: c, ...(c.decisions !== undefined ? { decisions: c.decisions } : {}) };
   }
-  const resultat = A.apprendre(sauvegarde, entree.mois, { ...o, regles, ...(sansEnchainer ? { enchainer: false } : {}), ...(date ? { date } : {}) });
-  return { calage: A.calageDe(resultat), rapport: resultat.rapport, verdict: resultat.verdict, mois: MA.listerDe(entree), resultat };
+  const resultat = A.apprendre(sauvegarde, entree.mois, { ...o, regles, options, ...(sansEnchainer ? { enchainer: false } : {}), ...(date ? { date } : {}) });
+  return { calage: A.calageDe(resultat), rapport: resultat.rapport, verdict: resultat.verdict, mois: MA.listerDe(entree), resultat, horaires };
 }
 
 /** Le modèle vide du classeur, écrit en .xlsx. */
@@ -101,8 +108,9 @@ if (require.main === module) {
   } else {
     if (inconnu || fichiers.length !== 2 || vols === '' || correspondance === '') { console.error(USAGE); process.exit(2); }
     apprendreCalage(fichiers[0], fichiers[1], { vols, correspondance, sansEnchainer })
-      .then(({ calage, rapport, verdict, mois }) => {
+      .then(({ calage, rapport, verdict, mois, horaires }) => {
         process.stdout.write(JSON.stringify({ calage, rapport, verdict }) + '\n');
+        console.error(direHoraires(horaires));
         if (sansEnchainer) console.error(SANS_ENCHAINER);
         for (const m of mois) console.error('Mois ' + m.mois + ' : ' + (m.apprend ? m.jours + ' jours avec vols et heures' : m.manque) + '.');
         console.error('Blocs joués : ' + A.blocsDe(calage.mois).map(b => b.join(', ')).join(' | ') + '.');
