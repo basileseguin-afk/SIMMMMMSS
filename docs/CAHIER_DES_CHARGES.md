@@ -2269,7 +2269,7 @@ est le dernier, s'y défait aussi :
 |---|---|
 | Rythme de travail, pauses et présence, heures supplémentaires, renforts (marche, efficacités, délai, heures supplémentaires), ordre des lots, « Remettre les temps par vol d'exemple » | Les temps par vol et les règles de poste (`reglages.js`, commun avec la version 2, qui ne change pas). |
 | Retours des vols à la plonge, matériel en boucle, « Qui peut aider qui », repas spéciaux par cabine | Les équipes (`ateliers.js`). |
-| Horaires des vols : le décalage, « Repas prêts … avant le départ » | Nouveau (`reglages-defaire.js`) ; ils valent le temps de la page, hors de la sauvegarde, comme avant. |
+| Horaires des vols : le décalage, « Repas prêts … avant le départ » | Nouveau (`reglages-defaire.js`) ; ils valaient le temps de la page, hors de la sauvegarde, comme avant (depuis l'évolution 38, ils se gardent : section suivante). |
 | Seuils d'alerte, « Revenir aux défauts » | Nouveau (`reglages-defaire.js`) ; l'entrée gardée par le navigateur ne change pas de forme. |
 
 `reglages.js` ne dit le rythme, une pause et la présence que par
@@ -2306,6 +2306,85 @@ seule, les dix sections au budget), `tests/reglages-defaire.test.cjs`
 (nouveau), `tests/reglages-sections-browser.cjs`, `tests/coquille-browser.cjs`
 (sur « Réglages », Annuler défait aussi le dernier geste sur les équipes),
 `tests/controles-page-browser.cjs` et `tests/controles-page.test.cjs`.
+
+### Les horaires des vols se gardent ; « Détails » se défait (version 1, évolution 38)
+
+Deux questions du rapport du PROMPT 45e, tranchées par le chef de projet le
+2026-12-10.
+
+**Les horaires des vols entrent dans la sauvegarde.** « Décaler tous les
+vols » et « Repas prêts combien de minutes avant le départ ? » (« Réglages ›
+Horaires des vols ») ne valaient que le temps de la page : une actualisation
+ou une restauration les remettait à leurs défauts, sans rien dire. Ils se
+gardent maintenant dans une entrée à eux, `ory-horaires-vols-v1`, dans son
+enveloppe, comme les seuils d'alerte et les couleurs des compagnies
+(`horaires-vols.js`) :
+
+```json
+{ "schema": "ory-horaires-vols", "version": 1, "decalage": 10, "delaiChargement": 50 }
+```
+
+- Elle n'existe que si les horaires ne sont pas à leurs défauts (aucun
+  décalage, repas prêts 45 min avant le départ) : un navigateur qui n'y a
+  jamais touché, et son fichier de sauvegarde, restent ceux d'avant, à
+  l'octet près. Revenir aux défauts, à la main ou par ↶, la retire.
+- Ses noms sont ceux du calcul (`decalage`, `delaiChargement` : les options
+  de `moteur/periode.js` et de `moteur/journee.js`).
+- Elle est validée avant d'être lue : un décalage de −60 à +60 min, par pas
+  de 5 (le pas du curseur) ; un délai de 10 à 120 min, en minutes entières
+  (le champ). Invalide dans un fichier, elle refuse la sauvegarde entière, en
+  disant pourquoi ; abîmée dans le navigateur, elle se retire, les défauts
+  reviennent, et une notification le dit.
+- La page la lit au démarrage, avant les vols et la première journée : la
+  journée, la période, le calage et les comparaisons lisent les horaires
+  gardés (`CFG`, comme avant).
+- Chaque geste, et chaque pas défait ou refait, l'écrit : l'état dit « Non
+  sauvegardé ».
+- « Tout sauvegarder » et « Exporter sans les vols » la portent ; la page de
+  secours aussi. Une sauvegarde qui n'en porte pas (une sauvegarde d'avant,
+  ou des horaires par défaut) remet les défauts à la restauration ; si le
+  navigateur en avait, la question le dit. « Remettre l'outil à zéro » la
+  retire, « Ce que l'outil garde » et la question de la remise la nomment, la
+  place prise la compte.
+- Le code d'avant, et la version 2, lisent une sauvegarde qui la porte sans
+  erreur : ils l'ignorent, et les défauts restent.
+- Les outils en ligne de commande (`outils/simuler-journee.cjs`,
+  `outils/simuler-periode.cjs`, `outils/caler-periode.cjs`) ne la lisent pas :
+  leurs horaires viennent de leur fichier d'options (`decalage`,
+  `delaiChargement`), comme avant (`moteur/` ne change pas).
+
+**« Contrôles » le dit.** Un décalage qui n'est pas nul se lit sans ouvrir
+« Réglages » : une information, « Les vols sont décalés de +10 min. », dont le
+bouton mène à « Réglages › Horaires des vols », le clavier sur le curseur. Il
+ne compte pas parmi les points à corriger.
+
+**Un geste fait dans « Détails » se défait.** Les quatre pages « Détails »
+(« Commandes », « Vols », « Stocks et retours », « Tout le détail ») jouent
+l'historique des équipes, comme « Réglages » : ↶ et Ctrl+Z défont le dernier
+geste sur les équipes, ↷ et Ctrl+Maj+Z le refont, sans quitter la page. Les
+gestes des pages « Lire » qui écrivent un réglage sont trois :
+
+| Le geste | Où | Avant | Maintenant |
+|---|---|---|---|
+| « La remettre au programme » | « Détails › Commandes », les retirées du programme | le « Annuler » de sa notification seul | aussi ↶, Ctrl+Z, ↷ |
+| « Mettre en place le handling », « Passer au handling par vol », « L'ajouter aux N chemins qui n'y passent pas » | « Détails › Vols », la carte du handling | le « Annuler » de sa notification seul | aussi ↶, Ctrl+Z, ↷ ; la carte suit |
+| « Disposer les zones » | « En direct », son panneau | ↶, Ctrl+Z, ↷ tant que le panneau est ouvert (évolution 20) | inchangé |
+
+Les autres pages « Lire » (Synthèse, En direct, Planning, Période, Comparer)
+n'écrivent aucun réglage ; elles n'ont pas d'historique.
+
+Aucun calcul ne change : à réglages égaux, la journée est celle d'avant.
+
+Code : `horaires-vols.js` (nouveau), `sim.js` (`chargerHoraires`,
+`garderHoraires`, la partie de la sauvegarde, le point de « Contrôles »,
+`HISTOIRES_DES_PAGES`), `controles-page.js` (le lieu de « Réglages »),
+`fichiers-page.js` (ce que l'outil garde), `secours.html`, `index.html`.
+Contrôlé par `tests/horaires-vols.test.cjs` et `tests/horaires-vols-browser.cjs`
+(nouveaux : changés, défaits, rechargés, sauvegardés, remis à zéro, restaurés ;
+un fichier d'avant ; une entrée abîmée ; « Contrôles »),
+`tests/details-defaire-browser.cjs` (nouveau), `tests/reglages-defaire-browser.cjs`,
+`tests/etat-sauvegarde.test.cjs`, `tests/controles-page.test.cjs` et
+`tests/fichiers-page.test.cjs`.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

@@ -72,6 +72,8 @@
     if (p.service) return { page: 'mu-services', service: p.service };
     // Un point de la page « Calage » (évolution 32, seconde moitié) : le panneau qui le règle (un calage, un mois, les rôles).
     if (p.page === 'rg-calage') return { page: 'rg-calage', ...(p.lieu ? { lieu: p.lieu } : {}) };
+    // Un point d'une section de « Réglages » (évolution 38 : le décalage des vols) : la page, sur cette section.
+    if (p.page === 'rg-simulation') return { page: 'rg-simulation', ...(p.lieu ? { lieu: p.lieu } : {}) };
     // « Vos services et leurs équipes », et le point bloquant quand il sait ses services : le premier service à compléter.
     if (p.etape && (p.services || []).length && p.services[0] != null) return { page: 'mu-services', service: p.services[0] };
     if (!p.page || p.page === 'mu-pas') return null;
@@ -183,7 +185,9 @@
     supprimes: ['#mu-services .se-supprimes button', '#mu-services .se-supprimes select', '#mu-services .se-vers-supprimes'],
     'u-liens': ['#fc-alertes button', '#fc-alertes'],
     'v-programme': ['#imp-vols', '.vp-importer'],
-    'mu-flux': ['#mu-flux .ch-liste .mu-svc.actif', '#mu-flux .ch-liste .mu-svc']
+    'mu-flux': ['#mu-flux .ch-liste .mu-svc.actif', '#mu-flux .ch-liste .mu-svc'],
+    // « Réglages › Horaires des vols » (évolution 38) : le curseur du décalage.
+    horaires: ['#view-reglages #shift']
   };
 
   /** La raison d'un bouton grisé, en lecture seule, quand la page n'en donne pas. */
