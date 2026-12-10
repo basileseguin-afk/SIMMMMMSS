@@ -22,6 +22,11 @@
  *      colonne qui reste quand le tableau défile, les personnes en moyenne par
  *      jour seulement, les jours complets comptés d'abord ; une durée s'écrit
  *      « 45 min » ou « 2 h 05 », des heures de travail en heures entières.
+ *  Évolution 39 : la page est refaite (le chef de projet en a validé la maquette) ; elle répond, dans l'ordre :
+ *  combien de personnes, quel jour, où ça coince, ce que le calage change. Sa phrase dit la période (« Mars 2031 :
+ *  31 journées de vols, du 01/03 au 31/03. ») ; l'état en peu de mots, et à droite le calage utilisé, « Relancer la
+ *  période », l'export et « ? » ; quatre vues, à la manière de « Liste · Étapes », dont le choix vaut pour la visite.
+ *  Ce que la page lit : periode-lecture.js ; le HTML des vues : periode-vues.js ; les graphiques : periode-graphiques.js.
  *  La période ne se recalcule pas à chaque frappe : un réglage ou des vols
  *  modifiés la marquent « à relancer ». Tant qu'elle est à jour, la journée
  *  affichée part de ce que la veille lui laisse dans la période (son sale, son
@@ -35,6 +40,7 @@
   const PE = () => (enNode ? require('./moteur/periode.js') : root.OrlyPeriode);
   const P = () => (enNode ? require('./moteur/production.js') : root.MoteurProduction);
   const PC = () => (enNode ? require('./periode-courbe.js') : root.OrlyPeriodeCourbe);
+  const PL = () => (enNode ? require('./periode-lecture.js') : root.OrlyPeriodeLecture);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -158,6 +164,13 @@
    *  l'évolution 32, est devenu la page « Calage ».) */
   const BOUTONS_PANNEAU = '<button type="button" class="btn btn-sm pv-aide" data-pv="panneau" data-genre="aide" aria-pressed="false" aria-controls="pv-panneau"'
     + ' aria-label="Lire la période : comment les jours sont comptés, le tableau, la mesure" title="Lire la période : comment les jours sont comptés, le tableau, la mesure">?</button>';
+  /**
+   * Les quatre vues de la page (évolution 39 b), à la manière de « Liste · Étapes » : un choix qui vaut pour la visite (on
+   * revient sur la page : « Vue d'ensemble »). Passer d'une vue à l'autre ne recalcule rien.
+   */
+  const VUES = [['ensemble', 'Vue d’ensemble'], ['services', 'Par service'], ['jours', 'Jour par jour'], ['calage', 'Avant et après calage']];
+  const barreDesVues = vue => `<div class="co-vues fa-onglets pv-vues" role="group" aria-label="La vue de la période">${VUES.map(([k, t]) =>
+    `<button type="button" class="btn btn-sm" data-pv="vue" data-vue="${k}" aria-pressed="${k === vue}">${esc(t)}</button>`).join('')}</div>`;
   /** Comment les jours sont comptés (le texte de la correction 17 d, derrière « ? » depuis l'évolution 29 d). */
   const motsDesJours = d => `<p class="pv-p-texte">Du ${PE().dateLongue(d.debut)} au ${PE().dateLongue(d.fin)}, ${d.jours} ${d.jours > 1 ? 'journées' : 'journée'} de vols. Chaque équipe compte au
           jour des vols + son jour (la cuisine à J−2 des vols du 12 travaille le 10).</p>
@@ -186,6 +199,11 @@
       this.a = a; this.resultat = null; this.signature = null; this.calcul = null; this.erreur = null;
       // `panneau` (évolution 29 d) : ce qui est ouvert à côté du tableau — { genre: 'jour', date }, { genre: 'aide' }.
       this.mesure = 'personnes'; this.programme = null; this.desc = null; this.panneau = null;
+      // La vue choisie (évolution 39 b) : elle vaut pour la visite ; quitter la page ramène à « Vue d'ensemble ».
+      this.vue = 'ensemble';
+      if (typeof root.MutationObserver === 'function' && document.body) new root.MutationObserver(r => {
+        if (r.some(x => x.oldValue === 'j-periode') && !surLaPagePeriode()) this.vue = 'ensemble';
+      }).observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
       const bandeau = document.getElementById('periode-bandeau'), vue = document.getElementById('journee-periode');
       for (const el of [bandeau, vue]) if (el) {
         el.addEventListener('click', e => this.clic(e));
@@ -275,6 +293,7 @@
       else if (f === 'annuler') this.annuler();
       else if (f === 'voir') this.a.allerPage('j-periode');
       else if (f === 'calage') this.a.allerPage('rg-calage');
+      else if (f === 'vue') this.choisirVue(b.dataset.vue);
       else if (f === 'precedent' || f === 'suivant') this.decaler(f === 'precedent' ? -1 : 1);
     }
     /** Entrée ou Espace sur une ligne de jour : son détail. */
@@ -375,21 +394,72 @@
     }
     rendreVueSeule(box) {
       const d = this.description();
+      this.direLaPhrase();
       if (!d) {
-        dessiner(box, `<div class="panneau pv-tete"><p class="mini-note">Importez un programme de vols daté (colonne date) pour simuler une période.</p>
+        dessiner(box, `<div class="pv-tete"><p class="mini-note">Importez un programme de vols daté (colonne date) pour simuler une période.</p>
           <div class="pv-actions"><span class="pv-espace"></span>${BOUTONS_PANNEAU}</div></div>`);
         this.direPanneau(); return;
       }
-      const e = this.etat(), r = this.resultat;
-      // Une seule phrase visible, celle de la page (évolution 29 d) : comment les jours sont comptés et ce qu'est un jour incomplet
-      // sont derrière « ? » ; le détail d'un jour, à côté du tableau.
-      const tete = `<div class="panneau pv-tete"><p class="pv-etat" role="status">${this.texteEtat(d)}</p>${this.ligneDuCalage()}
-        <div class="pv-actions">${e === 'en-cours' ? '<button type="button" class="btn btn-sm" data-pv="annuler">Annuler</button>'
-          : `<button type="button" class="btn btn-sm${e === 'a-jour' ? '' : ' btn-play'}" data-pv="lancer">${e === 'jamais' ? 'Simuler la période' : 'Relancer la période'}</button>`}
-          ${e === 'a-jour' ? '<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter la période : Fichiers →</button>' : ''}
-          <span class="pv-espace"></span>${BOUTONS_PANNEAU}</div></div>`;
+      const r = this.resultat;
+      // La phrase de la page dit la période (évolution 39 b) ; ici, l'état en peu de mots, et à droite : le calage utilisé,
+      // « Relancer la période », l'export, « ? ». Puis les quatre vues, une fois la période simulée.
+      const tete = `<div class="pv-tete">${this.etatEtActions()}</div>`;
       if (!r) { dessiner(box, tete); this.direPanneau(); return; }
-      const b = r.bilan, mesures = MESURES.filter(x => !x.office || avecOffice(b)), m = this.mesureChoisie();
+      dessiner(box, tete + barreDesVues(this.vue) + `<div class="pv-corps" data-vue="${this.vue}">${this.corpsDeLaVue()}</div>`);
+      this.peindre(box);
+      this.direPanneau();
+    }
+
+    /** La phrase de la page (évolution 39 b) : « Mars 2031 : 31 journées de vols, du 01/03 au 31/03. » ; null sans programme daté. */
+    phrase() {
+      const d = this.description();
+      return d ? PL().phraseDeLaPeriode(d) : null;
+    }
+    /** Sur la page « Période », sa phrase (sous le titre) suit le programme daté. */
+    direLaPhrase() {
+      if (!surLaPagePeriode()) return;
+      const el = document.getElementById('view-intro'), t = this.phrase();
+      if (el && t && el.textContent !== t) el.textContent = t;
+    }
+
+    /**
+     * L'état de la période, en peu de mots (évolution 39 b : la phrase de la page dit déjà la période ; la phrase entière,
+     * avec ce que la veille laisse à la journée affichée, reste l'infobulle de la barre « Journée de vols »), puis les gestes.
+     */
+    etatEtActions() {
+      const e = this.erreur ? 'erreur' : this.etat(), r = this.resultat;
+      const etat = e === 'erreur' ? '<span class="pj-erreur">Période non simulée : ' + esc(this.erreur) + '</span>'
+        : e === 'en-cours' ? this.texteProgression()
+        : e === 'jamais' ? 'Pas encore simulée.'
+        : e === 'a-relancer' ? '<b class="pj-relancer">À relancer</b> : un réglage ou les vols ont changé.'
+        : 'Simulée : ' + comptesDesJours(r.bilan).texte + '.';
+      const geste = this.calcul ? '<button type="button" class="btn btn-sm" data-pv="annuler">Annuler</button>'
+        : `<button type="button" class="btn btn-sm${e === 'a-jour' ? '' : ' btn-play'}" data-pv="lancer">${e === 'jamais' || e === 'erreur' && !r ? 'Simuler la période' : 'Relancer la période'}</button>`;
+      return `<p class="pv-etat" role="status">${etat}</p>
+        <div class="pv-actions"><span class="pv-espace"></span>${this.ligneDuCalage()}${geste}
+          ${e === 'a-jour' ? '<button type="button" class="lien-discret vers-fichiers" data-page="u-sauvegarde" data-lieu="classeurs">Exporter la période : Fichiers →</button>' : ''}
+          ${BOUTONS_PANNEAU}</div>`;
+    }
+
+    /** Choisir une vue : rien ne se recalcule, la page se redessine (évolution 39 b). */
+    choisirVue(k) {
+      if (!VUES.some(([x]) => x === k) || k === this.vue) return;
+      this.vue = k; this.rendreVue();
+      const b = document.querySelector('#pv-periode [data-pv="vue"][data-vue="' + k + '"]');
+      if (b) b.focus();
+    }
+
+    /** Le corps de la vue choisie. */
+    corpsDeLaVue() { return this.ancien(); }
+    /** Après le dessin : les graphiques, à la largeur de leur cadre. */
+    peindre(box) {
+      this.rendreCourbe(box);
+      this.suivreDefilement(box);
+    }
+
+    /** La mesure, la courbe et le tableau d'avant l'évolution 39 (les parties c à f les répartissent dans les vues). */
+    ancien() {
+      const b = this.resultat.bilan, mesures = MESURES.filter(x => !x.office || avecOffice(b)), m = this.mesureChoisie();
       const services = servicesOrdonnes(b, this.a.ordre);
       const cellule = (x, extra = '') => `<td class="pv-n"${extra}>${x == null || (m.id !== 'retardMax' && !x) ? '<span class="pv-zero">' + (x == null ? '—' : m.ecrire(x)) + '</span>' : m.ecrire(x)}</td>`;
       // Une ligne de jour se choisit (un clic, Entrée) : son détail s'ouvre à côté (évolution 29 d) ; plus de bouton dans la ligne.
@@ -405,21 +475,18 @@
       const cumuls = lignesDeCumul(b, m), rangs = cumuls.map((l, i) => ({ mois: l.mois, html: ligneCumul(l, i, cumuls) }));
       const corps = b.mois.map(mo => b.joursTravail.filter(w => w.date.startsWith(mo.mois)).map(ligneJour).join('')
         + rangs.filter(x => x.mois === mo.mois).map(x => x.html).join('')).join('') + rangs.filter(x => !x.mois).map(x => x.html).join('');
-      dessiner(box, tete + `<div class="panneau pv-tableau">
+      return `<div class="panneau pv-tableau">
         <div class="pv-outils"><label>Mesure <select id="periode-mesure"${m.note ? ` title="${esc(m.note)}"` : ''}>${mesures.map(x => `<option value="${x.id}"${x.id === m.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label></div>
         <figure class="pv-courbe"><div class="pv-trace" id="pv-trace" tabindex="0" aria-label="La courbe de l’unité : les flèches gauche et droite lisent un jour"></div>
           <figcaption class="pv-bulle mini-note" role="status" aria-live="polite"></figcaption></figure>
         <div class="pv-defile"><div class="table-scroll"><table class="svc-table pv-table" data-mesure="${m.id}">
           <thead><tr><th scope="col">Jour de travail</th><th scope="col" data-pv-total title="Tous les services réunis">Unité</th>${services.map(s => `<th scope="col">${esc(s.nom)}</th>`).join('')}</tr></thead>
-          <tbody>${corps}</tbody></table></div></div></div>`);
-      this.rendreCourbe(box);
-      this.suivreDefilement(box);
-      this.direPanneau();
+          <tbody>${corps}</tbody></table></div></div></div>`;
     }
 
     /**
-     * Sous le résumé (évolution 32, seconde moitié) : « Calage utilisé : <nom> → », « à refaire » s'il l'est, ou « Aucun
-     * calage : le calcul tel quel → » ; le lien mène à la page Calage. Ce qu'un calage suppose se relit sur la page Période
+     * À droite de l'état (évolution 32, seconde moitié ; évolution 39 b) : « Calage utilisé : <nom> → », « à refaire » s'il
+     * l'est, ou « Aucun calage : le calcul tel quel → » ; le lien mène à la page Calage. Ce qu'un calage suppose se relit sur la page Période
      * seulement ; ailleurs, la ligne d'avant reste (elle se relit à l'arrivée sur la page).
      */
     ligneDuCalage() {
@@ -428,9 +495,9 @@
         try { this.calageLu = this.a.calage() || null; } catch (e) { this.calageLu = null; }
       }
       const c = this.calageLu;
-      return '<p class="pv-calage" data-pv-calage="' + (c ? (c.aRefaire ? 'a-refaire' : 'utilise') : 'aucun') + '">'
+      return '<span class="pv-calage" data-pv-calage="' + (c ? (c.aRefaire ? 'a-refaire' : 'utilise') : 'aucun') + '">'
         + '<button type="button" class="lien-discret" data-pv="calage">' + (c ? 'Calage utilisé : ' + esc(c.nom) + ' →' : 'Aucun calage : le calcul tel quel →') + '</button>'
-        + (c && c.aRefaire ? ' <b class="pj-relancer">à refaire</b>' : '') + '</p>';
+        + (c && c.aRefaire ? ' <b class="pj-relancer">à refaire</b>' : '') + '</span>';
     }
 
     /* ---- le panneau, à côté du tableau (évolution 29 d) ---------------------------------------------- */

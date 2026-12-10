@@ -29,7 +29,8 @@
 .pj-mot[data-etat="erreur"]::before{background:var(--ds-retard)}
 .pj-lu{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 body[data-sous="j-periode"] .periode-bandeau [data-pv="voir"]{display:none}
-/* Sur la page « Période », la phrase entière est écrite dans sa carte : l'étiquette de la barre ne la redit pas. */
+/* Sur la page « Période », sa ligne d'état compte les jours (évolution 39 b : en peu de mots) : l'étiquette de la barre ne
+   la redit pas ; la phrase entière reste son infobulle. */
 body[data-sous="j-periode"] .periode-bandeau .pj-lu{display:none}
 /* Sur la page Période, la phrase « Période simulée : … » ne se lit qu'une fois, dans sa carte (correction 18 c). */
 body[data-sous="j-periode"] .periode-bandeau .pj-simulee{display:none}
@@ -44,8 +45,15 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .journee-periode{padding:18px 20px;overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;
   display:flex;flex-direction:column;gap:var(--ds-e-4)}
 .journee-periode .panneau{padding:var(--ds-e-4);max-width:1400px}
-.pv-tete .pv-etat{margin:0 0 var(--ds-e-2);font-size:var(--ds-t-14);color:var(--ds-texte-1)}
-.pv-tete .mini-note{max-width:110ch;margin:0 0 var(--ds-e-3)}
+/* Évolution 39 (b) : l'état à gauche ; à droite, le calage utilisé, « Relancer la période », l'export, « ? » ; dessous, les
+   quatre vues, à la manière de « Liste · Étapes ». */
+.pv-tete{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4)}
+.pv-tete .pv-etat{margin:0;font-size:var(--ds-t-14);color:var(--ds-texte-1)}
+.pv-tete .pv-actions{flex:1 1 auto}
+.pv-tete .mini-note{max-width:110ch;margin:0}
+.pv-calage{display:inline-flex;align-items:center;gap:6px}
+.pv-vues{align-self:flex-start}
+.pv-corps{display:flex;flex-direction:column;gap:var(--ds-e-4);min-width:0}
 .pv-outils{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);margin-bottom:var(--ds-e-3)}
 .pv-outils label{display:flex;align-items:center;gap:6px;font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 

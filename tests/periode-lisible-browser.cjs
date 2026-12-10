@@ -37,17 +37,20 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   await nav.aller(page,'j-periode');await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:120000});await attendre(400);
 
-  // 0. « Période simulée : … » : une seule fois sur la page Période, dans sa carte (correction 18 c).
+  // 0. Les comptes de la période : une seule fois sur la page Période (correction 18 c). Évolution 39 (b) : la page dit son
+  // état en peu de mots (« Simulée : 5 jours complets, 2 incomplets. ») ; la phrase entière « Période simulée : … » reste
+  // l'infobulle de l'étiquette de la barre.
   const phrase18=/Période simulée : \d+ journées? de vols ; \d+ jours? complets?, \d+ incomplets?\./g;
   const lus=await page.evaluate(()=>({carte:document.querySelector('#journee-periode .pv-etat').innerText,page:document.getElementById('journee-periode').innerText,
     bande:document.getElementById('periode-bandeau').innerText,bandeVisible:document.getElementById('periode-bandeau').getClientRects().length>0,
     avis:[...document.querySelectorAll('.notifs .notif-texte')].map(n=>n.innerText).join('\n'),tout:document.body.innerText}));
-  assert.equal((lus.carte.match(phrase18)||[]).length,1,'la carte la dit : « '+lus.carte+' »');
-  assert.equal((lus.page.match(phrase18)||[]).length,1,'une seule fois dans la page');
+  assert.match(lus.carte,/^Simulée : \d+ jours? complets?, \d+ incomplets?\.$/,'la page dit son état en peu de mots : « '+lus.carte+' »');
+  assert.equal((lus.page.match(/jours? complets?, \d+ incomplets?/g)||[]).length,1,'les comptes, une seule fois dans la page');
   assert.ok(lus.bandeVisible,'la bande du haut est là (le choix de la journée, « Relancer la période »)');
-  assert.doesNotMatch(lus.bande,/Période simulée/,'la bande du haut ne la redit pas : « '+lus.bande.replace(/\n/g,' | ')+' »');
+  assert.doesNotMatch(lus.bande,/Période simulée|jours complets/,'la bande du haut ne la redit pas : « '+lus.bande.replace(/\n/g,' | ')+' »');
+  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),new RegExp(phrase18.source),'la phrase entière : l’infobulle de l’étiquette de la barre');
   assert.doesNotMatch(lus.avis,/Période simulée/,'pas de notification qui la redit');
-  assert.equal((lus.tout.match(/Période simulée :/g)||[]).length,1,'une seule fois à l’écran');
+  assert.equal((lus.tout.match(/Période simulée :/g)||[]).length,0,'elle n’est plus écrite à l’écran, seulement dans l’infobulle');
   // Sur une autre page (la Synthèse), la carte n'est pas là : la bande du haut la dit, une fois.
   await nav.aller(page,'j-chiffres');
   await page.waitForFunction(()=>/Période simulée :/.test(document.getElementById('periode-bandeau').innerText));

@@ -58,7 +58,9 @@ async function periodeALOuverture(page, U, B, bilan) {
   assert.equal(m.mesures.deplier, 0, U + 'aucune section à déplier');
   assert.ok(m.mesures.phrases <= 1, U + 'une phrase d’explication au plus');
   assert.equal(await page.evaluate(() => document.querySelectorAll('#journee-periode details').length), 0, U + 'plus de « Comment les jours sont comptés » à déplier');
-  assert.equal(L.net(await page.locator('#pv-periode .pv-etat').textContent()), B.avant.etat, U + 'la ligne d’état de la base');
+  // Évolution 39 (b) : l'état en peu de mots ; la ligne d'état de la base reste l'infobulle de l'étiquette de la barre.
+  assert.equal(L.net(await page.locator('#pv-periode .pv-etat').textContent()), 'Pas encore simulée.', U + 'l’état en peu de mots');
+  assert.equal(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'), B.avant.etat, U + 'la ligne d’état de la base, dans l’infobulle de la barre');
   // « ? » : comment les jours sont comptés, ce qu'est un jour incomplet, à côté.
   await page.locator('#pv-periode [data-pv="panneau"][data-genre="aide"]').click(); await attendre(page, 300);
   let p = await page.evaluate(PANNEAU);
@@ -78,7 +80,8 @@ async function periodeSimulee(page, U, B, bilan) {
   await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(() => Sim.periode.etat() === 'a-jour', null, { timeout: 180000 }); await attendre(page, 500);
   await page.evaluate(() => document.querySelectorAll('.notif .notif-fermer').forEach(b => b.click()));
-  assert.equal(L.net(await page.locator('#pv-periode .pv-etat').textContent()), B.apres.etat, U + 'la ligne d’état de la base');
+  assert.equal(L.net(await page.locator('#pv-periode .pv-etat').textContent()), B.apres.etat.replace(/^Période simulée : .* ; /, 'Simulée : '), U + 'l’état en peu de mots');
+  assert.ok((await page.locator('#periode-bandeau .pj-mot').getAttribute('title')).startsWith(B.apres.etat), U + 'la ligne d’état de la base, dans l’infobulle de la barre');
   const m = await L.mesurer(page, 'j-periode');
   // Le tableau a une colonne par service, comme à la base : son nombre de colonnes est une question au chef de projet.
   const base = B.mesures.personnes.colonnes.split(' | ').length;

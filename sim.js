@@ -2080,7 +2080,9 @@ function afficherTitre(){
     lien.hidden=!premiere||redit;if(sep)sep.hidden=!premiere||redit;
     if(premiere){lien.textContent=partie.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+partie.nom+' : '+premiere.nom;}
   }
-  const intro=document.getElementById('view-intro');if(intro)intro.textContent=pg&&!pg.sansIntro?pg.intro:'';
+  // « Période » (évolution 39 b) : sa phrase dit la période — « Mars 2031 : 31 journées de vols, du 01/03 au 31/03. »
+  const phrase=pg&&pg.id==='j-periode'&&Sim.periode?Sim.periode.phrase():null;
+  const intro=document.getElementById('view-intro');if(intro)intro.textContent=pg&&!pg.sansIntro?phrase||pg.intro:'';
   // « Fichiers », en bas du menu : son bouton dit qu'on y est. L'accueil, c'est son entrée en tête du menu qui le dit
   // (évolution 26 f, onglets.js) : la marque y mène toujours, sans le dire une seconde fois.
   const sv=document.getElementById('btn-sauvegarde');
