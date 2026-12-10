@@ -8,11 +8,13 @@
  *  temps, un tunnel par tunnel tenu, les rayonnages du magasin) ou d'une
  *  quantité de la journée (direct-etat.js).
  *
- *  Règle 18 de la charte (évolution 40) : le dessin de ces objets peut porter
- *  des détails de métier — le plateau et les pieds d'une table, les niveaux et
- *  les cartons d'un rayonnage, la marque d'un chariot, la coiffe d'une
- *  personne (direct-dessin.js) — mais aucun détail ne montre une quantité que
- *  le calcul ne donne pas : le motif des cartons est le même partout, et le
+ *  Règle 18 de la charte (2026-12-02) : dans la scène, les formes, les
+ *  ombres, les personnages et le mouvement peuvent changer ; le reste de la
+ *  charte s'y applique ; ce qui s'y montre sans venir du calcul est dit dans
+ *  la légende. Le dessin (direct-dessin.js, évolution 40) porte des détails de
+ *  métier — le plateau et les pieds d'une table, les niveaux et les cartons
+ *  d'un rayonnage, la marque d'un chariot, la coiffe d'une personne : le
+ *  motif des cartons est le même partout (il ne dit pas un stock), et le
  *  nombre d'une bulle est celui des personnes déjà dessinées. RETOUCHE 52.1 :
  *  plus de trois bulles « … » dans une zone se fondent en une par service.
  *

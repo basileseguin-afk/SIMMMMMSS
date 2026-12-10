@@ -124,6 +124,18 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   - **(d) Les documents.** `docs/CAHIER_DES_CHARGES.md` (la section de
     l'évolution 40), `docs/DESIGN_SYSTEM.md`, `docs/decisions.md` (la ligne du
     2026-12-10), `README.md`, ce journal.
+- **Retouche 52.2** (même branche ; le maître d'œuvre avait écrit le prompt 52
+  sans l'audit de la vue ni la fiche du nouveau style du chef de projet, et ses
+  décisions du 2 décembre ; elle les applique) :
+  - **(a) La règle 18 de la charte**, au mot près : « La vue en relief
+    d'« En direct » reste. Dans sa scène, les formes, les ombres, les
+    personnages et le mouvement peuvent changer ; le reste de la charte s'y
+    applique. Ce qui s'y montre sans venir du calcul est dit dans la
+    légende. » `docs/decisions.md` : la décision au 2026-12-02 (elle remplace
+    celle du 2026-11-25), les points (b) à (f) au 2026-12-10. Aucun mouvement
+    n'est ajouté : la règle l'ouvre pour un prompt suivant. L'en-tête de
+    `direct-scene.js`, le cahier, `docs/DESIGN_SYSTEM.md` et `README.md` ne
+    disent plus le contraire.
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

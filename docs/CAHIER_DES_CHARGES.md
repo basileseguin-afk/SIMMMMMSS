@@ -2389,16 +2389,19 @@ un fichier d'avant ; une entrée abîmée ; « Contrôles »),
 
 ### La vue en relief, redessinée (version 1, évolution 40)
 
-La règle 18 de la charte change : « La vue en relief d'« En direct » reste. Son
-dessin peut porter des détails de métier ; aucun détail ne montre une quantité
-que le calcul ne donne pas. Ses couleurs suivent le visuel. » La scène en
+La règle 18 de la charte change (décision du 2026-12-02, retouche 52.2) :
+« La vue en relief d'« En direct » reste. Dans sa scène, les formes, les
+ombres, les personnages et le mouvement peuvent changer ; le reste de la charte
+s'y applique. Ce qui s'y montre sans venir du calcul est dit dans la
+légende. » La scène en
 avait des sols blancs, des boîtes grises, des chariots du même bleu que les
 personnes au travail ; elle dit maintenant exactement les mêmes choses, mieux
 dessinées : les mêmes objets, aux mêmes places, en même nombre, dans les mêmes
 états, à chaque heure. La caméra, ses gestes, les étiquettes et leur pose, le
 panneau, la barre du temps, « À plat », le suivi d'un vol, le contour du
 goulot, les teintes des zones et la zone choisie ne changent ni de sens ni de
-comportement ; aucune animation n'est ajoutée.
+comportement. Aucun mouvement n'est ajouté ici : la règle 18 l'ouvre pour un
+prompt suivant.
 
 | Ce qui se dessine | Aujourd'hui | Après |
 |---|---|---|

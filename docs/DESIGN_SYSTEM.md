@@ -734,9 +734,11 @@ un chemin ouvert et sur « En direct » en relief, dans les deux thèmes ;
 
 ### La vue en relief, redessinée (évolution 40)
 
-Règle 18 de la charte : le dessin de la vue en relief peut porter des détails
-de métier ; aucun ne montre une quantité que le calcul ne donne pas ; ses
-couleurs suivent le visuel. Toutes viennent des jetons `--dv-…` de
+Règle 18 de la charte (2026-12-02) : dans la scène de la vue en relief, les
+formes, les ombres, les personnages et le mouvement peuvent changer ; le reste
+de la charte s'y applique (la règle 12 : toute couleur vient des jetons) ; ce
+qui s'y montre sans venir du calcul est dit dans la légende. Les couleurs de la
+scène viennent des jetons `--dv-…` de
 `direct.css`, faits des jetons du visuel (`var(--ds-…)`, `color-mix(in srgb,
 …)`, `transparent`), dans les deux thèmes ; aucun script `direct-*.js`
 n'écrit une couleur (`tests/direct-jetons.test.cjs`). Les gris de la scène

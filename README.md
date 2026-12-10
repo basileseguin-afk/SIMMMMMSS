@@ -1144,11 +1144,12 @@ La journée est **calculée d’un coup** par `moteur/production.js` et
 calculée. La page ne calcule rien : elle **lit** le résultat de la journée,
 ses indicateurs de charge et le module des réponses (`moteur/reponses.js`),
 sans règle ni seuil de plus. Chaque objet à l'écran correspond à un réglage
-de la simulation ou à une quantité du résultat ; son dessin peut porter des
-détails de métier — le plateau et les pieds d'une table, les cartons d'un
-rayonnage, la marque d'un chariot, la coiffe d'une personne —, mais aucun
-détail ne montre une quantité que le calcul ne donne pas (règle 18 de la
-charte, évolution 40).
+de la simulation ou à une quantité du résultat. Dans la scène, les formes,
+les ombres, les personnages et le mouvement peuvent changer ; ce qui s'y
+montre sans venir du calcul est dit dans la légende (règle 18 de la charte,
+2026-12-02). Son dessin porte des détails de métier — le plateau et les pieds
+d'une table, les cartons d'un rayonnage, la marque d'un chariot, la coiffe
+d'une personne —, qui ne disent aucune quantité (évolution 40).
 
 **Ce qu'elle montre**, à l'heure rejouée :
 
