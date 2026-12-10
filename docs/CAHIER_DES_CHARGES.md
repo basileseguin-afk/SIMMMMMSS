@@ -2307,6 +2307,79 @@ seule, les dix sections au budget), `tests/reglages-defaire.test.cjs`
 (sur « Réglages », Annuler défait aussi le dernier geste sur les équipes),
 `tests/controles-page-browser.cjs` et `tests/controles-page.test.cjs`.
 
+### La vue en relief, redessinée (version 1, évolution 40)
+
+La règle 18 de la charte change : « La vue en relief d'« En direct » reste. Son
+dessin peut porter des détails de métier ; aucun détail ne montre une quantité
+que le calcul ne donne pas. Ses couleurs suivent le visuel. » La scène en
+avait des sols blancs, des boîtes grises, des chariots du même bleu que les
+personnes au travail ; elle dit maintenant exactement les mêmes choses, mieux
+dessinées : les mêmes objets, aux mêmes places, en même nombre, dans les mêmes
+états, à chaque heure. La caméra, ses gestes, les étiquettes et leur pose, le
+panneau, la barre du temps, « À plat », le suivi d'un vol, le contour du
+goulot, les teintes des zones et la zone choisie ne changent ni de sens ni de
+comportement ; aucune animation n'est ajoutée.
+
+| Ce qui se dessine | Aujourd'hui | Après |
+|---|---|---|
+| Le site | un sol gris clair | le même, sur un socle de 40 cm dont on voit les deux tranches tournées vers l'œil (sous la route et l'aire aussi) |
+| Le sol d'une zone | blanc | un gris pâle et neutre, un peu plus soutenu que le couloir ; un liseré en dedans de son bord ; des dalles de 2 m, très discrètes ; ses teintes « à surveiller » et « coince » s'en écartent au moins autant qu'avant |
+| Les boîtes | sans ombre | une ombre au sol, transparente, sans flou, longue selon leur hauteur ; la lumière ne tourne pas avec la caméra |
+| Une table | une boîte | un plateau clair sur quatre pieds plus sombres |
+| Un rayonnage | une boîte | trois niveaux marqués d'un trait, des cartons entre eux, le même motif partout |
+| Une ligne robotisée | une boîte, ses plateaux qui avancent quand elle travaille | un tapis plus sombre que ses flancs ; ses plateaux, comme avant |
+| Son bras | à l'accent quand son équipe travaille | un boîtier au ton de machine, un voyant allumé à la couleur du travail quand son équipe travaille, éteint sinon (règle 13) |
+| Un tunnel | une boîte, son dessus éclairé quand il lave | une bande sombre le long de ses grandes faces ; son dessus, comme avant |
+| Un chariot | de la couleur de sa sorte (les repas du bleu du travail) | un corps clair, couleur métal, le même pour tous ; une étiquette carrée (repas) ou un bandeau en haut (équipement), aux couleurs d'avant ; le retour sale, le corps entier plus sombre |
+| Une personne | un corps à la couleur de son état | le même, et une coiffe claire ; de loin, un pion |
+| L'état des personnes | sa couleur seule | sa couleur et une bulle (règle 16) : « … n » au-dessus des personnes sans travail d'une équipe, « II n » au-dessus de l'aire de pause |
+
+**De loin**, sous 14 pixels par mètre, les détails ne se dessinent pas : une
+table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes et les
+marques des chariots disparaissent ; les ombres restent.
+
+**Les bulles.** Jamais une par personne : une bulle « … » suivie du nombre de
+personnes sans travail de l'équipe (celui de `direct-etat.js` à cette heure),
+une par équipe ; une seule bulle « II » suivie du nombre de personnes
+dessinées sur l'aire de pause, sans celles qui y vont ou en reviennent ; aucune
+pour le travail, l'appui ou le chemin. Un petit cartouche arrondi, au fond des
+étiquettes, cerné de la couleur de l'état, son texte en 13 px. Les bulles se
+posent avec les étiquettes, sans en recouvrir aucune ni sortir de la toile :
+si la place manque, l'étiquette passe avant. Un vol suivi les pâlit. La
+légende, derrière le « ? », garde ses mots et gagne les deux signes et les
+trois marques de chariot.
+
+**Les couleurs.** Toutes viennent des jetons `--dv-…` de `direct.css`, faits
+des jetons du visuel, dans les deux thèmes ; de nouveaux jetons pour la route,
+la dalle, le liseré, le socle, l'ombre, le tapis, la bande, le voyant éteint,
+le carton, le plateau, le pied, le corps d'un chariot et la coiffe. Contre le
+sol d'une zone, le corps d'une personne dans chaque état, le trait d'une
+bulle et chaque marque de chariot tiennent 3 pour 1 au moins ; chaque meuble,
+pas moins qu'avant.
+
+**La vitesse.** Sur 300 personnes et 500 chariots, caméra qui tourne, à
+1 920 px : 60 images par seconde de près comme de loin. Les ombres se bâtissent
+une fois par heure rejouée, dans le repère du site, et se remplissent au sol
+à chaque image ; les pieds d'une table et les cartons d'une face, d'un seul
+trait.
+
+Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/`,
+`direct-etat.js`, `direct-lire.js`, `direct-camera.js`, `direct-allees.js` et
+`direct-disposer.js` ne changent pas.
+
+Code : `direct-dessin.js` (les détails, les ombres au sol, la bulle),
+`direct-scene.js` (`bulles`, leur pose dans `poserEtiquettes`),
+`direct-vue.js` (le socle, le liseré, les dalles, les ombres, les détails de
+près, les bulles ; `ZOOM_DETAILS`), `direct.css` (les jetons, la légende),
+`index.html` (la légende). Contrôlé par `tests/direct-temoin.test.cjs`
+(nouveau : `personnages`, `circulation` et le résultat identiques à ceux du
+commit de départ, sur les deux unités fictives, à dix heures),
+`tests/direct-bulles.test.cjs`, `tests/direct-jetons.test.cjs`,
+`tests/direct-details-browser.cjs`, `tests/direct-couleurs-browser.cjs`
+(nouveaux), `tests/direct-ips-browser.cjs` (de près et de loin),
+`tests/direct-legende-browser.cjs` (la légende et ses deux signes) et
+`tests/direct-lire-browser.cjs` (un chariot pâli se lit à sa marque).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

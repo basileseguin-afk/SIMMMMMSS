@@ -1143,8 +1143,12 @@ La journée est **calculée d’un coup** par `moteur/production.js` et
 **Résultats › En direct**, juste après la Synthèse, rejoue la journée
 calculée. La page ne calcule rien : elle **lit** le résultat de la journée,
 ses indicateurs de charge et le module des réponses (`moteur/reponses.js`),
-sans règle ni seuil de plus. Rien n'y est décoratif : chaque objet à l'écran
-correspond à un réglage de la simulation ou à une quantité du résultat.
+sans règle ni seuil de plus. Chaque objet à l'écran correspond à un réglage
+de la simulation ou à une quantité du résultat ; son dessin peut porter des
+détails de métier — le plateau et les pieds d'une table, les cartons d'un
+rayonnage, la marque d'un chariot, la coiffe d'une personne —, mais aucun
+détail ne montre une quantité que le calcul ne donne pas (règle 18 de la
+charte, évolution 40).
 
 **Ce qu'elle montre**, à l'heure rejouée :
 
@@ -1192,6 +1196,8 @@ en scène :**
 | Le trajet d'un convoi de chariots entre deux services (deux minutes) et le personnage qui le pousse, compté dans aucune équipe | **Mise en scène.** |
 | Le tracé de la route, la place d'un avion sur l'aire, sa présence trois heures avant le départ, son décollage de trois minutes | **Mise en scène.** |
 | La vague sur un tunnel qui lave, les plateaux qui avancent sur la ligne robotisée, le contour qui pulse | **Mise en scène** d'un état lu dans le résultat. |
+| Les bulles « … n » (des personnes sans travail d'une équipe) et « II n » (des personnes sur l'aire de pause) | **Résultat** : les indicateurs de charge — les personnes déjà dessinées, comptées (évolution 40). |
+| Le socle, les dalles, les ombres, le plateau et les pieds d'une table, les niveaux et les cartons d'un rayonnage, le tapis d'une ligne, la bande d'un tunnel, la marque d'un chariot, la coiffe d'une personne | **Dessin** (règle 18 de la charte, évolution 40) : aucun ne dit une quantité ; le motif des cartons est le même partout. Le voyant du bras d'une ligne s'allume quand son équipe travaille (**résultat**). |
 
 Une mise en scène ne dit jamais un nombre, une heure ni un état : ceux-là
 sont lus. La page le rappelle sous la légende.
@@ -1485,12 +1491,61 @@ services », n'est plus montré.
   (`direct.css`) : elles suivent le thème, clair ou sombre.
 - **La fluidité** : 60 images par seconde sur une unité fictive de 300
   personnes et 500 chariots, caméra en mouvement (le dessin d'une image :
-  3 ms en moyenne à 1 920 px ; `tests/direct-ips-browser.cjs` le remesure).
+  3 ms en moyenne à 1 920 px ; `tests/direct-ips-browser.cjs` le remesure, et
+  depuis l'évolution 40, de près et de loin : 4 ms de près, avec les détails,
+  3 ms de loin).
 
 La caméra, l'ordre de dessin, les murs et la place des étiquettes sont dans
 `direct-camera.js` ; la scène dans `direct-scene.js` ; ce qu'elle lit de la
 journée dans `direct-etat.js` — trois modules sans navigateur. Le dessin est
 dans `direct-dessin.js`, la vue et ses gestes dans `direct-vue.js`.
+
+### En relief : le dessin (évolution 40)
+
+La scène dit exactement les mêmes choses qu'avant — les mêmes objets, aux
+mêmes places, en même nombre, dans les mêmes états —, avec plus de contraste
+et quelques détails de métier (règle 18 de la charte) :
+
+- **Les sols** : le site repose sur un socle, une dalle de 40 cm dont on voit
+  les deux tranches tournées vers l'œil (sous le site et, du côté des avions,
+  sous la route et l'aire). Le sol d'une zone est un gris pâle et neutre, un
+  peu plus soutenu que celui du couloir, avec un liseré à 25 cm de son bord
+  et des dalles de 2 m, très discrètes ; ses teintes « à surveiller » et
+  « coince » s'en écartent au moins autant qu'avant.
+- **Les ombres** : chaque boîte porte une ombre au sol, un aplat transparent,
+  sans flou, d'autant plus longue que l'objet est haut ; la lumière vient
+  toujours du même côté du site, elle ne tourne pas avec la caméra. Deux
+  ombres qui se croisent ne foncent pas le sol.
+- **Les objets** : une table, un plateau clair sur quatre pieds plus
+  sombres ; un rayonnage, trois niveaux marqués d'un trait, des cartons entre
+  eux (le même motif partout : il ne dit pas un stock) ; une ligne robotisée,
+  un tapis plus sombre que ses flancs, où avancent ses plateaux quand elle
+  travaille ; son bras, un boîtier au ton de machine (il n'est plus à
+  l'accent) avec un voyant, allumé à la couleur du travail quand son équipe
+  travaille, éteint et sombre sinon ; un tunnel, une bande sombre le long de
+  ses grandes faces, son dessus éclairé quand il lave ; une personne, une
+  coiffe claire. **Un chariot** a un corps clair, couleur métal, le même
+  pour tous : sa sorte se lit à sa marque — une petite étiquette carrée pour
+  les repas, un bandeau en haut pour l'équipement ; un retour sale a le corps
+  entier plus sombre. Il ne se confond plus avec une personne au travail. Les
+  détails se posent sur les faces tournées vers l'œil, à tout angle.
+- **De loin**, sous 14 pixels par mètre, les détails ne se dessinent pas : une
+  table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes et
+  les marques des chariots disparaissent ; les ombres restent.
+- **Les bulles** : l'état d'une personne se lit aussi à un signe (règle 16).
+  Au-dessus des personnes sans travail d'une équipe, une bulle « … » suivie
+  de leur nombre ; au-dessus de l'aire de pause, une seule bulle « II »
+  suivie du nombre de personnes qui s'y tiennent (sans celles qui y vont ou
+  en reviennent). Jamais une bulle par personne, aucune pour le travail,
+  l'appui ou le chemin. Une bulle est un petit cartouche arrondi, cerné de la
+  couleur de l'état, son texte en 13 px ; elle se pose avec les étiquettes,
+  sans en recouvrir aucune : si la place manque, l'étiquette passe avant. Un
+  vol suivi la pâlit comme les personnes.
+- **La légende**, derrière le « ? », garde ses mots et gagne les deux signes
+  et les trois marques de chariot.
+
+Toutes les couleurs viennent des jetons `--dv-…` de `direct.css`, faits des
+jetons du visuel, dans les deux thèmes (`docs/DESIGN_SYSTEM.md`).
 
 ### En relief : les ateliers et les personnes (évolution 16 c)
 
@@ -3377,7 +3432,7 @@ contrôles : `node tests/reglages-sections-browser.cjs`,
 | `tests/direct-face-browser.cjs` | La scène s’ouvre comme on a rangé les zones (v1, correction 21 b, évolution 21 f), à 1 366 × 768 et 1 920 × 1 080, sur l’unité fictive : sans disposition, l’angle de la maquette à l’ouverture et sur « Tout voir » ; avec une disposition, l’inclinaison de la maquette et un cap entre 20° et 30° — la première colonne à gauche de la dernière à l’écran, les rangées du bas sous les colonnes, une face latérale ; après une rotation, « Cadrer » garde l’angle, « Tout voir » et la touche 0 reviennent à la vue d’ouverture ; après un rechargement aussi ; la disposition automatique rend l’angle de la maquette. |
 | `tests/direct-cadrage-browser.cjs` | Le cadrage d’un site disposé et le retour à « À plat » (v1, évolution 21 f), à 1 366 × 768 et 1 920 × 1 080, sur l’unité fictive : à l’ouverture, l’emprise du site ne recoupe ni la légende dépliée ni la barre de la caméra, aucune zone n’est dessous, ses marges haute et basse dans la partie libre sont égales à 3 px près ; replier ou déplier la légende ne déplace pas la caméra, « Tout voir » recadre selon son état ; après un rechargement aussi ; sans disposition, toute la toile et la caméra d’avant, champ par champ ; le retour à « À plat » après un déplacement de l’heure montre les chiffres de l’heure courante dès la première image, le plan cadré en entier ou zoomé. |
 | `tests/direct-camera-browser.cjs` | La vue en relief dans la page (v1, évolution 16 b), à 1 280 et 1 920 px : en relief à l’ouverture, à l’angle de la maquette, la scène entière à sa marge des bords (24 px, 4 % du petit côté au plus) ; elle tient encore à quatre angles, à 25° et à 80° ; les étiquettes sans recouvrement, à leur taille, leurs chiffres ceux de la journée ; les murs dessinés au fond ; glisser, Maj + glisser, le bouton droit, la molette ; les flèches, ZQSD, A et E, + et −, 0 ; les boutons ; un clic choisit un service, « Cadrer » ; un doigt, deux doigts ; les deux thèmes ; « À plat » et retour ; sans animation avec « réduire les animations » ; à plat, un plan aux coordonnées négatives entier sur « Tout voir » |
-| `tests/direct-ips-browser.cjs` | La fluidité de la vue en relief (v1, évolution 16 b) : une unité fictive de 300 personnes et 500 chariots, la caméra en mouvement à chaque image — les images par seconde et le temps de dessin, affichés ; un garde-fou large (30 images par seconde) |
+| `tests/direct-ips-browser.cjs` | La fluidité de la vue en relief (v1, évolution 16 b) : une unité fictive de 300 personnes et 500 chariots, la caméra en mouvement à chaque image — les images par seconde et le temps de dessin, affichés ; un garde-fou large (30 images par seconde) ; depuis l’évolution 40, la même mesure de près (22 px/m, avec les détails) et de loin (9 px/m), sous le même garde-fou |
 | `tests/site-zones.test.cjs` | Qui partage la zone de qui (v1, évolution 20 a), sans navigateur : une annexe rattachée n’a pas de zone, ses équipes et sa ligne sont dans celle de son parent ; une annexe à part entière garde la sienne, le plan dit qui est rattaché à qui ; deux services partagent une zone (son nom, ses équipes et leurs îlots, les parts qui s’additionnent, de proche en proche, la production, le quai, la plonge) ; la boucle refusée en la nommant ; une ligne par robot (deux équipes en même temps : une ligne ; deux robots : deux lignes) ; dans la scène, chaque ligne s’anime dans sa zone ; des machines de plusieurs sortes sans recouvrement ; 200 unités tirées d’une graine fixe ; sans réglage, le site d’avant, champ par champ (`tests/site-avant-20.attendu.json`, calculé sur le commit d’avant par `tests/site-unites.cjs`) ; le réglage gardé dans la sauvegarde |
 | `tests/disposition.test.cjs` | La disposition du site (v1, évolution 20 b), sans navigateur (`moteur/disposition.js`) : quatre colonnes et deux rangées du bas dont une ne longe que deux colonnes — les rectangles calculés à la main, sans trou ni chevauchement, la somme des surfaces ; des colonnes seules, une rangée sur toute la largeur ; une zone oubliée, en double, disparue ; sans disposition ; les rangées (la plus large en bas, côte à côte, trois niveaux, deux rangées croisées) ; les cas limites ; 300 dispositions tirées d’une graine fixe ; les gestes du panneau ; le point de départ |
 | `tests/site-disposition.test.cjs` | Le site disposé (v1, évolution 20 b), sans navigateur : sans disposition, le site d’aujourd’hui champ par champ ; avec, les mêmes zones et les mêmes parts à une autre place, un rectangle sans trou, les portes sur une allée, les machines dans leur zone ; les avions le long du bord extérieur du quai ; une zone oubliée, en double, disparue, avec une zone partagée ; 200 unités tirées ; la disposition gardée par la sauvegarde |
@@ -3392,7 +3447,12 @@ contrôles : `node tests/reglages-sections-browser.cjs`,
 | `tests/site-rayonnages.test.cjs` | Des rayonnages et des postes dans la même zone (v1, évolution 20 d), sans navigateur : sans le réglage, le site de référence et ses îlots, champ par champ ; avec, des rayonnages au fond de la zone, les tables de ses équipes devant, les deux dessinés, sans chevauchement, la moitié de la profondeur au plus, une place minimale plus grande ; des chariots, une machine, une équipe sans poste, une équipe aux rayonnages ; les tunnels et la ligne robotisée devant les rayonnages ; le magasin seul, l’entrepôt d’aujourd’hui quel que soit le poste de ses équipes ; une zone partagée ; un site disposé, une part de surface minuscule, une zone de moins d’un mètre de profondeur ; 200 unités tirées d’une graine fixe, des réglages au hasard : jamais un îlot sur une machine ni hors de sa zone ; le réglage gardé par la sauvegarde. |
 | `tests/site-rayonnages-browser.cjs` | La case « Des rayonnages dans sa zone » dans la fiche d’un service (v1, évolution 20 d), sur l’unité fictive : non cochée par défaut, après la part de surface et la zone partagée ; le magasin sans case ; cochée, des rayonnages au fond de la zone et les tables devant, dans la scène ; la journée inchangée ; « Annuler » et « Rétablir » (la case se remet à jour) ; un service dont la zone a déjà des rayonnages par un autre ; le magasin seul, inchangé ; le rechargement, « Tout sauvegarder » et « Restaurer », une sauvegarde d’avant ; la version 2 sans cette case. |
 | `tests/non-regression-20.test.cjs` | La non-régression de l’évolution 20 (v1, partie e), sans navigateur : avec ses quatre réglages (zone partagée, disposition, zone d’attente du chargement, rayonnages), le JSON des outils d’une journée et d’une période et chaque feuille de leurs classeurs sont ceux d’une sauvegarde sans réglage ; sur la journée fictive du plan rejoué, le même résultat, les mêmes indicateurs, les mêmes réponses ; une sauvegarde d’avant se relit sans aucun de ces réglages et donne le site de référence ; les réglages jouent (un autre site), sans rien changer d’autre à l’état des équipes ni à ce que le calcul lit. |
-| `tests/direct-legende-browser.cjs` | La légende d’« En direct » (v1, évolution 34 ; un coin à déplier depuis la correction 21 d), à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes, sur l’unité fictive : plus rien à déplier ni sur la toile que la barre de la caméra ; le « ? » de la page ouvre la légende à côté de la toile (les personnes, ce qui circule, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ». |
+| `tests/direct-legende-browser.cjs` | La légende d’« En direct » (v1, évolution 34 ; un coin à déplier depuis la correction 21 d), à 1 366 × 768 et 1 920 × 1 080, dans les deux thèmes, sur l’unité fictive : plus rien à déplier ni sur la toile que la barre de la caméra ; le « ? » de la page ouvre la légende à côté de la toile (les personnes, leurs bulles — évolution 40 —, ce qui circule, la tranche d’un chariot, la phrase, les gestes) ; un seul panneau à côté (« En ce moment › », un service choisi, Échap) ; « Plein écran » garde l’aide ; à plat, pas de « ? ». |
+| `tests/direct-temoin.cjs` / `tests/direct-temoin.attendu.json` / `tests/direct-temoin.test.cjs` | Le témoin de la scène (v1, évolution 40), sans navigateur : sur l’unité fictive et la grande unité fictive, à dix heures de la journée, ce que rendent `personnages` et `circulation` (comptes et empreinte) et le résultat de la journée, relevés sur le commit de départ ; le test les rejoue : le nouveau dessin ne change ni les objets, ni leurs places, ni leurs états. |
+| `tests/direct-bulles.test.cjs` | Les bulles de la vue en relief (v1, évolution 40 e), sans navigateur, sur les deux unités fictives : une bulle « … n » par équipe qui a des personnes sans travail, n celui de `direct-etat.js` ; une seule « II n » sur l’aire de pause, sans celles qui y vont ou en reviennent ; jamais une par personne ; posées avec les étiquettes à quatre caps et deux inclinaisons, sans recouvrement, dans la toile, les étiquettes à leur place ; si la place manque, l’étiquette passe avant. |
+| `tests/direct-jetons.test.cjs` | Les couleurs de la vue en relief (v1, évolution 40 f), sans navigateur : chaque nom demandé à la palette est un jeton ; chaque jeton `--dv-…` est déclaré dans `direct.css`, fait des jetons du visuel, dans les deux thèmes ; aucune couleur en dur dans `direct-*.js`. |
+| `tests/direct-details-browser.cjs` | Les détails de la vue en relief, dans la page (v1, évolution 40), sur l’unité fictive à 6 h 05 : à quatre caps, deux inclinaisons, de près et de loin, dans les deux thèmes, chaque détail se dessine (de loin, tables et rayonnages en boîtes, ni dalles, ni coiffes, ni marques, les ombres restent) ; les marques des chariots sur une face tournée vers l’œil ; les bulles dans la toile, sans recouvrement ; un vol suivi les pâlit. |
+| `tests/direct-couleurs-browser.cjs` | Les couleurs de la vue en relief, mesurées dans la page (v1, évolution 40 b et f), dans les deux thèmes : l’écart entre une zone neutre, qui attend, qui coince ne baisse pas (six mesures) ; le corps d’une personne dans chaque état, le trait d’une bulle et chaque marque de chariot à 3 pour 1 au moins contre le sol d’une zone ; les meubles pas moins qu’avant ; le retour sale plus sombre que le métal ; un sol de zone gris. |
 | `tests/six-pages-charte-browser.cjs` | Évolution 34 (v1) : « Détails » (Commandes, Vols, Stocks et retours), « Programme des vols », « Planche retour » et « En direct » tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; ce qui se repliait est à sa place nouvelle (le « ? », « Liste · Étapes », « Trier par », les compteurs, « Par heure · Jour par jour », « Règles d’import » et ses gestes défaits, « Classes ramenées », la légende) ; `tests/charte-dette.json` ne porte plus aucune des six pages ; le résultat d’une journée est celui de la base du prompt, à l’octet près. Retouche 45b.1 : la vue « Étapes » et la planche à trois lignes tiennent le budget avec leur exception ; « Programme des vols » le tient juste après l’import d’un export fictif de l’ERP qui écarte des livraisons pour chaque raison, son rapport en une ligne et dans un panneau à côté. Évolution 36 : « Détails › Commandes » avec cinq commandes retirées du programme, en liste plate (« Retirées du programme », « La remettre au programme »), tient le budget ; le geste se fait et se défait ; en lecture seule, il se cache. |
 | `tests/dernieres-pages-charte-browser.cjs` | Évolution 35 (v1) : « Services et équipes », la fiche d’un service (chacun de ses onglets), la fiche d’une équipe, « Chemins » (chaque vue, l’étape choisie, l’ajout), « Réglages » (chaque section), « Contrôles » et « Fichiers » (ses deux vues) tiennent le budget de la règle 8 sans dette, dans les deux thèmes, sur l’unité fictive et la grande unité fictive ; chaque chose qui se repliait est retrouvée (le « ? », les onglets, les vues, les points dans « Contrôles ») ; les liens venus d’ailleurs ouvrent le bon onglet ; `pages` de `tests/charte-dette.json` est vide ; le résultat d’une journée est celui de la base du prompt, à l’octet près ; tout s’atteint à la souris à 1 366 × 768 sur la grande unité. |
 | `tests/reglages-sections-browser.cjs` | Évolution 36 (v1) : les dix sections de « Réglages » tiennent le budget de la règle 8, réglages éteints puis allumés (heures supplémentaires, renforts, ordre des lots), en haut comme en bas de leur zone, sur l’unité fictive à 1 366 × 768 ; chaque chose relevée avant l’évolution se retrouve, à l’écran ou derrière le « ? » de la page ; un seul « ? » ; « Réglages avancés » à plat ; tout s’atteint à la souris ; chaque réglage s’écrit et se défait comme à la base du prompt (règle 19) ; la lecture seule verrouille comme avant ; le résultat d’une journée est celui de la base, à l’octet près. |

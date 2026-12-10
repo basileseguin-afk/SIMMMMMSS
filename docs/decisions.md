@@ -133,6 +133,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-19 — « En direct » s'ouvre en relief ; la vue à plat ne s'ouvre que par « Aller à… ».
 - 2026-11-25 — La vue en relief d'« En direct » est gardée ; seules ses couleurs suivent le visuel. (remplacée le 2026-12-10)
 - 2026-12-10 — Règle 18 de la charte : la vue en relief d'« En direct » reste ; son dessin peut porter des détails de métier ; aucun détail ne montre une quantité que le calcul ne donne pas ; ses couleurs suivent le visuel. Cette ligne remplace celle du 2026-11-25.
+- 2026-12-10 — Évolution 40 : dans la vue en relief, un chariot a un corps de métal, le même pour tous, et sa sorte se lit à sa marque (une étiquette carrée pour les repas, un bandeau pour l'équipement, le corps plus sombre pour un retour sale) ; le bras d'une ligne n'est plus à l'accent (un voyant à la couleur du travail) ; l'état des personnes se dit aussi par des bulles, « … » par équipe et « II » sur l'aire de pause, jamais une par personne ; de loin, les détails ne se dessinent pas.
 - 2026-11-13 — Vue en direct : générée par des règles à partir des réglages, schématique ; exactement les équipes et les personnes réglées ; tables, trolleys ou rayonnages selon le service ; une ligne robot dès qu'il y a un robot ; autant de tunnels de plonge que réglés ; caméra libre, sans bibliothèque.
 - 2026-11-16 — Vue en direct : la disposition des zones et leur part de surface sont des réglages de l'utilisateur.
 - 2026-11-17 — Vue en direct : à l'ouverture, une vue légèrement tournée, colonnes de gauche à droite.

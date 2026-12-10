@@ -1,12 +1,19 @@
 /* ==========================================================================
- *  LA SCÈNE DE LA VUE EN DIRECT (évolution 16, v1)
+ *  LA SCÈNE DE LA VUE EN DIRECT (évolution 16, v1 ; évolution 40)
  *  ------------------------------------------------------------------------
  *  Le site généré (moteur/site.js) devient ici une scène : des sols, des murs
  *  bas, des machines, des étiquettes — des volumes simples, posés en mètres
- *  dans le repère de la caméra (direct-camera.js). Rien n'est décoratif :
- *  chaque objet vient d'un réglage (une zone par service, une ligne par
- *  atelier robot présent en même temps, un tunnel par tunnel tenu, les
- *  rayonnages du magasin) ou d'une quantité de la journée (direct-etat.js).
+ *  dans le repère de la caméra (direct-camera.js). Chaque objet vient d'un
+ *  réglage (une zone par service, une ligne par atelier robot présent en même
+ *  temps, un tunnel par tunnel tenu, les rayonnages du magasin) ou d'une
+ *  quantité de la journée (direct-etat.js).
+ *
+ *  Règle 18 de la charte (évolution 40) : le dessin de ces objets peut porter
+ *  des détails de métier — le plateau et les pieds d'une table, les niveaux et
+ *  les cartons d'un rayonnage, la marque d'un chariot, la coiffe d'une
+ *  personne (direct-dessin.js) — mais aucun détail ne montre une quantité que
+ *  le calcul ne donne pas : le motif des cartons est le même partout, et le
+ *  nombre d'une bulle est celui des personnes déjà dessinées.
  *
  *  Sans navigateur : ce module ne dessine pas, il dit quoi dessiner et où.
  *  Les mêmes réglages donnent la même scène.

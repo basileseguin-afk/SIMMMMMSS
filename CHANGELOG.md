@@ -88,6 +88,11 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   détails se dessinent) et de loin (ils ne se dessinent pas), sous le même
   garde-fou de 30 images par seconde ; de près, 60 images par seconde dans ce
   conteneur (mesures avant et après dans le rapport).
+- **(h) Les documents.** `docs/DESIGN_SYSTEM.md` (les jetons de la scène, leurs
+  valeurs dans les deux thèmes), `docs/CAHIER_DES_CHARGES.md` (« La vue en
+  relief, redessinée »), `docs/decisions.md` (une ligne du 2026-12-10),
+  `README.md`, ce journal ; l'en-tête de `direct-scene.js` dit la règle 18 au
+  lieu de « Rien n'est décoratif ».
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 

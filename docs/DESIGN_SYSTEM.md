@@ -703,7 +703,7 @@ Ils ont donc suivi les jetons redéfinis, sans qu'un dessin soit retouché.
 | Dessin | Ce qu'il lit |
 |---|---|
 | Le plan rejoué (« En direct », à plat) | un service au travail : `--ds-travail` (correction 24 c ; avant, l'accent) ; qui attend : `--ds-attente` ; qui a fini : `--ds-texte-4` ; pas commencé : la carte, en tirets ; son contour : `--ds-trait-plan` ; un lien : `--ds-trait-lien` |
-| La vue en trois dimensions | ses teintes `--dv-…` (`direct.css`), toutes des jetons ou des mélanges de jetons : le sol et les murs depuis `--ds-texte-1` et `--ds-surface-1`, le travail `--ds-travail` (correction 24 c ; avant, l'accent), l'attente `--ds-attente`, ce qui coince `--ds-retard`, les repas `--ds-d1`, l'équipement `--ds-d5`. Sa scène, sa caméra, ses gestes, son panneau et sa barre du temps ne changent pas |
+| La vue en trois dimensions | ses teintes `--dv-…` (`direct.css`), toutes des jetons ou des mélanges de jetons : le sol et les murs depuis `--ds-texte-1` et `--ds-surface-1`, le travail `--ds-travail` (correction 24 c ; avant, l'accent), l'attente `--ds-attente`, ce qui coince `--ds-retard`, les repas `--ds-d1`, l'équipement `--ds-d5`. Sa scène, sa caméra, ses gestes, son panneau et sa barre du temps ne changent pas. Depuis l'évolution 40, quelques détails de métier et leurs jetons (ci-dessous) |
 | Le planning, la charge | la courbe « au travail » et la barre d'un lot : `--ds-travail` (correction 24 c ; avant, `--ds-d1` pour la courbe et l'accent pour le lot) ; « présents » : `--ds-texte-3` ; un lot en retard : `--ds-retard` |
 | Le schéma d'un chemin | une étape : la carte ; un lien : `--ds-trait-lien` ; une chaîne : `--ds-chaine` ; le ton d'une étape : `--ds-ok`, `--ds-attente` |
 | Les courbes (Synthèse, Période, stocks) | « au travail » : `--ds-travail` ; la période : `--ds-d1` ; un stock : `--ds-d6` ; une alerte : `--ds-retard` |
@@ -731,6 +731,52 @@ d'une classe, un état) tient 3:1 sur chacune des trois surfaces
 `tests/visuel-dessins-browser.cjs` le vérifie sur chaque page du menu, sur
 un chemin ouvert et sur « En direct » en relief, dans les deux thèmes ;
 `tests/contraste.test.cjs`, pour les formes.
+
+### La vue en relief, redessinée (évolution 40)
+
+Règle 18 de la charte : le dessin de la vue en relief peut porter des détails
+de métier ; aucun ne montre une quantité que le calcul ne donne pas ; ses
+couleurs suivent le visuel. Toutes viennent des jetons `--dv-…` de
+`direct.css`, faits des jetons du visuel (`var(--ds-…)`, `color-mix(in srgb,
+…)`, `transparent`), dans les deux thèmes ; aucun script `direct-*.js`
+n'écrit une couleur (`tests/direct-jetons.test.cjs`). Les gris de la scène
+mélangent `--ds-texte-1` à `--ds-surface-1` ; ce qui doit rester sombre (le
+tapis, la bande d'un tunnel, un pied, un voyant éteint, une ombre) a sa
+valeur propre en thème sombre.
+
+| Jeton | Ce qu'il peint | Thème clair | Thème sombre |
+|---|---|---|---|
+| `--dv-zone` (changé) | le sol d'une zone : gris pâle et neutre, un peu plus soutenu que le couloir | texte 8 % → 238,237,237 | texte 8 % → 47,40,42 |
+| `--dv-couloir` (changé) | le couloir et les allées | texte 4 % → 246,246,246 | 38,31,33 |
+| `--dv-sol` (changé) | le sol du site, l'aire des avions | texte 12 % → 229,228,229 | 55,48,50 |
+| `--dv-route` | la route du handling (l'ancien ton du couloir) | texte 22 % → 208,206,207 | 77,69,71 |
+| `--dv-dalle` | les dalles des zones, de près | texte 14 % → 225,224,224 | 60,53,55 |
+| `--dv-lisere` | le liseré d'une zone | texte 22 % → 208,206,207 | 77,69,71 |
+| `--dv-socle` | le socle du site | texte 30 % → 191,188,189 | 94,86,88 |
+| `--dv-ombre` | les ombres au sol, transparentes | texte 18 %, transparent → 42,31,35 à 0,18 | `--ds-fond` 62 % → 22,17,19 à 0,62 |
+| `--dv-mur` (changé) | les murs | texte 35 % → 180,177,178 | 104,97,99 |
+| `--dv-machine` (changé) | une ligne, un tunnel | texte 56 % → 136,130,132 | 149,141,143 |
+| `--dv-tapis` | le tapis d'une ligne | texte 76 % → 93,85,88 | texte 18 % → 68,61,63 |
+| `--dv-bande` | la bande d'un tunnel | texte 80 % → 85,76,79 | `--ds-fond` → 22,17,19 |
+| `--dv-bras` (changé) | le boîtier du bras d'une ligne (avant : l'accent) | texte 48 % → 153,147,149 | texte 34 % → 102,95,97 |
+| `--dv-eteint` | un voyant éteint (allumé : `--dv-travail`) | texte 82 % → 80,71,75 | `--ds-fond` → 22,17,19 |
+| `--dv-rayonnage` (changé) | un rayonnage | texte 43 % → 163,159,160 | 121,114,116 |
+| `--dv-carton` | les cartons d'un rayonnage | `--ds-d6` 40 % → 207,190,167 | 108,97,80 |
+| `--dv-plateau`, `--dv-table` (changé) | le plateau d'une table ; de loin, la table | texte 37 % → 176,172,174 | 108,101,103 |
+| `--dv-pied` | les pieds d'une table, les niveaux d'un rayonnage | texte 66 % → 114,107,110 | texte 14 % → 60,53,55 |
+| `--dv-chariot` | le corps de métal d'un chariot | texte 18 % → 217,215,215 | `--ds-texte-1` → 242,234,236 |
+| `--dv-coiffe` | la coiffe d'une personne | `--ds-surface-1` → 255,255,255 | `--ds-texte-1` → 242,234,236 |
+
+Les marques des chariots gardent les jetons d'avant : `--dv-repas`
+(l'étiquette carrée), `--dv-equipement` (le bandeau), `--dv-sale` (le corps
+entier d'un retour sale). Une bulle : le fond des étiquettes
+(`--dv-etiquette`), cernée de `--dv-attente` (« … ») ou de `--dv-neutre`
+(« II »), son texte `--dv-texte`. Les teintes des zones passent de 20 % à
+22 % (« à surveiller ») et de 22 % à 24 % (« coince ») : sur le sol gris,
+leurs écarts (CIEDE2000) ne baissent pas (`tests/direct-couleurs-browser.cjs`).
+Contre le sol d'une zone, le corps d'une personne dans chaque état, le trait
+d'une bulle et chaque marque tiennent 3 pour 1 au moins ; chaque meuble, pas
+moins qu'avant.
 
 ### L'accueil et les pages hors application (évolution 25 f)
 
