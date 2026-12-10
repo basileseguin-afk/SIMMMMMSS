@@ -34,7 +34,8 @@
  *  par mètre), les tables et les rayonnages redeviennent des boîtes, et les
  *  dalles, les coiffes et les marques des chariots ne se dessinent pas ; les
  *  ombres restent. RETOUCHE 52.1 : le dessus d'un chariot de repas ou
- *  d'équipement est à la couleur de sa sorte, de près comme de loin.
+ *  d'équipement est à la couleur de sa sorte, de près comme de loin ; le
+ *  seuil des détails passe de 14 à 10 pixels par mètre.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -55,8 +56,10 @@
   /**
    * Les détails de métier se dessinent à partir de ce zoom (pixels par mètre) : en dessous, une table et un rayonnage
    * redeviennent des boîtes, et les dalles, les coiffes et les marques des chariots ne se dessinent pas (évolution 40).
+   * 10 depuis la RETOUCHE 52.1 (14 avant) : une grande unité s'ouvre à « Tout voir » avec ses détails ; à ce zoom, les pieds
+   * d'une table (7 cm) et les dalles (2 m) se lisent encore, aucun détail n'a de seuil à lui.
    */
-  const ZOOM_DETAILS = 14;
+  const ZOOM_DETAILS = 10;
   /** Le socle sous le sol du site, de la route et de l'aire (m) ; le liseré d'une zone, en dedans de son bord (m) ; le pas des dalles (m). */
   const SOCLE = 0.4, LISERE = 0.25, DALLE = 2, SOUS_LE_SOCLE = new Set(['site', 'route', 'aire']);
   /**

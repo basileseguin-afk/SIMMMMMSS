@@ -7,14 +7,18 @@
  * large (30 images par seconde), pour ne pas dépendre de la machine.
  * Évolution 40 : la même mesure, de près (les détails de métier se dessinent)
  * et de loin (ils ne se dessinent pas), sous le même garde-fou.
+ * RETOUCHE 52.1 (b) : le seuil des détails passe à 10 px/m ; la mesure se
+ * prend aussi à 10,9 px/m (le zoom de « Tout voir » de la grande unité
+ * fictive), juste au-dessus du seuil, avec les détails ; le garde-fou ne
+ * baisse pas.
  * Services, équipes et objets fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const PERSONNES=300,CHARIOTS=500,IMAGES=300,OBJECTIF=60,GARDE_FOU=30;
-/** Évolution 40 : de près (au-dessus du seuil des détails, 14 px/m) et de loin (en dessous). */
-const ZOOM_PRES=22,ZOOM_LOIN=9;
+/** Évolution 40 : de près (au-dessus du seuil des détails, 10 px/m) et de loin (en dessous) ; RETOUCHE 52.1 : à 10,9 px/m. */
+const ZOOM_PRES=22,ZOOM_TOUT_VOIR=10.9,ZOOM_LOIN=9;
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1920,height:1000}}),erreurs=[];
@@ -62,7 +66,7 @@ const ZOOM_PRES=22,ZOOM_LOIN=9;
   // Évolution 40 : la même mesure de près et de loin — de près, les détails de métier se dessinent (tables, rayonnages,
   // marques, coiffes, dalles) ; de loin, non. La caméra au centre de la scène, à un zoom fixe, qui tourne à chaque image.
   const deux={};
-  for(const [nom,zoom] of [['de près',ZOOM_PRES],['de loin',ZOOM_LOIN]]){
+  for(const [nom,zoom] of [['de près',ZOOM_PRES],['au zoom de « Tout voir » de la grande unité',ZOOM_TOUT_VOIR],['de loin',ZOOM_LOIN]]){
     const r=await page.evaluate(([n,zoom])=>new Promise(fin=>{
       const v=Sim.direct,temps=[],dessins=[];let i=0,avant=v.stats.images;
       v.toutVoir(false);v.zoomer(zoom/v.etatVue().camera.zoom,undefined,undefined,false);
@@ -77,6 +81,7 @@ const ZOOM_PRES=22,ZOOM_LOIN=9;
     assert.ok(r.dessinees>=IMAGES/2-2,nom+' : chaque image est dessinée ('+r.dessinees+')');
     assert.ok(r.ips>=GARDE_FOU,nom+' : au moins '+GARDE_FOU+' images par seconde ('+fr(r.ips)+')');
     assert.ok(r.dessin<=1000/GARDE_FOU,nom+' : le dessin d’une image tient dans '+Math.round(1000/GARDE_FOU)+' ms ('+fr(r.dessin)+' ms)');
+    if(zoom===ZOOM_TOUT_VOIR)assert.equal(r.proche,true,nom+' : les détails se dessinent');
     deux[nom]=r;
   }
   assert.deepEqual(erreurs,[]);
