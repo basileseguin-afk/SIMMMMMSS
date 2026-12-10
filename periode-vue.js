@@ -199,6 +199,7 @@
      *   departsFixes()    — les départs des commandes fixes, jour par jour (Map date → nombre) : les vols d'un jour ne les comptent pas
      *   ordre(ids)        — les services de l'amont vers l'aval (facultatif, correction 17 b) : l'ordre des colonnes
      *   ouvrirService(id) — la fiche d'un service (facultatif, évolution 39 d : son nom, dans « Par service »)
+     *   detailDuCalage()  — le calage utilisé, pour « Avant et après calage » ({ id, nom, aRefaire, refaire, verdict, groupes }) ou null (facultatif, évolution 39 f)
      * } */
     constructor(a) {
       this.a = a; this.resultat = null; this.signature = null; this.calcul = null; this.erreur = null;
@@ -301,6 +302,7 @@
       else if (f === 'annuler') this.annuler();
       else if (f === 'voir') this.a.allerPage('j-periode');
       else if (f === 'calage') this.a.allerPage('rg-calage');
+      else if (f === 'voir-calage') this.a.allerPage('rg-calage', 'calage:' + b.dataset.calage);
       else if (f === 'vue') this.choisirVue(b.dataset.vue);
       else if (f === 'journee') this.ouvrirJournee(b.dataset.date);
       else if (f === 'mois') this.changerDeMois(+b.dataset.pas);
@@ -516,6 +518,7 @@
     corpsDeLaVue() {
       if (this.vue === 'ensemble') return PVS().vueEnsemble({ ...this.lecture(), moisIndex: this.moisIndex });
       if (this.vue === 'services') return PVS().vueServices(this.parService());
+      if (this.vue === 'calage') return PVS().vueCalage(this.avantApres());
       return this.ancien();
     }
     /**
@@ -529,6 +532,19 @@
       this.servicesLus = { ps, m };
       return { ps, m, mesures: MESURES.filter(x => !x.office || avecOffice(b)), mois, choisi };
     }
+    /**
+     * « Avant et après calage » (évolution 39 f) : le calcul tel quel et le prévu du calage utilisé sur les jours complets,
+     * par groupe, jour par jour avec le réel des mois passés ; son verdict (les seuils lus dans moteur/apprendre.js).
+     */
+    avantApres() {
+      const L = this.lecture(), b = this.resultat.bilan;
+      let d = null, reel = null;
+      try { d = this.a.detailDuCalage ? this.a.detailDuCalage() : null; } catch (e) { d = null; }
+      try { reel = this.a.reel ? this.a.reel(b) : null; } catch (e) { reel = null; }
+      const aa = L && L.prevu ? PL().avantApres(b, L.prevu, reel) : null;
+      this.calageEnLecture = aa;
+      return { aa, detail: d, criteres: PL().criteres(d && d.verdict), complets: b.joursTravail.filter(w => w.complet).length };
+    }
     /** Le focus, après un nouveau dessin, sur ce qui l'avait (un choix de la vue). */
     focaliser(sel) {
       const el = document.querySelector('#pv-periode ' + sel); if (el) el.focus();
@@ -537,6 +553,7 @@
     peindre(box) {
       if (this.vue === 'ensemble') { this.peindreEnsemble(box); return; }
       if (this.vue === 'services') { this.peindreServices(box); return; }
+      if (this.vue === 'calage') { this.peindreCalage(box); return; }
       this.rendreCourbe(box);
       this.suivreDefilement(box);
     }
@@ -558,6 +575,18 @@
       PG().suivre(cadre, i => PVS().bulleDuJour(L.jours[i], L.calage), Math.max(0, pic));
       if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
       this.suivreLeMois(box);
+    }
+    /** « Avant et après calage » : la courbe à la largeur de son cadre ; la bulle suit la souris et les flèches. */
+    peindreCalage(box) {
+      const aa = this.calageEnLecture, cadre = box.querySelector('.pvg-cadre[data-graphique="avant-apres"]'); if (!aa || !cadre) return;
+      const dessin = cadre.querySelector('[data-dessin="avant-apres"]');
+      const dessiner = () => {
+        const l = Math.round(dessin.clientWidth); if (!l || cadre.__l === l) return;
+        cadre.__l = l; dessin.innerHTML = PG().courbeAvantApres(aa.jours, { largeur: l, tel: aa.tel, cale: aa.cale });
+      };
+      cadre.__l = null; dessiner();
+      PG().suivre(cadre, i => PVS().bulleAvantApres(aa.jours[i]), 0);
+      if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
     }
     /** « Par service » : la bulle de chaque petite courbe suit la souris et les flèches ; le jour le plus chargé d'abord. */
     peindreServices(box) {

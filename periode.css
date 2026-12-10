@@ -352,7 +352,7 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-services th,.pv-services td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle}
 .pv-services thead th{white-space:nowrap;text-align:left;position:sticky;top:var(--pv-haut,0px);z-index:2;background:var(--ds-surface-1)}
 .pv-services thead th.pv-n{text-align:right}
-.pv-services tbody th{text-align:left;font-weight:var(--ds-g-normal);white-space:nowrap}
+.pv-services tbody th{text-align:left;font-weight:var(--ds-g-normal);white-space:nowrap;color:var(--ds-texte-1)}
 .pv-services tr.pv-unite>*{font-weight:var(--ds-g-fort);border-bottom:1px solid var(--ds-bordure-forte)}
 .pv-services .pv-quand{display:inline-flex;align-items:center;gap:5px;margin-left:6px;color:var(--ds-texte-2);font-weight:var(--ds-g-normal)}
 #pv-periode a.pv-lien-service{color:var(--ds-texte-1);text-decoration:underline;text-decoration-color:var(--ds-bordure-forte);text-underline-offset:3px}
@@ -364,3 +364,53 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-mini-ligne{fill:none;stroke:var(--ds-d1);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .pvg-mini-incomplet{fill:var(--ds-surface-1);stroke:var(--ds-texte-3);stroke-width:1.2}
 .pvg-mini .pvg-curseur{stroke:var(--ds-texte-2);stroke-width:1}
+
+/* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------------- */
+/* Une couleur pour un sens : le calcul tel quel en gris (des tirets), le résultat calé en --ds-d1 (un trait plein), ce que
+   le calage ajoute en --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
+.pv-chiffres-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-texte-2)}
+.pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d1)}
+.pv-m-ecart,.pv-m-ajoute{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--ds-d4)}
+.pv-m-retire{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--ds-texte-2)}
+.pv-m-tient{width:11px;height:6px;border-radius:0;background:none;border-left:2px solid var(--ds-ok);border-bottom:2px solid var(--ds-ok);transform:translateY(-2px) rotate(-45deg)}
+.pv-m-tient-pas{width:12px;height:12px;border-radius:0;background:linear-gradient(45deg,transparent 43%,var(--ds-texte-2) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--ds-texte-2) 43% 57%,transparent 57%)}
+.pv-refaire{margin:0;color:var(--ds-texte-1)}
+.pv-aucun{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0;color:var(--ds-texte-1)}
+/* Le verdict : une rangée par critère (son nom, sa barre, sa valeur, la zone admise, « tient » ou « ne tient pas »). */
+.pv-criteres .pv-critere{display:grid;grid-template-columns:minmax(10rem,14rem) 220px minmax(6rem,9rem) minmax(0,1fr) auto;align-items:center;gap:4px 16px;flex-direction:row}
+.pv-c-nom{font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.pv-c-barre{line-height:0}
+.pv-c-valeur{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+.pv-c-zone{color:var(--ds-texte-2)}
+.pv-c-verdict{display:inline-flex;align-items:center;gap:8px;color:var(--ds-texte-1);white-space:nowrap}
+.pvg-axe{stroke:var(--ds-bordure-forte);stroke-width:1}
+.pvg-zone{fill:color-mix(in srgb,var(--ds-ok) 26%,transparent);stroke:var(--ds-ok);stroke-width:1}
+.pvg-repere,.pvg-repere-pointe{stroke-width:2.5}
+.pvg-repere.pvg-tient{stroke:var(--ds-texte-1)}.pvg-repere.pvg-tient-pas{stroke:var(--ds-texte-1)}
+.pvg-repere-pointe{fill:var(--ds-texte-1);stroke:none}
+/* La courbe : l'espace entre les deux, teinté ; le réel des mois passés en pointillé et en carrés, en couleur de texte. */
+.pvg-tel-quel{fill:none;stroke:var(--ds-texte-2);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
+.pvg-cale{fill:none;stroke:var(--ds-d1);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.pvg-entre.pvg-ajoute{fill:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
+.pvg-entre.pvg-retire{fill:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
+.pvg-avant-apres .pvc-reel{stroke:var(--ds-texte-1);stroke-width:1.6;stroke-dasharray:1.5 4;stroke-linecap:round}
+.pvg-avant-apres .pvc-reel-point{fill:var(--ds-texte-1)}
+.pvg-l-tel-quel::before{width:16px;height:0;border-top:2px dashed var(--ds-texte-2)}
+.pvg-l-cale::before{width:16px;height:0;border-top:3px solid var(--ds-d1)}
+.pvg-l-ajoute::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
+.pvg-l-retire::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
+.pvg-l-reel::before{width:8px;height:8px;background:var(--ds-texte-1)}
+/* Les groupes : deux points reliés sur une même échelle ; le calcul tel quel creux et gris, le résultat calé plein. */
+.pv-groupes{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13)}
+.pv-groupes th,.pv-groupes td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle;text-align:left}
+.pv-groupes .pv-n{text-align:right}
+.pv-groupes tbody th{font-weight:var(--ds-g-normal);white-space:nowrap;color:var(--ds-texte-1)}
+.pv-groupes [data-col="ecart"]{white-space:nowrap}
+.pv-groupes [data-col="ecart"] .pv-marque{margin-right:6px}
+.pv-haltere-td{line-height:0;width:160px}
+.pvg-lien{stroke-width:3;stroke-linecap:round}
+.pvg-lien.pvg-ajoute{stroke:color-mix(in srgb,var(--ds-d4) 55%,transparent)}
+.pvg-lien.pvg-retire{stroke:color-mix(in srgb,var(--ds-texte-2) 45%,transparent)}
+.pvg-point-tel{fill:var(--ds-surface-1);stroke:var(--ds-texte-2);stroke-width:2}
+.pvg-point-cale{fill:var(--ds-d1);stroke:var(--ds-surface-1);stroke-width:1.5}

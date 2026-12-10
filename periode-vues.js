@@ -186,8 +186,86 @@
           <th scope="col" class="pv-n">Jour le plus chargé</th><th scope="col" class="pv-n">Heures sup</th><th scope="col" class="pv-n">Commandes en retard</th></tr></thead>
         <tbody>${[ps.unite, ...ps.services].map(r => rangeeDuService(r, o)).join('')}</tbody></table></div>`;
   }
+  /* ---- « Avant et après calage » (évolution 39 f) ---------------------------------------------------------- */
+
+  /** Un nombre de personnes signé : « +3,2 », « −1,5 », « 0 ». */
+  const signe = (x, k = 1) => (!fini(x) ? '—' : (Math.round(x * 10 ** k) === 0 ? '' : x > 0 ? '+' : '−') + nombre(Math.abs(x), k));
+  /** Une part en pour cent : « 3,2 % » ; `signer` : « +1,1 % ». */
+  const pct = (x, k = 1, signer = false) => (!fini(x) ? '—' : (signer ? signe(x * 100, k) : nombre(x * 100, k)) + ' %');
+  /** La valeur d'un critère, en mots ; sa zone admise, en mots (d'après les seuils lus). */
+  const valeurDuCritere = c => (!fini(c.valeur) ? 'pas mesuré' : c.code === 'biais' ? pct(c.valeur, 1, true) : c.code === 'bande' ? pct(c.valeur, 0) + ' des jours' : pct(c.valeur));
+  const zoneDuCritere = c => (c.code === 'ecart' ? pct(c.zone[1], 0) + ' au plus' : c.code === 'biais' ? 'de ' + pct(c.zone[0], 0, true) + ' à ' + pct(c.zone[1], 0, true)
+    : 'de ' + nombre(c.zone[0] * 100, 0) + ' à ' + pct(c.zone[1], 0) + ' des jours');
+
+  /** La bulle d'un jour de la courbe « Avant et après » : le calcul tel quel, le résultat calé, le réel s'il y en a. */
+  function bulleAvantApres(j) {
+    return jourCourt(j.date) + ' : calcul tel quel ' + nombre(j.simule, 1) + ' · avec le calage ' + nombre(j.prevu, 1)
+      + (fini(j.p10) ? ' (fourchette ' + nombre(j.p10, 0) + ' à ' + nombre(j.p90, 0) + ')' : '') + (fini(j.reel) ? ' · réel ' + nombre(j.reel, 1) : '')
+      + (j.complet ? '' : ' (jour incomplet, hors des totaux)');
+  }
+  /** Les trois chiffres : le calcul tel quel, avec le calage, l'écart du calage (en personnes et en part du calcul). */
+  function chiffresDuCalage(aa, n) {
+    return `<div class="pv-chiffres pv-chiffres-3">${[
+      chiffre('tel-quel', 'Calcul tel quel', nombre(aa.tel, 1), 'personnes', 'moyenne de ' + pluriel(n, 'jour complet', 'jours complets')),
+      chiffre('cale', 'Avec le calage', nombre(aa.cale, 1), 'personnes', 'd’après les heures réelles'),
+      chiffre('ecart', 'Écart du calage', signe(aa.ecart), 'personnes', pct(aa.part, 1, true) + ' du calcul tel quel')].join('')}</div>`;
+  }
+  /** « Ce calage, jugé sur vos mois passés » : ses trois critères en barres (la zone admise, un repère), « Voir ce calage → ». */
+  function blocDuVerdict(d, criteres) {
+    const rangee = c => `<li class="pv-rangee pv-critere" data-critere="${c.code}" data-tient="${c.tient === null ? '' : c.tient}">
+        <span class="pv-c-nom">${esc(c.nom)}</span>
+        <span class="pv-c-barre" role="img" aria-label="${esc(c.nom + ' : ' + valeurDuCritere(c) + ', admis ' + zoneDuCritere(c))}">${PG().barreDuCritere(c)}</span>
+        <span class="pv-c-valeur">${esc(valeurDuCritere(c))}</span><span class="pv-c-zone">admis : ${esc(zoneDuCritere(c))}</span>
+        <span class="pv-c-verdict">${c.tient === null ? '—' : `<span class="pv-marque pv-m-${c.tient ? 'tient' : 'tient-pas'}" aria-hidden="true"></span>${c.tient ? 'tient' : 'ne tient pas'}`}</span></li>`;
+    return `<section class="pv-bloc pv-verdict" aria-labelledby="pv-t-verdict">
+      <div class="pv-bloc-tete"><h3 class="pv-titre" id="pv-t-verdict">Ce calage, jugé sur vos mois passés</h3>
+        <a href="#" class="lien-discret" data-pv="voir-calage" data-calage="${esc(d.id)}">Voir ce calage →</a></div>
+      ${d.aRefaire ? `<p class="pv-refaire"><b class="pj-relancer">À refaire</b> : ${esc(String(d.refaire || '').replace(/^à refaire\s*:?\s*/, '') || 'ce qu’il suppose a changé')}.</p>` : ''}
+      ${d.verdict ? `<ul class="pv-liste pv-criteres">${criteres.map(rangee).join('')}</ul>` : '<p class="mini-note">Repris d’avant : pas de verdict.</p>'}</section>`;
+  }
+  /** La courbe « Avant et après, jour par jour » : sa légende, son cadre (elle se peint à la largeur du cadre). */
+  function blocAvantApres(aa) {
+    const l = [['tel-quel', 'calcul tel quel'], ['cale', 'avec le calage']];
+    if (aa.jours.some(j => j.complet && j.prevu > j.simule)) l.push(['ajoute', 'ce que le calage ajoute']);
+    if (aa.jours.some(j => j.complet && j.prevu < j.simule)) l.push(['retire', 'ce qu’il retire']);
+    if (aa.jours.some(j => fini(j.reel))) l.push(['reel', 'réel des mois passés']);
+    return `<section class="pv-bloc" aria-labelledby="pv-t-avant-apres">
+      <h3 class="pv-titre" id="pv-t-avant-apres">Avant et après, jour par jour</h3>
+      <p class="pvg-legende" aria-hidden="true">${l.map(([k, t]) => `<span class="pvg-l-${k}">${esc(t)}</span>`).join('')}</p>
+      <div class="pvg-cadre" data-graphique="avant-apres" tabindex="0" role="group" aria-label="Avant et après le calage, jour par jour : les flèches gauche et droite lisent un jour">
+        <div class="pvg-dessin" data-dessin="avant-apres"></div><p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div></section>`;
+  }
+  /**
+   * Le tableau des groupes du calage (ceux de « Rôles et services ») : le groupe ; deux points reliés sur une même échelle ;
+   * « avant → après » ; l'écart, une marque de son sens ; « Ce que fait le calage », avec les mots de la page « Calage ».
+   */
+  function tableauDesGroupes(aa, d) {
+    const mots = new Map((d.groupes || []).map(g => [g.nom, g.prevu]));
+    const max = Math.max(1, ...aa.groupes.flatMap(g => [g.tel, g.cale]).filter(fini));
+    const sens = e => (!fini(e) || Math.round(e * 10) === 0 ? '' : `<span class="pv-marque pv-m-${e > 0 ? 'ajoute' : 'retire'}" aria-hidden="true"></span>`);
+    return `<section class="pv-bloc" aria-labelledby="pv-t-groupes"><h3 class="pv-titre" id="pv-t-groupes">Par groupe du calage</h3>
+      <table class="svc-table pv-groupes"><thead><tr><th scope="col">Groupe</th><th scope="col">Avant et après</th><th scope="col" class="pv-n">Avant → après</th>
+        <th scope="col" class="pv-n">Écart</th><th scope="col">Ce que fait le calage</th></tr></thead>
+      <tbody>${aa.groupes.map(g => `<tr data-pv-groupe="${esc(g.nom)}"><th scope="row">${esc(g.nom)}</th>
+        <td class="pv-haltere-td">${PG().haltere(g.tel, g.cale, max)}</td>
+        <td class="pv-n" data-col="avant-apres">${nombre(g.tel, 1)} → ${nombre(g.cale, 1)}</td>
+        <td class="pv-n" data-col="ecart">${sens(g.ecart)}${signe(g.ecart)}</td>
+        <td data-col="fait">${esc(mots.get(g.nom) || 'le calcul tel quel')}</td></tr>`).join('')}</tbody></table></section>`;
+  }
+  /**
+   * La vue « Avant et après calage » (évolution 39 f). Avec un calage utilisé : trois chiffres ; son verdict ; la courbe ;
+   * le tableau de ses groupes. Sans : une ligne et un lien vers « Calage ».
+   * `o` : { aa: PL.avantApres(…) ou null, detail: { id, nom, aRefaire, refaire, verdict, groupes } ou null, criteres, complets }
+   */
+  function vueCalage(o) {
+    const { aa, detail: d } = o;
+    if (!d || !aa) return `<p class="pv-aucun" data-pv-aucun>${d ? 'Le calage utilisé ne prévoit rien pour ces jours.' : 'Aucun calage utilisé.'}
+      <a href="#" class="lien-discret" data-pv="calage">${d ? 'Voir ce calage →' : 'Calage →'}</a></p>`;
+    return chiffresDuCalage(aa, o.complets) + blocDuVerdict(d, o.criteres) + blocAvantApres(aa) + tableauDesGroupes(aa, d);
+  }
+
   const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble,
-    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices };
+    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices, signe, pct, valeurDuCritere, zoneDuCritere, bulleAvantApres, vueCalage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeVues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

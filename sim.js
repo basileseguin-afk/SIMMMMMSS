@@ -3240,6 +3240,8 @@ function initPeriode(){
     prevu:jours=>(Sim.calagePage?Sim.calagePage.prevuDesJours(jours):null),
     // Évolution 39 (d) : « Par service », le nom d'un service mène à sa fiche.
     ouvrirService:id=>{if(Sim.unite)Sim.unite.ouvrir(id);},
+    // Évolution 39 (f) : « Avant et après calage », le calage utilisé, son verdict et ses groupes en mots.
+    detailDuCalage:()=>(Sim.calagePage?Sim.calagePage.detailDuCalage():null),
     // Les colonnes des services dans l'ordre des chemins (correction 17 b), comme la Synthèse et le planning ; sans chemin, l'ordre du bilan.
     ordre:ids=>{const p=((Sim.ateliers&&Sim.ateliers.args)||{}).parcours;
       return window.OrlyOrdreServices&&OrlyOrdreServices.avecCases(p)?OrlyOrdreServices.ordreDesServices(p,ids):ids;}

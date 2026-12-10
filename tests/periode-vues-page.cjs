@@ -62,4 +62,29 @@ async function budget(page, U, v, bilan) {
   bilan.push(U + v + ' au budget : ' + r.join(' ; '));
 }
 
-module.exports = { nav, T, LC, URL_V1, VUES, SECONDE, jourCourt, net, fr, heures, lancer, ouvrir, simuler, vue, budget };
+/**
+ * Un calage appris et utilisé, sur l'unité ouverte : des mois passés fabriqués d'après sa propre période (le classeur
+ * standard : les vols du programme, des heures qui suivent le travail simulé de la cuisine et de la plonge, et le bureau
+ * hors simulation — tests/apprentissage-fictif.cjs), appris et gardé dans la page « Calage » ; la période simulée de
+ * nouveau. Rend le calage gardé et le bilan.
+ */
+async function utiliserUnCalage(page, site, unite, jours) {
+  const TB = require('../tableur.js'), AF = require('./apprentissage-fictif.cjs'), U = T.UNITES[unite], csv = U.csv(jours, '2031-03-01');
+  const bilan = T.bilan(U.sauvegarde(), csv);
+  await page.evaluate(c => localStorage.setItem('ory-calage-v1', JSON.stringify({ correspondance: c, decisions: {} })), AF.CORRESPONDANCE);
+  await nav.recharger(page);
+  const classeur = Buffer.from(TB.ecrireClasseur([{ nom: 'Vols', lignes: TB.lireCsv(csv) }, { nom: 'Heures', lignes: AF.heuresDuBilan(bilan) }]));
+  await nav.aller(page, 'rg-calage');
+  await page.locator('#rg-calage [data-ca-action="ajouter"]').click();
+  await page.locator('#ca-fichier').setInputFiles(site.fichier('classeur-fictif.xlsx', classeur));
+  await page.locator('#rg-calage [data-ca-action="ajouter-mois"]').click();
+  await page.locator('#rg-calage [data-ca-action="nouveau"]').click();
+  await page.waitForSelector('#rg-calage [data-ca-action="garder"]', { timeout: 300000 });
+  await page.locator('#rg-calage [data-ca-action="garder"]').click();
+  const garde = await page.evaluate(() => JSON.parse(localStorage.getItem('ory-calages-v1') || 'null'));
+  assert.ok(garde && garde.utilise && garde.calages.some(c => c.id === garde.utilise), 'un calage gardé et utilisé');
+  await nav.aller(page, 'j-periode'); await simuler(page);
+  return { calage: garde.calages.find(c => c.id === garde.utilise), bilan: await page.evaluate(() => JSON.parse(JSON.stringify(Sim.periode.resultat.bilan))) };
+}
+
+module.exports = { nav, T, LC, URL_V1, VUES, SECONDE, jourCourt, net, fr, heures, lancer, ouvrir, simuler, vue, budget, utiliserUnCalage };

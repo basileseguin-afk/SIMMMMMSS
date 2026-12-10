@@ -430,6 +430,15 @@
       const c = this.utilise();
       return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire, id: c.id, date: c.date } : null;
     }
+    /**
+     * « Période », vue « Avant et après calage » (évolution 39 f) : le calage utilisé, son verdict (ses trois critères), ses
+     * groupes en mots (`groupesDuCalage`), et s'il est à refaire, pourquoi ; null : aucun calage utilisé.
+     */
+    detailDuCalage() {
+      const c = this.utilise(); if (!c) return null;
+      const r = this.refaire(c);
+      return { id: c.id, nom: c.nom, aRefaire: r.aRefaire, refaire: r.texte, verdict: c.verdict || null, groupes: groupesDuCalage(c) };
+    }
     /** L'effectif prévu de ces jours de travail par le calage utilisé (sa politique, ses rôles et services), ou null. */
     prevuDesJours(jours) { return prevuDuCalage(this.utilise(), jours); }
     /** Le prévu de la journée affichée (la Synthèse) : null sans calage utilisé, sans journée calculée ou sans groupe. */
