@@ -84,6 +84,10 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   corps d'une personne dans chaque état, le trait d'une bulle, chaque marque de
   chariot ; les meubles pas moins qu'avant (valeurs dans le rapport). Tests :
   `tests/direct-jetons.test.cjs`, `tests/direct-couleurs-browser.cjs` (nouveaux).
+- **(g) La vitesse.** `tests/direct-ips-browser.cjs` mesure aussi de près (les
+  détails se dessinent) et de loin (ils ne se dessinent pas), sous le même
+  garde-fou de 30 images par seconde ; de près, 60 images par seconde dans ce
+  conteneur (mesures avant et après dans le rapport).
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 
