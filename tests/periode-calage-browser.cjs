@@ -18,7 +18,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const nav=require('./nav.cjs'),L=require('./lire-charte.cjs');
 const T=require('../tableur.js'),PE=require('../moteur/periode.js'),CO=require('../compagnies.js'),R=require('../moteur/reel.js'),C=require('../moteur/calage-periode.js');
-const MA=require('../mois-appris.js');
+const MA=require('../mois-appris.js'),CP=require('../calage-page.js');
 const F=require('./calage-17-fictif.cjs'),AF=require('./apprentissage-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
@@ -91,7 +91,8 @@ function classeur(dossier){
   const garde=await lire(CLE_CALAGES),calage=garde.calages[0];
   assert.equal(garde.utilise,calage.id,'gardé, utilisé');
   await nav.aller(page,'j-periode');
-  assert.deepEqual(await ligne(),{etat:'utilise',texte:'Calage utilisé : '+calage.nom+' →'});
+  // RETOUCHE 51.1 (b) : l'en-tête dit aussi ce que vaut le calage, avec les mots de la liste des calages de « Calage ».
+  assert.deepEqual(await ligne(),{etat:'utilise',texte:'Calage utilisé : '+calage.nom+' → '+(CP.tientLesSeuils(calage.verdict)?'tient les seuils':'ne tient pas les seuils')});
   await budget('Période, un calage utilisé');
   // La courbe : le réel des jours simulés qui ont des heures dans les mois passés, celui du module.
   const bilan=await page.evaluate(()=>JSON.parse(JSON.stringify(Sim.periode.resultat.bilan)));

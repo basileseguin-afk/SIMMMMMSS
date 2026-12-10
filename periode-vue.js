@@ -622,19 +622,21 @@
     }
 
     /**
-     * À droite de l'état (évolution 32, seconde moitié ; évolution 39 b) : « Calage utilisé : <nom> → », « à refaire » s'il
-     * l'est, ou « Aucun calage : le calcul tel quel → » ; le lien mène à la page Calage. Ce qu'un calage suppose se relit sur la page Période
-     * seulement ; ailleurs, la ligne d'avant reste (elle se relit à l'arrivée sur la page).
+     * À droite de l'état (évolution 32, seconde moitié ; évolution 39 b) : « Calage utilisé : <nom> → » et ce qu'il vaut
+     * (RETOUCHE 51.1 b), avec les mots et la marque de la liste des calages de la page « Calage » (`etatDuCalage` : « tient
+     * les seuils », « ne tient pas les seuils », « à refaire ») ; ou « Aucun calage : le calcul tel quel → ». Le lien mène
+     * à la page Calage. Ce qu'un calage suppose se relit sur la page Période seulement ; ailleurs, la ligne d'avant reste
+     * (elle se relit à l'arrivée sur la page).
      */
     ligneDuCalage() {
       if (!this.a.calage) return '';
       if (surLaPagePeriode() || this.calageLu === undefined) {
         try { this.calageLu = this.a.calage() || null; } catch (e) { this.calageLu = null; }
       }
-      const c = this.calageLu;
-      return '<span class="pv-calage" data-pv-calage="' + (c ? (c.aRefaire ? 'a-refaire' : 'utilise') : 'aucun') + '">'
+      const c = this.calageLu, v = verdictDuCalage(c);
+      return '<span class="pv-calage" data-pv-calage="' + (c ? (v === 'refaire' ? 'a-refaire' : 'utilise') : 'aucun') + '"' + (v ? ' data-verdict="' + v + '"' : '') + '>'
         + '<button type="button" class="lien-discret" data-pv="calage">' + (c ? 'Calage utilisé : ' + esc(c.nom) + ' →' : 'Aucun calage : le calcul tel quel →') + '</button>'
-        + (c && c.aRefaire ? ' <b class="pj-relancer">à refaire</b>' : '') + '</span>';
+        + (v ? ' <span class="ca-etat ' + VERDICTS[v].classe + ' pv-verdict">' + VERDICTS[v].mots + '</span>' : '') + '</span>';
     }
 
     /* ---- le panneau, à côté du tableau (évolution 29 d) ---------------------------------------------- */
@@ -757,6 +759,15 @@
   const DEUX_NOMBRES = [
     '« D’après les heures réelles » compte ce que « Personnes » ne compte pas : pour chaque groupe de rôles du calage, la formule apprise sur les heures réelles de vos mois passés, appliquée au travail calculé de ses services, en ETP ; l’encadrement et les chauffeurs quand un groupe les relie ; les groupes hors simulation, comme les mois passés.',
     'Il ne compte pas, lui, les services qu’aucun groupe ne relie, ni ce que les personnes des équipes ajoutent à leur charge en ETP.'];
+
+  /**
+   * Ce que vaut le calage utilisé, dans l'en-tête (RETOUCHE 51.1 b) : les mots et la classe de son état dans la liste des
+   * calages de la page « Calage » (calage-page.js, `etatDuCalage`, ETATS_CLASSE ; la couleur d'état de calage-page.css,
+   * toujours avec ses mots).
+   */
+  const VERDICTS = { tient: { mots: 'tient les seuils', classe: 'ok' }, non: { mots: 'ne tient pas les seuils', classe: 'non' }, refaire: { mots: 'à refaire', classe: 'refaire' } };
+  /** Le code de ce que vaut un calage (« tient », « non », « refaire ») ; null sans calage, ou d'une ligne sans verdict. */
+  const verdictDuCalage = c => (!c ? null : c.aRefaire ? 'refaire' : Object.prototype.hasOwnProperty.call(VERDICTS, c.verdict) ? c.verdict : null);
 
   /** Le mot court de la barre « Journée de vols » pour un état de la période ; `p` : { fait, total } pendant le calcul. */
   function motDeLaBarre(etat, p) {

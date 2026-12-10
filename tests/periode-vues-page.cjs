@@ -39,7 +39,8 @@ async function ouvrir(browser, unite, jours, theme, o = {}) {
   page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
   const U = T.UNITES[unite];
   const site = await F.charger(page, nav, URL_V1, { sauvegarde: (o.sauvegarde || U.sauvegarde)(), csv: U.csv(jours, '2031-03-01'), pageId: 'j-periode' });
-  if (theme === 'sombre') await page.evaluate(() => { document.documentElement.dataset.theme = 'sombre'; });
+  // Le thème sombre, gardé comme l'outil le garde (« ory-ui-theme ») : il reste après un rechargement (RETOUCHE 51.1).
+  if (theme === 'sombre') await page.evaluate(() => { document.documentElement.dataset.theme = 'sombre'; localStorage.setItem('ory-ui-theme', 'sombre'); });
   return { ctx, page, erreurs, site };
 }
 async function simuler(page) {
