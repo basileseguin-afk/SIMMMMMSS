@@ -217,6 +217,48 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     montre et d'où ça vient, le dessin, la fluidité, les tests) ; aucune
     nouvelle évolution.
 
+## 2026-12-10 — Prompt 54 : évolution 42, la chaîne manuelle
+
+Un nouveau genre d'équipe, « Chaîne manuelle » : une équipe qui prépare, avec
+les deux bornes du robot (le minimum pour tourner, obligatoire ; les postes de
+travail, facultatifs). Sans chaîne, aucun calcul ne change, à l'octet près ;
+`v2/` et les jumeaux ne changent pas. Dans la sauvegarde, une chaîne garde le
+type `manuel` et porte une marque, `tapis: true`, avec `personnesMin`
+(décision du maître d'œuvre du 2026-12-10) : le format ne change pas, le code
+d'avant la lit comme une équipe qui prépare.
+
+- **(b) Le calcul.** Une chaîne se calcule comme une équipe qui prépare ; au
+  minimum de 1, sans postes de travail, sa journée est la même, octet pour
+  octet. Calculé, son effectif va de son minimum à ses postes de travail ;
+  des postes sous le minimum ne s'appliquent pas (l'avis du robot). Sous son
+  minimum, saisi ou imposé, elle ne tourne pas : ses lots ne se font pas, ses
+  commandes ne sont pas finies, aucun renfort ne la lance, un avis « à
+  corriger » le dit (`chaine-arret`) ; une pause ne l'arrête pas. Sans
+  minimum, un avis « à corriger » (`chaine-minimum`) et le calcul sans cette
+  borne (`moteur/production.js`, `avis.js`, `ateliers.js` `valider`). Test :
+  `tests/chaine-manuelle.test.cjs` (nouveau).
+- **(c) La fiche, « Contrôles » et le classeur.** « Chaîne manuelle » dans le
+  choix du genre, après « Équipe qui prépare » ; la choisir pose la marque,
+  sans minimum, la quitter retire la marque et le minimum, chaque geste se
+  défait. « Minimum pour tourner » (vide : « à saisir ») et « Postes de
+  travail », en tête de la fiche, avec leurs refus ; « à l'arrêt » sous le
+  minimum. Le point de « Contrôles » a un bouton vers le champ. Le classeur
+  des équipes écrit et relit « chaîne manuelle » et ses deux bornes, autour
+  du module commun (`chaine-manuelle.js`, nouveau ; `ateliers.js`,
+  `services-page.js`, `controles-page.js`, `visuel.css`, `index.html`,
+  `accueil.html`). Tests : `tests/chaine-manuelle-browser.cjs` et
+  `tests/chaine-manuelle-classeur.test.cjs` (nouveaux).
+- **(d) La sauvegarde.** Une sauvegarde d'avant se lit comme avant ; une
+  sauvegarde d'après garde la chaîne ; le code d'avant et la version 2 la
+  lisent sans erreur, en équipe qui prépare, et perdent la marque et le
+  minimum en la réenregistrant (la version 2, ses postes de travail aussi).
+  Test : `tests/chaine-manuelle-sauvegarde.test.cjs`
+  (nouveau).
+- **(e) Les documents.** `docs/decisions.md` (la ligne du 2026-11-23 dit les
+  trois règles, du 2026-12-10), `docs/CAHIER_DES_CHARGES.md` (« La chaîne
+  manuelle », évolution 42), `docs/MODELE_ATELIERS.md`,
+  `docs/FORMATS_EXCEL.md`, le README, ce journal.
+
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 
 Trois corrections décidées par le chef de projet. Aucun calcul ne change ; le
