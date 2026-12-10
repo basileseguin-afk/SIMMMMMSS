@@ -29,7 +29,8 @@
   /** Un service sans temps par vol : il se règle dans la section « Ses temps par vol » de sa fiche. */
   const SANS_TEMPS = new Set(['bareme', 'bareme-classe']);
   /** Le champ de la fiche d'une équipe qui règle un point du calcul (correction 23 c) ; sinon, son premier champ. */
-  const CHAMPS = { personnesMax: 'personnesMax', 'tunnel-personnes': 'tunnel-personnes' };
+  // Une chaîne manuelle sans son minimum pour tourner (évolution 42) : une valeur à compléter, le bouton mène à son champ.
+  const CHAMPS = { personnesMax: 'personnesMax', 'tunnel-personnes': 'tunnel-personnes', 'chaine-minimum': 'personnesMin' };
 
   /**
    * Où un avis se règle : la page, et l'endroit dedans.

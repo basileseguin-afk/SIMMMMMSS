@@ -841,10 +841,32 @@
       // Les postes de travail d'un robot rejoignent alors son minimum, en tête : les deux bornes de son effectif se lisent ensemble.
       const min = enTete && enTete.querySelector('[data-at-champ="personnesMin"]'), max = bloc.querySelector('details.mu-plus .at-champs > label [data-at-champ="personnesMax"]');
       if (min && max) { const l = max.closest('label'); l.classList.add('mu-eq-pers'); min.closest('label').after(l); }
+      if (enTete && a && a.type === 'manuel' && a.tapis === true) this.bornesDeLaChaineEnTete(enTete, bloc, a);
       const aide = [];
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
+    }
+
+    /**
+     * Une chaîne manuelle (évolution 42) : ses deux bornes — « Minimum pour tourner », « Postes de travail » — rejoignent
+     * l'en-tête de sa fiche, après ses personnes, comme celles d'un robot ; sous son minimum, le même « à l'arrêt ».
+     */
+    bornesDeLaChaineEnTete(enTete, bloc, a) {
+      const apres = enTete.querySelector('.mu-eq-eff') || enTete.querySelector('.mu-eq-pers');
+      const champs = ['personnesMin', 'personnesMax'].map(c => bloc.querySelector(`details.mu-plus .at-champs > label [data-at-champ="${c}"]`)).filter(Boolean);
+      if (!apres || !champs.length) return;
+      let ici = apres;
+      for (const c of champs) { const l = c.closest('label'); l.classList.add('mu-eq-pers'); ici.after(l); ici = l; }
+      // Ce que le calcul en dit : l'effectif de sa journée (saisi, imposé ou calculé) sous son minimum. Calculée, elle a au
+      // moins son minimum dès qu'elle a du travail.
+      const r = this.at.resultat || {};
+      if (!(r.anomalies || []).some(x => x.code === 'chaine-arret' && x.atelier === a.id)) return;
+      const gens = +((r.ateliers || []).find(x => x.id === a.id) || a).personnes || 0;
+      const b = root.document.createElement('span');
+      b.className = 'mu-badge cond off'; b.setAttribute('role', 'status');
+      b.innerHTML = `${pic('alerte', 'ico-texte')} à l’arrêt : ${gens} pers. pour un minimum de ${a.personnesMin}`;
+      ici.after(b);
     }
 
     /**

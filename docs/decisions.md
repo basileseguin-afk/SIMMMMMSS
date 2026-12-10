@@ -65,7 +65,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-17 — On ne change pas le moteur sur un souvenir : l'heure de retour du sale ne changera qu'avec une observation réelle.
 - 2026-11-24 — Les fournisseurs d'une commande viennent de son chemin ; une exception par commande (compagnie × classe) sera permise ; sans exception saisie, le résultat reste identique.
 - 2026-11-23 — Aide pendant l'attente : une personne qui attend peut aider une autre équipe, pas seulement quand elle a fini ; dès que son propre travail arrive, elle revient.
-- 2026-11-23 — Chaîne humaine en prépa-montage : un tapis, des personnes placées, un nombre minimal et maximal de personnes ; le débit croît avec le nombre de personnes. [À CONFIRMER : le coefficient, inconnu]
+- 2026-11-23 — Chaîne humaine en prépa-montage, la « chaîne manuelle » : un tapis, des personnes placées le long, qui posent chacune leurs articles. Ses trois règles, du 2026-12-10 : 1) elle avance au temps par vol, comme une équipe qui prépare : chaque personne en plus la fait aller plus vite ; aucun débit à saisir, aucun coefficient ; 2) un minimum pour tourner, obligatoire, saisi par l'utilisateur : sous ce nombre de personnes, elle ne démarre pas ; dès qu'elle a du travail, son effectif calculé est au moins ce minimum ; 3) des postes de travail au plus, le nombre optimal : son effectif calculé et les renforts s'y arrêtent. Les règles 2 et 3 sont celles du robot.
 - 2026-11-23 — Période en flux continu : les jours s'enchaînent (des vols partent chaque jour, les retours atterrissent), avec des résultats sur la période et par jour. [À CONFIRMER : la conception, à écrire avant le code]
 - 2026-11-26 — Une commande fixe donne au calcul un départ chaque jour où elle existe, à son heure, avec sa quantité.
 
