@@ -5,6 +5,57 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-10 — Prompt 51 : évolution 39, la page « Période » en quatre vues
+
+La page « Période » se lit en quatre vues : « Vue d'ensemble », « Par
+service », « Jour par jour », « Avant et après calage ». Le tableau d'une
+colonne par service et sa courbe s'en vont ; rien de ce qu'ils montraient ne
+se perd (le relevé de la base, valeur pour valeur, se retrouve dans « Par
+service »). Aucun calcul ne change ; la sauvegarde et le classeur de la
+période non plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. (a) est
+le tableau du rapport, sans commit.
+
+- **(b) L'en-tête et les quatre vues.** La phrase de la page dit la période
+  (« Mars 2031 : 31 journées de vols, du 01/03 au 31/03. ») ; l'état en peu de
+  mots ; à droite, le calage utilisé, « Relancer la période », l'export, « ? » ;
+  les vues, à la manière de « Liste · Étapes », valent pour la visite et ne
+  recalculent rien (`periode-lecture.js`, nouveau ; `periode-vue.js` ;
+  `sim.js`, la phrase de la page). Tests : `tests/periode-lecture.test.cjs`,
+  `tests/periode-vues-browser.cjs`, `tests/periode-vues-fictif.cjs` (nouveaux).
+- **(c) La vue d'ensemble.** Quatre chiffres ; la courbe des personnes (le
+  prévu calé et sa fourchette avec un calage) et les barres des heures sup ;
+  « Le mois », un calendrier en trois teintes pâles (`visuel.css` : trois
+  jetons, dans les deux thèmes) ; « Les jours à regarder »
+  (`periode-graphiques.js`, `periode-vues.js`, nouveaux ; `sim.js` : `prevu`).
+  Tests : `tests/periode-vues-browser.cjs`, `tests/contraste.test.cjs`.
+- **(d) « Par service ».** Une rangée « Unité », puis une par service : sa
+  petite courbe, sa moyenne, son total, son jour le plus chargé, ses heures sup,
+  ses commandes en retard ; la liste « Mesure » (toutes les mesures d'avant) et
+  le choix du mois ; le nom d'un service mène à sa fiche (`sim.js` :
+  `ouvrirService`). Test : `tests/periode-services-browser.cjs` (nouveau).
+- **(e) « Jour par jour ».** Une rangée par jour : Jour, Vols, Personnes
+  (au-dessus ou en dessous de la moyenne), Fourchette (avec un calage), Heures
+  sup, Commandes, « Ouvrir → » ; « Montrer » et « Service » ; le détail du jour
+  à côté, comme avant, le tableau resserré. `periode-courbe.js` retiré ; les
+  heures s'écrivent « 45 min », « 2 h 30 », « 260 h ». Tests :
+  `tests/periode-jours-browser.cjs`, `tests/periode-graphiques.test.cjs`
+  (nouveaux) ; les tests d'avant raccordés aux vues (`periode-page`,
+  `periode-browser`, `periode-charte`, `periode-entete`, `periode-lisible`,
+  `charge`, `calage-browser`, `ordre-services`, les captures des évolutions 15
+  et 29).
+- **(f) « Avant et après calage ».** Trois chiffres, le verdict du calage sur
+  les mois passés (les trois critères, les seuils lus dans
+  `moteur/apprendre.js`), la courbe du calcul tel quel, du résultat calé et du
+  réel, un tableau par groupe (`calage-page.js` : `detailDuCalage` ; `sim.js` :
+  `detailDuCalage`). Tests : `tests/periode-avant-apres-browser.cjs` (nouveau),
+  `tests/periode-calage-browser.cjs`.
+- **(g, h) Les couleurs, lisible par tous.** Une couleur pour un sens dans les
+  quatre vues ; tout texte à 4,5 pour 1, à 13 px au moins ; tout au clavier ;
+  chaque graphique nommé. Test : `tests/periode-couleurs-browser.cjs` (nouveau).
+- **(i) Les documents.** `docs/decisions.md` (deux lignes du 2026-12-10),
+  `docs/CAHIER_DES_CHARGES.md` (« La page « Période » en quatre vues »), le
+  README (les fichiers de la page), ce journal.
+
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 
 Chaque geste des dix sections de « Réglages », et « Remettre les temps par vol

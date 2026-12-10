@@ -601,7 +601,10 @@ dans un cadre qui ne défilait pas. Le tableau défile maintenant dans son
 cadre : sa première rangée et sa première colonne restent figées. Le cadre
 n'est jamais plus haut que la zone de la page ; la zone défile encore pour
 la courbe et « Réel et calage ». Une période courte ne défile pas
-(`tests/periode-entete-browser.cjs`).
+(`tests/periode-entete-browser.cjs`). Depuis l'évolution 39, l'en-tête de la
+page et ses vues restent en haut de la zone qui défile, l'en-tête des
+tableaux de « Jour par jour » et de « Par service » juste dessous ; plus de
+cadre à part.
 
 Correction 23 (j) — **« Chemins » : deux retouches de l'évolution 24.** La
 pastille d'une étape cliente dit le nom entier de son fournisseur, sur la
@@ -1378,6 +1381,8 @@ section à déplier, dans le coin de la vue (choix de Basile, le 30/11).
 Une période simulée garde son tableau à une colonne par service, comme avant
 (12 colonnes sur les deux unités fictives) : la règle des 7 colonnes reste une
 question ouverte pour ce tableau.
+(Depuis l'évolution 39, plus de tableau à une colonne par service : la page
+« Période » a quatre vues, chacune au budget ; voir plus bas.)
 
 Les captures de contrôle : `tests/captures-evolution-29-browser.cjs`, sur les
 deux unités, aux deux tailles et dans les deux thèmes, gardées hors du dépôt
@@ -2306,6 +2311,85 @@ seule, les dix sections au budget), `tests/reglages-defaire.test.cjs`
 (nouveau), `tests/reglages-sections-browser.cjs`, `tests/coquille-browser.cjs`
 (sur « Réglages », Annuler défait aussi le dernier geste sur les équipes),
 `tests/controles-page-browser.cjs` et `tests/controles-page.test.cjs`.
+
+### La page « Période » en quatre vues (version 1, évolution 39)
+
+La page « Période » montrait une ligne d'état, la courbe de l'unité pour une
+mesure au choix et un tableau d'une colonne par service (douze sur l'unité
+fictive) : il fallait chercher. Elle se lit maintenant en quatre vues.
+
+**L'en-tête.** La phrase de la page dit la période : « Mars 2031 : 31 journées
+de vols, du 01/03 au 31/03. » Dessous, l'état en peu de mots (« Simulée : 30
+jours complets, 2 incomplets. ») ; à droite, le calage utilisé (« Calage
+utilisé : … → », « à refaire »), « Relancer la période », « Exporter la
+période : Fichiers → » et « ? ». Puis le choix de la vue, à la manière de
+« Liste · Étapes ». La vue vaut pour la visite (on revient sur la page : la
+vue d'ensemble) ; en changer prend moins d'une seconde et ne recalcule rien.
+L'en-tête et les vues restent en haut quand la vue défile.
+
+| Vue | Ce qu'elle montre |
+|---|---|
+| Vue d'ensemble | Quatre chiffres : « Personnes par jour » (« d'après les heures réelles » avec un calage), « Jour le plus chargé », « Heures sup », « Commandes en retard ». La courbe des personnes jour par jour (avec un calage : le prévu calé, arrondi, et sa fourchette « 8 jours sur 10 »), la moyenne, le jour le plus chargé, les retards, les jours incomplets en creux, les week-ends ; sous elle, les barres des heures sup sur le même axe. « Le mois » : un calendrier, chaque jour sa teinte (sans souci, heures sup, retards, incomplet), ses personnes, un mot ; la moyenne de chaque jour de la semaine ; un jour ouvre sa journée. « Les jours à regarder » : trois jours, et pourquoi. |
+| Par service | Une rangée « Unité », puis une par service, dans l'ordre des chemins : le nom (sa fiche), la petite courbe jour par jour (le jour le plus chargé marqué), la moyenne par jour, le total (pour une mesure qui n'est pas en personnes), le jour le plus chargé, les heures sup, les commandes en retard. La liste « Mesure » garde toutes les mesures d'avant ; sur plusieurs mois, le choix du mois. |
+| Jour par jour | Une rangée par jour de travail : Jour, Vols, Personnes (marquées au-dessus ou en dessous de la moyenne), Fourchette (avec un calage), Heures sup, Commandes (« à l'heure », « N en retard »), « Ouvrir → ». « Montrer » (tous les jours, avec des retards, avec des heures sup) et « Service ». Un clic sur une rangée, ou Entrée, ouvre à côté le détail du jour par équipe et par compagnie, comme avant ; le tableau se resserre alors et tient à côté. |
+| Avant et après calage | Trois chiffres (le calcul tel quel, avec le calage, l'écart) ; « Ce calage, jugé sur vos mois passés » : les trois critères du verdict en barres (la zone admise lue dans `moteur/apprendre.js`), « tient » ou « ne tient pas », « Voir ce calage → », « à refaire » ; la courbe du calcul tel quel (gris, des tirets), du résultat calé (trait plein), l'écart teinté et le réel des mois passés ; un tableau par groupe de rôles, avec les mots de la page « Calage ». Sans calage utilisé : « Aucun calage utilisé. » et le lien vers « Calage ». |
+
+**Rien ne se perd.** Ce que la page montrait et permettait avant (la base
+34ddf9d), et où cela se lit maintenant :
+
+| Avant | Maintenant |
+|---|---|
+| La ligne d'état (« Période simulée : … ; n jours complets, n incomplets. ») | L'état en peu de mots, en haut de la page ; la phrase entière, infobulle de l'étiquette de la barre « Journée de vols » |
+| « Simuler la période », « Relancer la période », « Annuler » et la progression ; « Exporter la période : Fichiers → » ; la ligne du calage ; « ? » | À droite de l'en-tête, les mêmes |
+| Le choix de la mesure et la note de chaque mesure (l'infobulle du choix, « ? ») | La liste « Mesure » de « Par service », toutes les mesures ; leurs notes, au même endroit (elles disent « la rangée « Unité » ») |
+| La courbe de l'unité, sa bulle (souris, flèches) | Les personnes : la courbe de la vue d'ensemble ; toute autre mesure : la petite courbe de la rangée « Unité » de « Par service » ; la même bulle |
+| Le prévu calé sur la courbe | La courbe de la vue d'ensemble, avec sa fourchette ; « Avant et après calage » |
+| Le réel des mois passés sur la courbe | « Avant et après calage », avec le calage utilisé |
+| Le tableau jour × service : la colonne « Unité » et chaque service, chaque jour | « Par service » : la bulle de chaque petite courbe ; les personnes d'un jour, pour l'unité ou un service : « Jour par jour » |
+| Les lignes de cumul (moyenne par jour, total, par mois et sur la période, les jours complets comptés) | « Par service » : les colonnes « Moyenne par jour » et « Total », le choix du mois, la légende du tableau |
+| Un jour incomplet (son badge, son infobulle) | « Jour par jour » (le badge, l'infobulle de la rangée), la vue d'ensemble (un rond creux, la case « incomplet » du calendrier), le détail du jour |
+| Un clic ou Entrée sur un jour : son détail à côté, « Ouvrir sa journée de vols → » (« … dans le Planning → » pour une mesure de charge), Échap | « Jour par jour », le même panneau ; « Ouvrir → » au bout de la rangée |
+| La première colonne collante, le défilement sur le côté | Plus besoin : sept colonnes au plus ; rien ne défile sur le côté |
+| L'en-tête du tableau figé (correction 23 i) | L'en-tête de la page et les vues restent en haut ; celui des tableaux, juste dessous |
+| L'ordre des colonnes (celui des chemins, correction 17 b) | L'ordre des rangées de « Par service » et du choix « Service » |
+
+Tout cela est vérifié sur la base même : `tests/periode-charte-browser.cjs`
+retrouve dans « Par service », valeur pour valeur, chaque case du tableau de
+chaque mesure relevé à la base (`tests/lire-base.attendu.json`).
+
+**Les couleurs.** Une couleur pour un sens, la même dans les quatre vues : les
+personnes en `--ds-d1` ; le jour le plus chargé, « au-dessus de la moyenne »
+et ce que le calage ajoute en `--ds-d4` ; les heures sup en `--ds-d6` ; les
+retards, la couleur du retard ; « sans souci », « à l'heure » et « tient »,
+celle de « à l'heure » ; le calcul tel quel et « en dessous de la moyenne »,
+un gris de texte. Les jours du calendrier : trois jetons pâles, dans les deux
+thèmes (`--ds-jour-sans-souci`, `--ds-jour-heures-sup`, `--ds-jour-retards`).
+Les nombres restent en couleur de texte ; la couleur va à une marque à côté,
+toujours avec un mot ou une forme. L'accent ne sert qu'au choix et à l'action.
+
+**Lisible par tous.** Deux thèmes ; tout texte à 4,5 pour 1 au moins, sur une
+case teintée aussi ; aucun texte sous 13 px ; tout au clavier (les vues, les
+cases du calendrier, les petites courbes, les rangées) ; chaque graphique a un
+nom pour un lecteur d'écran, et ses nombres se retrouvent dans « Jour par
+jour » ; au survol ou au focus d'un point, d'une barre ou d'une case, une
+bulle dit le jour et ses valeurs. Les heures s'écrivent comme ailleurs
+(« 45 min », « 2 h 30 », « 260 h »).
+
+Aucun calcul ne change ; la sauvegarde et le classeur de la période non plus.
+
+Code : `periode-lecture.js`, `periode-graphiques.js`, `periode-vues.js`
+(nouveaux), `periode-vue.js`, `periode.css`, `calage-page.js`
+(`detailDuCalage`), `sim.js` (l'adaptateur de la page : `prevu`,
+`ouvrirService`, `detailDuCalage`, la phrase de la page), `visuel.css` (les
+trois teintes), `lisible.css`, `index.html` ; `periode-courbe.js` retiré.
+Contrôlé par `tests/periode-lecture.test.cjs`,
+`tests/periode-graphiques.test.cjs`, `tests/periode-vues-browser.cjs`,
+`tests/periode-services-browser.cjs`, `tests/periode-jours-browser.cjs`,
+`tests/periode-avant-apres-browser.cjs`, `tests/periode-couleurs-browser.cjs`
+(nouveaux), `tests/contraste.test.cjs`, et les tests d'avant raccordés aux
+vues (`periode-page`, `periode-browser`, `periode-charte`, `periode-entete`,
+`periode-lisible`, `periode-calage`, `charge`, `calage-browser`,
+`ordre-services`, les captures des évolutions 15 et 29).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

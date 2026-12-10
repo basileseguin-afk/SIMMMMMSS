@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-09.
+Dernière mise à jour : 2026-12-10.
 
 ## 1. Conduite du projet
 
@@ -154,6 +154,7 @@ Dernière mise à jour : 2026-12-09.
 - 2026-12-09 — « Détails › Commandes » : les commandes retirées du programme sont une liste plate, comme dans « Chemins › Commandes retirées » : un titre « Retirées du programme », une rangée par commande, « La remettre au programme » au bout ; longue, la liste défile dans sa zone, au-dessus du tableau.
 - 2026-12-09 — « Réglages » : tout réglage se défait (règle 19 de la charte). Chaque geste affiche une notification qui dit ce qui a changé, en moins de douze mots, avec « Annuler » ; Ctrl+Z et ↶ le défont, ↷ le refait, sur la page. Une saisie refusée n'entre pas dans l'historique ; plusieurs frappes dans un champ, ou un glissé du curseur, font un seul pas, à la sortie du champ ou à la validation. Les horaires des vols (le décalage, « Repas prêts … avant le départ ») et les seuils d'alerte ont leur historique ; les horaires restent hors de la sauvegarde.
 - 2026-12-09 — « Contrôles » : la ligne « Dernier réglage changé à HH:MM : … » tient en moins de douze mots ; un texte plus long se coupe, « … » au bout ; le texte entier se lit derrière le « ? » de la page.
+- 2026-12-10 — « Période » : la phrase de la page dit la période (« Mars 2031 : 31 journées de vols, du 01/03 au 31/03. ») ; à droite, le calage utilisé, « Relancer la période », l'export, « ? » ; quatre vues, à la manière de « Liste · Étapes » : « Vue d'ensemble » (quatre chiffres, la courbe des personnes et les heures sup, le mois, les jours à regarder), « Par service » (une rangée par service, sa petite courbe, la mesure et le mois au choix), « Jour par jour » (un jour par rangée, son détail par équipe et par compagnie à côté), « Avant et après calage » (ce que le calage utilisé change, et son verdict sur les mois passés). La vue vaut pour la visite ; en changer ne recalcule rien. Plus de tableau à une colonne par service ni de défilement sur le côté.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
@@ -193,6 +194,7 @@ Dernière mise à jour : 2026-12-09.
 - 2026-11-25 — Un état, une couleur, partout : au travail bleu, attend ocre, en retard rouge, a fini gris ; jamais la couleur seule, toujours avec un mot ou une forme.
 - 2026-11-25 — Le logo et le nom de la société ne vont pas dans le dépôt : ils seront un réglage de l'utilisateur. [À CONFIRMER]
 - 2026-11-25 — Le numéro de version est au bas du menu. [À CONFIRMER]
+- 2026-12-10 — « Période » : une couleur pour un sens, la même dans les quatre vues : les personnes en `--ds-d1` ; le jour le plus chargé, « au-dessus de la moyenne » et ce que le calage ajoute en `--ds-d4` ; les heures sup en `--ds-d6` ; les retards, la couleur du retard ; « sans souci », « à l'heure » et « tient », celle de « à l'heure » ; le calcul tel quel et « en dessous de la moyenne », un gris de texte. Les jours du calendrier ont trois teintes pâles, des jetons des deux thèmes (`--ds-jour-sans-souci`, `--ds-jour-heures-sup`, `--ds-jour-retards`) ; jamais un dégradé de rouge pour une quantité ; les nombres restent en couleur de texte, la couleur va à une marque à côté.
 
 ## 9. Vocabulaire
 
