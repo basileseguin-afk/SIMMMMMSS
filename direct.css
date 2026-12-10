@@ -8,10 +8,12 @@
 
 /* Les couleurs de la scène : le sol et les volumes en gris du thème, les états et les natures aux couleurs du système.
  * La légende les lit aussi : ses carrés ont la couleur des chariots.
- * Évolution 40 (PROMPT 52) : plus de contraste (règle 18). Le sol d'une zone est un gris pâle, un peu plus soutenu que
- * celui du couloir (jamais sable, ocre ni rosé : sa teinte dit « attend » et « coince ») ; les meubles foncent d'autant,
- * pour garder au moins leur contraste d'avant sur ce sol. Chaque boîte porte une ombre au sol, transparente ; en thème
- * sombre, elle a sa valeur propre. */
+ * Évolution 40 (PROMPT 52) : plus de contraste et quelques détails de métier (règle 18). Le sol d'une zone est un gris
+ * pâle, un peu plus soutenu que celui du couloir (jamais sable, ocre ni rosé : sa teinte dit « attend » et « coince ») ;
+ * les meubles foncent d'autant, pour garder au moins leur contraste d'avant sur ce sol. Les chariots ont un corps de
+ * métal, le même pour tous ; leur sorte se lit à une marque. Le bras d'une ligne n'est plus à l'accent : un boîtier de
+ * machine, avec un voyant. Ce qui doit rester sombre (les pieds, le tapis, la bande d'un tunnel, un voyant éteint, une
+ * ombre) a sa valeur propre en thème sombre. */
 .direct,.direct-legende{
   --dv-fond:var(--ds-fond);
   --dv-sol:color-mix(in srgb,var(--ds-texte-1) 12%,var(--ds-surface-1));
@@ -25,10 +27,18 @@
   --dv-pause:color-mix(in srgb,var(--ds-ok) 16%,var(--ds-surface-1));
   --dv-mur:color-mix(in srgb,var(--ds-texte-1) 35%,var(--ds-surface-1));
   --dv-machine:color-mix(in srgb,var(--ds-texte-1) 56%,var(--ds-surface-1));
-  --dv-bras:var(--ds-accent);
+  --dv-tapis:color-mix(in srgb,var(--ds-texte-1) 76%,var(--ds-surface-1));
+  --dv-bande:color-mix(in srgb,var(--ds-texte-1) 80%,var(--ds-surface-1));
+  --dv-bras:color-mix(in srgb,var(--ds-texte-1) 48%,var(--ds-surface-1));
+  --dv-eteint:color-mix(in srgb,var(--ds-texte-1) 82%,var(--ds-surface-1));
   --dv-rayonnage:color-mix(in srgb,var(--ds-texte-1) 43%,var(--ds-surface-1));
-  --dv-table:color-mix(in srgb,var(--ds-texte-1) 37%,var(--ds-surface-1));
+  --dv-carton:color-mix(in srgb,var(--ds-d6) 40%,var(--ds-surface-1));
+  --dv-plateau:color-mix(in srgb,var(--ds-texte-1) 37%,var(--ds-surface-1));
+  --dv-pied:color-mix(in srgb,var(--ds-texte-1) 66%,var(--ds-surface-1));
+  --dv-table:var(--dv-plateau);
+  --dv-chariot:color-mix(in srgb,var(--ds-texte-1) 18%,var(--ds-surface-1));
   --dv-peau:color-mix(in srgb,var(--ds-d4) 34%,var(--ds-surface-1));
+  --dv-coiffe:var(--ds-surface-1);
   --dv-travail:var(--ds-travail);
   --dv-attente:var(--ds-attente);
   --dv-neutre:var(--ds-texte-3);
@@ -47,6 +57,13 @@
 }
 :root[data-theme="sombre"] .direct,:root[data-theme="sombre"] .direct-legende{
   --dv-ombre:color-mix(in srgb,var(--ds-fond) 62%,transparent);
+  --dv-tapis:color-mix(in srgb,var(--ds-texte-1) 18%,var(--ds-surface-1));
+  --dv-bande:var(--ds-fond);
+  --dv-bras:color-mix(in srgb,var(--ds-texte-1) 34%,var(--ds-surface-1));
+  --dv-eteint:var(--ds-fond);
+  --dv-pied:color-mix(in srgb,var(--ds-texte-1) 14%,var(--ds-surface-1));
+  --dv-chariot:var(--ds-texte-1);
+  --dv-coiffe:var(--ds-texte-1);
   --dv-peau:color-mix(in srgb,var(--ds-d4) 42%,var(--ds-texte-1));
   --dv-vehicule:color-mix(in srgb,var(--ds-texte-1) 72%,var(--ds-surface-1));
   --dv-avion:color-mix(in srgb,var(--ds-texte-1) 84%,var(--ds-surface-1));
@@ -86,10 +103,13 @@
 .direct-legende .dl-travail{background:var(--ds-travail)}
 .direct-legende .dl-attente{background:var(--ds-attente)}
 .direct-legende .dl-neutre{background:var(--ds-texte-3)}
-.direct-legende .carre{display:inline-block;width:10px;height:9px;margin-right:5px;border-radius:2px;border:0;vertical-align:baseline}
-.direct-legende .dl-repas{background:var(--dv-repas)}
-.direct-legende .dl-equipement{background:var(--dv-equipement)}
-.direct-legende .dl-sale{background:var(--dv-sale)}
+/* Les chariots : un corps de métal, le même pour tous, et sa marque — une étiquette carrée (repas), un bandeau en haut
+ * (équipement) ; le retour sale, le corps entier plus sombre. Les marques ont la couleur des chariots de la scène. */
+.direct-legende .dl-chariot{position:relative;display:inline-block;box-sizing:border-box;width:13px;height:12px;margin-right:5px;border-radius:2px;background:var(--dv-chariot);box-shadow:inset 0 0 0 1px var(--dv-mur);vertical-align:baseline}
+.direct-legende .dl-marque{position:absolute}
+.direct-legende .dl-repas{left:4px;top:5px;width:5px;height:5px;background:var(--dv-repas)}
+.direct-legende .dl-equipement{left:0;right:0;top:0;height:4px;border-radius:2px 2px 0 0;background:var(--dv-equipement)}
+.direct-legende .dl-sale{background:var(--dv-sale);box-shadow:none}
 /* Les personnes sur une ligne, ce qui circule sur la suivante. */
 #page-aide .direct-legende .dl-sep{flex:1 1 100%;height:0;margin:0}
 .direct-legende .dl-tranche{color:var(--ds-texte-3)}

@@ -1,11 +1,20 @@
 /* ==========================================================================
- *  LE DESSIN DE LA VUE EN DIRECT (évolution 16 b, v1)
+ *  LE DESSIN DE LA VUE EN DIRECT (évolution 16 b, v1 ; évolution 40)
  *  ------------------------------------------------------------------------
  *  La scène se dessine dans un canvas 2D, sans bibliothèque : des sols, des
  *  boîtes à trois faces, des personnages, des chariots, des étiquettes — des
  *  volumes simples, des couleurs à plat, aucune texture. Chaque fonction
  *  reçoit le contexte du canvas et le projecteur de la caméra
  *  (direct-camera.js) : elle dessine pour l'angle courant.
+ *
+ *  Évolution 40 (PROMPT 52, règle 18 de la charte) : quelques détails de
+ *  métier — le socle du site, les dalles, une ombre au sol sous chaque boîte,
+ *  une table à plateau et pieds, des rayonnages à trois niveaux et leurs
+ *  cartons, le tapis d'une ligne, le voyant de son bras, la bande d'un
+ *  tunnel, le corps de métal d'un chariot et sa marque, la coiffe d'une
+ *  personne. Chaque détail se pose sur les faces
+ *  tournées vers l'œil (`devant`) : aucun angle n'est écrit ici. Aucun ne
+ *  montre une quantité : le motif des cartons est le même partout.
  *
  *  Les couleurs viennent des jetons de direct.css, eux-mêmes tirés de ceux
  *  de ds.css : elles suivent le thème, clair ou sombre.
@@ -14,8 +23,8 @@
   'use strict';
 
   /** Les jetons de couleur de la scène (`--dv-<nom>`, direct.css). */
-  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'pause', 'mur', 'machine', 'bras', 'rayonnage', 'table', 'peau',
-    'travail', 'attente', 'neutre',
+  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'pause', 'mur', 'machine', 'tapis', 'bande', 'bras', 'eteint',
+    'rayonnage', 'carton', 'table', 'plateau', 'pied', 'chariot', 'peau', 'coiffe', 'travail', 'attente', 'neutre',
     'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion'];
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
   const OMBRES = { x1: 0.30, y1: 0.16, x0: 0.22, y0: 0.36 };
@@ -107,6 +116,27 @@
 
   /* ---- les détails (évolution 40) : posés sur les faces tournées vers l'œil ------------------------------- */
 
+  /** Les faces vues d'une boîte (`devant`, direct-camera.js), dans un ordre fixe. */
+  const facesVues = devant => ['x0', 'x1', 'y0', 'y1'].filter(f => devant[f]);
+  /** La face où poser une marque : une face y si l'œil en voit une, sinon une face x (la caméra dans l'axe des y). */
+  const faceVue = devant => (devant.y0 ? 'y0' : devant.y1 ? 'y1' : devant.x0 ? 'x0' : devant.x1 ? 'x1' : null);
+  /** Le bord au sol d'une face de la boîte (x, y, w, d) : [xa, ya, xb, yb], le long de x ou de y ; et sa longueur. */
+  function bord(f, x, y, w, d) {
+    if (f === 'y0') return [x, y, x + w, y];
+    if (f === 'y1') return [x, y + d, x + w, y + d];
+    return f === 'x0' ? [x, y, x, y + d] : [x + w, y, x + w, y + d];
+  }
+  const longueurDe = (f, w, d) => (f === 'y0' || f === 'y1' ? w : d);
+  /** Un morceau d'une face verticale, ajouté au chemin courant : de u0 à u1 le long de son bord `b` (0 à 1), de z0 à z1 en hauteur. */
+  function morceau(ctx, p, b, u0, u1, z0, z1) {
+    const xa = b[0] + (b[2] - b[0]) * u0, ya = b[1] + (b[3] - b[1]) * u0, xb = b[0] + (b[2] - b[0]) * u1, yb = b[1] + (b[3] - b[1]) * u1;
+    ctx.moveTo(p.x(xa, ya), p.y(xa, ya, z0)); ctx.lineTo(p.x(xb, yb), p.y(xb, yb, z0)); ctx.lineTo(p.x(xb, yb), p.y(xb, yb, z1)); ctx.lineTo(p.x(xa, ya), p.y(xa, ya, z1)); ctx.closePath();
+  }
+  /** Un morceau d'une face verticale, rempli de `fond`. */
+  function surFace(ctx, p, b, u0, u1, z0, z1, fond) { ctx.beginPath(); morceau(ctx, p, b, u0, u1, z0, z1); ctx.fillStyle = fond; ctx.fill(); }
+  /** Un trait horizontal sur une face, à la hauteur z (ajouté au chemin courant). */
+  function traitSurFace(ctx, p, b, z) { ctx.moveTo(p.x(b[0], b[1]), p.y(b[0], b[1], z)); ctx.lineTo(p.x(b[2], b[3]), p.y(b[2], b[3], z)); }
+
   /** Le socle du site : une dalle épaisse de `ep` mètres sous le rectangle (x, y, w, d) ; on n'en voit que les tranches tournées vers l'œil. */
   function socle(ctx, p, devant, x, y, w, d, ep, tons) { boite(ctx, p, devant, x, y, -ep, w, d, ep, tons, true); }
 
@@ -157,10 +187,62 @@
   }
 
   /**
-   * Un personnage debout en (x, y) : son ombre, ses jambes, son corps de la couleur de son état, sa tête. `bob` : un léger
-   * mouvement vertical, en pixels (au travail). De loin (moins de 5 px par mètre), un simple pion.
+   * Une table de près : un plateau mince (`plateau` : les tons de ses faces, pal.boite), sur quatre pieds plus sombres
+   * (`pied` : leur couleur). Les pieds d'abord, d'un seul trait — leurs faces vues, d'une couleur —, le plateau par-dessus.
    */
-  function personne(ctx, p, x, y, corps, jambes, peau, ombre, bob) {
+  const TABLE = { plateau: 0.05, pied: 0.07, retrait: 0.06 };
+  function table(ctx, p, devant, x, y, w, d, h, plateau, pied) {
+    const e = Math.min(TABLE.pied, w / 4, d / 4), r = Math.min(TABLE.retrait, w / 6, d / 6), hp = Math.max(0, h - TABLE.plateau);
+    ctx.beginPath();
+    for (const [px, py] of [[x + r, y + r], [x + w - r - e, y + r], [x + w - r - e, y + d - r - e], [x + r, y + d - r - e]])
+      for (const f of facesVues(devant)) morceau(ctx, p, bord(f, px, py, e, e), 0, 1, 0, hp);
+    ctx.fillStyle = pied; ctx.fill();
+    boite(ctx, p, devant, x, y, hp, w, d, h - hp, plateau);
+  }
+
+  /**
+   * Les cartons d'un rayonnage : pour chacun de ses trois niveaux, des morceaux de la face [u0, u1] et leur hauteur (part du
+   * niveau). Le même motif sur chaque tronçon : il ne dépend de rien et ne dit pas un stock.
+   */
+  const CARTONS = [[[0.06, 0.3, 0.7], [0.36, 0.6, 0.55], [0.68, 0.92, 0.75]], [[0.08, 0.26, 0.6], [0.32, 0.62, 0.75], [0.7, 0.9, 0.5]],
+    [[0.05, 0.35, 0.65], [0.42, 0.58, 0.5], [0.64, 0.94, 0.7]]];
+  /**
+   * Un rayonnage de près : sa boîte, et sur chaque face vue, trois niveaux marqués d'un trait (`niveau` : sa couleur), des
+   * cartons entre eux (`carton` : leurs tons par face, pal.boite) — les cartons d'une face d'un seul trait, les traits de
+   * toutes les faces d'un seul trait.
+   */
+  function rayonnage(ctx, p, devant, x, y, z, w, d, h, tons, niveau, carton) {
+    boite(ctx, p, devant, x, y, z, w, d, h, tons);
+    const pas = h / CARTONS.length, faces = facesVues(devant);
+    for (const f of faces) {
+      const b = bord(f, x, y, w, d);
+      ctx.beginPath();
+      CARTONS.forEach((l, k) => { for (const [u0, u1, q] of l) morceau(ctx, p, b, u0, u1, z + k * pas + 0.04 * pas, z + k * pas + q * 0.9 * pas); });
+      ctx.fillStyle = carton[f]; ctx.fill();
+    }
+    ctx.beginPath();
+    for (const f of faces) for (let k = 1; k < CARTONS.length; k++) traitSurFace(ctx, p, bord(f, x, y, w, d), z + k * pas);
+    ctx.strokeStyle = niveau; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  /** Le voyant d'un boîtier (x, y, z, w, d, h) : un petit carré, sur une face vue, près du haut. */
+  function voyant(ctx, p, devant, x, y, z, w, d, h, couleur) {
+    const f = faceVue(devant); if (!f) return;
+    const L = longueurDe(f, w, d), c = Math.min(0.18, 0.45 * L, 0.3 * h), u = c / L / 2, haut = z + h - Math.min(0.12, 0.15 * h);
+    surFace(ctx, p, bord(f, x, y, w, d), 0.5 - u, 0.5 + u, haut - c, haut, couleur);
+  }
+
+  /** La bande sombre d'un tunnel : le long de ses grandes faces vues, au milieu de sa hauteur. `enLong` : il s'allonge le long des y. */
+  function bandeLongue(ctx, p, devant, x, y, z, w, d, h, enLong, couleur) {
+    for (const f of facesVues(devant)) if ((f[0] === 'x') === !!enLong) surFace(ctx, p, bord(f, x, y, w, d), 0, 1, z + 0.36 * h, z + 0.62 * h, couleur);
+  }
+
+  /**
+   * Un personnage debout en (x, y) : son ombre, ses jambes, son corps de la couleur de son état, sa tête, et, de près, sa
+   * coiffe (`coiffe` : sa couleur ; sans elle, pas de coiffe). `bob` : un léger mouvement vertical, en pixels (au travail).
+   * De loin (moins de 5 px par mètre), un simple pion.
+   */
+  function personne(ctx, p, x, y, corps, jambes, peau, ombre, bob, coiffe) {
     const sx = p.x(x, y), sy = p.y(x, y, 0), s = p.sol, hh = p.haut, b = bob || 0;
     if (s < 5) { ctx.fillStyle = corps; ctx.fillRect(sx - 1.5, sy - 1.2 * hh, 3, Math.max(2, 1.2 * hh)); return; }
     ctx.fillStyle = ombre; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * s, 0.3 * s * p.aplat * 0.8, 0, 0, 7); ctx.fill();
@@ -170,14 +252,37 @@
     if (ctx.roundRect) ctx.roundRect(sx - 0.2 * s, sy - 1.1 * hh - b, 0.4 * s, haut, r); else ctx.rect(sx - 0.2 * s, sy - 1.1 * hh - b, 0.4 * s, haut);
     ctx.fill();
     ctx.fillStyle = peau; ctx.beginPath(); ctx.arc(sx, sy - 1.1 * hh - b - 0.12 * s, 0.17 * s, 0, 7); ctx.fill();
+    // La coiffe : un dôme clair sur le haut de la tête.
+    if (coiffe) { ctx.fillStyle = coiffe; ctx.beginPath(); ctx.ellipse(sx, sy - 1.1 * hh - b - 0.15 * s, 0.19 * s, 0.15 * s, 0, Math.PI, 2 * Math.PI); ctx.fill(); }
   }
 
   /** Un chariot : une boîte de 0,6 m sur 0,48, haute de 0,85, posée à 10 cm du sol (sur ses roues). */
   const CHARIOT = { w: 0.6, d: 0.48, z: 0.1, h: 0.85 };
+  /**
+   * Ses marques (m) : l'étiquette carrée, de 22 cm de côté, à 10 cm sous le haut d'une face (au-dessus du chariot voisin
+   * d'une file, qui cache le bas de la face) ; le bandeau, haut de 17 cm, en haut de ses faces vues.
+   */
+  const MARQUE = { carre: 0.22, sousLeHaut: 0.1, bandeau: 0.17 };
   /** La boîte d'un chariot en (x, y) : [x, y, z, w, d, h]. */
   const chariotBoite = (x, y) => [x - CHARIOT.w / 2, y - CHARIOT.d / 2, CHARIOT.z, CHARIOT.w, CHARIOT.d, CHARIOT.h];
-  /** Un chariot en (x, y) : sa boîte, aux tons `tons`. */
-  function chariot(ctx, p, devant, x, y, tons) { boite(ctx, p, devant, ...chariotBoite(x, y), tons); }
+  /**
+   * Un chariot en (x, y). `tons` : son corps ; `marque` : sa sorte, s'il en porte une — { forme: 'carre', couleur } : une
+   * petite étiquette carrée sur une face vue ; { forme: 'bandeau', couleur } : un bandeau en haut de ses faces vues.
+   */
+  function chariot(ctx, p, devant, x, y, tons, marque) {
+    const [bx, by, z, w, d, h] = chariotBoite(x, y);
+    boite(ctx, p, devant, bx, by, z, w, d, h, tons);
+    if (!marque) return;
+    if (marque.forme === 'carre') {
+      const f = faceVue(devant); if (!f) return;
+      const u = MARQUE.carre / longueurDe(f, w, d) / 2, haut = z + h - MARQUE.sousLeHaut;
+      surFace(ctx, p, bord(f, bx, by, w, d), 0.5 - u, 0.5 + u, haut - MARQUE.carre, haut, marque.couleur);
+    } else {
+      ctx.beginPath();
+      for (const f of facesVues(devant)) morceau(ctx, p, bord(f, bx, by, w, d), 0, 1, z + h - MARQUE.bandeau, z + h);
+      ctx.fillStyle = marque.couleur; ctx.fill();
+    }
+  }
 
   /**
    * Un véhicule du handling en (x, y) : une caisse et, devant elle, une cabine — un camion (2,9 m) ou un véhicule léger
@@ -242,8 +347,8 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, SOLEIL, CHARIOT, rvb, alphaDe, css, melange, palette, poly, sol, boite, socle, dalles, ombre, ombres, auSol,
-    personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette };
+  const api = { JETONS, OMBRES, SOLEIL, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
+    ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -43,6 +43,25 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   `ombres`, `auSol`, `chariotBoite`, `vehiculeBoites`, `avionBoites` ;
   `direct-vue.js` `ombresDe`). Les ombres restent de loin. Test :
   `tests/direct-details-browser.cjs`.
+- **(d) Les objets.** Chaque détail se pose sur les faces tournées vers l'œil,
+  sans angle écrit. Une table : un plateau clair mince sur quatre pieds plus
+  sombres. Un rayonnage : trois niveaux marqués d'un trait, des cartons entre
+  eux, le même motif partout (il ne dit pas un stock). Une ligne : un tapis plus
+  sombre que ses flancs, ses plateaux comme avant. Le bras : un boîtier au ton
+  de machine et un voyant, allumé à la couleur du travail quand son équipe
+  travaille, éteint sinon ; plus d'accent (règle 13). Un tunnel : une bande
+  sombre le long de ses grandes faces, son dessus éclairé comme avant. Un
+  chariot : un corps de métal, le même pour tous ; sa sorte se lit à sa marque —
+  une petite étiquette carrée (repas), un bandeau en haut (équipement), le corps
+  entier plus sombre (retour sale), aux trois couleurs d'avant : un chariot de
+  repas ne se confond plus avec une personne au travail. Une personne : une
+  coiffe claire ; de loin, un pion. Murs, véhicules et avions gardent leur forme.
+  De loin (sous 14 px par mètre), une table et un rayonnage redeviennent des
+  boîtes, ni coiffes ni marques. La légende montre les trois marques
+  (`direct.css`, `direct-dessin.js`, `direct-vue.js`, `index.html`). Tests :
+  `tests/direct-details-browser.cjs` (chaque détail, les marques sur une face vue
+  à tout cap), `tests/direct-lire-browser.cjs` (un chariot pâli se lit à sa
+  marque, son corps de métal est trop proche du sol).
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 

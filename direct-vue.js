@@ -25,6 +25,14 @@
  *
  *  Ce module ne calcule rien de la journée : la page lui donne le site, la
  *  journée lue et l'heure rejouée (`lire`), il dessine.
+ *
+ *  Évolution 40 (PROMPT 52, règle 18 de la charte) : le site repose sur un
+ *  socle ; le sol des zones porte un liseré et des dalles ; chaque boîte porte
+ *  une ombre au sol ; les objets portent leurs détails de métier
+ *  (direct-dessin.js). De loin (sous `ZOOM_DETAILS` pixels
+ *  par mètre), les tables et les rayonnages redeviennent des boîtes, et les
+ *  dalles, les coiffes et les marques des chariots ne se dessinent pas ; les
+ *  ombres restent.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -42,10 +50,15 @@
   const DUREE = 240, PAS_PX = 48, CAP_PAR_PX = 0.4, SITE_PAR_PX = 0.3;
   /** Le sol : le ton de chaque sorte de sol. */
   const TON_SOL = { site: 'sol', couloir: 'couloir', pause: 'pause', zone: 'zone', route: 'route', aire: 'sol' };
-  /** Les détails de métier se dessinent à partir de ce zoom (pixels par mètre) : en dessous, les dalles ne se dessinent pas (évolution 40). */
+  /**
+   * Les détails de métier se dessinent à partir de ce zoom (pixels par mètre) : en dessous, une table et un rayonnage
+   * redeviennent des boîtes, et les dalles, les coiffes et les marques des chariots ne se dessinent pas (évolution 40).
+   */
   const ZOOM_DETAILS = 14;
   /** Le socle sous le sol du site, de la route et de l'aire (m) ; le liseré d'une zone, en dedans de son bord (m) ; le pas des dalles (m). */
   const SOCLE = 0.4, LISERE = 0.25, DALLE = 2, SOUS_LE_SOCLE = new Set(['site', 'route', 'aire']);
+  /** La marque d'un chariot selon sa sorte : une étiquette carrée (repas), un bandeau en haut (équipement) ; le retour sale n'en porte pas, son corps est plus sombre. */
+  const MARQUES = { repas: 'carre', equipement: 'bandeau' };
   /** Le nom d'un atelier s'écrit à partir de ce zoom (pixels par mètre) : en dessous, il ne se lirait pas. */
   const ZOOM_NOMS = 30;
   /** Ce qui s'anime pendant la lecture : la vague d'un tunnel qui lave (rad/s, rad/m), les plateaux d'une ligne robotisée (m/s, un tous les 0,9 m). */
@@ -270,22 +283,38 @@
       trace(o, p, devant, pal, anime, false);
     }
     function trace(o, p, devant, pal, anime, pale) {
-      if (o.quoi === 'personne') G().personne(ctx, p, o.x, o.y, pal.c(o.ton), pal.ton(o.ton, 0.35), pal.c('peau'), pal.voile('texte', 0.16), o.bob);
-      else if (o.quoi === 'chariot') G().chariot(ctx, p, devant, o.x, o.y, pal.boite(o.ton));
-      else if (o.quoi === 'vehicule') G().vehicule(ctx, p, devant, o.x, o.y, o.phase === 'retour' ? -1 : 1, o.type === 'vl', pal.boite('vehicule'), pal.boite('travail'));
+      // De près, les détails de métier (évolution 40) ; de loin, une table et un rayonnage redeviennent des boîtes.
+      const proche = anime.proche, n = anime.compte;
+      if (o.quoi === 'personne') {
+        const coiffe = proche ? pal.c('coiffe') : null; if (coiffe) n.coiffe++;
+        G().personne(ctx, p, o.x, o.y, pal.c(o.ton), pal.ton(o.ton, 0.35), pal.c('peau'), pal.voile('texte', 0.16), o.bob, coiffe);
+      } else if (o.quoi === 'chariot') {
+        // Un corps de métal, le même pour tous ; sa sorte se lit à sa marque. Le retour sale : le corps entier plus sombre.
+        const sale = o.ton === 'sale', forme = proche && !sale ? MARQUES[o.ton] : null;
+        G().chariot(ctx, p, devant, o.x, o.y, pal.boite(sale ? 'sale' : 'chariot'), forme ? { forme, couleur: pal.c(o.ton) } : null);
+        if (forme) n.marque++;
+      } else if (o.quoi === 'vehicule') G().vehicule(ctx, p, devant, o.x, o.y, o.phase === 'retour' ? -1 : 1, o.type === 'vl', pal.boite('vehicule'), pal.boite('travail'));
       else if (o.quoi === 'avion') {
         if (!pale && o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
         G().avion(ctx, p, devant, o.x, o.y, D().AVION.long, o.dz, pal.boite('avion'), pal.boite('avion'), pal.boite(o.enRetard ? 'critique' : 'travail'));
         if (!pale) ctx.globalAlpha = 1;
-      } else if (o.quoi === 'tunnel' && anime.tunnels.has(o.nom)) {
-        // Un tunnel qui lave, et seulement lui : son dessus s'éclaire ; pendant la lecture, une vague le parcourt.
+      } else if (o.quoi === 'tunnel') {
+        // Un tunnel : une bande sombre le long de ses grandes faces. Celui qui lave, et seulement lui : son dessus s'éclaire ;
+        // pendant la lecture, une vague le parcourt.
         G().boite(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h, pal.boite(o.ton));
+        G().bandeLongue(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h, o.enLong, pal.c('bande')); n.bande++;
+        if (!anime.tunnels.has(o.nom)) return;
         const a = anime.h == null ? 0.45 : 0.3 + 0.25 * (0.5 + 0.5 * Math.sin(anime.h * VAGUE.temps - (o.enLong ? o.y : o.x) * VAGUE.espace));
         G().sol(ctx, p, o.bx, o.by, o.w, o.d, pal.voile('travail', a), null, 0, o.z + o.h);
-      } else if (o.quoi === 'ligne' && anime.lignes.has(o.zone + ':' + o.ref)) {
-        // Une ligne robotisée au travail : ses plateaux avancent sur le convoyeur.
+      } else if (o.quoi === 'ligne') {
+        // Une ligne robotisée : son tapis, plus sombre que ses flancs ; au travail, ses plateaux avancent sur le tapis.
         G().boite(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h, pal.boite(o.ton));
-        const l = anime.ligneDe(o), enLong = l.h > l.w, de = enLong ? o.by - l.y : o.bx - l.x, a0 = enLong ? o.d : o.w, large = Math.min(PLATEAUX.taille, (enLong ? o.w : o.d) * 0.7);
+        const l = anime.ligneDe(o), enLong = l.h > l.w, large = Math.min(PLATEAUX.taille, (enLong ? o.w : o.d) * 0.7), tapis = Math.min((enLong ? o.w : o.d) * 0.8, large + 0.1);
+        if (enLong) G().sol(ctx, p, l.x + (l.w - tapis) / 2, o.by, tapis, o.d, pal.c('tapis'), null, 0, o.z + o.h + 0.01);
+        else G().sol(ctx, p, o.bx, l.y + (l.h - tapis) / 2, o.w, tapis, pal.c('tapis'), null, 0, o.z + o.h + 0.01);
+        n.tapis++;
+        if (!anime.lignes.has(o.zone + ':' + o.ref)) return;
+        const de = enLong ? o.by - l.y : o.bx - l.x, a0 = enLong ? o.d : o.w;
         const decale = anime.h == null ? 0 : (anime.h * PLATEAUX.vitesse) % PLATEAUX.pas;
         for (let u = decale + PLATEAUX.pas * Math.ceil((de - decale) / PLATEAUX.pas); u + PLATEAUX.taille <= de + a0 + 1e-9; u += PLATEAUX.pas) {
           if (u < de - 1e-9) continue;
@@ -293,9 +322,15 @@
           else G().sol(ctx, p, l.x + u, l.y + (l.h - large) / 2, PLATEAUX.taille, large, pal.c('repas'), null, 0, o.z + o.h + 0.02);
         }
       } else if (o.quoi === 'bras') {
-        // Le bras de la ligne : à la couleur du travail quand son équipe travaille, au repos sinon.
+        // Le bras de la ligne : un boîtier au ton de machine, et son voyant — allumé à la couleur du travail quand son
+        // équipe travaille, éteint et sombre sinon.
         const actif = anime.lignes.has(o.zone + ':' + o.ref), dz = actif && anime.h != null ? 0.08 * Math.sin(anime.h * 4) : 0;
-        G().boite(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h + dz, pal.boite(actif ? 'bras' : 'machine'));
+        G().boite(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h + dz, pal.boite(o.ton));
+        G().voyant(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h + dz, pal.c(actif ? 'travail' : 'eteint')); n.voyant++;
+      } else if (o.quoi === 'table' && proche) {
+        G().table(ctx, p, devant, o.bx, o.by, o.w, o.d, o.h, pal.boite('plateau'), pal.c('pied')); n.table++;
+      } else if (o.quoi === 'rayonnage' && proche) {
+        G().rayonnage(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h, pal.boite(o.ton), pal.c('pied'), pal.boite('carton')); n.rayonnage++;
       } else G().boite(ctx, p, devant, o.bx, o.by, o.z, o.w, o.d, o.h, pal.boite(o.ton));
     }
 
@@ -322,7 +357,7 @@
       }
       const p = C().projecteur(v.cam, ecran), devant = C().facesDevant(v.cam), fond = C().mursDuFond(v.cam);
       // Ce qui se dessine à cette image, pour le contrôle : le zoom des détails est-il atteint, et combien de chaque détail.
-      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0 };
+      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0, table: 0, rayonnage: 0, tapis: 0, voyant: 0, bande: 0, marque: 0, coiffe: 0 };
       v.details = compte;
       // Le socle : une dalle épaisse sous le sol du site (et, du côté des avions, sous la route et l'aire) ; on en voit les tranches tournées vers l'œil.
       for (const s of v.decor.sols) if (SOUS_LE_SOCLE.has(s.ton)) { G().socle(ctx, p, devant, s.x, s.y, s.w, s.d, SOCLE, pal.boite('socle')); compte.socle++; }
@@ -365,9 +400,10 @@
         // Seul le contour bouge (la journée est en pause, la caméra au repos) : vingt images par seconde lui suffisent.
         if (pouls != null && !battement) battement = root.setTimeout(() => { battement = 0; demander(); }, POULS.pause);
       }
-      // Les lignes au travail : chacune par sa zone et son rang — plusieurs zones peuvent en porter (évolution 20 a).
+      // Les lignes au travail : chacune par sa zone et son rang — plusieurs zones peuvent en porter (évolution 20 a). Le tapis
+      // de chaque ligne se dessine, qu'elle travaille ou non.
       if (!zonesDe || zonesDe.site !== v.site) zonesDe = { site: v.site, par: new Map(v.site.zones.map(z => [z.id, z])) };
-      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zonesDe.par.get(o.zone).lignes[o.ref], suivi };
+      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zonesDe.par.get(o.zone).lignes[o.ref], suivi, proche, compte };
       const mobiles = [].concat(v.personnes, c.pousseurs, c.chariots, c.vehicules, c.avions, extras || []);
       for (const o of C().ordre(v.cam, mobiles.length ? boites.concat(mobiles) : boites)) objet(o, p, devant, pal, anime);
       // Les étiquettes : celles des services, celles des avions et les mots posés dans la scène (« arrêté » devant un
@@ -556,7 +592,7 @@
     return v;
   }
 
-  const api = { BANDES, DUREE, TON_SOL, ZOOM_DETAILS, SOCLE, LISERE, DALLE, TEINTE, creer };
+  const api = { BANDES, DUREE, TON_SOL, ZOOM_DETAILS, SOCLE, LISERE, DALLE, MARQUES, TEINTE, creer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectVue = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
