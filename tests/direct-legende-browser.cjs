@@ -16,7 +16,8 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const ANCIENNE_CLE='ory-ui-direct-legende';
-const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','repas','équipement','retour sale'];
+// Évolution 40 : la légende garde ses mots et gagne les deux signes des bulles, entre les personnes et ce qui circule.
+const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe','II en pause : leur nombre, sur l’aire de pause','repas','équipement','retour sale'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  try{

@@ -103,6 +103,11 @@
 .direct-legende .dl-travail{background:var(--ds-travail)}
 .direct-legende .dl-attente{background:var(--ds-attente)}
 .direct-legende .dl-neutre{background:var(--ds-texte-3)}
+/* Les bulles (évolution 40) : le signe dans un petit cartouche aux bouts ronds, au fond des étiquettes, cerné de la
+ * couleur de l'état — comme dans la scène. */
+.direct-legende .dl-bulle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px;height:20px;padding:0 6px;border:2px solid var(--dv-bordure);border-radius:10px;background:var(--dv-etiquette);color:var(--dv-texte);font-weight:600;line-height:1;vertical-align:middle}
+.direct-legende .dl-b-attente{border-color:var(--dv-attente)}
+.direct-legende .dl-b-neutre{border-color:var(--dv-neutre)}
 /* Les chariots : un corps de métal, le même pour tous, et sa marque — une étiquette carrée (repas), un bandeau en haut
  * (équipement) ; le retour sale, le corps entier plus sombre. Les marques ont la couleur des chariots de la scène. */
 .direct-legende .dl-chariot{position:relative;display:inline-block;box-sizing:border-box;width:13px;height:12px;margin-right:5px;border-radius:2px;background:var(--dv-chariot);box-shadow:inset 0 0 0 1px var(--dv-mur);vertical-align:baseline}
@@ -110,7 +115,7 @@
 .direct-legende .dl-repas{left:4px;top:5px;width:5px;height:5px;background:var(--dv-repas)}
 .direct-legende .dl-equipement{left:0;right:0;top:0;height:4px;border-radius:2px 2px 0 0;background:var(--dv-equipement)}
 .direct-legende .dl-sale{background:var(--dv-sale);box-shadow:none}
-/* Les personnes sur une ligne, ce qui circule sur la suivante. */
+/* Les personnes sur une ligne, leurs bulles sur la suivante, puis ce qui circule. */
 #page-aide .direct-legende .dl-sep{flex:1 1 100%;height:0;margin:0}
 .direct-legende .dl-tranche{color:var(--ds-texte-3)}
 /* La légende décrit la scène en relief : à plat (« Aller à… »), le plan a la sienne, et la page n'a pas de « ? ». */

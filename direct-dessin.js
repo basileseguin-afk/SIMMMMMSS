@@ -12,7 +12,7 @@
  *  une table à plateau et pieds, des rayonnages à trois niveaux et leurs
  *  cartons, le tapis d'une ligne, le voyant de son bras, la bande d'un
  *  tunnel, le corps de métal d'un chariot et sa marque, la coiffe d'une
- *  personne. Chaque détail se pose sur les faces
+ *  personne, les bulles des états. Chaque détail se pose sur les faces
  *  tournées vers l'œil (`devant`) : aucun angle n'est écrit ici. Aucun ne
  *  montre une quantité : le motif des cartons est le même partout.
  *
@@ -347,8 +347,29 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
+  /**
+   * Une bulle posée ({ x, y, w, h, ax, ay, titre }) : un petit cartouche aux bouts ronds, au fond des étiquettes, cerné de la
+   * couleur de l'état ; son signe et son nombre en texte de `mesures.taille` px (13 au moins). Comme une étiquette, reliée à
+   * son ancre par un trait fin quand elle s'en écarte ; `passe` : « trait », « cartouche », ou les deux.
+   * `style` : { fond, bordure, titre, trait, epaisseur }.
+   */
+  function bulle(ctx, e, style, mesures, passe) {
+    const cx = e.x + e.w / 2, bas = e.y + e.h;
+    if (passe !== 'cartouche' && (Math.abs(e.ay - bas) > 2 || Math.abs(e.ax - cx) > 2)) {
+      ctx.strokeStyle = style.trait; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, bas); ctx.lineTo(e.ax, e.ay); ctx.stroke();
+    }
+    if (passe === 'trait') return;
+    const r = (e.h - 1) / 2;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1, r); else ctx.rect(e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1);
+    ctx.fillStyle = style.fond; ctx.fill(); ctx.strokeStyle = style.bordure; ctx.lineWidth = style.epaisseur || 2; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = style.titre; ctx.font = police(mesures.taille, true);
+    ctx.fillText(e.titre, cx, e.y + e.h / 2 + 0.5);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
   const api = { JETONS, OMBRES, SOLEIL, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
-    ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette };
+    ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette, bulle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

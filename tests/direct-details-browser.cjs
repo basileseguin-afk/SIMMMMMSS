@@ -7,6 +7,8 @@
  *      des boîtes, les dalles, les coiffes et les marques ne se dessinent pas, les ombres restent. Les marques se posent
  *      sur une face tournée vers l'œil, à tout cap : un chariot de repas montre son étiquette carrée, un chariot
  *      d'équipement son bandeau, à leur couleur.
+ *  (e 3) les bulles posées ne recouvrent aucun cartouche et ne sortent pas de la toile, à chaque angle ;
+ *  (e 5) un vol suivi pâlit les bulles, comme il pâlit les personnes.
  * Unité, équipes et vols fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),L=require('./lire-charte.cjs');
@@ -46,9 +48,10 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
         for(const g of faces[o.ton]){const p=v.ecranDe(o.x+milieu[g][0],o.y+milieu[g][1],haut[o.ton]);if(!pixel(p[0],p[1]))continue;dedans=true;
           for(const ex of [-1,0,1])for(const ey of [-1,0,1]){const c=pixel(p[0]+ex,p[1]+ey);if(c)m=Math.min(m,Math.hypot(...c.map((x,i)=>x-pal.base[o.ton][i])));}}
         if(dedans)cherchees[o.ton]++;if(m<24)vues[o.ton]++;}
-      fin({details:e.details,recouvrements:e.recouvrements,ecran:e.ecran,vues,cherchees,face:f,cap:e.camera.cap,site:Math.round(e.camera.site),zoom:e.camera.zoom});
+      fin({details:e.details,bulles:e.bulles,recouvrements:e.recouvrements,ecran:e.ecran,vues,cherchees,face:f,cap:e.camera.cap,site:Math.round(e.camera.site),zoom:e.camera.zoom});
     }));
   }),[cap,site,zoom,sur||null]);
+  let vus=0;
   for(const theme of ['clair','sombre']){
    await page.evaluate(th=>{document.documentElement.dataset.theme=th;},theme);
    await page.waitForFunction(th=>getComputedStyle(document.querySelector('.direct')).getPropertyValue('--dv-zone')!==''&&document.documentElement.dataset.theme===th,theme);
@@ -67,10 +70,41 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
       for(const k of LOIN_TOUS)assert.ok(r.details[k]>0,V+k+' reste de loin : '+JSON.stringify(r.details));
       assert.equal(r.vues.repas+r.vues.equipement,0,V+'pas de marque de loin');
     }
+    // Les bulles : dans la toile, sans recouvrir aucun cartouche.
     assert.deepEqual(r.recouvrements,[],V+'rien ne se recouvre');
+    for(const b of r.bulles.posees)assert.ok(b.x>=0&&b.y>=0&&b.x+b.w<=r.ecran.w&&b.y+b.h<=r.ecran.h,V+'la bulle '+b.titre+' dans la toile');
+    assert.ok(r.bulles.voulues.some(b=>b.etat==='sansTravail')&&r.bulles.voulues.some(b=>b.etat==='enPause'),V+'une équipe attend, des personnes sont en pause');
+    vus+=r.bulles.posees.length;
    }
   }
+  assert.ok(vus>0,'des bulles posées');
+  // (e 5) Un vol suivi pâlit les bulles : leur trait ne garde plus la couleur de l'état.
+  await page.evaluate(()=>{document.documentElement.dataset.theme='clair';});
+  const avant=await voir(45,35,PRES);
+  const bulle=avant.bulles.posees.find(b=>b.etat==='sansTravail')||avant.bulles.posees[0];
+  assert.ok(bulle,'une bulle posée à 45°, de près');
+  const proche=()=>page.evaluate(b=>{const v=Sim.direct,ctx=v.toile.getContext('2d'),pal=OrlyDirectDessin.palette(document.querySelector('.direct')),c=pal.base[b.ton];
+    const d=ctx.getImageData(Math.floor(b.x),Math.floor(b.y),Math.ceil(b.w),Math.ceil(b.h)).data;let m=1e9;
+    for(let i=0;i<d.length;i+=4)m=Math.min(m,Math.hypot(d[i]-c[0],d[i+1]-c[1],d[i+2]-c[2]));return m;},bulle);
+  const net=await proche();
+  assert.ok(net<12,'avant : le trait de la bulle à la couleur de l’état ('+Math.round(net)+')');
+  // Un clic sur un chariot d'un vol suit ce vol (comme dans tests/direct-lire-browser.cjs).
+  const cible=await page.evaluate(()=>{const v=Sim.direct,e=v.etatVue(),pris=[...e.etiquettes,...e.vols,...e.circule.marques,...e.bulles.posees],W=e.ecran.w,H=e.ecran.h;
+    for(const o of v.circule.chariots){if(o.enChemin||OrlyDirectLire.volDe(v.journee,o)==null)continue;const p=v.ecranDe(o.x,o.y,0.5);if(p[0]<20||p[1]<20||p[0]>W-20||p[1]>H-120)continue;
+      if(pris.some(q=>p[0]>=q.x-8&&p[0]<=q.x+q.w+8&&p[1]>=q.y-8&&p[1]<=q.y+q.h+8))continue;
+      if(v.sous(p[0],p[1])===o)return {X:p[0],Y:p[1]};}
+    return null;});
+  assert.ok(cible,'un chariot d’un vol, à l’écran');
+  const boite=await page.locator('#direct-toile').boundingBox();
+  await page.mouse.click(boite.x+cible.X,boite.y+cible.Y);
+  await page.waitForFunction(()=>!!Sim.direct.etatVue().suivi);
+  const apres=await voir(45,35,PRES),meme=apres.bulles.posees.find(b=>b.id===bulle.id);
+  assert.ok(meme&&meme.x===bulle.x&&meme.y===bulle.y,'la bulle garde sa place');
+  const pale=await proche();
+  assert.ok(pale>40,'un vol suivi pâlit la bulle ('+Math.round(net)+' → '+Math.round(pale)+')');
+  await page.locator('#direct-toile').focus();await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!Sim.direct.etatVue().suivi);
   assert.deepEqual(erreurs,[]);
-  console.log('direct-details-browser : ok — unité fictive à '+Math.floor(HEURE/60)+' h '+String(HEURE%60).padStart(2,'0')+', deux thèmes, caps '+CAPS.join(', ')+', inclinaisons '+INCLINAISONS.join(' et ')+'° : de près ('+PRES+' px/m) chaque détail se dessine, les marques sur une face tournée vers l’œil ; de loin ('+LOIN+' px/m) tables et rayonnages en boîtes, ni dalles, ni coiffes, ni marques, les ombres restent');
+  console.log('direct-details-browser : ok — unité fictive à '+Math.floor(HEURE/60)+' h '+String(HEURE%60).padStart(2,'0')+', deux thèmes, caps '+CAPS.join(', ')+', inclinaisons '+INCLINAISONS.join(' et ')+'° : de près ('+PRES+' px/m) chaque détail se dessine, les marques sur une face tournée vers l’œil ; de loin ('+LOIN+' px/m) tables et rayonnages en boîtes, ni dalles, ni coiffes, ni marques, les ombres restent ; les bulles dans la toile, sans recouvrement ; un vol suivi les pâlit');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

@@ -62,6 +62,22 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   `tests/direct-details-browser.cjs` (chaque détail, les marques sur une face vue
   à tout cap), `tests/direct-lire-browser.cjs` (un chariot pâli se lit à sa
   marque, son corps de métal est trop proche du sol).
+- **(e) Les bulles.** Jamais une par personne : au-dessus des personnes sans
+  travail d'une équipe, une bulle « … » et leur nombre ; au-dessus de l'aire de
+  pause, une seule bulle « II » et le nombre de personnes qui s'y tiennent (pas
+  celles qui y vont ou en reviennent) ; aucune pour le travail, l'appui ou le
+  chemin. Un petit cartouche aux bouts ronds, au fond des étiquettes, cerné de
+  la couleur de l'état, texte de 13 px. Les bulles se posent avec les
+  étiquettes, après elles : aucune ne recouvre un cartouche ni ne sort de la
+  toile ; si la place manque, l'étiquette passe avant. Un vol suivi les pâlit
+  comme les personnes. La légende garde ses mots et gagne les deux signes
+  (`direct-scene.js` `bulles`, `poserEtiquettes` ; `direct-dessin.js` `bulle` ;
+  `direct-vue.js` ; `direct.css` ; `index.html`). Tests :
+  `tests/direct-bulles.test.cjs` (nouveau : les nombres, la pose, l'étiquette
+  passe avant), `tests/direct-details-browser.cjs` (dans la toile, sans
+  recouvrement, pâlies par un vol suivi), `tests/direct-legende-browser.cjs`
+  (les deux signes, entre les personnes et ce qui circule) ;
+  `tests/direct-temoin.cjs` donne aussi les scènes des deux unités (`scenes`).
 
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 

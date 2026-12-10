@@ -21,8 +21,11 @@ const compter = (l, f) => l.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0
 /** Un objet aux clés triées : deux relevés égaux s'écrivent pareil. */
 const trie = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
-/** Le relevé, avec les modules de `racine`. */
-function releve(racine) {
+/**
+ * Les scènes des deux unités fictives, avec les modules de `racine` : pour chacune { etat, site, ilots, journee, places,
+ * aire, res }, ce que la page donne à la vue. Aussi pour les tests des bulles (évolution 40).
+ */
+function scenes(racine) {
   const r = f => require(path.join(racine, f));
   const D = r('direct-scene.js'), E = r('direct-etat.js'), S = r('moteur/site.js'), P = r('moteur/production.js'), I = r('moteur/indicateurs.js'), J = r('moteur/journee.js');
   const UI = r('ui-model.js'), F = r('tests/plan-rejoue-fictif.cjs'), G = r('tests/grande-unite-fictive.cjs');
@@ -36,6 +39,17 @@ function releve(racine) {
       disposition: etat.disposition || null, attentes: etat.attentes || null, rayonnages: etat.rayonnages || null });
     const personnes = new Map(res.ateliers.map(e => [e.id, e.personnes])), ilots = D.ilots(site, D.avecPostes(etat.ateliers, etat.postes), id => personnes.get(id));
     const places = E.placesDesVols(res), aire = D.aireDe(site, places.nombre), journee = { r: res, k };
+    out[nom] = { etat, site, ilots, journee, places, aire, res };
+  }
+  return out;
+}
+
+/** Le relevé, avec les modules de `racine`. */
+function releve(racine) {
+  const D = require(path.join(racine, 'direct-scene.js')), E = require(path.join(racine, 'direct-etat.js'));
+  const out = {};
+  for (const [nom, u] of Object.entries(scenes(racine))) {
+    const { etat, site, ilots, journee, places, aire, res } = u;
     const heures = {};
     for (const t of HEURES) {
       const ps = D.personnages({ site, ilots }, journee, t), c = D.circulation({ site, ilots, aire, places, tranche: E.tranche(res) }, journee, t);
@@ -50,5 +64,5 @@ function releve(racine) {
   return { heures: HEURES, unites: out };
 }
 
-module.exports = { HEURES, empreinte, releve };
+module.exports = { HEURES, empreinte, scenes, releve };
 if (require.main === module) console.log(JSON.stringify(releve(path.resolve(process.argv[2] || path.join(__dirname, '..'))), null, 1));

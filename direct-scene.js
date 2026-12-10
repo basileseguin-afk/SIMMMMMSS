@@ -719,6 +719,36 @@
       titre: a.id + ' · ' + heureEnClair(a.depart) + (a.enRetard ? ' · ' + (a.retard > 0 ? 'retard ' + dureeEnClair(a.retard) : 'pas chargé') : ''), ...(a.enRetard ? { ton: 'critique' } : {}) }));
   }
 
+  /* ---- les bulles : l'état des personnes dit aussi par un signe (évolution 40, règle 16) ------------------------ */
+
+  /** Le signe d'une bulle : « … » au-dessus des personnes sans travail d'une équipe, « II » au-dessus de l'aire de pause. */
+  const SIGNES = { sansTravail: '…', enPause: 'II' };
+  /** La couleur d'une bulle : celle de l'état (TON_ETAT) ; sa hauteur dans la scène, au-dessus des têtes (m). */
+  const TON_BULLE = { sansTravail: TON_ETAT.sansTravail, enPause: TON_ETAT.enPause }, HAUT_BULLE = 2.2;
+  /** Le texte d'une bulle, en pixels : 13 au moins (règle 10) ; sa marge ; sa hauteur. */
+  const BULLE = { taille: 13, marge: 8, h: 22 };
+
+  /**
+   * Les bulles de la scène, jamais une par personne : au-dessus du groupe des personnes sans travail d'une équipe, une
+   * bulle « … n », une par équipe — n : ses personnes sans travail à cette heure (direct-etat.js) ; au-dessus de l'aire de
+   * pause, une seule bulle « II n » — n : les personnes qui s'y tiennent, toutes équipes confondues, sans celles qui y vont
+   * ou en reviennent. Aucune pour les personnes au travail, en appui ou en chemin. `personnes` : celles de `personnages` à
+   * cette heure. Rend [{ id, bulle: true, etat, atelier, n, x, y, z, titre, lignes: [], ton }], dans l'ordre des équipes,
+   * la pause en dernier. Ce ne sont que des comptes des personnes déjà dessinées : rien de neuf n'est lu dans la journée.
+   */
+  function bulles(site, personnes) {
+    const out = [], groupes = new Map(), pause = [];
+    for (const q of personnes || []) {
+      if (q.enChemin || q.hors) continue;
+      if (q.etat === 'sansTravail') { if (!groupes.has(q.atelier)) groupes.set(q.atelier, []); groupes.get(q.atelier).push(q); } else if (q.etat === 'enPause') pause.push(q);
+    }
+    const bulle = (id, etat, l, x, y, atelier) => ({ id, bulle: true, etat, ...(atelier != null ? { atelier } : {}), n: l.length, x, y, z: HAUT_BULLE,
+      titre: SIGNES[etat] + ' ' + l.length, lignes: [], ton: TON_BULLE[etat] });
+    for (const [atelier, l] of groupes) out.push(bulle('bulle:' + atelier, 'sansTravail', l, l.reduce((s, q) => s + q.x, 0) / l.length, l.reduce((s, q) => s + q.y, 0) / l.length, atelier));
+    if (pause.length && site && site.pause) out.push(bulle('bulle:pause', 'enPause', pause, site.pause.x + site.pause.w / 2, site.pause.y + site.pause.h / 2));
+    return out;
+  }
+
   /** Le texte d'une étiquette, en pixels : toujours les mêmes, à tout zoom et à tout angle. */
   const ETIQUETTE = { titre: 12.5, ligne: 11.5, marge: 7, interligne: 15 };
   /** Une étiquette compacte (un avion) : une ligne de 11 px, dans une pastille de 18 px. */
@@ -734,23 +764,36 @@
   /** La taille d'une étiquette à l'écran : son titre, ses lignes, sa marge. */
   function tailleEtiquette(e, mesure) {
     const m = mesure || estimer, w = Math.max(m(e.titre, true), ...e.lignes.map(l => m(l, false)));
+    if (e.bulle) return { w: Math.ceil(m(e.titre, true) * BULLE.taille / ETIQUETTE.titre + 2 * BULLE.marge + 2), h: BULLE.h };
     if (e.compacte) return { w: Math.ceil(m(e.titre, true) * COMPACTE.titre / ETIQUETTE.titre + 2 * COMPACTE.marge + 2), h: COMPACTE.h };
     return { w: Math.ceil(w + 2 * ETIQUETTE.marge), h: Math.ceil(2 * ETIQUETTE.marge - 3 + ETIQUETTE.interligne * (1 + e.lignes.length)) };
   }
 
+  /** Deux rectangles posés se recouvrent (comme `recouvrements`, direct-camera.js : se toucher n'est pas se recouvrir). */
+  const recouvre = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   /**
    * Les étiquettes posées à l'écran pour une caméra : chacune droite, à sa taille, au-dessus de son ancre, sans en
    * recouvrir une autre (direct-camera.js). Une étiquette dont l'ancre est hors de l'écran (sa zone n'y est pas) ne se
    * pose pas. Rend [{ id, x, y, w, h, ax, ay, decalee, titre, lignes }].
+   * Les bulles (évolution 40) entrent dans la même pose, après toutes les étiquettes : elles ne déplacent aucune étiquette.
+   * Une bulle sans place libre — qui recouvrirait un cartouche ou une autre bulle, ou sortirait de la toile — ne se pose
+   * pas : l'étiquette passe avant la bulle.
    */
   function poserEtiquettes(liste, cam, ecran, mesure) {
     const p = CAM().projecteur(cam, ecran);
     const vues = liste.map(e => ({ e, ax: p.x(e.x, e.y), ay: p.y(e.x, e.y, e.z) })).filter(a => a.ax >= 0 && a.ax <= ecran.w && a.ay >= 0 && a.ay <= ecran.h);
-    const ancres = vues.map(a => ({ id: a.e.id, ax: a.ax, ay: a.ay, ...tailleEtiquette(a.e, mesure), ...(a.e.avant ? { avant: a.e.avant } : {}) }));
-    return CAM().placerEtiquettes(ancres, ecran).map((r, i) => ({ ...r, titre: vues[i].e.titre, lignes: vues[i].e.lignes, ...(vues[i].e.ton ? { ton: vues[i].e.ton } : {}), ...(vues[i].e.vol != null ? { vol: vues[i].e.vol } : {}), ...(vues[i].e.compacte ? { compacte: true } : {}), ...(vues[i].e.marque ? { marque: true } : {}) }));
+    const ancres = vues.map(a => ({ id: a.e.id, ax: a.ax, ay: a.ay, ...tailleEtiquette(a.e, mesure), ...(a.e.bulle ? { avant: -1 } : a.e.avant ? { avant: a.e.avant } : {}) }));
+    const poses = CAM().placerEtiquettes(ancres, ecran).map((r, i) => ({ ...r, titre: vues[i].e.titre, lignes: vues[i].e.lignes, ...(vues[i].e.ton ? { ton: vues[i].e.ton } : {}), ...(vues[i].e.vol != null ? { vol: vues[i].e.vol } : {}), ...(vues[i].e.compacte ? { compacte: true } : {}), ...(vues[i].e.marque ? { marque: true } : {}),
+      ...(vues[i].e.bulle ? { bulle: true, etat: vues[i].e.etat, n: vues[i].e.n, ...(vues[i].e.atelier != null ? { atelier: vues[i].e.atelier } : {}) } : {}) }));
+    if (!vues.some(a => a.e.bulle)) return poses;
+    // Les bulles, dans l'ordre où elles ont pris leur place (les plus hautes à l'écran d'abord) : chacune garde la sienne si elle est libre.
+    const prises = poses.filter(r => !r.bulle), dansLaToile = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= ecran.w && r.y + r.h <= ecran.h;
+    const rang = poses.map((r, i) => i).filter(i => poses[i].bulle).sort((i, j) => ancres[i].ay - ancres[j].ay || ancres[i].ax - ancres[j].ax || i - j), refusees = new Set();
+    for (const i of rang) { const r = poses[i]; if (dansLaToile(r) && !prises.some(q => recouvre(r, q))) prises.push(r); else refusees.add(i); }
+    return poses.filter((r, i) => !refusees.has(i));
   }
 
-  const api = { H, MUR, TRONCON, ETIQUETTE, COMPACTE, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
+  const api = { H, MUR, TRONCON, ETIQUETTE, COMPACTE, BULLE, SIGNES, TON_BULLE, HAUT_BULLE, bulles, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
     ROUTE, AVION, PAS_FILE, aireDe, bandeDeFile, placesDeFile, placesDansIlot, circulation, etiquettesDesVols, avanceDuConvoi,
     posteParDefaut, posteDe, avecPostes, tablesPour, formeIlot, ilots, placeDe, meublesDe, ancreDuNom, MARCHE, TON_ETAT, ORDRE_ETATS, etatDe, surChemin, placePause, personnages };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

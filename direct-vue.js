@@ -29,7 +29,8 @@
  *  Évolution 40 (PROMPT 52, règle 18 de la charte) : le site repose sur un
  *  socle ; le sol des zones porte un liseré et des dalles ; chaque boîte porte
  *  une ombre au sol ; les objets portent leurs détails de métier
- *  (direct-dessin.js). De loin (sous `ZOOM_DETAILS` pixels
+ *  (direct-dessin.js) ; des bulles disent l'état des personnes sans travail et
+ *  en pause, posées avec les étiquettes. De loin (sous `ZOOM_DETAILS` pixels
  *  par mètre), les tables et les rayonnages redeviennent des boîtes, et les
  *  dalles, les coiffes et les marques des chariots ne se dessinent pas ; les
  *  ombres restent.
@@ -348,7 +349,7 @@
       const t0 = root.performance.now(), r = root.devicePixelRatio || 1, pal = v.pal;
       ctx.setTransform(r, 0, 0, r, 0, 0);
       ctx.fillStyle = pal.c('fond'); ctx.fillRect(0, 0, ecran.w, ecran.h);
-      v.poses = []; v.details = null;
+      v.poses = []; v.details = null; v.bulles = null;
       if (!v.site || !v.site.zones.length) {
         ctx.fillStyle = pal.c('texte2'); ctx.font = G().police(13, false); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('Aucune équipe à montrer : décrivez votre unité dans « Équipes ».', ecran.w / 2, ecran.h / 2);
@@ -427,8 +428,12 @@
       // Les vols : seuls ceux qu'on charge ou qui partent dans l'heure portent leur étiquette, six au plus ; un autre, au survol.
       const etiquetes = new Set(D().volsEtiquetes(c.avions, c.vehicules, v.t));
       if (survol.vol != null) etiquetes.add(survol.vol);
-      v.poses = D().poserEtiquettes(deZones.concat(D().etiquettesDesVols(c.avions.filter(o => etiquetes.has(o.id))), deMarques), v.cam, ecran, mesure);
+      // Les bulles (évolution 40) : « … n » au-dessus des personnes sans travail de chaque équipe, « II n » au-dessus de l'aire
+      // de pause. Elles se posent après les étiquettes, sans en recouvrir aucune : si la place manque, l'étiquette passe avant.
+      const deBulles = D().bulles(v.site, v.personnes);
+      v.poses = D().poserEtiquettes(deZones.concat(D().etiquettesDesVols(c.avions.filter(o => etiquetes.has(o.id))), deMarques, deBulles), v.cam, ecran, mesure);
       v.marques = v.poses.filter(e => e.marque).map(e => ({ x: e.x, y: e.y, w: e.w, h: e.h, texte: e.titre, ton: e.ton }));
+      v.bulles = { voulues: deBulles.map(b => ({ id: b.id, etat: b.etat, n: b.n, ...(b.atelier != null ? { atelier: b.atelier } : {}) })), posees: v.poses.filter(e => e.bulle) };
       // Le nom de chaque atelier, sous son îlot, à partir du zoom où il se lit ; jamais sur un autre nom ni sur une étiquette.
       v.noms = [];
       if (v.cam.zoom >= ZOOM_NOMS) {
@@ -453,7 +458,14 @@
       const styleMarque = { attente: { ...style, bordure: pal.c('attente'), epaisseur: 2 }, travail: { ...style, bordure: pal.c('travail'), epaisseur: 2 } };
       // Tous les traits d'abord, puis tous les cartouches : aucun trait ne passe sur une étiquette (évolution 16 g).
       const styleDe = e => (e.ton === 'critique' ? styleCritique : styleMarque[e.ton] || (choisie && e.id === choisie.id ? styleChoisi : style));
-      for (const passe of ['trait', 'cartouche']) for (const e of v.poses) G().etiquette(ctx, e, styleDe(e), e.compacte ? D().COMPACTE : D().ETIQUETTE, passe);
+      // Une bulle : le fond des étiquettes, cernée de la couleur de l'état ; un vol suivi la pâlit comme les personnes.
+      const styleBulle = ton => ({ fond: pal.c('etiquette'), bordure: pal.c(ton), titre: pal.c('texte'), trait: pal.c(ton), epaisseur: 2 });
+      for (const passe of ['trait', 'cartouche']) for (const e of v.poses) {
+        if (!e.bulle) { G().etiquette(ctx, e, styleDe(e), e.compacte ? D().COMPACTE : D().ETIQUETTE, passe); continue; }
+        if (suivi) ctx.globalAlpha = 2.2 * PALE;
+        G().bulle(ctx, e, styleBulle(e.ton), D().BULLE, passe);
+        ctx.globalAlpha = 1;
+      }
       const ms = root.performance.now() - t0, s = v.stats;
       s.images++; s.ms = s.ms ? s.ms * 0.9 + ms * 0.1 : ms; s.dernier = ms;
     }
@@ -568,7 +580,7 @@
         // `emprise` : ce qu'on cadre (le bâtiment et les avions présents au dernier cadrage), à l'écran ; `batiment` : le bâtiment seul.
         emprise: b ? C().emprise(v.cam, ecran, b) : null, tient: b ? C().tient(v.cam, ecran, b) : false, murs: C().mursDuFond(v.cam),
         batiment: v.site ? C().emprise(v.cam, ecran, D().boite(v.site, null)) : null, cadre: v.cadre.map(p => ({ x: p.x, y: p.y })),
-        etiquettes: v.poses.filter(e => e.vol == null && !e.marque).map(e => ({ id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, titre: e.titre, lignes: e.lignes.slice(), compacte: !!e.compacte, ...(e.ton ? { ton: e.ton } : {}) })),
+        etiquettes: v.poses.filter(e => e.vol == null && !e.marque && !e.bulle).map(e => ({ id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, titre: e.titre, lignes: e.lignes.slice(), compacte: !!e.compacte, ...(e.ton ? { ton: e.ton } : {}) })),
         vols: v.poses.filter(e => e.vol != null).map(e => ({ vol: e.vol, x: e.x, y: e.y, w: e.w, h: e.h, titre: e.titre, lignes: e.lignes.slice(), ton: e.ton || null })),
         circule: c ? { tranche: c.tranche, pousseurs: c.pousseurs.length, tunnels: c.tunnels.slice(), lignes: c.lignes.map(l => ({ ...l })), marques: v.marques.map(m => ({ ...m })),
           chariots: c.chariots.map(o => ({ etat: o.etat, ton: o.ton, service: o.service, atelier: o.atelier ?? null, vol: o.vol ?? null, classe: o.classe ?? null, tunnel: o.tunnel ?? null, enChemin: !!o.enChemin, x: o.x, y: o.y })),
@@ -580,7 +592,8 @@
         suivi: v.suivi ? { vol: v.suivi.vol, phrase: v.suivi.phrase, nets: c ? c.chariots.filter(o => LIRE().estDuVol(v.suivi, o)).length : 0, pales: c ? c.chariots.filter(o => !LIRE().estDuVol(v.suivi, o)).length : 0 } : null,
         ilots: v.ilots.map(i => ({ atelier: i.atelier, service: i.service, zone: i.zone, poste: i.poste, tables: i.tables.length, places: i.places.length, echelle: i.echelle })),
         personnes: v.personnes.map(q => ({ atelier: q.atelier, etat: q.etat, ton: q.ton, hors: !!q.hors, enChemin: !!q.enChemin, x: q.x, y: q.y })), noms: v.noms.map(n => n.nom),
-        // Les détails dessinés à la dernière image (évolution 40), et le zoom à partir duquel ils se dessinent.
+        // Les bulles (évolution 40) : celles que la scène veut poser (`voulues`) et celles posées à l'écran ; les détails dessinés à la dernière image.
+        bulles: v.bulles ? { voulues: v.bulles.voulues.map(b => ({ ...b })), posees: v.bulles.posees.map(e => ({ id: e.id, etat: e.etat, n: e.n, ...(e.atelier != null ? { atelier: e.atelier } : {}), x: e.x, y: e.y, w: e.w, h: e.h, ax: e.ax, ay: e.ay, titre: e.titre, ton: e.ton })) } : { voulues: [], posees: [] },
         details: v.details ? { ...v.details, seuil: ZOOM_DETAILS } : null,
         recouvrements: C().recouvrements(v.poses), images: v.stats.images, msDessin: v.stats.ms, couleurs: v.pal ? { fond: G().css(v.pal.base.fond), zone: G().css(v.pal.base.zone), texte: G().css(v.pal.base.texte), critique: G().css(v.pal.base.critique), repas: G().css(v.pal.base.repas),
           equipement: G().css(v.pal.base.equipement), sale: G().css(v.pal.base.sale), etiquetteCritique: v.pal.melange('etiquette', 'critique', 0.16) } : null };
