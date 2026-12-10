@@ -277,7 +277,7 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
 :root table thead th{font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);letter-spacing:0;text-transform:none;color:var(--ds-texte-3)}
 :root table :is(td,th){border-color:var(--ds-bordure)}
 :root table thead th{border-bottom-color:var(--ds-bordure-forte)}
-:is(.flight-table,.svc-table,.planche-table,.rc-table,.qf-table,.pv-table,.fo-table,.dp-table) tbody tr:hover{background:var(--ds-survol)}
+:is(.flight-table,.svc-table,.planche-table,.rc-table,.qf-table,.fo-table,.dp-table) tbody tr:hover{background:var(--ds-survol)}
 :root table tbody tr:is([aria-selected="true"],[aria-current="true"],.sel,.ch-vise)>:is(td,th){background:var(--ds-accent-pale)}
 :root table tbody tr:is([aria-selected="true"],[aria-current="true"],.sel,.ch-vise)>:first-child{box-shadow:inset 3px 0 0 var(--ds-accent)}
 
