@@ -182,6 +182,16 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     choix de couleur se voit, ↶ le défait), `tests/direct-couleurs-browser.cjs`,
     `tests/direct-legende-browser.cjs`, `tests/direct-lire-browser.cjs`,
     `tests/direct-jetons.test.cjs` (les `--pa-…` sont des jetons du visuel).
+  - **(d) Les personnes, 1,2 fois plus grandes que le décor**, de près comme
+    de loin (le pion aussi) : à la taille du décor, elles se perdaient entre
+    les tables et les chariots. Leur place ne change pas — leurs pieds restent
+    au même point, le témoin ne bouge pas ; le pion vient au même zoom
+    qu'avant (5 pixels par mètre), le léger mouvement d'une personne au
+    travail ne change pas (`direct-dessin.js` `PERSONNE`, `personne`). Tests :
+    `tests/direct-dessin.test.cjs` ; `tests/direct-lire-browser.cjs` lit la
+    pâleur d'un chariot qu'aucune personne, devant lui, ne couvre (la coiffe
+    d'une personne plus grande passait sur le point lu), et exige d'en
+    trouver un.
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

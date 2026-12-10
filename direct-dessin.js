@@ -249,13 +249,19 @@
   }
 
   /**
+   * Une personne se dessine `echelle` fois plus grande que le décor, de près comme de loin (RETOUCHE 52.2 d) : à la taille
+   * du décor, elle se perdait entre les tables et les chariots. Sa place ne change pas : ses pieds restent en (x, y).
+   */
+  const PERSONNE = { echelle: 1.2 };
+  /**
    * Un personnage debout en (x, y) : son ombre, ses jambes, son corps de la couleur de son état, sa tête, et, de près, sa
    * coiffe (`coiffe` : sa couleur ; sans elle, pas de coiffe). `bob` : un léger mouvement vertical, en pixels (au travail).
-   * De loin (moins de 5 px par mètre), un simple pion.
+   * De loin (moins de 5 px par mètre), un simple pion. Toutes ses mesures sont à `PERSONNE.echelle` ; le passage au pion,
+   * lui, se décide au zoom du décor.
    */
   function personne(ctx, p, x, y, corps, jambes, peau, ombre, bob, coiffe) {
-    const sx = p.x(x, y), sy = p.y(x, y, 0), s = p.sol, hh = p.haut, b = bob || 0;
-    if (s < 5) { ctx.fillStyle = corps; ctx.fillRect(sx - 1.5, sy - 1.2 * hh, 3, Math.max(2, 1.2 * hh)); return; }
+    const k = PERSONNE.echelle, sx = p.x(x, y), sy = p.y(x, y, 0), s = p.sol * k, hh = p.haut * k, b = bob || 0;
+    if (p.sol < 5) { ctx.fillStyle = corps; ctx.fillRect(sx - 1.5 * k, sy - 1.2 * hh, 3 * k, Math.max(2 * k, 1.2 * hh)); return; }
     ctx.fillStyle = ombre; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * s, 0.3 * s * p.aplat * 0.8, 0, 0, 7); ctx.fill();
     ctx.fillStyle = jambes; ctx.fillRect(sx - 0.13 * s, sy - 0.42 * hh, 0.26 * s, 0.42 * hh);
     ctx.fillStyle = corps; ctx.beginPath();
@@ -406,7 +412,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, SOLEIL, ARETE, facesPastille, taillePastille, pastillesCachees, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
+  const api = { JETONS, OMBRES, SOLEIL, ARETE, PERSONNE, facesPastille, taillePastille, pastillesCachees, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
     ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette, bulle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;

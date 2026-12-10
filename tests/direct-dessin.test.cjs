@@ -112,3 +112,37 @@ test('un chariot : le bandeau en haut de ses faces vues, puis sa pastille sur ch
   G.chariot(seul.ctx, PROJ, { x0: true, y0: true }, 0, 0, TONS, { bandeau: null, pastille: null, faces: null });
   assert.deepEqual(seul.remplis, ['X0', 'Y0', 'D'], 'de loin : ni bandeau ni pastille');
 });
+
+/* RETOUCHE 52.2 (d) — une personne se dessine 1,2 fois plus grande que le décor, de près comme de loin ; ses pieds restent
+ * à sa place. */
+function contexteFormes() {
+  const formes = [];
+  const ctx = { beginPath() {}, fill() {}, closePath() {} };
+  for (const nom of ['fillRect', 'ellipse', 'roundRect', 'arc']) ctx[nom] = (...a) => formes.push([nom, ...a]);
+  return { ctx, formes };
+}
+const egaux = (a, b, msg) => { assert.equal(a.length, b.length, msg); a.forEach((v, i) => (typeof v === 'number' ? assert.ok(Math.abs(v - b[i]) < 1e-9, msg + ' : ' + a + ' / ' + b) : assert.equal(v, b[i], msg))); };
+
+test('une personne : 1,2 fois le décor, de près (corps, tête, coiffe, ombre), les pieds au même point', () => {
+  assert.equal(G.PERSONNE.echelle, 1.2);
+  const p = proj(30, 45, 35), sx = p.x(3, 4), sy = p.y(3, 4, 0), k = 1.2, s = 30 * k, hh = p.haut * k;
+  const { ctx, formes } = contexteFormes();
+  G.personne(ctx, p, 3, 4, 'C', 'J', 'P', 'O', 0, 'K');
+  const de = nom => formes.filter(f => f[0] === nom);
+  egaux(de('ellipse')[0], ['ellipse', sx, sy, 0.3 * s, 0.3 * s * p.aplat * 0.8, 0, 0, 7], 'l’ombre, sous ses pieds');
+  egaux(de('fillRect')[0], ['fillRect', sx - 0.13 * s, sy - 0.42 * hh, 0.26 * s, 0.42 * hh], 'les jambes, posées en (x, y)');
+  egaux(de('roundRect')[0], ['roundRect', sx - 0.2 * s, sy - 1.1 * hh, 0.4 * s, 0.72 * hh, Math.min(0.16 * s, 0.36 * hh)], 'le corps');
+  egaux(de('arc')[0], ['arc', sx, sy - 1.1 * hh - 0.12 * s, 0.17 * s, 0, 7], 'la tête');
+  egaux(de('ellipse')[1], ['ellipse', sx, sy - 1.1 * hh - 0.15 * s, 0.19 * s, 0.15 * s, 0, Math.PI, 2 * Math.PI], 'la coiffe');
+});
+
+test('une personne de loin : un pion 1,2 fois plus grand, au même point ; le pion vient au même zoom qu’avant', () => {
+  const p = proj(4, 45, 35), sx = p.x(3, 4), sy = p.y(3, 4, 0), k = 1.2;
+  const { ctx, formes } = contexteFormes();
+  G.personne(ctx, p, 3, 4, 'C', 'J', 'P', 'O', 0, null);
+  assert.equal(formes.length, 1, 'un seul rectangle');
+  egaux(formes[0], ['fillRect', sx - 1.5 * k, sy - 1.2 * p.haut * k, 3 * k, Math.max(2, 1.2 * p.haut) * k], 'le pion');
+  const pres = contexteFormes();
+  G.personne(pres.ctx, proj(5, 45, 35), 3, 4, 'C', 'J', 'P', 'O', 0, null);
+  assert.ok(pres.formes.length > 1, 'à 5 px par mètre, une personne entière, comme avant');
+});
