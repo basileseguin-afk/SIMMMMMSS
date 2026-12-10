@@ -84,12 +84,35 @@ test('la ligne d’état : où en est le calcul, le dernier réglage changé et 
   const a = new Date(2031, 2, 4, 9, 5).getTime(), plusTard = new Date(2031, 2, 4, 17, 0).getTime(), lendemain = new Date(2031, 2, 5, 8, 0).getTime();
   assert.equal(C.direDernier({ a, texte: 'Plonge livre maintenant Dotation, dans « Complet ».' }, plusTard), 'Dernier réglage changé à 09:05 : Plonge livre maintenant Dotation, dans « Complet ».');
   // Un autre jour : sa date. Sans annonce : ce que l'historique règle.
-  assert.equal(C.direDernier({ a, texte: '', domaine: 'bareme' }, lendemain), 'Dernier réglage changé le 04/03 à 09:05 : les temps par vol et les réglages');
+  // Évolution 37 (PROMPT 45e) : la ligne tient en moins de douze mots ; le texte entier, derrière le « ? » de la page.
+  assert.equal(C.direDernier({ a, texte: '', domaine: 'bareme' }, lendemain), 'Dernier réglage changé le 04/03 à 09:05 : les temps par…');
+  assert.equal(C.direDernier({ a, texte: '', domaine: 'bareme' }, lendemain, { entier: true }), 'Dernier réglage changé le 04/03 à 09:05 : les temps par vol et les réglages');
   assert.equal(C.direDernier({ a, domaine: 'inconnu' }, plusTard), 'Dernier réglage changé à 09:05.');
   assert.equal(C.direDernier(null, plusTard), 'Aucun réglage changé dans ce navigateur pour l’instant.');
   assert.equal(C.direDernier({ a: 'hier' }, plusTard), 'Aucun réglage changé dans ce navigateur pour l’instant.');
   // Une annonce très longue est coupée.
   assert.ok(C.direDernier({ a, texte: 'x'.repeat(400) }, plusTard).length < 200);
+});
+
+test('évolution 37 : la ligne du dernier réglage tient en moins de douze mots, « … » au bout ; le texte entier à part', () => {
+  const nMots = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu) || []).length;
+  const a = new Date(2031, 2, 4, 9, 5).getTime(), plusTard = new Date(2031, 2, 4, 17, 0).getTime(), lendemain = new Date(2031, 2, 5, 8, 0).getTime();
+  const long = 'Le compte du matériel est tenu : déclarez la plonge et les équipes qui en emportent.';
+  for (const quand of [plusTard, lendemain]) {
+    const ligne = C.direDernier({ a, texte: long }, quand);
+    assert.ok(nMots(ligne) < 12, ligne);
+    assert.match(ligne, /^Dernier réglage changé (le 04\/03 )?à 09:05 : Le compte du[^:]*…$/, ligne);
+    assert.equal(C.direDernier({ a, texte: long }, quand, { entier: true }).endsWith(' : ' + long), true);
+  }
+  // Coupé après ses premiers mots, sans la ponctuation qui finissait le dernier gardé.
+  assert.equal(C.couperMots('Retours : le lendemain du départ, à la même heure.', 6), 'Retours : le lendemain du départ, à…');
+  assert.equal(C.couperMots('Retours : le lendemain du départ, à la même heure.', 5), 'Retours : le lendemain du départ…');
+  // Assez court : tel quel.
+  assert.equal(C.couperMots('Seuils d’alerte : les défauts.', 6), 'Seuils d’alerte : les défauts.');
+  assert.equal(C.direDernier({ a, texte: 'Seuils d’alerte : les défauts.' }, plusTard), 'Dernier réglage changé à 09:05 : Seuils d’alerte : les défauts.');
+  // Les deux historiques nouveaux de « Réglages » se disent aussi quand le geste n'a rien annoncé.
+  assert.equal(C.direDernier({ a, domaine: 'seuils' }, plusTard), 'Dernier réglage changé à 09:05 : les seuils d’alerte');
+  assert.equal(C.direDernier({ a, domaine: 'horaires' }, plusTard), 'Dernier réglage changé à 09:05 : les horaires des vols');
 });
 
 test('la page : la ligne d’état, puis trois colonnes — les mêmes avis, au même niveau', () => {

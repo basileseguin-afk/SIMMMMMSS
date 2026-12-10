@@ -347,7 +347,7 @@
       sur('rg-undo', 'click', () => this.histoire(false));
       sur('rg-redo', 'click', () => this.histoire(true));
       // Tout de suite : la notification porte « Annuler », qui rend vos valeurs (08/10).
-      sur('rg-reset', 'click', () => this.changer(() => { this.etat.bareme = clone(P.BAREME_DEMO); }, 'Temps par vol de démonstration rétablis, à la place de vos valeurs.'));
+      sur('rg-reset', 'click', () => this.changer(() => { this.etat.bareme = clone(P.BAREME_DEMO); }, 'Temps par vol d’exemple remis, à la place des vôtres.'));
       sur('rg-export', 'click', () => this.exporter());
       // Le récap touche deux choses : le barème et l'effectif des cases.
       // « Annuler » y défait la dernière, quelle qu'elle soit.

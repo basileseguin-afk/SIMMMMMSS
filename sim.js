@@ -1799,8 +1799,10 @@ function ouvrirPageAide(oui){
 /* PROMPT 45c : ce qu'une page sort d'elle-même (les explications d'une fiche, le détail d'une alerte) se lit dans son
  * « ? » : la page le donne (`AIDES_DE_PAGE`), et le panneau ouvert le suit quand la page se redessine (`majPageAide`). */
 /* PROMPT 45d : « Réglages » y range l'aide de la section choisie (reglages-page.js, `aidePage`). */
+/* Évolution 37 (PROMPT 45e) : « Contrôles » y donne le texte entier du dernier réglage changé, que sa ligne d'état coupe. */
 const AIDES_DE_PAGE={services:()=>Sim.unite&&Sim.unite.aidePage?Sim.unite.aidePage():'',
-  reglages:()=>Sim.reglagesPage&&Sim.reglagesPage.aidePage?Sim.reglagesPage.aidePage():''};
+  reglages:()=>Sim.reglagesPage&&Sim.reglagesPage.aidePage?Sim.reglagesPage.aidePage():'',
+  controles:()=>Sim.unite&&Sim.unite.aideDernier?Sim.unite.aideDernier():''};
 function majPageAide(){
   const p=document.getElementById('page-aide'),sous=document.body.dataset.sous;if(!p||p.hidden||!sous)return;
   for(const el of p.querySelectorAll('.page-aide-corps[data-sous~="'+sous+'"] [data-aide-de]')){
@@ -2105,7 +2107,11 @@ const HISTOIRES=[
  * « Rétablir », le dernier annulé. On retient donc l'ordre des gestes des historiques, recalé à chaque changement sur
  * la longueur de leurs piles (un geste de plus s'ajoute au bout, un geste de moins retire le dernier de son histoire).
  * « Commandes » et « Contrôles » (retouche 40.1 d) : les gestes sur les compagnies touchent aussi les couleurs et les
- * règles d'import ; ces deux pages défont et refont les quatre historiques. */
+ * règles d'import ; ces deux pages défont et refont les quatre historiques.
+ * « Réglages » (évolution 37, PROMPT 45e) : tout réglage s'y défait. Ses sections règlent le barème (les règles de poste),
+ * les cases (le matériel, qui aide qui, les repas spéciaux), et deux choses qui n'avaient pas d'historique : les horaires
+ * des vols et les seuils d'alerte. Les leurs sont des piles de reglages-defaire.js (`pileHoraires`, `pileSeuils`). */
+let pileHoraires=null,pileSeuils=null;
 const PILES={
   ri:{pile:()=>({faits:histoireRegles.avant,refaits:histoireRegles.apres}),etat:()=>String(reglesImportBrutes()),entree:e=>String(e.brut),
     jouer:r=>(r?refaireReglesImport:defaireReglesImport)()},
@@ -2120,15 +2126,22 @@ const PILES={
   // La page « Calage » (évolution 32, seconde moitié) : un calage gardé, utilisé, renommé, supprimé ; un mois ajouté ou
   // retiré ; un groupe de rôles changé. Un pas se reconnaît à l'état qu'il laisse (calage-page.js).
   ca:{pile:()=>(Sim.calagePage?{faits:Sim.calagePage.histoire.faits,refaits:Sim.calagePage.histoire.refaits}:null),etat:()=>Sim.calagePage.etat(),
-    entree:pas=>Sim.calagePage.jeton(pas.apres),jouer:r=>{Sim.calagePage.jouer(r);if(window.OrlyNotif)OrlyNotif.bouger();}}
+    entree:pas=>Sim.calagePage.jeton(pas.apres),jouer:r=>{Sim.calagePage.jouer(r);if(window.OrlyNotif)OrlyNotif.bouger();}},
+  // Les horaires des vols et les seuils d'alerte (évolution 37) : une entrée est l'état d'avant un geste, comme ailleurs.
+  ho:{pile:()=>(pileHoraires?{faits:pileHoraires.faits,refaits:pileHoraires.refaits}:null),etat:()=>JSON.stringify(lireHoraires()),entree:e=>JSON.stringify(e),
+    jouer:r=>pileHoraires.jouer(r)},
+  se:{pile:()=>(pileSeuils?{faits:pileSeuils.faits,refaits:pileSeuils.refaits}:null),etat:()=>String(seuilsGardes()),entree:e=>String(e),
+    jouer:r=>pileSeuils.jouer(r)}
 };
 function jetonDesVols(pas){return pas.origine+'|'+(pas.entree?pas.entree.importeLe+'|'+(pas.entree.fichier||''):'');}
 /** Le nom qu'un historique donne à notifications.js, et sa clé ici. */
-const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca'};
+const CLE_DE_L_HISTOIRE={'regles-import':'ri',bareme:'rg',couleurs:'co',cases:'at',vols:'vo',calage:'ca',horaires:'ho',seuils:'se'};
 /** Les historiques que ↶ et ↷ défont et refont, page par page ; ailleurs, les boutons de la zone (`HISTOIRES`). */
 const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','co','at'],'mu-pas':['ri','rg','co','at'],
   // « Programme des vols » : les vols, et les règles d'import de son panneau (prompt 45b e).
-  'mu-flux':['at'],'v-planche':['at'],'rg-simulation':['rg'],'v-programme':['vo','ri'],'u-sauvegarde':['vo'],
+  'mu-flux':['at'],'v-planche':['at'],'v-programme':['vo','ri'],'u-sauvegarde':['vo'],
+  // « Réglages » (évolution 37) : ses quatre historiques ; avant, le barème seul.
+  'rg-simulation':['rg','at','ho','se'],
   // « Appliquer au barème » (page « Calage ») touche aussi les temps par vol et les cases : un seul pas.
   'rg-calage':['ca','rg','at']};
 const ordreGestes={faits:[],defaits:[]};
@@ -3743,7 +3756,8 @@ function reglerHeuresSup(e){
   const t=e.target;if(!Sim.reglages)return;
   if(t.matches('[data-hs-actif]')){
     Sim.reglages.changer(()=>{Sim.reglages.etat.heuresSup={...heuresSup(),actif:t.checked};},
-      t.checked?'Heures supplémentaires : une équipe qui n’a pas fini reste, jusqu’à '+heuresFr(heuresSup().plafond)+' h.':'Heures supplémentaires désactivées : une équipe part à la fin de sa présence.');
+      // Évolution 37 : une notification dit ce qui a changé en moins de douze mots.
+      t.checked?'Heures supplémentaires permises, jusqu’à '+heuresFr(heuresSup().plafond)+' h par personne.':'Heures supplémentaires désactivées : chaque équipe part à son heure.');
   }else if(t.matches('[data-hs-plafond]')){
     const v=+String(t.value).replace(',','.');
     if(t.value===''||!Number.isFinite(v)||v<0||v>12){refuserAuChamp(t,'Plafond attendu : de 0 à 12 h par personne.');renderReglageHeuresSup(true);return;}
@@ -3816,7 +3830,7 @@ const ordreSouple=()=>!!(Sim.reglages&&Sim.reglages.etat.ordreSouple&&Sim.reglag
 function reglerOrdreSouple(e){
   const t=e.target;if(!Sim.reglages||!t.matches('[data-os-actif]'))return;
   Sim.reglages.changer(()=>{Sim.reglages.etat.ordreSouple={actif:t.checked};},
-    t.checked?'Ordre souple : un lot prêt n’attend plus un lot en retard.':'Ordre strict : chaque équipe fait ses lots dans l’ordre de sa liste.');
+    t.checked?'Ordre souple : un lot prêt n’attend plus un lot en retard.':'Ordre strict : chaque équipe suit l’ordre de sa liste.');
 }
 /* Le réglage, dans « Réglages de la simulation », après les heures supplémentaires et les renforts. */
 function renderReglageOrdre(){
@@ -3885,7 +3899,7 @@ function reglerRenforts(e){
   const t=e.target;if(!Sim.reglages)return;
   if(t.matches('[data-rf-actif]')){
     Sim.reglages.changer(()=>{Sim.reglages.etat.renforts={...renforts(),actif:t.checked};},
-      t.checked?'Renforts : une équipe qui a fini va aider une équipe qui n’a pas fini.':'Renforts désactivés : une équipe qui a fini reste à son poste.');
+      t.checked?'Renforts permis : une équipe qui a fini va aider.':'Renforts désactivés : une équipe qui a fini reste à son poste.');
   }else if(t.matches('[data-rf-sup]')){
     Sim.reglages.changer(()=>{Sim.reglages.etat.renforts={...renforts(),versHeuresSup:t.checked};},
       t.checked?'Un renfort peut rester en heures supplémentaires.':'Un renfort repart à la fin de sa présence.');
@@ -3901,18 +3915,18 @@ function reglerRenforts(e){
     const grises=new Set(cases.filter(x=>x.disabled).map(x=>x.dataset.rfCible));
     const avant=((Sim.ateliers.state.polyvalence||{})[s]||[]).filter(x=>grises.has(x));
     const liste=avant.concat(cases.filter(x=>x.checked&&!x.disabled).map(x=>x.dataset.rfCible));
-    const autres=liste.filter(x=>!grises.has(x));
+    // Évolution 37 : la notification dit la case qui a changé (moins de douze mots) ; les autres se lisent cochées.
     Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,p={...(st.polyvalence||{})};
       if(liste.length)p[s]=liste;else delete p[s];
       if(Object.keys(p).length)st.polyvalence=p;else delete st.polyvalence;},
-      '« '+nomDeService(s)+' » aide son service et ses annexes'+(autres.length?', et : '+autres.map(c=>nomAide(s,c,genres)).join(', '):'')+'.');
+      '« '+nomDeService(s)+' » '+(t.checked?'aide aussi ':'n’aide plus ')+nomAide(s,t.dataset.rfCible,genres)+'.');
   }
 }
 function revenirPolyvalence(e){
   const b=e.target.closest('[data-rf-defaut]');if(!b||!Sim.ateliers)return;
   const s=b.closest('[data-rf-service]').dataset.rfService;
   Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,p={...(st.polyvalence||{})};delete p[s];
-    if(Object.keys(p).length)st.polyvalence=p;else delete st.polyvalence;},'« '+nomDeService(s)+' » n’aide plus que son service et ses annexes.');
+    if(Object.keys(p).length)st.polyvalence=p;else delete st.polyvalence;},'Renforts de « '+nomDeService(s)+' » : son service et ses annexes.');
 }
 /* Le réglage, dans « Réglages de la simulation », après les heures supplémentaires. */
 function renderReglageRenforts(force){
@@ -4049,10 +4063,44 @@ function toast(msg,o) {
   OrlyNotif.notifier(msg,{cle:'general',...o});
 }
 
+/* LES HORAIRES DES VOLS (« Réglages › Horaires des vols ») : le décalage de tous les vols, et « Repas prêts combien de
+ * minutes avant le départ ? ». Ils valent le temps de la page (CFG), hors de la sauvegarde. Évolution 37 (PROMPT 45e) :
+ * chaque geste est un pas de leur pile (reglages-defaire.js), dit par une notification qui porte « Annuler » ; un glissé
+ * du curseur est un seul pas, à sa fin (`change`) ; une valeur refusée n'en est pas un. */
+const lireHoraires=()=>({shift:CFG.shift,loadDelay:CFG.loadDelay});
+const direDecalage=()=>{document.getElementById('shift-val').textContent=(CFG.shift>0?'+':'')+CFG.shift+' min';};
+/** Remettre des horaires (défaire, refaire) : les champs les montrent, la journée se recalcule. */
+function poserHoraires(e){
+  CFG.shift=e.shift;CFG.loadDelay=e.loadDelay;
+  document.getElementById('shift').value=e.shift;document.getElementById('loadDelay').value=e.loadDelay;
+  direDecalage();reset();
+}
+/** Un geste sur les horaires vient de se faire (`avant` : les horaires qu'il a remplacés) : un pas, et sa notification. */
+function horairesChanges(avant){
+  if(!pileHoraires||!pileHoraires.pas(avant))return;
+  toast(OrlyReglagesDefaire.direHoraires(avant,lireHoraires()),{cle:'horaires'});
+  majAnnuler();
+}
+/** Les seuils d'alerte tels que le navigateur les garde (le texte de leur entrée, ou null) : leur pile les retient tels quels. */
+const seuilsGardes=()=>{try{return localStorage.getItem(CLE_SEUILS);}catch(e){return null;}};
+/** Remettre des seuils gardés (défaire, refaire) : le panneau les montre, ce qui en dépend se redessine. */
+function poserSeuils(brut){
+  try{if(brut==null)localStorage.removeItem(CLE_SEUILS);else localStorage.setItem(CLE_SEUILS,brut);}
+  catch(err){toast('Seuils non remis : '+err.message);}
+  renderReglageSeuils(true);apresSeuils();
+}
 function initControles() {
   const bind = (id, fn) => document.getElementById(id).addEventListener('input', fn);
-  bind('shift', e => { CFG.shift = +e.target.value; document.getElementById('shift-val').textContent = (e.target.value>0?'+':'') + e.target.value + ' min'; reset(); });
-  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Délai attendu : 10 à 120 minutes');return;}CFG.loadDelay=+e.target.value;reset();});
+  // Les piles des horaires et des seuils (évolution 37) : ↶ et ↷ les jouent sur « Réglages » (`PILES`), comme le barème.
+  if(window.OrlyReglagesDefaire){
+    const D=OrlyReglagesDefaire,dit=cle=>refaire=>toast(refaire?'Rétabli.':'Annulé.',{cle,annulable:false});
+    pileHoraires=new D.Pile('horaires',{lire:lireHoraires,ecrire:poserHoraires,apres:dit('horaires')});
+    pileSeuils=new D.Pile('seuils',{lire:seuilsGardes,ecrire:poserSeuils,apres:dit('seuils')});
+  }
+  let decalageAvant=null;   // les horaires d'avant le glissé en cours du curseur
+  bind('shift', e => { if(!decalageAvant)decalageAvant=lireHoraires(); CFG.shift = +e.target.value; direDecalage(); reset(); });
+  document.getElementById('shift').addEventListener('change',()=>{const a=decalageAvant;decalageAvant=null;if(a)horairesChanges(a);});
+  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Délai attendu : 10 à 120 minutes');return;}const a=lireHoraires();CFG.loadDelay=+e.target.value;reset();horairesChanges(a);});
   document.getElementById('snap-a').addEventListener('click', () => capturer('A'));
   document.getElementById('snap-b').addEventListener('click', () => capturer('B'));
   document.getElementById('snap-clear').addEventListener('click', () => { snaps = {}; majCompare(); rendreDirect(); });
@@ -4443,18 +4491,23 @@ function majDetails(){
 }
 function reglerSeuils(e){
   const t=e.target;if(!t.matches('[data-seuil]')||!window.OrlyReponses)return;
-  const k=t.dataset.seuil,s=OrlyReponses.SEUILS.find(x=>x.cle===k);
+  const k=t.dataset.seuil,s=OrlyReponses.SEUILS.find(x=>x.cle===k),avant=seuilsGardes();
   let n;
   try{n=enregistrerSeuils({...seuilsAlerte().seuils,[k]:OrlySeuilsVue.lire(t.value)});}
-  // Le champ reprend la valeur gardée, puis la raison se lit sous lui (retrouvé par son seuil).
+  // Le champ reprend la valeur gardée, puis la raison se lit sous lui (retrouvé par son seuil). Refusée, elle n'est pas
+  // un pas de l'historique (évolution 37).
   catch(err){renderReglageSeuils(true);refuserAuChamp(t,err.message.replace(/^seuils d’alerte : /,''));return;}
-  toast(s.nom+' : '+(n[k]===null?'vide, aucune alerte':nombreFr(n[k])+' '+s.unite)+'.');
-  renderReglageSeuils(true);apresSeuils();
+  // Un pas de la pile des seuils (évolution 37), avant la notification : elle porte « Annuler ».
+  if(pileSeuils)pileSeuils.pas(avant);
+  toast(s.nom+' : '+(n[k]===null?'vide, aucune alerte':nombreFr(n[k])+' '+s.unite)+'.',{cle:'seuils'});
+  renderReglageSeuils(true);apresSeuils();majAnnuler();
 }
 function revenirSeuils(e){
   if(!e.target.closest('[data-seuils-defaut]'))return;
+  const avant=seuilsGardes();
   try{localStorage.removeItem(CLE_SEUILS);}catch(err){toast('Seuils non remis : '+err.message);return;}
-  toast('Seuils d’alerte : les défauts.');renderReglageSeuils(true);apresSeuils();
+  if(pileSeuils)pileSeuils.pas(avant);
+  toast('Seuils d’alerte : les défauts.',{cle:'seuils'});renderReglageSeuils(true);apresSeuils();majAnnuler();
 }
 /** Après un changement de seuil : ce qui en dépend se redessine (la Synthèse, les stocks, les commandes, les vols). */
 function apresSeuils(){
@@ -4764,6 +4817,22 @@ function exporter() {
 }
 
 
+/* Le rythme de travail, le temps de présence et une pause : reglages.js (commun avec la version 2) ne les dit que par
+ * « … enregistré(e). », une routine que notifications.js tait. Évolution 37 (PROMPT 45e ; charte, règle 19) : quand un tel
+ * geste a fait un pas, une notification dit ce qui a changé ; elle porte « Annuler », qui défait ce pas. */
+function direLeBareme(R){
+  if(!R||!window.OrlyReglagesDefaire||!window.OrlyNotif)return;
+  const changer=R.changer;
+  R.changer=function(fn,message,champ){
+    const v=this.version,r=changer.call(this,fn,message,champ);
+    if(this.version!==v&&OrlyNotif.ROUTINE.test(String(message||''))){
+      const t=OrlyReglagesDefaire.direBareme(this.undo[this.undo.length-1],this.etat);
+      if(t)OrlyNotif.notifier(t,{cle:'bareme'});
+    }
+    return r;
+  };
+}
+
 /* Les réglages sortent du panneau étroit de droite pour occuper toute la
  * largeur, comme le Centre des flux. On DÉPLACE le nœud existant : toutes les
  * liaisons se font par identifiant, elles continuent de fonctionner telles quelles. */
@@ -4827,6 +4896,7 @@ function installerCentreReglages() {
     change:()=>{suivreGestes();if(Sim.ateliers)Sim.ateliers.rendre();majDemarrage();if(Sim.vue)Sim.vue.recalculer();renderReglageHeuresSup();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();},
     notify:toast
   });
+  direLeBareme(Sim.reglages);
   // Les vols s'importent dans « Données › Vols » ; leurs horaires (décalage,
   // délai de chargement) se règlent dans « Simulation › Réglages de la simulation ».
   const volsDonnees=document.getElementById('vols-donnees');

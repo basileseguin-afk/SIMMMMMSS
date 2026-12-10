@@ -7,7 +7,8 @@
  *      interne si elle en est un (v1) ; sa partie, puis elle (v2).
  *   2. Annuler agit sur ce que la page ouverte modifie (les cases et équipes,
  *      le barème, le plan en édition), au bouton comme au clavier ; dans un
- *      champ de texte, Ctrl Z reste celui du champ.
+ *      champ de texte, Ctrl Z reste celui du champ. En version 1, « Réglages »
+ *      défait aussi les cases (évolution 37).
  *   3. Pendant l'édition du plan, la barre se replie et attend.
  *   4. Rien n'est coupé à 1 280 px, ni à 1 024 px (le plus petit écran visé).
  * v1 et v2. */
@@ -170,8 +171,12 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(await equipes(),n0+1,V+'le bouton Rétablir');
    // Le barème a son historique : sur sa page, Annuler défait le barème, pas les cases.
    // (v1 : la page des réglages de la simulation ; « Temps par vol par service » n'est plus une page — évolution 22 b.)
+   // v1, évolution 37 (PROMPT 45e) : tout réglage de « Réglages » se défait ; le matériel, les renforts d'un service à
+   // l'autre et les repas spéciaux y vivent dans l'historique des cases. Annuler y défait le dernier geste du barème, des
+   // cases, des horaires des vols ou des seuils : la case créée plus haut en est un.
    await nav.aller(page,v1?'rg-simulation':'rg-minutes');
-   assert.equal(await eteint('#btn-annuler'),await page.evaluate(()=>!Sim.reglages.undo.length),V+'Annuler suit l’historique du barème, pas celui des cases');
+   assert.equal(await eteint('#btn-annuler'),v1?false:await page.evaluate(()=>!Sim.reglages.undo.length),
+     V+(v1?'Annuler suit les historiques de « Réglages », celui des cases compris':'Annuler suit l’historique du barème, pas celui des cases'));
    const seuils=()=>page.evaluate(()=>Sim.reglages.etat.regime.seuils.length);
    const s0=await seuils();
    await page.evaluate(()=>Sim.reglages.changer(()=>{Sim.reglages.etat.regime.seuils.push({apres:900,duree:5});},'Pause ajoutée.'));await attendre();

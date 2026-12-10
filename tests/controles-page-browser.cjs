@@ -1,7 +1,9 @@
 /* « Contrôles » (version 1, évolution 22 d) — deux pages et un panneau en un, sur l'unité fictive, à 1 366 × 768.
  *   1. Les mêmes avis qu'avant la fusion, au même niveau : ceux que montraient le panneau « Problèmes », « Prêt à
  *      simuler ? » et « Contrôles détaillés ». Trois colonnes, « Bloquant », « À corriger », « Information ».
- *   2. La ligne d'état : où en est le calcul, le dernier réglage changé et son heure, un lien vers la Synthèse.
+ *   2. La ligne d'état : où en est le calcul, le dernier réglage changé et son heure, un lien vers la Synthèse. Elle tient
+ *      en moins de douze mots, même après la notification la plus longue de l'outil : le texte entier, derrière le « ? »
+ *      (évolution 37, PROMPT 45e).
  *   3. Chaque avis a un bouton nommé par sa destination, qui mène à la bonne page et au bon endroit.
  *   4. La pastille du menu compte les bloquants et les « à corriger », jamais les informations ; « C'est voulu ».
  *   5. Au-delà de trois, les informations sont repliées ; une colonne vide le dit en une phrase.
@@ -80,16 +82,34 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   assert.match(await etat.locator('.ct-calcul').innerText(),/^Le calcul est à jour$/);
   // Un réglage changé, annoncé : la ligne dit lequel, et son heure ; elle suit sans qu'on recharge.
   const avantGeste=await page.evaluate(()=>{const a=Sim.ateliers.state.ateliers.find(x=>x.type==='manuel');return {id:a.id,personnes:a.personnes};});
-  await page.evaluate(x=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id===x.id).personnes=x.personnes+1;},'Une personne de plus, pour le test.'),avantGeste);
+  await page.evaluate(x=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id===x.id).personnes=x.personnes+1;},'Une personne de plus, essai.'),avantGeste);
   await attendre(400);
-  assert.match(await etat.locator('.ct-dernier').innerText(),/^Dernier réglage changé à \d\d:\d\d : Une personne de plus, pour le test\.$/);
+  assert.match(await etat.locator('.ct-dernier').innerText(),/^Dernier réglage changé à \d\d:\d\d : Une personne de plus, essai\.$/);
   const heure=(await etat.locator('.ct-dernier').innerText()).match(/à (\d\d):(\d\d)/),maintenant=new Date();
   assert.ok(Math.abs((+heure[1]*60+ +heure[2])-(maintenant.getHours()*60+maintenant.getMinutes()))%1439<=2,'son heure est celle du geste : '+heure[0]);
   await page.evaluate(x=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id===x.id).personnes=x.personnes+2;},''),avantGeste);
   await attendre(400);
   assert.match(await etat.locator('.ct-dernier').innerText(),/^Dernier réglage changé à \d\d:\d\d : les équipes et les chemins$/,'sans annonce : ce que le geste règle');
-  // « Annuler », deux fois : l'unité revient à ses réglages.
-  await page.evaluate(()=>{Sim.ateliers.histoire(false);Sim.ateliers.histoire(false);});await attendre(400);
+  // Évolution 37 (PROMPT 45e) : la notification la plus longue de l'outil — un nom de compagnie qui change, ses vols suivis
+  // par une règle d'import (sim.js, `renommerCompagnie`), deux noms de 40 signes, le plus long que la fiche accepte. La
+  // ligne tient en moins de douze mots (comptés comme la charte les compte), « … » au bout ; le texte entier se lit
+  // derrière le « ? » de la page.
+  const nMots=t=>(String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu)||[]).length;
+  const A='AA BB CC DD EE FF GG HH II JJ KK LL MM N',B='OO PP QQ RR SS TT UU VV WW XX YY ZZ AB C';
+  assert.ok(A.length===40&&B.length===40);
+  const LONGUE=A+' s’appelle maintenant '+B+' : ses réglages et sa couleur suivent. Ses vols aussi : la règle « '+A+' = '+B
+    +' » est écrite dans les codes compagnie de « Règles d’import » (Programme des vols).';
+  await page.evaluate(([x,t])=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id===x.id).personnes=x.personnes+3;},t),[avantGeste,LONGUE]);
+  await attendre(400);
+  const ligne=lisse(await etat.locator('.ct-dernier').innerText());
+  assert.ok(nMots(ligne)<12,'la ligne du dernier réglage : '+nMots(ligne)+' mots, « '+ligne+' »');
+  assert.match(ligne,/^Dernier réglage changé à \d\d:\d\d : AA BB CC DD EE FF…$/,'coupée, « … » au bout');
+  await page.locator('#page-aide-btn').click();await attendre();
+  assert.equal(lisse(await page.locator('#page-aide #page-aide-dernier').innerText()).replace(/\s+/g,' ').trim(),
+    ligne.replace(/ : AA BB CC DD EE FF…$/,' : ')+LONGUE,'le texte entier, derrière le « ? »');
+  await page.locator('#page-aide-fermer').click();await attendre();
+  // « Annuler », trois fois : l'unité revient à ses réglages.
+  await page.evaluate(()=>{Sim.ateliers.histoire(false);Sim.ateliers.histoire(false);Sim.ateliers.histoire(false);});await attendre(400);
   assert.equal(await page.evaluate(x=>Sim.ateliers.state.ateliers.find(a=>a.id===x.id).personnes,avantGeste),avantGeste.personnes);
   // C'est une préférence de ce navigateur, hors de la sauvegarde : elle n'entre dans aucun état enregistré.
   assert.match(await page.evaluate(()=>localStorage.getItem('ory-ui-dernier-reglage')),/"domaine":"cases"/);
