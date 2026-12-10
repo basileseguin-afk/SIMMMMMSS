@@ -33,9 +33,12 @@
  *  en pause, posées avec les étiquettes. De loin (sous `ZOOM_DETAILS` pixels
  *  par mètre), les tables et les rayonnages redeviennent des boîtes, et les
  *  dalles, les coiffes et les marques des chariots ne se dessinent pas ; les
- *  ombres restent. RETOUCHE 52.1 : le dessus d'un chariot de repas ou
- *  d'équipement est à la couleur de sa sorte, de près comme de loin ; le
- *  seuil des détails passe de 14 à 10 pixels par mètre.
+ *  ombres restent. RETOUCHE 52.1 : le seuil des détails passe de 14 à 10
+ *  pixels par mètre. RETOUCHE 52.2 : un chariot d'inox porte la couleur de sa
+ *  compagnie (`tonDuChariot`) — de près, une pastille carrée sur une face
+ *  vue ; de loin, quand elle ferait moins de `PASTILLE_MIN` pixels, ou dans
+ *  une file serrée, où le voisin la cache, son dessus ; un chariot
+ *  d'équipement garde de près son bandeau.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -63,11 +66,17 @@
   /** Le socle sous le sol du site, de la route et de l'aire (m) ; le liseré d'une zone, en dedans de son bord (m) ; le pas des dalles (m). */
   const SOCLE = 0.4, LISERE = 0.25, DALLE = 2, SOUS_LE_SOCLE = new Set(['site', 'route', 'aire']);
   /**
-   * La marque d'un chariot selon sa sorte, de près : une étiquette carrée (repas), un bandeau en haut (équipement). Le dessus
-   * d'un chariot qui porte une marque est à la couleur de sa sorte, à tout zoom (RETOUCHE 52.1) ; le retour sale n'en porte
-   * pas, son corps entier est à sa couleur.
+   * La marque d'un chariot selon sa sorte, de près : un bandeau en haut (équipement), en plus de la pastille de sa compagnie
+   * (RETOUCHE 52.2 c : la couleur par sorte est écartée, le bleu des repas était celui du travail). Le retour sale n'en
+   * porte pas, son corps entier est à sa couleur.
    */
-  const MARQUES = { repas: 'carre', equipement: 'bandeau' };
+  const MARQUES = { equipement: 'bandeau' };
+  /**
+   * La pastille de la compagnie d'un chariot se dessine sur une face vue quand elle y fait au moins `PASTILLE_MIN` pixels de
+   * côté (de près) ; sur aucune (de loin), la couleur de la compagnie passe sur le dessus du chariot (RETOUCHE 52.2 c 3) —
+   * de près aussi quand un voisin la cache, dans une file serrée (`pastillesCachees`, direct-dessin.js).
+   */
+  const PASTILLE_MIN = 3;
   /** Le nom d'un atelier s'écrit à partir de ce zoom (pixels par mètre) : en dessous, il ne se lirait pas. */
   const ZOOM_NOMS = 30;
   /** Ce qui s'anime pendant la lecture : la vague d'un tunnel qui lave (rad/s, rad/m), les plateaux d'une ligne robotisée (m/s, un tous les 0,9 m). */
@@ -92,6 +101,8 @@
       lu: null, suivi: null, tons: {}, goulot: null,
       stats: { images: 0, ms: 0, dernier: 0 } };
     let ecran = { w: 0, h: 0, ...BANDES }, image = 0, anim = null, boites = null, cleBoites = '', perime = true, ateliers = null, circuleDe = null, battement = 0, ombresFixes = null, ombresDuMoment = null, zonesDe = null;
+    /** Le jeton de couleur de chaque compagnie, à cette image (`tonDuChariot`). */
+    const rangs = new Map();
     const largeurs = new Map(), pointeurs = new Map();
     let geste = null;
 
@@ -283,6 +294,20 @@
       return o.n;
     }
 
+    /**
+     * Le jeton de la couleur d'un chariot (RETOUCHE 52.2 c) : `sale` pour un retour sale ; sinon celui de sa compagnie
+     * (`cie-1` à `cie-12`, son rang de pastille : celui de pastilles.js, choix de l'utilisateur compris), ou `cie-neutre`
+     * quand il n'en a pas une (direct-scene.js `compagnieDuChariot`) ou que l'outil ne lui connaît pas de rang. Les rangs se
+     * relisent à chaque image (`rangs`, vidé au début du dessin) : un choix de couleur se voit à la suivante.
+     */
+    function tonDuChariot(o) {
+      if (o.ton === 'sale') return 'sale';
+      const cie = D().compagnieDuChariot(v.journee && v.journee.r, o);
+      if (!cie) return 'cie-neutre';
+      let t = rangs.get(cie);
+      if (!t) { const P = root.OrlyPastilles, rang = P && P.rang ? P.rang(cie) : null; t = rang ? 'cie-' + rang : 'cie-neutre'; rangs.set(cie, t); }
+      return t;
+    }
     function objet(o, p, devant, pal, anime) {
       // Un vol est suivi : ses lots, sa tournée et son avion restent nets ; les autres pâlissent (les personnes, un peu moins).
       if (anime.suivi && (o.quoi === 'chariot' || o.quoi === 'vehicule' || o.quoi === 'avion' || o.quoi === 'personne')) {
@@ -298,12 +323,18 @@
         const coiffe = proche ? pal.c('coiffe') : null; if (coiffe) n.coiffe++;
         G().personne(ctx, p, o.x, o.y, pal.c(o.ton), pal.ton(o.ton, 0.35), pal.c('peau'), pal.voile('texte', 0.16), o.bob, coiffe);
       } else if (o.quoi === 'chariot') {
-        // Un corps de métal, le même pour tous ; sa sorte se lit à son dessus, à sa couleur, à tout zoom, et de près à sa
-        // marque. Le retour sale : le corps entier à sa couleur.
-        const sale = o.ton === 'sale', sorte = MARQUES[o.ton] ? o.ton : null, forme = proche && sorte ? MARQUES[sorte] : null;
-        G().chariot(ctx, p, devant, o.x, o.y, sale ? pal.boite('sale') : pal.boite('chariot', sorte), forme ? { forme, couleur: pal.c(o.ton) } : null);
-        if (sorte) n.dessus++;
-        if (forme) n.marque++;
+        // RETOUCHE 52.2 (c) : un corps d'inox, le même pour tous, qui porte la couleur de sa compagnie — de près, une pastille
+        // carrée sur ses faces vues ; de loin (elle y ferait moins de PASTILLE_MIN pixels) ou cachée par son voisin, son dessus. De près, un
+        // chariot d'équipement garde son bandeau, en plus. Le retour sale : le corps entier à sa couleur, sans compagnie.
+        if (o.ton === 'sale') G().chariot(ctx, p, devant, o.x, o.y, pal.boite('sale'), null);
+        else {
+          // Dans une file serrée, le voisin cache la pastille : la couleur de la compagnie passe sur le dessus, de près aussi.
+          const cie = tonDuChariot(o), bandeau = proche && MARQUES[o.ton] ? pal.c(o.ton) : null, faces = anime.faces, dessus = !faces || anime.cachees.has(o);
+          G().chariot(ctx, p, devant, o.x, o.y, dessus ? pal.boite('chariot', cie) : pal.boite('chariot'), faces || bandeau ? { pastille: faces ? pal.c(cie) : null, faces, bandeau } : null);
+          if (faces) n.pastille++;
+          if (dessus) n.dessus++;
+          if (bandeau) n.marque++;
+        }
       } else if (o.quoi === 'vehicule') G().vehicule(ctx, p, devant, o.x, o.y, o.phase === 'retour' ? -1 : 1, o.type === 'vl', pal.boite('vehicule'), pal.boite('travail'));
       else if (o.quoi === 'avion') {
         if (!pale && o.alpha < 1) ctx.globalAlpha = Math.max(0, o.alpha);
@@ -368,8 +399,12 @@
       }
       const p = C().projecteur(v.cam, ecran), devant = C().facesDevant(v.cam), fond = C().mursDuFond(v.cam);
       // Ce qui se dessine à cette image, pour le contrôle : le zoom des détails est-il atteint, et combien de chaque détail.
-      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0, table: 0, rayonnage: 0, tapis: 0, voyant: 0, bande: 0, dessus: 0, marque: 0, coiffe: 0 };
-      v.details = compte;
+      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0, table: 0, rayonnage: 0, tapis: 0, voyant: 0, bande: 0, dessus: 0, pastille: 0, marque: 0, coiffe: 0 };
+      // La pastille d'un chariot : sur chacune de ses faces vues où elle fait au moins PASTILLE_MIN pixels de côté, de près.
+      const faces = proche ? G().facesPastille(p, devant, PASTILLE_MIN) : [], pastilleVue = faces.length > 0;
+      const cotePastille = Math.max(0, ...G().facesVues(devant).map(f => G().taillePastille(p, f)));
+      Object.assign(compte, { faces, cotePastille: Math.round(cotePastille * 100) / 100, pastilleVue });
+      v.details = compte; rangs.clear();
       // Le socle : une dalle épaisse sous le sol du site (et, du côté des avions, sous la route et l'aire) ; on en voit les tranches tournées vers l'œil.
       for (const s of v.decor.sols) if (SOUS_LE_SOCLE.has(s.ton)) { G().socle(ctx, p, devant, s.x, s.y, s.w, s.d, SOCLE, pal.boite('socle')); compte.socle++; }
       for (const s of v.decor.sols) G().sol(ctx, p, s.x, s.y, s.w, s.d, pal.c(TON_SOL[s.ton]), s.ton === 'zone' || s.ton === 'pause' ? pal.c('bordure') : null, 1);
@@ -394,7 +429,7 @@
       if (bouge) { const h = ts / 230; for (const q of v.personnes) q.bob = q.etat === 'auTravail' && !q.enChemin ? Math.sin(h + q.i * 1.7 + q.x) * 1.2 : 0; }
       if (!circuleDe || circuleDe.journee !== v.journee || circuleDe.t !== v.t || circuleDe.ilots !== v.ilots) {
         v.circule = D().circulation({ site: v.site, ilots: v.ilots, aire: v.aire, places: v.places, tranche: v.tranche }, v.journee, v.t);
-        circuleDe = { journee: v.journee, t: v.t, ilots: v.ilots };
+        circuleDe = { journee: v.journee, t: v.t, ilots: v.ilots, cachees: G().pastillesCachees(v.circule.chariots) };
       }
       const c = v.circule, suivi = v.suivi && LIRE() ? v.suivi : null, extras = v.extras ? v.extras(v) : null;
       const cle = [fond.x0, fond.x1, fond.y0, fond.y1].map(Number).join('');
@@ -414,7 +449,7 @@
       // Les lignes au travail : chacune par sa zone et son rang — plusieurs zones peuvent en porter (évolution 20 a). Le tapis
       // de chaque ligne se dessine, qu'elle travaille ou non.
       if (!zonesDe || zonesDe.site !== v.site) zonesDe = { site: v.site, par: new Map(v.site.zones.map(z => [z.id, z])) };
-      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zonesDe.par.get(o.zone).lignes[o.ref], suivi, proche, compte };
+      const anime = { h: bouge ? ts / 1000 : null, tunnels: new Set(c.tunnels), lignes: new Set(c.lignes.map(l => l.zone + ':' + l.ligne)), ligneDe: o => zonesDe.par.get(o.zone).lignes[o.ref], suivi, proche, compte, faces: pastilleVue ? faces : null, cachees: circuleDe.cachees };
       const mobiles = [].concat(v.personnes, c.pousseurs, c.chariots, c.vehicules, c.avions, extras || []);
       for (const o of C().ordre(v.cam, mobiles.length ? boites.concat(mobiles) : boites)) objet(o, p, devant, pal, anime);
       // Les étiquettes : celles des services, celles des avions et les mots posés dans la scène (« arrêté » devant un
@@ -593,7 +628,8 @@
         etiquettes: v.poses.filter(e => e.vol == null && !e.marque && !e.bulle).map(e => ({ id: e.id, x: e.x, y: e.y, w: e.w, h: e.h, titre: e.titre, lignes: e.lignes.slice(), compacte: !!e.compacte, ...(e.ton ? { ton: e.ton } : {}) })),
         vols: v.poses.filter(e => e.vol != null).map(e => ({ vol: e.vol, x: e.x, y: e.y, w: e.w, h: e.h, titre: e.titre, lignes: e.lignes.slice(), ton: e.ton || null })),
         circule: c ? { tranche: c.tranche, pousseurs: c.pousseurs.length, tunnels: c.tunnels.slice(), lignes: c.lignes.map(l => ({ ...l })), marques: v.marques.map(m => ({ ...m })),
-          chariots: c.chariots.map(o => ({ etat: o.etat, ton: o.ton, service: o.service, atelier: o.atelier ?? null, vol: o.vol ?? null, classe: o.classe ?? null, tunnel: o.tunnel ?? null, enChemin: !!o.enChemin, x: o.x, y: o.y })),
+          chariots: c.chariots.map(o => ({ etat: o.etat, ton: o.ton, service: o.service, atelier: o.atelier ?? null, vol: o.vol ?? null, classe: o.classe ?? null, tunnel: o.tunnel ?? null, enChemin: !!o.enChemin, x: o.x, y: o.y,
+            cie: D().compagnieDuChariot(v.journee && v.journee.r, o), couleur: tonDuChariot(o), pastilleCachee: !!(circuleDe && circuleDe.cachees && circuleDe.cachees.has(o)) })),
           vehicules: c.vehicules.map(o => ({ cle: o.cle, camion: o.camion, type: o.type, phase: o.phase, vols: o.vols.slice(), avance: o.avance, x: o.x, y: o.y })),
           avions: c.avions.map(o => ({ id: o.id, depart: o.depart, enRetard: o.enRetard, retard: o.retard, decolle: o.decolle, x: o.x, y: o.y })) } : null,
         aire: v.aire ? { x: v.aire.x, y: v.aire.y, w: v.aire.w, h: v.aire.h, places: v.aire.places.length } : null,

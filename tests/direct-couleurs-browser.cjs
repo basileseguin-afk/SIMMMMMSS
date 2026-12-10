@@ -8,7 +8,9 @@
  *        d'une table, le rayonnage, la machine, le mur) pèsent moins que les personnes : chacun a, contre ce sol, un
  *        contraste plus bas que celui de toute personne ;
  *  (b 2) un chariot d'inox, le même pour tous : loin de la couleur du travail et du retour sale, dans les deux thèmes ; en
- *        thème sombre, plus clair que le sol d'une zone sans être l'objet le plus clair de la scène.
+ *        thème sombre, plus clair que le sol d'une zone sans être l'objet le plus clair de la scène ;
+ *  (c)   le dessus coloré d'un chariot prend la couleur de sa compagnie (les douze rangs, le ton neutre), sans trait ; le
+ *        contraste de chaque pastille contre l'inox, et contre la face la plus claire d'un chariot, est affiché.
  * Les teintes se peignent comme dans la scène : le sol de la zone, puis le voile de sa teinte (TEINTE, direct-vue.js), lus
  * dans un canvas. Aucune couleur n'est écrite ici : les jetons calculés par le navigateur ; le test les affiche. */
 const assert=require('node:assert/strict'),path=require('node:path');
@@ -51,9 +53,14 @@ const MESURE=`((arg) => {
   // Les flancs d'un chariot : ses quatre faces, chacune à son ombre (pal.boite) ; contre le sol d'une zone et le couloir.
   const flancs = (({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 }))(pal.boite('chariot')), rv = OrlyDirectDessin.rvb;
   const contreSol = sol => Object.fromEntries(Object.entries(flancs).map(([f, c]) => [f, r2(ratio(rv(c), b[sol]))]));
-  const dessus = Object.fromEntries(['repas', 'equipement'].map(j => [j, rv(pal.boite('chariot', j).dessus).join(',') === b[j].join(',')]));
+  // RETOUCHE 52.2 (c) : de loin, le dessus d'un chariot à la couleur de sa compagnie (sans trait) ; de près, sa pastille
+  // sur l'inox — chacune des douze couleurs et le ton neutre, mesurés contre l'inox.
+  const CIES = [...Array.from({ length: 12 }, (_, i) => 'cie-' + (i + 1)), 'cie-neutre'];
+  const dessus = Object.fromEntries(CIES.map(j => { const t = pal.boite('chariot', j); return [j, rv(t.dessus).join(',') === b[j].join(',') && !t.arete]; }));
+  const claire = rv(pal.boite('chariot')[['x0', 'x1', 'y0', 'y1'].sort((f, g) => OrlyDirectDessin.OMBRES[f] - OrlyDirectDessin.OMBRES[g])[0]]);
+  const pastilles = { inox: Object.fromEntries(CIES.map(j => [j, r2(ratio(b[j], b.chariot))])), face: Object.fromEntries(CIES.map(j => [j, r2(ratio(b[j], claire))])) };
   const plusClair = Object.keys(b).filter(k => !(pal.alpha[k] < 1) && L(b[k]) > L(b.chariot));
-  return { lum: { chariot: L2('chariot'), sale: L2('sale'), zone: L2('zone') }, plusClair, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
+  return { lum: { chariot: L2('chariot'), sale: L2('sale'), zone: L2('zone') }, plusClair, pastilles, inoxArete: !!pal.boite('chariot').arete, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
     flancs: { zone: contreSol('zone'), couloir: contreSol('couloir') }, dessus, zone, chroma: r2(Math.hypot(lab(zone)[1], lab(zone)[2])), sol: { neutre: N, attend: A, coince: R }, ecarts: { neutreAttend: r2(de00(N, A)), neutreCoince: r2(de00(N, R)), attendCoince: r2(de00(A, R)) }, meubles,
     contrastes: contre(['travail', 'attente', 'neutre', 'repas', 'equipement', 'sale']), jetons: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.join(',') + (pal.alpha && pal.alpha[k] < 1 ? ' / ' + pal.alpha[k] : '')])) };
 })`;
@@ -86,8 +93,10 @@ const MESURE=`((arg) => {
     assert.ok(r.lum.chariot>r.lum.zone,V+'l’inox plus clair que le sol d’une zone ('+r.lum.chariot+' contre '+r.lum.zone+')');
     assert.ok(r.plusClair.some(k=>['coiffe','travail','attente','neutre'].includes(k)),V+'l’inox n’est pas l’objet le plus clair : '+r.plusClair.join(', '));
    }
-   assert.deepEqual(r.dessus,{repas:true,equipement:true},V+'le dessus d’un chariot de repas, d’équipement, à la couleur de sa sorte');
-   lignes.push(theme+' — sol '+r.zone+' ; chariot '+r.jetons.chariot+' (luminance '+r.lum.chariot+', sol '+r.lum.zone+') : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles));
+   // (c) Le dessus coloré d'un chariot : la couleur de la compagnie, sans trait ; le dessus d'inox, avec son trait.
+   assert.ok(Object.values(r.dessus).every(Boolean)&&Object.keys(r.dessus).length===13,V+'le dessus d’un chariot à la couleur de sa compagnie, sans trait : '+JSON.stringify(r.dessus));
+   assert.ok(r.inoxArete,V+'le dessus d’inox a son trait');
+   lignes.push(theme+' — sol '+r.zone+' ; chariot '+r.jetons.chariot+' (luminance '+r.lum.chariot+', sol '+r.lum.zone+') : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles)+' ; pastilles contre l’inox '+JSON.stringify(r.pastilles.inox)+', contre sa face la plus claire '+JSON.stringify(r.pastilles.face));
   }
   assert.deepEqual(erreurs,[]);
   console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince pas sous la base ; personnes, bulles et retour sale à 3 pour 1 au moins contre le sol d’une zone ; les meubles sous les personnes ; l’inox loin du travail, du texte et du sale, dans les deux thèmes\n  '+lignes.join('\n  '));

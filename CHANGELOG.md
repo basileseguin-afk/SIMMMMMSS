@@ -157,6 +157,31 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     `tests/direct-circulation-browser.cjs` (le dessus d'un tunnel se lit à sa
     couleur la plus fréquente : un point peut tomber sur le joint de deux
     modules).
+  - **(c) Un chariot porte la couleur de sa compagnie.** Son corps est en inox,
+    le même pour tous. De près, une pastille carrée à la couleur de sa
+    compagnie — celle de sa pastille dans tout l'outil, par son rang
+    (`pastilles.js`), choix de l'utilisateur compris, dans les deux thèmes
+    (`--dv-cie-1` à `--dv-cie-12`, faits des `--pa-…` de `visuel.css`) — sur
+    chaque face vue où elle fait au moins 3 pixels ; sur aucune (de loin), la
+    couleur passe sur son dessus. Dans une file serrée, où le voisin cache la
+    pastille, le dessus porte la couleur de près aussi. Un chariot
+    d'équipement garde de près son bandeau, en plus ; le retour sale ne
+    change pas. La compagnie : celle de la commande d'un lot en file, celle
+    des commandes d'un lot en cours si elles sont toutes de la même, sinon
+    celle de son vol ; sans compagnie (un lot de plusieurs compagnies), le ton
+    neutre des pastilles (`--dv-cie-neutre`). En thème sombre, l'inox fonce un
+    peu, pour que chaque pastille tienne 3 pour 1 contre la face la plus
+    claire. La légende : « chariot : à la couleur de sa compagnie »,
+    « équipement : un bandeau en plus » (`direct-scene.js`
+    `compagnieDuChariot`, `direct-dessin.js` `facesPastille`,
+    `taillePastille`, `pastillesCachees`, `chariot`, `direct-vue.js`
+    `tonDuChariot`, `PASTILLE_MIN`, `direct.css`, `index.html`). Tests :
+    `tests/direct-compagnie.test.cjs` (nouveau), `tests/direct-dessin.test.cjs`,
+    `tests/direct-details-browser.cjs` (de près la pastille, de loin le
+    dessus, à quatre caps, deux thèmes ; deux compagnies, deux couleurs ; un
+    choix de couleur se voit, ↶ le défait), `tests/direct-couleurs-browser.cjs`,
+    `tests/direct-legende-browser.cjs`, `tests/direct-lire-browser.cjs`,
+    `tests/direct-jetons.test.cjs` (les `--pa-…` sont des jetons du visuel).
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

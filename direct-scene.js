@@ -777,6 +777,33 @@
     return out;
   }
 
+  /** Les compagnies du résultat, par id : celle de chaque commande (`r.classes`) et celle de chaque vol (`r.vols`). */
+  const INDEX_CIES = new WeakMap();
+  function indexCompagnies(r) {
+    let x = INDEX_CIES.get(r);
+    if (!x) {
+      const nom = c => (c == null ? '' : String(c).trim());
+      x = { classes: new Map((r.classes || []).map(c => [c.id, nom(c.cie)])), vols: new Map((r.vols || []).map(v => [v.id, nom(v.cie)])) };
+      INDEX_CIES.set(r, x);
+    }
+    return x;
+  }
+  /**
+   * La compagnie d'un chariot (RETOUCHE 52.2 c 5), lue dans le résultat `r` : un lot en file, celle de sa commande
+   * (`classe`) ; un lot en cours, celle de ses commandes (`classes`) si elles sont toutes de la même ; un lot sans commande
+   * connue, celle de son vol (`vol`). null pour un retour sale (il ne change pas), pour un lot de commandes de plusieurs
+   * compagnies et pour un chariot que rien ne rattache à une compagnie : la scène leur donne le ton neutre. Rien n'est
+   * ajouté aux chariots de `circulation` : la compagnie se lit au moment du dessin.
+   */
+  function compagnieDuChariot(r, o) {
+    if (!r || !o || o.quoi !== 'chariot' || o.ton === 'sale') return null;
+    const x = indexCompagnies(r), ids = o.classes || (o.classe != null ? [o.classe] : []);
+    const cies = new Set(ids.map(id => x.classes.get(id) || ''));
+    if (cies.size > 1) return null;
+    const une = cies.size ? [...cies][0] : '';
+    return une || (o.vol != null && x.vols.get(o.vol)) || null;
+  }
+
   /** Le texte d'une étiquette, en pixels : toujours les mêmes, à tout zoom et à tout angle. */
   const ETIQUETTE = { titre: 12.5, ligne: 11.5, marge: 7, interligne: 15 };
   /** Une étiquette compacte (un avion) : une ligne de 11 px, dans une pastille de 18 px. */
@@ -821,7 +848,7 @@
     return poses.filter((r, i) => !refusees.has(i));
   }
 
-  const api = { H, MUR, TRONCON, ETIQUETTE, COMPACTE, BULLE, BULLES_PAR_ZONE, SIGNES, TON_BULLE, HAUT_BULLE, bulles, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
+  const api = { compagnieDuChariot, H, MUR, TRONCON, ETIQUETTE, COMPACTE, BULLE, BULLES_PAR_ZONE, SIGNES, TON_BULLE, HAUT_BULLE, bulles, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
     ROUTE, AVION, PAS_FILE, aireDe, bandeDeFile, placesDeFile, placesDansIlot, circulation, etiquettesDesVols, avanceDuConvoi,
     posteParDefaut, posteDe, avecPostes, tablesPour, formeIlot, ilots, placeDe, meublesDe, ancreDuNom, MARCHE, TON_ETAT, ORDRE_ETATS, etatDe, surChemin, placePause, personnages };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -5,8 +5,9 @@
  *    des objets du décor, des chariots), est un jeton de la palette (`JETONS`, direct-dessin.js) — un nom inconnu
  *    prendrait un gris écrit en dur ;
  *  - chaque jeton de la palette est déclaré dans direct.css, et chaque déclaration `--dv-…` (thème clair et thème sombre)
- *    n'est faite que de jetons (`var(--ds-…)`, `var(--dv-…)`), de `color-mix(in srgb, …)` et de `transparent` ; chaque
- *    jeton `--ds-…` qu'elle lit est déclaré dans les deux thèmes du visuel ;
+ *    n'est faite que de jetons (`var(--ds-…)`, `var(--dv-…)`, et depuis la RETOUCHE 52.2 les couleurs des compagnies
+ *    `var(--pa-…)`), de `color-mix(in srgb, …)` et de `transparent` ; chaque jeton `--ds-…` ou `--pa-…` qu'elle lit est
+ *    déclaré dans les deux thèmes du visuel ;
  *  - aucun code hexadécimal ni fonction de couleur à valeurs dans `direct-*.js` (la règle 12 tient déjà par
  *    tests/charte-couleurs.test.cjs pour tous les scripts ; ce test le redit pour la vue en relief). */
 const test = require('node:test');
@@ -63,9 +64,9 @@ test('jetons : chaque jeton est déclaré dans direct.css, fait des jetons du vi
   for (const [theme, decl] of [['clair', CLAIR], ['sombre', SOMBRE]]) for (const [nom, valeur] of decl) {
     const V2 = theme + ', ' + nom + ' : ' + valeur;
     assert.doesNotMatch(valeur, /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey)\b/, V2 + ' : aucune couleur en dur');
-    const reste = valeur.replace(/var\(--(?:ds|dv)-[\w-]+\)/g, '').replace(/color-mix\(in srgb\s*,/g, '').replace(/transparent|\d+(?:\.\d+)?%|[\s,()]/g, '');
+    const reste = valeur.replace(/var\(--(?:ds|dv|pa)-[\w-]+\)/g, '').replace(/color-mix\(in srgb\s*,/g, '').replace(/transparent|\d+(?:\.\d+)?%|[\s,()]/g, '');
     assert.equal(reste, '', V2 + ' : rien que des jetons, color-mix et transparent');
-    for (const m of valeur.matchAll(/var\((--ds-[\w-]+)\)/g)) assert.ok(declare(m[1], false) && declare(m[1], true), V2 + ' : ' + m[1] + ' est un jeton du visuel, dans les deux thèmes');
+    for (const m of valeur.matchAll(/var\((--(?:ds|pa)-[\w-]+)\)/g)) assert.ok(declare(m[1], false) && declare(m[1], true), V2 + ' : ' + m[1] + ' est un jeton du visuel, dans les deux thèmes');
     for (const m of valeur.matchAll(/var\((--dv-[\w-]+)\)/g)) assert.ok(CLAIR.has(m[1]), V2 + ' : ' + m[1] + ' est déclaré');
   }
   for (const nom of SOMBRE.keys()) assert.ok(CLAIR.has(nom), nom + ' : le thème sombre ne change qu’un jeton déclaré');

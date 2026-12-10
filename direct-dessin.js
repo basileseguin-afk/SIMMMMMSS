@@ -11,13 +11,14 @@
  *  métier — le socle du site, les dalles, une ombre au sol sous chaque boîte,
  *  une table à plateau et pieds, des rayonnages à trois niveaux et leurs
  *  cartons, le tapis d'une ligne, le voyant de son bras, la bande d'un
- *  tunnel, le corps de métal d'un chariot et sa marque, la coiffe d'une
- *  personne, les bulles des états. RETOUCHE 52.1 : le dessus d'un chariot
- *  de repas ou d'équipement prend la couleur de sa sorte (`pal.boite(nom,
- *  dessus)`), à tout zoom. RETOUCHE 52.2 : un trait fin cerne le dessus de
- *  chaque boîte (`ARETE`). Chaque détail se pose sur les faces
- *  tournées vers l'œil (`devant`) : aucun angle n'est écrit ici. Aucun ne
- *  montre une quantité : le motif des cartons est le même partout.
+ *  tunnel, le corps d'un chariot et ses marques, la coiffe d'une
+ *  personne, les bulles des états. RETOUCHE 52.2 : un trait fin cerne le
+ *  dessus de chaque boîte (`ARETE`) ; un chariot d'inox porte la couleur de
+ *  sa compagnie — de près, une pastille carrée sur ses faces vues
+ *  (`facesPastille`) ; de loin, son dessus (`pal.boite(nom, dessus)`). Chaque
+ *  détail se pose sur les faces tournées vers l'œil (`devant`) : aucun angle
+ *  n'est écrit ici. Aucun ne montre une quantité : le motif des cartons est
+ *  le même partout.
  *
  *  Les couleurs viennent des jetons de direct.css, eux-mêmes tirés de ceux
  *  de ds.css : elles suivent le thème, clair ou sombre.
@@ -28,7 +29,9 @@
   /** Les jetons de couleur de la scène (`--dv-<nom>`, direct.css). */
   const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'arete', 'pause', 'mur', 'machine', 'tapis', 'bande', 'bras', 'eteint',
     'rayonnage', 'carton', 'table', 'plateau', 'pied', 'chariot', 'peau', 'coiffe', 'travail', 'attente', 'neutre',
-    'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion'];
+    'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion',
+    // La couleur d'une compagnie (RETOUCHE 52.2 c) : les douze des pastilles de l'outil, par rang, et le ton neutre.
+    ...Array.from({ length: 12 }, (_, i) => 'cie-' + (i + 1)), 'cie-neutre'];
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
   const OMBRES = { x1: 0.30, y1: 0.16, x0: 0.22, y0: 0.36 };
   /**
@@ -64,7 +67,7 @@
    * La palette de la scène, lue dans la page : chaque jeton `--dv-<nom>` de l'hôte, calculé par le navigateur pour le
    * thème courant. `pal.c(nom)` : la couleur (transparente si son jeton l'est : l'ombre) ; `pal.ton(nom, f)` : assombrie
    * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom, dessus)` : les tons des faces d'une boîte — son dessus du ton `dessus`
-   * s'il est donné (le dessus d'un chariot, à la couleur de sa sorte), et le trait de son dessus (`arete`, RETOUCHE 52.2) —
+   * s'il est donné (le dessus d'un chariot, de loin, à la couleur de sa compagnie), et le trait de son dessus (`arete`, RETOUCHE 52.2) —
    * sauf sur un dessus coloré : il ne se perd pas sur le sol, et de loin, sur un dessus de deux pixels, le trait le mangerait ;
    * `pal.voile(nom, a)` : la couleur, transparente.
    */
@@ -267,29 +270,56 @@
   /** Un chariot : une boîte de 0,6 m sur 0,48, haute de 0,85, posée à 10 cm du sol (sur ses roues). */
   const CHARIOT = { w: 0.6, d: 0.48, z: 0.1, h: 0.85 };
   /**
-   * Ses marques (m) : l'étiquette carrée, de 22 cm de côté, à 10 cm sous le haut d'une face (au-dessus du chariot voisin
-   * d'une file, qui cache le bas de la face) ; le bandeau, haut de 17 cm, en haut de ses faces vues.
+   * Ses marques (m), RETOUCHE 52.2 : la pastille de sa compagnie, carrée, de 22 cm de côté, à 15 cm sous le haut de ses
+   * faces (au-dessus du chariot voisin d'une file, qui cache le bas de la face ; sous le bandeau) ; le bandeau d'un chariot
+   * d'équipement, haut de 12 cm, en haut de ses faces vues.
    */
-  const MARQUE = { carre: 0.22, sousLeHaut: 0.1, bandeau: 0.17 };
+  const MARQUE = { carre: 0.22, sousLeHaut: 0.15, bandeau: 0.12 };
+  /** La largeur à l'écran (px) d'un mètre le long du bord au sol de la face f. */
+  const largeurDe = (p, f) => Math.abs(f[0] === 'y' ? p.x(1, 0) - p.x(0, 0) : p.x(0, 1) - p.x(0, 0));
+  /** La taille à l'écran (px) de la pastille sur la face f : le plus petit de ses deux côtés, sa largeur et sa hauteur. */
+  const taillePastille = (p, f) => (f ? MARQUE.carre * Math.min(largeurDe(p, f), p.haut) : 0);
+  /**
+   * Les faces où poser la pastille d'un chariot : chaque face vue où elle fait au moins `min` pixels de côté à l'écran.
+   * Chacune de ses faces vues la porte : dans une file serrée, le voisin cache l'une, l'autre se voit.
+   */
+  const facesPastille = (p, devant, min) => facesVues(devant).filter(f => taillePastille(p, f) >= min);
+  /**
+   * Les chariots dont un voisin cache la pastille, à tout angle (RETOUCHE 52.2 c) : un autre chariot posé (pas en chemin)
+   * qui chevauche sa profondeur (|dy| < d) et passe sur sa pastille (|dx| < w/2 + son demi-côté) — dans une file serrée,
+   * chacun couvre les faces de son voisin. La couleur de leur compagnie passe alors sur leur dessus, de près aussi : leur
+   * pastille ne ferait pas 3 pixels à l'écran. Rend un Set ; rien n'est ajouté aux chariots.
+   */
+  function pastillesCachees(chariots) {
+    const poses = (chariots || []).filter(o => o.quoi === 'chariot' && !o.enChemin), dx = CHARIOT.w / 2 + MARQUE.carre / 2, dy = CHARIOT.d;
+    const cle = (i, j) => i + ':' + j, grille = new Map(), out = new Set();
+    for (const o of poses) { const k = cle(Math.floor(o.x / dx), Math.floor(o.y / dy)); if (!grille.has(k)) grille.set(k, []); grille.get(k).push(o); }
+    for (const o of poses) {
+      const i = Math.floor(o.x / dx), j = Math.floor(o.y / dy);
+      voisins: for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const q of grille.get(cle(a, b)) || [])
+        if (q !== o && Math.abs(q.x - o.x) < dx && Math.abs(q.y - o.y) < dy) { out.add(o); break voisins; }
+    }
+    return out;
+  }
   /** La boîte d'un chariot en (x, y) : [x, y, z, w, d, h]. */
   const chariotBoite = (x, y) => [x - CHARIOT.w / 2, y - CHARIOT.d / 2, CHARIOT.z, CHARIOT.w, CHARIOT.d, CHARIOT.h];
   /**
-   * Un chariot en (x, y). `tons` : son corps et son dessus (pal.boite) ; `marque` : sa sorte, s'il en porte une — { forme: 'carre', couleur } : une
-   * petite étiquette carrée sur une face vue ; { forme: 'bandeau', couleur } : un bandeau en haut de ses faces vues.
+   * Un chariot en (x, y). `tons` : son corps et son dessus (pal.boite) ; `marque` : ce qu'il porte sur ses faces, s'il porte
+   * quelque chose — { bandeau } : la couleur d'un bandeau en haut de ses faces vues (l'équipement) ; { pastille, faces } : la
+   * couleur de la pastille carrée de sa compagnie, sur chacune des faces `faces` (`facesPastille`).
    */
   function chariot(ctx, p, devant, x, y, tons, marque) {
     const [bx, by, z, w, d, h] = chariotBoite(x, y);
     boite(ctx, p, devant, bx, by, z, w, d, h, tons);
     if (!marque) return;
-    if (marque.forme === 'carre') {
-      const f = faceVue(devant); if (!f) return;
-      const u = MARQUE.carre / longueurDe(f, w, d) / 2, haut = z + h - MARQUE.sousLeHaut;
-      surFace(ctx, p, bord(f, bx, by, w, d), 0.5 - u, 0.5 + u, haut - MARQUE.carre, haut, marque.couleur);
-    } else {
+    if (marque.bandeau) {
       ctx.beginPath();
       for (const f of facesVues(devant)) morceau(ctx, p, bord(f, bx, by, w, d), 0, 1, z + h - MARQUE.bandeau, z + h);
-      ctx.fillStyle = marque.couleur; ctx.fill();
+      ctx.fillStyle = marque.bandeau; ctx.fill();
     }
+    if (!marque.pastille) return;
+    const haut = z + h - MARQUE.sousLeHaut;
+    for (const f of marque.faces || []) { const u = MARQUE.carre / longueurDe(f, w, d) / 2; surFace(ctx, p, bord(f, bx, by, w, d), 0.5 - u, 0.5 + u, haut - MARQUE.carre, haut, marque.pastille); }
   }
 
   /**
@@ -376,7 +406,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, SOLEIL, ARETE, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
+  const api = { JETONS, OMBRES, SOLEIL, ARETE, facesPastille, taillePastille, pastillesCachees, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
     ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette, bulle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;

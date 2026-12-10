@@ -80,3 +80,35 @@ test('le socle, une boîte sans dessus, n’a pas de trait', () => {
   G.socle(ctx, PROJ, { x0: true, y0: true }, 0, 0, 4, 4, 0.4, TONS);
   assert.deepEqual(traits, []);
 });
+
+/* RETOUCHE 52.2 (c) — la pastille d'un chariot : sa taille à l'écran, les faces qui la portent, les chariots dont un
+ * voisin la cache (une file serrée), et son dessin sur l'inox. */
+const proj = (zoom, cap, site) => { const r = Math.PI / 180, ca = Math.cos(cap * r), sa = Math.sin(cap * r), se = Math.sin(site * r), ce = Math.cos(site * r);
+  return { x: (x, y) => zoom * (ca * x - sa * y), y: (x, y, z) => zoom * (sa * se * x + ca * se * y) - zoom * ce * (z || 0), haut: zoom * ce, sol: zoom, aplat: se }; };
+
+test('la pastille : 22 cm, le plus petit de ses côtés à l’écran ; posée sur chaque face vue où elle fait 3 px au moins', () => {
+  const p = proj(22, 45, 30);
+  assert.ok(Math.abs(G.taillePastille(p, 'y0') - 0.22 * 22 * Math.SQRT1_2) < 1e-9, 'à 45°, sa largeur');
+  assert.ok(Math.abs(G.taillePastille(proj(22, 0, 70), 'y0') - 0.22 * 22 * Math.cos(70 * Math.PI / 180)) < 1e-9, 'à 70°, sa hauteur');
+  assert.equal(G.taillePastille(p, null), 0);
+  assert.deepEqual(G.facesPastille(p, { x1: true, y1: true }, 3), ['x1', 'y1'], 'les deux faces vues, à 3,4 px');
+  assert.deepEqual(G.facesPastille(proj(9, 45, 30), { x1: true, y1: true }, 3), [], 'de loin, aucune');
+  assert.deepEqual(G.facesPastille(proj(22, 5, 30), { x1: true, y1: true }, 3), ['y1'], 'presque de face : la face large seule');
+});
+
+test('une file serrée : chaque chariot qu’un voisin chevauche a sa pastille cachée ; un chariot seul ou en chemin, non', () => {
+  const c = (x, y, o) => ({ quoi: 'chariot', ton: 'repas', x, y, ...o });
+  const serree = [c(0, 0), c(0.3, 0), c(0.6, 0)], large = [c(5, 0), c(5.85, 0)], rangs = [c(10, 0), c(10, 0.7)], chemin = [c(20, 0), c(20.2, 0, { enChemin: true })];
+  const cachees = G.pastillesCachees([...serree, ...large, ...rangs, ...chemin]);
+  assert.deepEqual(serree.map(o => cachees.has(o)), [true, true, true]);
+  assert.deepEqual([...large, ...rangs, ...chemin].map(o => cachees.has(o)), [false, false, false, false, false, false]);
+});
+
+test('un chariot : le bandeau en haut de ses faces vues, puis sa pastille sur chacune des faces données', () => {
+  const { ctx, remplis } = contexteTraits();
+  G.chariot(ctx, PROJ, { x0: true, y0: true }, 0, 0, TONS, { bandeau: 'B', pastille: 'P', faces: ['x0', 'y0'] });
+  assert.deepEqual(remplis, ['X0', 'Y0', 'D', 'B', 'P', 'P']);
+  const seul = contexteTraits();
+  G.chariot(seul.ctx, PROJ, { x0: true, y0: true }, 0, 0, TONS, { bandeau: null, pastille: null, faces: null });
+  assert.deepEqual(seul.remplis, ['X0', 'Y0', 'D'], 'de loin : ni bandeau ni pastille');
+});

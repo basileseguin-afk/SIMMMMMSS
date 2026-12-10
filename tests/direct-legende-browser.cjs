@@ -9,8 +9,10 @@
  *     son panneau et referme l'aide ; Échap et « Fermer » referment l'aide ;
  *   — la toile garde sa place et sa taille, l'aide ouverte ou fermée ; « Plein écran » garde l'aide ouverte ;
  *   — à plat, la page n'a pas de « ? » (le plan a sa légende) ;
- *   — RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte ;
- *     (c) la ligne des bulles « … » dit « par équipe ou par service », en moins de 12 mots.
+ *   — RETOUCHE 52.1 (c) : la ligne des bulles « … » dit « par équipe ou par service », en moins de 12 mots ;
+ *   — RETOUCHE 52.2 (c 6) : le petit chariot d'inox porte la pastille carrée d'une compagnie, à sa couleur (celle de la
+ *     scène) ; la ligne dit « à la couleur de sa compagnie », en moins de 12 mots ; le chariot d'équipement a son bandeau
+ *     en plus.
  * Chaque étape attend son effet, pas un délai. Unité, équipes et vols fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -19,7 +21,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const ANCIENNE_CLE='ory-ui-direct-legende';
 // Évolution 40 : la légende garde ses mots et gagne les deux signes des bulles, entre les personnes et ce qui circule.
-const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe ou par service','II en pause : leur nombre, sur l’aire de pause','repas','équipement','retour sale'];
+const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe ou par service','II en pause : leur nombre, sur l’aire de pause','chariot : à la couleur de sa compagnie','équipement : un bandeau en plus','retour sale'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  try{
@@ -64,9 +66,12 @@ const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… 
     assert.deepEqual(e1.dessus,['direct-cmd'],V+'rien de plus sur la toile');
     const lue=await page.evaluate(()=>({items:[...document.querySelectorAll('#direct-legende > span:not(.dl-sep):not(.dl-tranche)')].map(s=>s.textContent.trim()),
       tranche:document.getElementById('direct-tranche').textContent,note:document.getElementById('direct-note').innerText,aide:document.getElementById('direct-aide').innerText,
-      couleurs:['.dl-travail','.dl-attente','.dl-neutre','.dl-repas','.dl-equipement','.dl-sale'].map(s=>getComputedStyle(document.querySelector('#direct-legende '+s)).backgroundColor),
+      couleurs:['.dl-travail','.dl-attente','.dl-neutre','.dl-pastille','.dl-equipement','.dl-sale'].map(s=>getComputedStyle(document.querySelector('#direct-legende '+s)).backgroundColor),
       titre:document.querySelector('.page-aide-corps[data-sous="j-plan"] h3').textContent,
-      dessus:['repas','equipement'].map(k=>[getComputedStyle(document.querySelector('#direct-legende .dl-c-'+k)).backgroundImage,getComputedStyle(document.querySelector('#direct-legende .dl-'+k)).backgroundColor])}));
+      // Le petit chariot : son corps d'inox et ses pastilles, aux couleurs de la scène (les jetons --dv-… de la légende).
+      chariot:(()=>{const l=document.getElementById('direct-legende'),cs=getComputedStyle(l),sonde=document.createElement('span');l.appendChild(sonde);
+        const lu=j=>{sonde.style.color='var(--dv-'+j+')';return getComputedStyle(sonde).color;};
+        const r={corps:getComputedStyle(l.querySelector('.dl-chariot')).backgroundColor,inox:lu('chariot'),pastilles:[...l.querySelectorAll('.dl-pastille')].map(e=>getComputedStyle(e).backgroundColor),cies:[lu('cie-1'),lu('cie-8')]};sonde.remove();return r;})()}));
     assert.deepEqual(lue.items,ORDRE,V+'les personnes, puis ce qui circule');
     // RETOUCHE 52.1 (c) : la ligne des bulles « … » dit la règle d'une zone chargée en moins de 12 mots.
     assert.ok(ORDRE[3].replace(/[…:,]/g,' ').split(/\s+/).filter(Boolean).length<12,V+'la ligne des bulles « … » en moins de 12 mots');
@@ -76,8 +81,11 @@ const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… 
     assert.match(lue.aide,/Glisser : se déplacer/,V+'les gestes de la caméra');
     assert.ok(lue.couleurs.every(c=>c&&c!=='rgba(0, 0, 0, 0)'),V+'chaque pastille a sa couleur : '+lue.couleurs.join(', '));
     assert.equal(new Set(lue.couleurs.slice(3)).size,3,V+'trois couleurs pour ce qui circule');
-    // RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte.
-    for(const [image,couleur] of lue.dessus)assert.ok(image.startsWith('linear-gradient('+couleur),V+'le dessus du petit chariot à sa couleur : '+image);
+    // RETOUCHE 52.2 (c 6) : un chariot d'inox, la pastille d'une compagnie à sa couleur ; « à la couleur de sa compagnie »
+    // en moins de 12 mots.
+    assert.equal(lue.chariot.corps,lue.chariot.inox,V+'le petit chariot en inox');
+    assert.deepEqual(lue.chariot.pastilles,lue.chariot.cies,V+'ses pastilles aux couleurs de compagnie de la scène');
+    assert.ok(ORDRE[5].includes('à la couleur de sa compagnie')&&ORDRE[5].replace(/[…:,]/g,' ').split(/\s+/).filter(Boolean).length<12,V+'« à la couleur de sa compagnie », en moins de 12 mots');
 
     // 3. Un seul panneau à côté : « En ce moment › » rouvre son panneau et referme l'aide ; le « ? » fait l'inverse.
     await page.locator('#btn-en-ce-moment').click();

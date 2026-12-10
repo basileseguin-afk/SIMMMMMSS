@@ -153,12 +153,12 @@ const hh=t=>{const m=((Math.round(t)%1440)+1440)%1440;return String(Math.floor(m
   await aLHeure(tard.depart+5);
   const e5=await dessinee(),avion=e5.circule.avions.find(a=>a.id===tard.id);
   assert.ok(avion,'l’avion du vol en retard est là');
-  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran, lue à son dessus. Son corps est de
-  // métal (évolution 40) ; son dessus est à la couleur de sa sorte, de près comme de loin (RETOUCHE 52.1) — celui d'un
-  // retour sale, à la sienne : sa pâleur s'y lit de nouveau, comme avant l'évolution 40.
+  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran, lue là où il la porte. Son corps est
+  // d'inox ; la couleur de sa compagnie est sur sa pastille de près, sur son dessus de loin (RETOUCHE 52.2) — un retour
+  // sale a le corps entier à la sienne : sa pâleur s'y lit, comme avant l'évolution 40.
   const autre=await page.evaluate(vol=>{const v=Sim.direct,s=OrlyDirectLire.suivi(v.journee,vol),e=v.etatVue(),pris=[...e.etiquettes,...e.vols,...e.circule.marques];
-    const C=OrlyDirectDessin.CHARIOT;
-    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin)continue;const p=v.ecranDe(o.x,o.y,C.z+C.h);
+    const C=OrlyDirectDessin.CHARIOT,M=OrlyDirectDessin.MARQUE,d=e.details,f=d.pastilleVue?d.faces[0]:null,milieu={x0:[-C.w/2,0],x1:[C.w/2,0],y0:[0,-C.d/2],y1:[0,C.d/2]};
+    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin)continue;const p=f&&o.ton!=='sale'?v.ecranDe(o.x+milieu[f][0],o.y+milieu[f][1],C.z+C.h-M.sousLeHaut-M.carre/2):v.ecranDe(o.x,o.y,C.z+C.h);
       if(pris.some(q=>p[0]>=q.x-4&&p[0]<=q.x+q.w+4&&p[1]>=q.y-4&&p[1]<=q.y+q.h+4))continue;
       if(v.circule.chariots.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<0.75)||v.personnes.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<1))continue;
       return {X:p[0],Y:p[1]};}
