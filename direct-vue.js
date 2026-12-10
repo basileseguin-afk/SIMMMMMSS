@@ -603,7 +603,7 @@
         ilots: v.ilots.map(i => ({ atelier: i.atelier, service: i.service, zone: i.zone, poste: i.poste, tables: i.tables.length, places: i.places.length, echelle: i.echelle })),
         personnes: v.personnes.map(q => ({ atelier: q.atelier, etat: q.etat, ton: q.ton, hors: !!q.hors, enChemin: !!q.enChemin, x: q.x, y: q.y })), noms: v.noms.map(n => n.nom),
         // Les bulles (évolution 40) : celles que la scène veut poser (`voulues`) et celles posées à l'écran ; les détails dessinés à la dernière image.
-        bulles: v.bulles ? { voulues: v.bulles.voulues.map(b => ({ ...b })), posees: v.bulles.posees.map(e => ({ id: e.id, etat: e.etat, n: e.n, ...(e.atelier != null ? { atelier: e.atelier } : {}), x: e.x, y: e.y, w: e.w, h: e.h, ax: e.ax, ay: e.ay, titre: e.titre, ton: e.ton })) } : { voulues: [], posees: [] },
+        bulles: v.bulles ? { voulues: v.bulles.voulues.map(b => ({ ...b })), posees: v.bulles.posees.map(e => ({ id: e.id, etat: e.etat, n: e.n, ...(e.atelier != null ? { atelier: e.atelier } : {}), ...(e.service != null ? { service: e.service, zone: e.zone } : {}), x: e.x, y: e.y, w: e.w, h: e.h, ax: e.ax, ay: e.ay, titre: e.titre, ton: e.ton })) } : { voulues: [], posees: [] },
         details: v.details ? { ...v.details, seuil: ZOOM_DETAILS } : null,
         recouvrements: C().recouvrements(v.poses), images: v.stats.images, msDessin: v.stats.ms, couleurs: v.pal ? { fond: G().css(v.pal.base.fond), zone: G().css(v.pal.base.zone), texte: G().css(v.pal.base.texte), critique: G().css(v.pal.base.critique), repas: G().css(v.pal.base.repas),
           equipement: G().css(v.pal.base.equipement), sale: G().css(v.pal.base.sale), etiquetteCritique: v.pal.melange('etiquette', 'critique', 0.16) } : null };

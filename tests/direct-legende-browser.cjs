@@ -9,7 +9,8 @@
  *     son panneau et referme l'aide ; Échap et « Fermer » referment l'aide ;
  *   — la toile garde sa place et sa taille, l'aide ouverte ou fermée ; « Plein écran » garde l'aide ouverte ;
  *   — à plat, la page n'a pas de « ? » (le plan a sa légende) ;
- *   — RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte.
+ *   — RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte ;
+ *     (c) la ligne des bulles « … » dit « par équipe ou par service », en moins de 12 mots.
  * Chaque étape attend son effet, pas un délai. Unité, équipes et vols fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -18,7 +19,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const ANCIENNE_CLE='ory-ui-direct-legende';
 // Évolution 40 : la légende garde ses mots et gagne les deux signes des bulles, entre les personnes et ce qui circule.
-const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe','II en pause : leur nombre, sur l’aire de pause','repas','équipement','retour sale'];
+const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe ou par service','II en pause : leur nombre, sur l’aire de pause','repas','équipement','retour sale'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  try{
@@ -67,6 +68,8 @@ const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… 
       titre:document.querySelector('.page-aide-corps[data-sous="j-plan"] h3').textContent,
       dessus:['repas','equipement'].map(k=>[getComputedStyle(document.querySelector('#direct-legende .dl-c-'+k)).backgroundImage,getComputedStyle(document.querySelector('#direct-legende .dl-'+k)).backgroundColor])}));
     assert.deepEqual(lue.items,ORDRE,V+'les personnes, puis ce qui circule');
+    // RETOUCHE 52.1 (c) : la ligne des bulles « … » dit la règle d'une zone chargée en moins de 12 mots.
+    assert.ok(ORDRE[3].replace(/[…:,]/g,' ').split(/\s+/).filter(Boolean).length<12,V+'la ligne des bulles « … » en moins de 12 mots');
     assert.match(lue.tranche,/^un chariot = \d+ repas$/,V+'la tranche d’un chariot');
     assert.equal(lue.titre,'Légende');
     assert.match(lue.note,/^Les équipes et le nombre de personnes sont ceux de vos réglages/,V+'la phrase des réglages, du moteur et de la mise en scène');

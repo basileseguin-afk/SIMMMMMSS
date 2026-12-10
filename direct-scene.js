@@ -13,7 +13,8 @@
  *  les cartons d'un rayonnage, la marque d'un chariot, la coiffe d'une
  *  personne (direct-dessin.js) — mais aucun détail ne montre une quantité que
  *  le calcul ne donne pas : le motif des cartons est le même partout, et le
- *  nombre d'une bulle est celui des personnes déjà dessinées.
+ *  nombre d'une bulle est celui des personnes déjà dessinées. RETOUCHE 52.1 :
+ *  plus de trois bulles « … » dans une zone se fondent en une par service.
  *
  *  Sans navigateur : ce module ne dessine pas, il dit quoi dessiner et où.
  *  Les mêmes réglages donnent la même scène.
@@ -734,6 +735,8 @@
   const TON_BULLE = { sansTravail: TON_ETAT.sansTravail, enPause: TON_ETAT.enPause }, HAUT_BULLE = 2.2;
   /** Le texte d'une bulle, en pixels : 13 au moins (règle 10) ; sa marge ; sa hauteur. */
   const BULLE = { taille: 13, marge: 8, h: 22 };
+  /** Au-delà de ce nombre de bulles « … » dans une même zone, elles se fondent en une par service (RETOUCHE 52.1). */
+  const BULLES_PAR_ZONE = 3;
 
   /**
    * Les bulles de la scène, jamais une par personne : au-dessus du groupe des personnes sans travail d'une équipe, une
@@ -742,6 +745,9 @@
    * ou en reviennent. Aucune pour les personnes au travail, en appui ou en chemin. `personnes` : celles de `personnages` à
    * cette heure. Rend [{ id, bulle: true, etat, atelier, n, x, y, z, titre, lignes: [], ton }], dans l'ordre des équipes,
    * la pause en dernier. Ce ne sont que des comptes des personnes déjà dessinées : rien de neuf n'est lu dans la journée.
+   * Une zone chargée (RETOUCHE 52.1) : quand plus de `BULLES_PAR_ZONE` bulles « … » s'y poseraient, elles se fondent en
+   * une seule par service — { id: 'bulle:service:<zone>:<service>', service, zone, ateliers, … } —, au-dessus du milieu
+   * de ses personnes sans travail dans la zone, n : leur total. Trois ou moins : une par équipe.
    */
   function bulles(site, personnes) {
     const out = [], groupes = new Map(), pause = [];
@@ -751,7 +757,20 @@
     }
     const bulle = (id, etat, l, x, y, atelier) => ({ id, bulle: true, etat, ...(atelier != null ? { atelier } : {}), n: l.length, x, y, z: HAUT_BULLE,
       titre: SIGNES[etat] + ' ' + l.length, lignes: [], ton: TON_BULLE[etat] });
-    for (const [atelier, l] of groupes) out.push(bulle('bulle:' + atelier, 'sansTravail', l, l.reduce((s, q) => s + q.x, 0) / l.length, l.reduce((s, q) => s + q.y, 0) / l.length, atelier));
+    const milieu = l => [l.reduce((s, q) => s + q.x, 0) / l.length, l.reduce((s, q) => s + q.y, 0) / l.length];
+    const parZone = new Map();
+    for (const l of groupes.values()) parZone.set(l[0].zone, (parZone.get(l[0].zone) || 0) + 1);
+    const services = new Map();
+    for (const [atelier, l] of groupes) {
+      const zone = l[0].zone;
+      if (parZone.get(zone) <= BULLES_PAR_ZONE) { out.push(bulle('bulle:' + atelier, 'sansTravail', l, ...milieu(l), atelier)); continue; }
+      // La zone est chargée : la bulle du service, à la place de la première de ses équipes ; les suivantes la grossissent.
+      const id = 'bulle:service:' + zone + ':' + l[0].service;
+      let b = services.get(id);
+      if (!b) { b = { id, service: l[0].service, zone, ateliers: [], l: [], rang: out.length }; services.set(id, b); out.push(null); }
+      b.ateliers.push(atelier); b.l.push(...l);
+    }
+    for (const b of services.values()) out[b.rang] = { ...bulle(b.id, 'sansTravail', b.l, ...milieu(b.l)), service: b.service, zone: b.zone, ateliers: b.ateliers };
     if (pause.length && site && site.pause) out.push(bulle('bulle:pause', 'enPause', pause, site.pause.x + site.pause.w / 2, site.pause.y + site.pause.h / 2));
     return out;
   }
@@ -800,7 +819,7 @@
     return poses.filter((r, i) => !refusees.has(i));
   }
 
-  const api = { H, MUR, TRONCON, ETIQUETTE, COMPACTE, BULLE, SIGNES, TON_BULLE, HAUT_BULLE, bulles, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
+  const api = { H, MUR, TRONCON, ETIQUETTE, COMPACTE, BULLE, BULLES_PAR_ZONE, SIGNES, TON_BULLE, HAUT_BULLE, bulles, replier, POSTES, TABLE, RANG, FILE, boite, boiteCadree, boiteDeZone, zoneDuService, zoneSous, decor, boitesDe, etiquettes, HEURE_DES_VOLS, VOLS_ETIQUETES, volsEtiquetes, tailleEtiquette, poserEtiquettes, pluriel,
     ROUTE, AVION, PAS_FILE, aireDe, bandeDeFile, placesDeFile, placesDansIlot, circulation, etiquettesDesVols, avanceDuConvoi,
     posteParDefaut, posteDe, avecPostes, tablesPour, formeIlot, ilots, placeDe, meublesDe, ancreDuNom, MARCHE, TON_ETAT, ORDRE_ETATS, etatDe, surChemin, placePause, personnages };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
