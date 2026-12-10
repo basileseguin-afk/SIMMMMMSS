@@ -203,6 +203,19 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     dans une zone : une bulle, au total juste ; trois : une par service ; sur
     les unités fictives, jamais plus de trois bulles « … » par zone, personne
     n'est perdu), `tests/direct-legende-browser.cjs`.
+  - **(e) La vitesse, remesurée** après (b), (c) et (d), sans rien retirer :
+    trois mesures en alternance avec la tête de la retouche 52.1, sur 300
+    personnes et 500 chariots, à 1 920 px. Le dessin d'une image, en
+    moyenne : de près (22 pixels par mètre), 4,3 à 4,5 ms (avant : 4 à 4,3) ;
+    à 10,9 (« Tout voir » de la grande unité), 4 à 4,3 ms (avant : 3,8 à 4,5) ;
+    de loin (9), 3,1 à 3,2 ms (avant : 3,3 à 3,4). Sous 6 ms aux trois zooms.
+  - **(g) Les documents** : la section de l'évolution 40 du cahier (le
+    tableau, la palette, le chariot et sa compagnie, les personnes, les
+    bulles, la légende, les couleurs mesurées, la vitesse),
+    `docs/DESIGN_SYSTEM.md` (les jetons et leurs valeurs dans les deux
+    thèmes, dont `--dv-arete` et `--dv-cie-…`), le `README.md` (ce qui se
+    montre et d'où ça vient, le dessin, la fluidité, les tests) ; aucune
+    nouvelle évolution.
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

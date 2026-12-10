@@ -2399,43 +2399,75 @@ personnes au travail ; elle dit maintenant exactement les mêmes choses, mieux
 dessinées : les mêmes objets, aux mêmes places, en même nombre, dans les mêmes
 états, à chaque heure. La caméra, ses gestes, les étiquettes et leur pose, le
 panneau, la barre du temps, « À plat », le suivi d'un vol, le contour du
-goulot, les teintes des zones et la zone choisie ne changent ni de sens ni de
-comportement. Aucun mouvement n'est ajouté ici : la règle 18 l'ouvre pour un
-prompt suivant.
+goulot et la zone choisie ne changent ni de sens ni de comportement. Aucun
+mouvement n'est ajouté ici : la règle 18 l'ouvre pour un prompt suivant.
 
 | Ce qui se dessine | Aujourd'hui | Après |
 |---|---|---|
-| Le site | un sol gris clair | le même, sur un socle de 40 cm dont on voit les deux tranches tournées vers l'œil (sous la route et l'aire aussi) |
-| Le sol d'une zone | blanc | un gris pâle et neutre, un peu plus soutenu que le couloir ; un liseré en dedans de son bord ; des dalles de 2 m, très discrètes ; ses teintes « à surveiller » et « coince » s'en écartent au moins autant qu'avant |
-| Les boîtes | sans ombre | une ombre au sol, transparente, sans flou, longue selon leur hauteur ; la lumière ne tourne pas avec la caméra |
+| Le site | un sol gris clair | un sol chaud, sur un socle taupe de 40 cm dont on voit les deux tranches tournées vers l'œil (sous la route et l'aire aussi) |
+| Le sol d'une zone | blanc | crème, un ton sous le sol du site, sur un couloir plus clair ; un liseré en dedans de son bord ; des dalles de 2 m, discrètes ; ses teintes « à surveiller » et « coince » s'en écartent au moins autant qu'avant |
+| Les boîtes | sans ombre | une ombre au sol, transparente, sans flou, longue selon leur hauteur ; la lumière ne tourne pas avec la caméra ; un trait fin cerne leur dessus |
 | Une table | une boîte | un plateau clair sur quatre pieds plus sombres |
 | Un rayonnage | une boîte | trois niveaux marqués d'un trait, des cartons entre eux, le même motif partout |
 | Une ligne robotisée | une boîte, ses plateaux qui avancent quand elle travaille | un tapis plus sombre que ses flancs ; ses plateaux, comme avant |
 | Son bras | à l'accent quand son équipe travaille | un boîtier au ton de machine, un voyant allumé à la couleur du travail quand son équipe travaille, éteint sinon (règle 13) |
 | Un tunnel | une boîte, son dessus éclairé quand il lave | une bande sombre le long de ses grandes faces ; son dessus, comme avant |
-| Un chariot | de la couleur de sa sorte (les repas du bleu du travail) | des flancs de métal, d'un ton moyen, les mêmes pour tous ; son dessus à la couleur de sa sorte, de près comme de loin ; de près, une étiquette carrée (repas) ou un bandeau en haut (équipement), aux couleurs d'avant ; le retour sale, le corps entier à sa couleur |
-| Une personne | un corps à la couleur de son état | le même, et une coiffe claire ; de loin, un pion |
-| L'état des personnes | sa couleur seule | sa couleur et une bulle (règle 16) : « … n » au-dessus des personnes sans travail d'une équipe (d'un service, dans une zone chargée), « II n » au-dessus de l'aire de pause |
+| Un chariot | de la couleur de sa sorte (les repas du bleu du travail) | un corps d'inox, le même pour tous, qui porte la couleur de sa compagnie : de près, une pastille carrée ; de loin, son dessus ; de près, un chariot d'équipement garde un bandeau en haut ; le retour sale, le corps entier à sa couleur |
+| Une personne | un corps à la couleur de son état | le même, 1,2 fois plus grand que le décor, et une coiffe claire ; de loin, un pion |
+| L'état des personnes | sa couleur seule | sa couleur et une bulle (règle 16) : « … n » au-dessus des personnes sans travail d'une équipe (d'un service, ou de la zone, dans une zone chargée), « II n » au-dessus de l'aire de pause |
+
+**La palette** (retouche 52.2). Des neutres chauds, contrastés, rien de
+délavé ; le décor en retrait, l'activité devant. Partie d'un essai que le chef
+de projet a validé sur image en thème clair, elle est ajustée par la mesure :
+le sol d'une zone est crème (`--ds-bordure-forte` à 52 % dans la surface), le
+couloir au fond de page, le sol du site plus soutenu, le socle taupe ; les
+meubles, les machines, le tapis et le bras tirent vers un bleu-gris froid,
+le plateau d'une table vers un blanc bleuté. Un trait de 0,7 px, au ton du
+texte à 30 %, cerne le dessus de chaque boîte, pour qu'un plateau clair ou un
+chariot d'inox ne se perde pas sur le sol (pas sur un dessus coloré : il en
+mangerait la couleur de loin ; pas sur le socle). Le ton de machine de l'essai
+(le troisième gris du texte) tenait 4,99 pour 1 contre le sol, plus que le
+corps d'une personne qui attend (4,17) : il passe au quatrième gris, à 3,12.
+Le thème sombre suit la même intention, en valeurs propres : des sols sombres
+et chauds, le décor en retrait. Les teintes des zones passent à 25 %
+(« à surveiller ») et 26 % (« coince ») : sur le sol crème, leurs écarts
+(CIEDE2000) ne baissent pas sous ceux du commit de départ (34ddf9d), dans
+les deux thèmes.
 
 **De loin**, sous 10 pixels par mètre, les détails ne se dessinent pas : une
-table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes et les
-marques des chariots disparaissent ; le dessus d'un chariot garde la couleur
-de sa sorte ; les ombres restent. Le seuil était de 14 jusqu'à la retouche
-52.1 : la grande unité fictive, à 10,9 pixels par mètre à « Tout voir »,
-s'ouvrait sans aucun détail, comme toute unité de sa taille ; elle s'ouvre
-maintenant avec. Aucun détail n'a de seuil à lui : à 10 pixels par mètre, les
-pieds d'une table (7 cm) et les joints des dalles (tous les 2 m) se lisent
-encore.
+table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes, les
+pastilles et les bandeaux des chariots disparaissent ; la couleur de la
+compagnie d'un chariot passe sur son dessus ; les ombres restent. Le seuil
+était de 14 jusqu'à la retouche 52.1 : la grande unité fictive, à 10,9 pixels
+par mètre à « Tout voir », s'ouvrait sans aucun détail, comme toute unité de
+sa taille ; elle s'ouvre maintenant avec. Aucun détail n'a de seuil à lui : à
+10 pixels par mètre, les pieds d'une table (7 cm) et les joints des dalles
+(tous les 2 m) se lisent encore.
 
-**Un chariot se voit, et sa sorte se lit, à tout zoom** (retouche 52.1). Une
-file de chariots dit où le travail s'entasse : avec un corps de métal clair,
-sur le sol pâle, elle ne se voyait presque plus de loin, sa sorte ne s'y
-lisait plus, et en thème sombre le corps était l'objet le plus clair de la
-scène. Le dessus d'un chariot de repas ou d'équipement prend la couleur de sa
-sorte, de près comme de loin ; ses flancs restent en métal, d'un ton moyen ;
-de près, ses marques ne changent pas ; le retour sale non plus. Les personnes
-au travail gardent leur bleu : de près, leur coiffe les distingue des
-chariots de repas ; de loin, ce sont des pions.
+**Un chariot porte la couleur de sa compagnie** (retouche 52.2, qui remplace
+la couleur par sorte de la retouche 52.1 : le bleu des repas était celui du
+travail). Son corps est d'inox, le même pour tous. De près, une pastille
+carrée de 22 cm, à la couleur de sa compagnie, se pose sur chacune de ses
+faces vues où elle fait au moins 3 pixels ; sur aucune, la couleur passe sur
+son dessus. Dans une file serrée, où chaque chariot couvre les faces de son
+voisin, le dessus porte la couleur de près aussi. Cette couleur est celle de
+la pastille de la compagnie dans tout l'outil, par son rang (`pastilles.js`),
+choix de l'utilisateur compris, dans les deux thèmes. La compagnie d'un lot :
+celle de sa commande, pour un lot en file ; celle de ses commandes, pour un lot
+en cours, si elles sont toutes de la même ; sinon celle de son vol. Un lot de
+commandes de plusieurs compagnies, ou que rien ne rattache à une compagnie,
+prend le ton neutre des pastilles (le troisième gris du texte) ; une compagnie
+sans rang de pastille aussi. De près, un chariot d'équipement garde son
+bandeau en haut, en plus de la pastille. Le retour sale ne change pas : son
+corps entier à sa couleur, sans compagnie, loin de l'inox (72 en clair, 39,6
+en sombre, en CIEDE2000). En thème sombre, l'inox fonce un peu pour que chaque
+pastille tienne 3 pour 1 au moins contre la face la plus claire d'un chariot.
+
+**Les personnes** se dessinent 1,2 fois plus grandes que le décor, de près
+comme de loin (le pion aussi) : à la taille du décor, elles se perdaient entre
+les tables et les chariots. Leur place ne change pas : leurs pieds restent au
+même point, le pion vient au même zoom qu'avant, et leur léger mouvement au
+travail ne change pas.
 
 **Les bulles.** Jamais une par personne : une bulle « … » suivie du nombre de
 personnes sans travail de l'équipe (celui de `direct-etat.js` à cette heure),
@@ -2443,56 +2475,62 @@ une par équipe ; dans une zone chargée — quand plus de trois bulles « … �
 poseraient —, elles se fondent en une seule par service : le signe, puis le
 total des personnes sans travail de ce service dans la zone, au-dessus de leur
 milieu (retouche 52.1 : sur la grande unité fictive, une zone en portait
-jusqu'à 27) ; une seule bulle « II » suivie du nombre de personnes
+jusqu'à 27) ; et quand plus de trois services de la zone auraient alors leur
+bulle, en une seule pour la zone, avec leur total (retouche 52.2 ; les unités
+fictives n'en ont pas : aucune de leurs zones n'a plus de trois services sans
+travail à la fois). Une seule bulle « II » suivie du nombre de personnes
 dessinées sur l'aire de pause, sans celles qui y vont ou en reviennent ; aucune
 pour le travail, l'appui ou le chemin. Un petit cartouche arrondi, au fond des
 étiquettes, cerné de la couleur de l'état, son texte en 13 px. Les bulles se
 posent avec les étiquettes, sans en recouvrir aucune ni sortir de la toile :
-si la place manque, l'étiquette passe avant. Un vol suivi les pâlit. La
-légende, derrière le « ? », garde ses mots et gagne les deux signes et les
-trois marques de chariot : « … sans travail : leur nombre, par équipe ou par
-service » ; le petit chariot de repas, d'équipement, montre son dessus à sa
-couleur.
+si la place manque, l'étiquette passe avant. Un vol suivi les pâlit.
+
+**La légende**, derrière le « ? », garde ses mots, gagne les deux signes et dit
+ce que porte un chariot : « … sans travail : leur nombre, par équipe, service
+ou zone », « chariot : à la couleur de sa compagnie », « équipement : un
+bandeau en plus », « retour sale » ; le petit chariot d'inox porte sa
+pastille.
 
 **Les couleurs.** Toutes viennent des jetons `--dv-…` de `direct.css`, faits
-des jetons du visuel, dans les deux thèmes ; de nouveaux jetons pour la route,
-la dalle, le liseré, le socle, l'ombre, le tapis, la bande, le voyant éteint,
-le carton, le plateau, le pied, le corps d'un chariot et la coiffe. Contre le
-sol d'une zone, le corps d'une personne dans chaque état, le trait d'une
-bulle et chaque marque de chariot tiennent 3 pour 1 au moins ; chaque meuble,
-pas moins qu'avant. Les flancs d'un chariot, chacun à son ombre, tiennent
-3 pour 1 au moins contre le sol d'une zone et contre le couloir, dans les deux
-thèmes (au plus bas 3,55 en thème clair, 3,18 en thème sombre) ; en thème
-sombre, son corps n'est plus la couleur du texte.
+des jetons du visuel, dans les deux thèmes (les couleurs des compagnies : les
+`--pa-…` de `visuel.css`, ceux des pastilles) ; leurs valeurs sont dans
+`docs/DESIGN_SYSTEM.md`. Contre le sol d'une zone, dans les deux thèmes, le
+corps d'une personne dans chaque état, le trait d'une bulle et le corps d'un
+retour sale tiennent 3 pour 1 au moins (au plus bas 4,17 en thème clair,
+4,94 en sombre) ; chaque meuble pèse moins qu'une personne (une table 1,1,
+un rayonnage 1,65, une machine 3,12, un mur 1,43 en thème clair ; 3,34,
+1,45, 3,43 et 1,18 en sombre).
 
 **La vitesse.** Sur 300 personnes et 500 chariots, caméra qui tourne, à
-1 920 px : 60 images par seconde de près comme de loin. Avec le seuil à 10
-(retouche 52.1), la même mesure à 10,9 pixels par mètre, détails compris :
-de 4 à 6 ms le dessin d'une image (de 3,3 à 3,7 sans les détails), sous le
-même garde-fou. Les ombres se bâtissent
-une fois par heure rejouée, dans le repère du site, et se remplissent au sol
-à chaque image ; les pieds d'une table et les cartons d'une face, d'un seul
-trait.
+1 920 px : 60 images par seconde de près comme de loin. Après la retouche
+52.2, le dessin d'une image : 4,3 à 4,5 ms en moyenne de près (22 pixels par
+mètre), 4 à 4,3 ms à 10,9 (le zoom de « Tout voir » de la grande unité,
+détails compris), 3,1 à 3,2 ms de loin (9) ; sous 6 ms aux trois zooms. Les
+ombres se bâtissent une fois par heure rejouée, dans le repère du site, et se
+remplissent au sol à chaque image ; les pieds d'une table et les cartons d'une
+face, d'un seul trait ; les chariots dont un voisin cache la pastille, une
+fois par heure rejouée.
 
 Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/`,
-`direct-etat.js`, `direct-lire.js`, `direct-camera.js`, `direct-allees.js` et
-`direct-disposer.js` ne changent pas.
+`direct-etat.js`, `direct-lire.js`, `direct-camera.js`, `direct-allees.js`,
+`direct-disposer.js` et `pastilles.js` ne changent pas.
 
-Code : `direct-dessin.js` (les détails, les ombres au sol, la bulle),
-`direct-scene.js` (`bulles`, leur pose dans `poserEtiquettes`),
-`direct-vue.js` (le socle, le liseré, les dalles, les ombres, les détails de
-près, le dessus d'un chariot, les bulles ; `ZOOM_DETAILS`), `direct.css` (les
-jetons, la légende),
-`index.html` (la légende). Contrôlé par `tests/direct-temoin.test.cjs`
-(nouveau : `personnages`, `circulation` et le résultat identiques à ceux du
-commit de départ, sur les deux unités fictives, à dix heures),
-`tests/direct-bulles.test.cjs`, `tests/direct-jetons.test.cjs`,
-`tests/direct-details-browser.cjs`, `tests/direct-couleurs-browser.cjs`
-(nouveaux), `tests/direct-seuil-browser.cjs` (le seuil, sur la grande unité
-fictive ; retouche 52.1), `tests/direct-ips-browser.cjs` (de près, à 10,9
-et de loin), `tests/direct-legende-browser.cjs` (la légende, ses deux signes,
-le dessus du petit chariot) et `tests/direct-lire-browser.cjs` (un chariot
-pâli se lit à son dessus).
+Code : `direct-dessin.js` (les détails, les ombres au sol, la bulle, le trait
+du dessus, la pastille d'un chariot, la taille d'une personne),
+`direct-scene.js` (`bulles`, leur pose dans `poserEtiquettes`, la compagnie
+d'un chariot), `direct-vue.js` (le socle, le liseré, les dalles, les ombres,
+les détails de près, la couleur d'un chariot, les bulles ; `ZOOM_DETAILS`),
+`direct.css` (les jetons, la légende), `index.html` (la légende). Contrôlé
+par `tests/direct-temoin.test.cjs` (`personnages`, `circulation` et le
+résultat identiques à ceux du commit de départ, sur les deux unités fictives,
+à dix heures), `tests/direct-bulles.test.cjs`, `tests/direct-compagnie.test.cjs`,
+`tests/direct-dessin.test.cjs`, `tests/direct-jetons.test.cjs`,
+`tests/direct-details-browser.cjs`, `tests/direct-couleurs-browser.cjs`,
+`tests/direct-seuil-browser.cjs` (le seuil, sur la grande unité fictive),
+`tests/direct-ips-browser.cjs` (de près, à 10,9 et de loin),
+`tests/direct-legende-browser.cjs` (la légende, ses signes, le petit chariot)
+et `tests/direct-lire-browser.cjs` (un chariot pâli se lit là où il porte sa
+couleur).
 
 ### Trois corrections : une commande déclarée se retire, le handling se défait, les outils lisent les horaires (version 1, évolution 41)
 
