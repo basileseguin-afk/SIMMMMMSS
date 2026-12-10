@@ -1,24 +1,24 @@
-/* PROMPT 52 (évolution 40, f 3 et b 2) — les couleurs de la vue en relief, mesurées dans la page, dans les deux thèmes :
- *  (b 2) le sol d'une zone, pâle et neutre : l'écart de couleur (CIEDE2000) entre une zone neutre, une zone qui attend et
- *        une zone qui coince ne baisse pas par rapport à aujourd'hui (les six mesures, relevées sur 34ddf9d : `AVANT`) ;
- *  (f 3) contre le sol d'une zone, 3 pour 1 au moins : le corps d'une personne dans chacun de ses états (travail,
- *        attente, neutre), le trait d'une bulle (attente, neutre) et chaque marque de chariot (repas, équipement, et le
- *        corps du retour sale) ; chaque meuble (le plateau d'une table, le rayonnage, la machine, le mur) : pas moins
- *        qu'aujourd'hui.
- *  RETOUCHE 52.1 (a 2) : les flancs d'un chariot (ses quatre faces, chacune à son ombre) en métal d'un ton moyen, à 3 pour 1
- *        au moins contre le sol d'une zone et contre le couloir, dans les deux thèmes ; en thème sombre, plus la couleur du
- *        texte ; le dessus d'un chariot de repas ou d'équipement à la couleur de sa sorte ; le retour sale ne change pas et
- *        reste loin du métal.
+/* PROMPT 52 (évolution 40), RETOUCHE 52.2 (b) — les couleurs de la vue en relief, mesurées dans la page, dans les deux
+ * thèmes ; une palette chaude, le décor en retrait :
+ *  (b 3) les teintes d'une zone se lisent sur le sol crème : l'écart de couleur (CIEDE2000) entre une zone neutre, une
+ *        zone qui attend et une zone qui coince ne passe sous sa valeur de la base (les six mesures, relevées sur
+ *        34ddf9d : `AVANT`) ;
+ *  (b 4) contre le sol d'une zone, 3 pour 1 au moins : le corps d'une personne dans chacun de ses états (travail,
+ *        attente, neutre), le trait d'une bulle (attente, neutre) et le corps d'un retour sale ; les meubles (le plateau
+ *        d'une table, le rayonnage, la machine, le mur) pèsent moins que les personnes : chacun a, contre ce sol, un
+ *        contraste plus bas que celui de toute personne ;
+ *  (b 2) un chariot d'inox, le même pour tous : loin de la couleur du travail et du retour sale, dans les deux thèmes ; en
+ *        thème sombre, plus clair que le sol d'une zone sans être l'objet le plus clair de la scène.
  * Les teintes se peignent comme dans la scène : le sol de la zone, puis le voile de sa teinte (TEINTE, direct-vue.js), lus
- * dans un canvas. Les jetons calculés par le navigateur ; le test les affiche. */
+ * dans un canvas. Aucune couleur n'est écrite ici : les jetons calculés par le navigateur ; le test les affiche. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
-/** Aujourd'hui (34ddf9d, avant l'évolution 40) : les écarts entre les sols et les contrastes des meubles contre le sol d'une zone. */
+/** La base (34ddf9d, avant l'évolution 40) : les écarts entre une zone neutre, qui attend, qui coince. */
 const AVANT={
-  clair:{ecarts:{neutreAttend:10.95,neutreCoince:15.64,attendCoince:18},meubles:{table:1.88,rayonnage:2.19,machine:3.02,mur:1.81}},
-  sombre:{ecarts:{neutreAttend:15.89,neutreCoince:14.63,attendCoince:16.69},meubles:{table:2.47,rayonnage:3.01,machine:4.33,mur:2.32}}
+  clair:{ecarts:{neutreAttend:10.95,neutreCoince:15.64,attendCoince:18}},
+  sombre:{ecarts:{neutreAttend:15.89,neutreCoince:14.63,attendCoince:16.69}}
 };
 /** Les meubles et leur jeton : le plateau d'une table (son dessus), le rayonnage, la machine (une ligne, un tunnel), le mur. */
 const MEUBLES={table:'plateau',rayonnage:'rayonnage',machine:'machine',mur:'mur'};
@@ -52,7 +52,8 @@ const MESURE=`((arg) => {
   const flancs = (({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 }))(pal.boite('chariot')), rv = OrlyDirectDessin.rvb;
   const contreSol = sol => Object.fromEntries(Object.entries(flancs).map(([f, c]) => [f, r2(ratio(rv(c), b[sol]))]));
   const dessus = Object.fromEntries(['repas', 'equipement'].map(j => [j, rv(pal.boite('chariot', j).dessus).join(',') === b[j].join(',')]));
-  return { lum: { chariot: L2('chariot'), sale: L2('sale') }, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
+  const plusClair = Object.keys(b).filter(k => !(pal.alpha[k] < 1) && L(b[k]) > L(b.chariot));
+  return { lum: { chariot: L2('chariot'), sale: L2('sale'), zone: L2('zone') }, plusClair, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
     flancs: { zone: contreSol('zone'), couloir: contreSol('couloir') }, dessus, zone, chroma: r2(Math.hypot(lab(zone)[1], lab(zone)[2])), sol: { neutre: N, attend: A, coince: R }, ecarts: { neutreAttend: r2(de00(N, A)), neutreCoince: r2(de00(N, R)), attendCoince: r2(de00(A, R)) }, meubles,
     contrastes: contre(['travail', 'attente', 'neutre', 'repas', 'equipement', 'sale']), jetons: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.join(',') + (pal.alpha && pal.alpha[k] < 1 ? ' / ' + pal.alpha[k] : '')])) };
 })`;
@@ -69,25 +70,26 @@ const MESURE=`((arg) => {
    const arg=await page.evaluate(m=>({teintes:{attend:OrlyDirectVue.TEINTE.avertissement,coince:OrlyDirectVue.TEINTE.critique},meubles:m}),MEUBLES);
    const r=await page.evaluate(MESURE+'('+JSON.stringify(arg)+')'),A=AVANT[theme],V=theme+' : ';
    const etats=await page.evaluate(()=>({personnes:[...new Set(Object.values(OrlyDirectScene.TON_ETAT))],bulles:[...new Set(Object.values(OrlyDirectScene.TON_BULLE))]}));
-   // (b 2) Les six mesures : aucune ne baisse.
-   for(const k of Object.keys(A.ecarts))assert.ok(r.ecarts[k]>=A.ecarts[k],V+'l’écart '+k+' ne baisse pas ('+A.ecarts[k]+' → '+r.ecarts[k]+')');
-   // (f 3) 3 pour 1 au moins contre le sol d'une zone ; les meubles, pas moins qu'aujourd'hui.
-   for(const j of [...etats.personnes,...etats.bulles,'repas','equipement','sale'])assert.ok(r.contrastes[j]>=3,V+j+' contre le sol d’une zone : '+r.contrastes[j]+' pour 1');
-   for(const k of Object.keys(MEUBLES))assert.ok(r.meubles[k]>=A.meubles[k],V+k+' contre le sol : pas moins qu’aujourd’hui ('+A.meubles[k]+' → '+r.meubles[k]+')');
-   // Un chariot : un corps de métal, d'un ton moyen (RETOUCHE 52.1 a 2) — chacun de ses flancs à 3 pour 1 au moins contre
-   // le sol d'une zone et contre le couloir ; en thème sombre, plus la couleur du texte (un écart CIEDE2000 de 10 au moins) ;
-   // son dessus à la couleur de sa sorte ; le retour sale reste loin du métal ; le corps ne se confond pas avec une personne
-   // au travail (un écart de 10 au moins ; avant l'évolution 40, un chariot de repas avait la couleur même du travail).
-   for(const sol of ['zone','couloir'])for(const [f,c] of Object.entries(r.flancs[sol]))assert.ok(c>=3,V+'le flanc '+f+' d’un chariot contre le '+(sol==='zone'?'sol d’une zone':'couloir')+' : '+c+' pour 1');
+   // (b 3) Les six mesures : aucune ne passe sous sa valeur de la base.
+   for(const k of Object.keys(A.ecarts))assert.ok(r.ecarts[k]>=A.ecarts[k],V+'l’écart '+k+' ne passe pas sous la base ('+A.ecarts[k]+' → '+r.ecarts[k]+')');
+   // (b 4) 3 pour 1 au moins contre le sol d'une zone : les personnes dans chaque état, le trait d'une bulle, le retour sale.
+   for(const j of [...etats.personnes,...etats.bulles,'sale'])assert.ok(r.contrastes[j]>=3,V+j+' contre le sol d’une zone : '+r.contrastes[j]+' pour 1');
+   // (b 4) Les meubles pèsent moins que les personnes : chacun sous la personne la moins contrastée.
+   const personne=Math.min(...etats.personnes.map(j=>r.contrastes[j]));
+   for(const k of Object.keys(MEUBLES))assert.ok(r.meubles[k]<personne,V+k+' pèse moins que les personnes ('+r.meubles[k]+' contre '+personne+' pour 1)');
+   // (b 2) Un chariot d'inox : loin du texte, du travail et du retour sale (un écart CIEDE2000 de 10 au moins) ; en thème
+   // sombre, plus clair que le sol d'une zone sans être l'objet le plus clair de la scène.
    assert.ok(r.chariotTexte>=10,V+'le corps d’un chariot n’est pas la couleur du texte ('+r.chariotTexte+')');
-   assert.deepEqual(r.dessus,{repas:true,equipement:true},V+'le dessus d’un chariot de repas, d’équipement, à la couleur de sa sorte');
-   assert.ok(r.chariotSale>=10,V+'le retour sale loin du métal ('+r.chariotSale+')');
+   assert.ok(r.chariotSale>=10,V+'le retour sale loin de l’inox ('+r.chariotSale+')');
    assert.ok(r.chariotTravail>=10,V+'le corps d’un chariot loin de la couleur du travail ('+r.chariotTravail+')');
-   // Le sol d'une zone, neutre : ni sable, ni ocre, ni rosé — un gris du visuel, d'une chroma (CIELAB) sous 5 (un sable en a 15 et plus).
-   assert.ok(r.chroma<5,V+'le sol d’une zone est un gris : '+r.zone+', chroma '+r.chroma);
-   lignes.push(theme+' — sol '+r.zone+' (chroma '+r.chroma+') ; chariot '+r.jetons.chariot+' : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+', luminances chariot/sale '+r.lum.chariot+'/'+r.lum.sale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles));
+   if(theme==='sombre'){
+    assert.ok(r.lum.chariot>r.lum.zone,V+'l’inox plus clair que le sol d’une zone ('+r.lum.chariot+' contre '+r.lum.zone+')');
+    assert.ok(r.plusClair.some(k=>['coiffe','travail','attente','neutre'].includes(k)),V+'l’inox n’est pas l’objet le plus clair : '+r.plusClair.join(', '));
+   }
+   assert.deepEqual(r.dessus,{repas:true,equipement:true},V+'le dessus d’un chariot de repas, d’équipement, à la couleur de sa sorte');
+   lignes.push(theme+' — sol '+r.zone+' ; chariot '+r.jetons.chariot+' (luminance '+r.lum.chariot+', sol '+r.lum.zone+') : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles));
   }
   assert.deepEqual(erreurs,[]);
-  console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince ne baissent pas ; personnes, bulles et marques à 3 pour 1 au moins contre le sol d’une zone ; les flancs d’un chariot à 3 pour 1 au moins contre le sol d’une zone et le couloir, son dessus à la couleur de sa sorte ; les meubles pas moins qu’aujourd’hui, dans les deux thèmes\n  '+lignes.join('\n  '));
+  console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince pas sous la base ; personnes, bulles et retour sale à 3 pour 1 au moins contre le sol d’une zone ; les meubles sous les personnes ; l’inox loin du travail, du texte et du sale, dans les deux thèmes\n  '+lignes.join('\n  '));
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

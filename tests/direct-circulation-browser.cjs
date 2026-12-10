@@ -142,12 +142,15 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   // Le dessus du tunnel qui lave est éclairé ; celui de l'autre ne l'est pas.
   await page.evaluate(id=>{const v=Sim.direct,z=v.site.zones.find(z=>z.id===id);v.ajustee=false;v.cam=OrlyDirectCamera.cadrer(v.cam,v.etatVue().ecran,OrlyDirectScene.boiteDeZone(z));v.demander();},plonge.id);
   const pres=await dessinee();
-  const dessus=async nom=>{const t=plonge.tunnels.find(q=>q.nom===nom),pris=[...pres.etiquettes,...pres.vols,...pres.circule.marques];
-    for(const [fx,fy] of [[0.5,0.5],[0.25,0.5],[0.75,0.5],[0.1,0.5],[0.9,0.5],[0.5,0.25],[0.5,0.75]]){
+  // La couleur du dessus : la plus fréquente parmi les points libres (RETOUCHE 52.2 : un tunnel est fait de modules, le
+  // dessus de chacun cerné d'un trait fin ; un point peut tomber sur un joint).
+  const dessus=async nom=>{const t=plonge.tunnels.find(q=>q.nom===nom),pris=[...pres.etiquettes,...pres.vols,...pres.circule.marques],vus=[];
+    for(const [fx,fy] of [[0.5,0.5],[0.25,0.5],[0.75,0.5],[0.1,0.5],[0.9,0.5],[0.5,0.25],[0.5,0.75],[0.4,0.4],[0.6,0.6]]){
       const [X,Y]=await page.evaluate(([x,y,z])=>Sim.direct.ecranDe(x,y,z),[t.x+t.w*fx,t.y+t.h*fy,await page.evaluate(()=>OrlyDirectScene.H.tunnel)]);
       if(X<2||Y<2||X>pres.ecran.w-2||Y>pres.ecran.h-2||pris.some(r=>X>=r.x-2&&X<=r.x+r.w+2&&Y>=r.y-2&&Y<=r.y+r.h+2))continue;
-      return pixel(X,Y);}
-    throw new Error('aucun point libre sur le dessus du tunnel '+nom);};
+      vus.push(await pixel(X,Y));}
+    if(!vus.length)throw new Error('aucun point libre sur le dessus du tunnel '+nom);
+    return vus.map(c=>[c,vus.filter(d=>proche(c,d,2)).length]).sort((a,b)=>b[1]-a[1])[0][0];};
   const autre=plonge.tunnels.find(q=>q.nom!==lavage.tunnel).nom,cLave=await dessus(lavage.tunnel),cRepos=await dessus(autre);
   assert.ok(!proche(cLave,cRepos,6),'le tunnel qui lave ('+cLave+') ne se dessine pas comme celui au repos ('+cRepos+')');
   const repos=await aLHeure(lavage.fin+0.5>scene.retours[1].debut?-200:lavage.fin+0.5);

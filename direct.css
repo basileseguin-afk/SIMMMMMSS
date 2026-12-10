@@ -6,38 +6,40 @@
  *  (`--dv-…`) sont des mélanges de ces jetons : le canvas les lit dans la page.
  * ==========================================================================*/
 
-/* Les couleurs de la scène : le sol et les volumes en gris du thème, les états et les natures aux couleurs du système.
- * La légende les lit aussi : ses carrés ont la couleur des chariots.
- * Évolution 40 (PROMPT 52) : plus de contraste et quelques détails de métier (règle 18). Le sol d'une zone est un gris
- * pâle, un peu plus soutenu que celui du couloir (jamais sable, ocre ni rosé : sa teinte dit « attend » et « coince ») ;
- * les meubles foncent d'autant, pour garder au moins leur contraste d'avant sur ce sol. Les chariots ont un corps de
- * métal, le même pour tous, d'un ton moyen (ses flancs à 3 pour 1 au moins contre le sol d'une zone et contre le couloir,
- * dans les deux thèmes : RETOUCHE 52.1) ; leur sorte se lit à leur dessus, à sa couleur, et de près à une marque. Le bras d'une ligne n'est plus à l'accent : un boîtier de
- * machine, avec un voyant. Ce qui doit rester sombre (les pieds, le tapis, la bande d'un tunnel, un voyant éteint, une
- * ombre) a sa valeur propre en thème sombre. */
+/* Les couleurs de la scène : des neutres chauds, le décor en retrait, l'activité devant ; les états et les natures aux
+ * couleurs du système. La légende les lit aussi : ses carrés ont la couleur des chariots.
+ * Évolution 40 (PROMPT 52, RETOUCHE 52.2 b : l'essai validé par le chef de projet, ajusté par la mesure). Le sol d'une
+ * zone est crème, le couloir et les allées au fond de la page, le sol du site plus soutenu ; un socle taupe ; des dalles
+ * et un liseré à peine plus soutenus que le sol d'une zone. Le décor pèse moins que les personnes : des murs et des
+ * rayonnages taupe, des tables d'inox clair sur des pieds gris bleuté, des lignes et des tunnels ardoise (le tapis et la
+ * bande plus sombres, le boîtier du bras plus clair). Le corps d'un chariot est en inox, le même pour tous. Un trait fin
+ * (`--dv-arete`) cerne le dessus de chaque boîte : sans lui, un plateau ou un chariot d'inox se perdrait sur le sol.
+ * Le thème sombre suit la même intention, en valeurs propres, opaques : des sols sombres et chauds, le décor en retrait,
+ * l'inox plus clair que le sol sans être l'objet le plus clair de la scène. */
 .direct,.direct-legende{
   --dv-fond:var(--ds-fond);
-  --dv-sol:color-mix(in srgb,var(--ds-texte-1) 12%,var(--ds-surface-1));
-  --dv-couloir:color-mix(in srgb,var(--ds-texte-1) 4%,var(--ds-surface-1));
-  --dv-route:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
-  --dv-zone:color-mix(in srgb,var(--ds-texte-1) 8%,var(--ds-surface-1));
-  --dv-dalle:color-mix(in srgb,var(--ds-texte-1) 14%,var(--ds-surface-1));
-  --dv-lisere:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
-  --dv-socle:color-mix(in srgb,var(--ds-texte-1) 30%,var(--ds-surface-1));
+  --dv-sol:color-mix(in srgb,var(--ds-bordure-forte) 78%,var(--ds-surface-1));
+  --dv-couloir:var(--ds-fond);
+  --dv-route:color-mix(in srgb,var(--ds-texte-3) 18%,var(--ds-bordure-forte));
+  --dv-zone:color-mix(in srgb,var(--ds-bordure-forte) 52%,var(--ds-surface-1));
+  --dv-dalle:color-mix(in srgb,var(--ds-bordure-forte) 62%,var(--ds-surface-1));
+  --dv-lisere:color-mix(in srgb,var(--ds-bordure-forte) 72%,var(--ds-surface-1));
+  --dv-socle:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-bordure-forte));
   --dv-ombre:color-mix(in srgb,var(--ds-texte-1) 18%,transparent);
+  --dv-arete:color-mix(in srgb,var(--ds-texte-1) 30%,transparent);
   --dv-pause:color-mix(in srgb,var(--ds-ok) 16%,var(--ds-surface-1));
-  --dv-mur:color-mix(in srgb,var(--ds-texte-1) 35%,var(--ds-surface-1));
-  --dv-machine:color-mix(in srgb,var(--ds-texte-1) 56%,var(--ds-surface-1));
-  --dv-tapis:color-mix(in srgb,var(--ds-texte-1) 76%,var(--ds-surface-1));
-  --dv-bande:color-mix(in srgb,var(--ds-texte-1) 80%,var(--ds-surface-1));
-  --dv-bras:color-mix(in srgb,var(--ds-texte-1) 48%,var(--ds-surface-1));
-  --dv-eteint:color-mix(in srgb,var(--ds-texte-1) 82%,var(--ds-surface-1));
-  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-1) 43%,var(--ds-surface-1));
-  --dv-carton:color-mix(in srgb,var(--ds-d6) 40%,var(--ds-surface-1));
-  --dv-plateau:color-mix(in srgb,var(--ds-texte-1) 37%,var(--ds-surface-1));
-  --dv-pied:color-mix(in srgb,var(--ds-texte-1) 66%,var(--ds-surface-1));
+  --dv-mur:color-mix(in srgb,var(--ds-texte-3) 14%,var(--ds-bordure-forte));
+  --dv-machine:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-4));
+  --dv-tapis:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-3));
+  --dv-bande:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-2));
+  --dv-bras:color-mix(in srgb,var(--ds-d1) 30%,color-mix(in srgb,var(--ds-texte-4) 50%,var(--ds-bordure-forte)));
+  --dv-eteint:color-mix(in srgb,var(--ds-d1) 18%,var(--ds-texte-1));
+  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-3) 26%,var(--ds-bordure-forte));
+  --dv-carton:color-mix(in srgb,var(--ds-d6) 58%,var(--ds-surface-1));
+  --dv-plateau:color-mix(in srgb,var(--ds-d1) 7%,var(--ds-surface-1));
+  --dv-pied:color-mix(in srgb,var(--ds-d1) 16%,var(--ds-texte-4));
   --dv-table:var(--dv-plateau);
-  --dv-chariot:color-mix(in srgb,var(--ds-texte-1) 48%,var(--ds-surface-1));
+  --dv-chariot:color-mix(in srgb,var(--ds-d1) 9%,var(--ds-surface-1));
   --dv-peau:color-mix(in srgb,var(--ds-d4) 34%,var(--ds-surface-1));
   --dv-coiffe:var(--ds-surface-1);
   --dv-travail:var(--ds-travail);
@@ -57,13 +59,25 @@
   --dv-avion:color-mix(in srgb,var(--ds-texte-1) 4%,var(--ds-surface-1));
 }
 :root[data-theme="sombre"] .direct,:root[data-theme="sombre"] .direct-legende{
+  --dv-sol:color-mix(in srgb,var(--ds-d6) 16%,var(--ds-surface-1));
+  --dv-route:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-surface-1));
+  --dv-zone:color-mix(in srgb,var(--ds-d6) 10%,var(--ds-surface-1));
+  --dv-dalle:color-mix(in srgb,var(--ds-d6) 14%,var(--ds-surface-1));
+  --dv-lisere:color-mix(in srgb,var(--ds-d6) 19%,var(--ds-surface-1));
+  --dv-socle:color-mix(in srgb,var(--ds-texte-3) 28%,var(--ds-surface-1));
   --dv-ombre:color-mix(in srgb,var(--ds-fond) 62%,transparent);
-  --dv-tapis:color-mix(in srgb,var(--ds-texte-1) 18%,var(--ds-surface-1));
-  --dv-bande:var(--ds-fond);
-  --dv-bras:color-mix(in srgb,var(--ds-texte-1) 34%,var(--ds-surface-1));
+  --dv-arete:color-mix(in srgb,var(--ds-texte-1) 30%,transparent);
+  --dv-mur:color-mix(in srgb,var(--ds-texte-3) 24%,var(--ds-surface-1));
+  --dv-machine:color-mix(in srgb,var(--ds-d1) 22%,var(--ds-texte-4));
+  --dv-tapis:color-mix(in srgb,var(--ds-d1) 16%,var(--ds-surface-1));
+  --dv-bande:color-mix(in srgb,var(--ds-d1) 8%,var(--ds-fond));
+  --dv-bras:color-mix(in srgb,var(--ds-d1) 34%,var(--ds-texte-4));
   --dv-eteint:var(--ds-fond);
-  --dv-pied:color-mix(in srgb,var(--ds-texte-1) 14%,var(--ds-surface-1));
-  --dv-chariot:color-mix(in srgb,var(--ds-texte-1) 76%,var(--ds-surface-1));
+  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-surface-1));
+  --dv-carton:color-mix(in srgb,var(--ds-d6) 40%,var(--ds-surface-1));
+  --dv-plateau:color-mix(in srgb,var(--ds-d1) 20%,var(--ds-texte-4));
+  --dv-pied:color-mix(in srgb,var(--ds-d1) 12%,var(--ds-surface-3));
+  --dv-chariot:color-mix(in srgb,var(--ds-d1) 14%,var(--ds-texte-4));
   --dv-coiffe:var(--ds-texte-1);
   --dv-peau:color-mix(in srgb,var(--ds-d4) 42%,var(--ds-texte-1));
   --dv-vehicule:color-mix(in srgb,var(--ds-texte-1) 72%,var(--ds-surface-1));

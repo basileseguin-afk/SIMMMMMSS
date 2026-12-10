@@ -136,6 +136,27 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     n'est ajouté : la règle l'ouvre pour un prompt suivant. L'en-tête de
     `direct-scene.js`, le cahier, `docs/DESIGN_SYSTEM.md` et `README.md` ne
     disent plus le contraire.
+  - **(b) Une palette chaude, le décor en retrait.** L'essai validé par le chef
+    de projet, ajusté par la mesure : le sol d'une zone crème, le couloir et les
+    allées au fond de la page, le sol du site plus soutenu, un socle taupe, des
+    dalles et un liseré à peine plus soutenus que le sol ; des murs et des
+    rayonnages taupe, des cartons ocre, une table d'inox clair sur des pieds gris
+    bleuté, des lignes et des tunnels ardoise (le tapis et la bande plus
+    sombres, le boîtier du bras plus clair), le corps d'un chariot en inox. La
+    machine s'éclaircit par rapport à l'essai (`--ds-texte-4` au lieu de
+    `--ds-texte-3`), pour peser moins que les personnes. Un trait fin, de
+    0,7 px, cerne le dessus de chaque boîte (`--dv-arete`, `ARETE`), sauf un
+    dessus coloré, qui ne se perd pas sur le sol (de loin, sur un dessus de
+    deux pixels, le trait le mangerait). Le thème
+    sombre suit la même intention, en valeurs propres. Les teintes « attend »
+    et « coince » passent à 25 % et 26 % : leurs six écarts restent au-dessus de
+    la base (`direct.css`, `direct-dessin.js`, `direct-vue.js` `TEINTE`).
+    Tests : `tests/direct-couleurs-browser.cjs` (les écarts, les personnes, les
+    bulles et le retour sale à 3 pour 1, les meubles sous les personnes,
+    l'inox), `tests/direct-dessin.test.cjs` (le trait du dessus),
+    `tests/direct-circulation-browser.cjs` (le dessus d'un tunnel se lit à sa
+    couleur la plus fréquente : un point peut tomber sur le joint de deux
+    modules).
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

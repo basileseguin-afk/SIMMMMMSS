@@ -54,3 +54,29 @@ test('une étiquette posée sur son ancre n’a pas de trait, à aucune passe', 
   G.etiquette(tout, SUR, STYLE, MESURES);
   assert.ok(!noms(tout).includes('lineTo') && noms(tout).includes('roundRect'));
 });
+
+/* RETOUCHE 52.2 (b 1) — un trait fin sur le dessus de chaque boîte : sans lui, un plateau clair ou un chariot d'inox se
+ * perd sur le sol. Le socle (une boîte sans dessus) n'en a pas. */
+function contexteTraits() {
+  const traits = [], remplis = [];
+  const ctx = { beginPath() {}, moveTo() {}, lineTo() {}, closePath() {} };
+  ctx.fill = () => remplis.push(ctx.fillStyle);
+  ctx.stroke = () => traits.push([ctx.strokeStyle, ctx.lineWidth]);
+  return { ctx, traits, remplis };
+}
+const PROJ = { x: (x, y) => 10 * x + 4 * y, y: (x, y, z) => 6 * y - 3 * x - 10 * (z || 0), haut: 10, sol: 10, aplat: 0.5 };
+const TONS = { dessus: 'D', x0: 'X0', x1: 'X1', y0: 'Y0', y1: 'Y1', arete: 'A' };
+
+test('une boîte : son dessus cerné d’un trait de 0,7 px, au ton de l’arête, après les faces', () => {
+  const { ctx, traits, remplis } = contexteTraits();
+  G.boite(ctx, PROJ, { x0: true, y0: true }, 0, 0, 0, 1, 1, 1, TONS);
+  assert.equal(G.ARETE, 0.7);
+  assert.deepEqual(remplis, ['X0', 'Y0', 'D'], 'les deux faces vues, puis le dessus');
+  assert.deepEqual(traits, [['A', 0.7]], 'un seul trait : celui du dessus');
+});
+
+test('le socle, une boîte sans dessus, n’a pas de trait', () => {
+  const { ctx, traits } = contexteTraits();
+  G.socle(ctx, PROJ, { x0: true, y0: true }, 0, 0, 4, 4, 0.4, TONS);
+  assert.deepEqual(traits, []);
+});

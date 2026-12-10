@@ -72,8 +72,8 @@
   const ZOOM_NOMS = 30;
   /** Ce qui s'anime pendant la lecture : la vague d'un tunnel qui lave (rad/s, rad/m), les plateaux d'une ligne robotisée (m/s, un tous les 0,9 m). */
   const VAGUE = { temps: 5, espace: 1.6 }, PLATEAUX = { vitesse: 0.6, pas: 0.9, taille: 0.5 };
-  /** La teinte du sol d'une zone (son voile sur le sol) ; le contour du goulot du moment, qui pulse (px, rad/s) ; ce qui n'est pas du vol suivi pâlit. */
-  const TEINTE = { avertissement: ['attente', 0.22], critique: ['critique', 0.24] }, POULS = { fin: 2, gros: 5, vitesse: 4.2, pause: 50 }, PALE = 0.2;
+  /** La teinte du sol d'une zone (son voile sur le sol ; RETOUCHE 52.2 : 25 et 26 %, pour que ses écarts sur le sol crème ne baissent pas) ; le contour du goulot du moment, qui pulse (px, rad/s) ; ce qui n'est pas du vol suivi pâlit. */
+  const TEINTE = { avertissement: ['attente', 0.25], critique: ['critique', 0.26] }, POULS = { fin: 2, gros: 5, vitesse: 4.2, pause: 50 }, PALE = 0.2;
   /** Ce que dit la teinte d'une zone, en un mot dans son étiquette : jamais la couleur seule. */
   const MOT_DE_TEINTE = { avertissement: 'à surveiller', critique: 'coince' };
   /** La phrase du goulot, dans son étiquette, se replie en lignes d'au plus 40 caractères. */

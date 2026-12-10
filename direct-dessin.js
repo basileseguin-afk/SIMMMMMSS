@@ -14,7 +14,8 @@
  *  tunnel, le corps de métal d'un chariot et sa marque, la coiffe d'une
  *  personne, les bulles des états. RETOUCHE 52.1 : le dessus d'un chariot
  *  de repas ou d'équipement prend la couleur de sa sorte (`pal.boite(nom,
- *  dessus)`), à tout zoom. Chaque détail se pose sur les faces
+ *  dessus)`), à tout zoom. RETOUCHE 52.2 : un trait fin cerne le dessus de
+ *  chaque boîte (`ARETE`). Chaque détail se pose sur les faces
  *  tournées vers l'œil (`devant`) : aucun angle n'est écrit ici. Aucun ne
  *  montre une quantité : le motif des cartons est le même partout.
  *
@@ -25,7 +26,7 @@
   'use strict';
 
   /** Les jetons de couleur de la scène (`--dv-<nom>`, direct.css). */
-  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'pause', 'mur', 'machine', 'tapis', 'bande', 'bras', 'eteint',
+  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'ombre', 'arete', 'pause', 'mur', 'machine', 'tapis', 'bande', 'bras', 'eteint',
     'rayonnage', 'carton', 'table', 'plateau', 'pied', 'chariot', 'peau', 'coiffe', 'travail', 'attente', 'neutre',
     'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion'];
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
@@ -63,7 +64,9 @@
    * La palette de la scène, lue dans la page : chaque jeton `--dv-<nom>` de l'hôte, calculé par le navigateur pour le
    * thème courant. `pal.c(nom)` : la couleur (transparente si son jeton l'est : l'ombre) ; `pal.ton(nom, f)` : assombrie
    * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom, dessus)` : les tons des faces d'une boîte — son dessus du ton `dessus`
-   * s'il est donné (le dessus d'un chariot, à la couleur de sa sorte) ; `pal.voile(nom, a)` : la couleur, transparente.
+   * s'il est donné (le dessus d'un chariot, à la couleur de sa sorte), et le trait de son dessus (`arete`, RETOUCHE 52.2) —
+   * sauf sur un dessus coloré : il ne se perd pas sur le sol, et de loin, sur un dessus de deux pixels, le trait le mangerait ;
+   * `pal.voile(nom, a)` : la couleur, transparente.
    */
   function palette(hote) {
     const base = {}, alpha = {}, tons = new Map(), boites = new Map();
@@ -80,7 +83,7 @@
       boite(nom, dessus) {
         const k = dessus ? nom + '|' + dessus : nom;
         let v = boites.get(k);
-        if (!v) { v = { dessus: pal.ton(dessus || nom, 0), x0: pal.ton(nom, OMBRES.x0), x1: pal.ton(nom, OMBRES.x1), y0: pal.ton(nom, OMBRES.y0), y1: pal.ton(nom, OMBRES.y1) }; boites.set(k, v); }
+        if (!v) { v = { dessus: pal.ton(dessus || nom, 0), x0: pal.ton(nom, OMBRES.x0), x1: pal.ton(nom, OMBRES.x1), y0: pal.ton(nom, OMBRES.y0), y1: pal.ton(nom, OMBRES.y1), arete: dessus ? null : pal.c('arete') }; boites.set(k, v); }
         return v;
       },
       voile: (nom, a) => { const c = base[nom] || NOIR; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; },
@@ -104,9 +107,11 @@
     poly(ctx, [p.x(x, y), p.y(x, y, z), p.x(x + w, y), p.y(x + w, y, z), p.x(x + w, y + d), p.y(x + w, y + d, z), p.x(x, y + d), p.y(x, y + d, z)], fond, trait, epaisseur);
   }
 
+  /** Le trait du dessus d'une boîte, en pixels (RETOUCHE 52.2) : sans lui, un plateau clair ou un chariot d'inox se perd sur le sol. */
+  const ARETE = 0.7;
   /**
-   * Une boîte : ses deux faces tournées vers l'œil (`devant` : { x0, x1, y0, y1 }, direct-camera.js), puis son dessus.
-   * `tons` : { dessus, x0, x1, y0, y1 } (pal.boite).
+   * Une boîte : ses deux faces tournées vers l'œil (`devant` : { x0, x1, y0, y1 }, direct-camera.js), puis son dessus,
+   * cerné d'un trait fin (`ARETE`) s'il a son ton. `tons` : { dessus, x0, x1, y0, y1, arete } (pal.boite).
    */
   function boite(ctx, p, devant, x, y, z, w, d, h, tons, sansDessus) {
     const xa = p.x(x, y), ya = p.y(x, y, z), xb = p.x(x + w, y), yb = p.y(x + w, y, z), xc = p.x(x + w, y + d), yc = p.y(x + w, y + d, z), xd = p.x(x, y + d), yd = p.y(x, y + d, z), dh = h * p.haut;
@@ -114,7 +119,7 @@
     if (devant.x1) poly(ctx, [xb, yb, xc, yc, xc, yc - dh, xb, yb - dh], tons.x1);
     if (devant.y0) poly(ctx, [xa, ya, xb, yb, xb, yb - dh, xa, ya - dh], tons.y0);
     if (devant.y1) poly(ctx, [xd, yd, xc, yc, xc, yc - dh, xd, yd - dh], tons.y1);
-    if (!sansDessus) poly(ctx, [xa, ya - dh, xb, yb - dh, xc, yc - dh, xd, yd - dh], tons.dessus);
+    if (!sansDessus) poly(ctx, [xa, ya - dh, xb, yb - dh, xc, yc - dh, xd, yd - dh], tons.dessus, tons.arete, ARETE);
   }
 
   /* ---- les détails (évolution 40) : posés sur les faces tournées vers l'œil ------------------------------- */
@@ -371,7 +376,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, SOLEIL, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
+  const api = { JETONS, OMBRES, SOLEIL, ARETE, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
     ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette, bulle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
