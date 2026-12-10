@@ -248,6 +248,18 @@
   /* ---- « Avant et après calage » ----------------------------------------------- */
 
   /**
+   * « Avant et après calage » sans calage utilisé (RETOUCHE 51.1 c) : le calcul (les personnes de l'unité, `joursDe`) et
+   * le réel des mois passés (`reel` : [{ date, reel }], celui de la page « Calage »), jour par jour ; null si aucun jour de
+   * la période n'a de réel (sans mois passés, ou des mois passés hors de la période).
+   * [{ date, complet, personnes, reel, weekEnd }]
+   */
+  function calculEtReel(jours, reel) {
+    const r = new Map((reel || []).filter(x => x && fini(x.reel)).map(x => [x.date, x.reel]));
+    if (!jours.some(j => r.has(j.date))) return null;
+    return jours.map(j => ({ date: j.date, complet: j.complet, personnes: j.personnes, reel: r.has(j.date) ? r.get(j.date) : null, weekEnd: j.weekEnd }));
+  }
+
+  /**
    * Avant et après le calage (évolution 39 f), sur les jours complets : la moyenne du calcul tel quel (`unite[i].simule`),
    * celle du prévu calé (`unite[i].prevu`), leur écart (en personnes et en part du calcul) ; par groupe du calage, les
    * mêmes moyennes ; jour par jour, le calcul, le prévu, sa fourchette et le réel des mois passés s'il y en a.
@@ -290,7 +302,7 @@
 
   const api = { MOIS, JOURS, SEMAINE, MONTRER, NB_A_REGARDER, jourDeSemaine, rangDansLaSemaine, estWeekEnd, nomDuMois, moisEnMots, phraseDeLaPeriode,
     entier, etatDuJour, joursDe, plusHaut, chiffres, joursARegarder, moisDeLaPeriode, calendrier, blocDe, moisAuChoix, parService, jourParJour,
-    avantApres, criteres, couverture };
+    avantApres, criteres, couverture, calculEtReel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeLecture = api;
 })(typeof window !== 'undefined' ? window : globalThis);

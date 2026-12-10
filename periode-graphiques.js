@@ -2,17 +2,19 @@
  *  LES GRAPHIQUES DE LA PAGE « PÉRIODE » (version 1, évolution 39)
  *  ------------------------------------------------------------------------
  *  Des dessins en SVG, un sens par couleur, la même dans les quatre vues
- *  (periode.css, jetons du visuel) : les personnes (--ds-d1), le prévu calé et
- *  sa fourchette (--ds-d3, RETOUCHE 51.1), le jour le plus chargé et ce que le
- *  calage ajoute (--ds-d4), les heures sup (--ds-d6), les retards (jeton du
- *  retard), le calcul tel quel du calage (gris de texte). Jamais deux
- *  échelles sur un même graphique ; jamais la couleur seule : une forme (un
- *  rond, un cercle, un trait plein ou en tirets) et un mot dans la légende.
+ *  (periode.css, jetons du visuel) : le calcul, les personnes et le calcul
+ *  tel quel du calage (--ds-d1) ; le prévu calé et sa fourchette (--ds-d3,
+ *  RETOUCHE 51.1) ; le jour le plus chargé et ce que le calage ajoute
+ *  (--ds-d4) ; les heures sup (--ds-d6) ; les retards (jeton du retard) ; le
+ *  réel des mois passés (couleur de texte). Jamais deux échelles sur un même
+ *  graphique ; jamais la couleur seule : une forme (un rond, un carré, un
+ *  cercle, un trait plein, en tirets ou en pointillé) et un mot dans la légende.
  *    — la courbe des personnes de l'unité, jour par jour, et dessous, sur le
  *      même axe des jours, les heures sup en barres ;
  *    — la petite courbe d'un service (« Par service ») ;
  *    — la courbe « Avant et après » ; deux points reliés (un groupe du
- *      calage) ; la barre d'un critère du verdict.
+ *      calage) ; la barre d'un critère du verdict ; sans calage utilisé, la
+ *      courbe du calcul et du réel des mois passés (RETOUCHE 51.1 c).
  *  Chaque graphique a un nom lisible par un lecteur d'écran. `suivre` pose la
  *  bulle : au survol ou au focus, les flèches lisent un jour.
  *  Fonctions pures, sauf `suivre` et `montrerBulle`, qui touchent la page.
@@ -215,7 +217,35 @@
       + '<path class="pvg-cale" d="' + trait(jours, garde, g.x, j => y(j.prevu)) + '"/>' + reel + joursSousLAxe(jours, g, bas + AXE - 6) + curseur(haut, bas) + '</svg>';
   }
 
-  /** Deux points reliés sur une même échelle (`max`) : le calcul tel quel (gris) et le résultat calé (plein). */
+  /** Le nom de la courbe du calcul et du réel des mois passés, pour qui ne la voit pas. */
+  function decrireCalculEtReel(jours) {
+    const moy = l => l.reduce((a, x) => a + x, 0) / l.length;
+    const c = jours.filter(j => j.complet && fini(j.personnes)).map(j => j.personnes), r = jours.filter(j => fini(j.reel)).map(j => j.reel);
+    return 'Le calcul et le réel des mois passés, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date)
+      + ' : personnes de l’unité' + (c.length ? ', ' + nombre(moy(c), 0) + ' en moyenne' : '')
+      + ' ; le réel des mois passés sur ' + r.length + (r.length > 1 ? ' jours' : ' jour') + (r.length ? ', ' + nombre(moy(r), 1) + ' en moyenne' : '') + '.';
+  }
+  /**
+   * « Avant et après calage » sans calage utilisé (RETOUCHE 51.1 c) : la courbe d'avant, le calcul (les personnes de
+   * l'unité, au bleu du calcul : un rond par jour, creux pour un jour incomplet) et le réel des mois passés (des carrés et un
+   * pointillé, en couleur de texte, comme dans « Avant et après »). `jours` : PL.calculEtReel(…) ; `o` : { largeur }.
+   */
+  function courbeCalculEtReel(jours, o) {
+    if (!jours.length) return '';
+    const g = geometrie(jours.length, o.largeur), haut = 10, bas = HAUT_COURBE - 10;
+    const max = hautRond(Math.max(1, ...jours.flatMap(j => [j.personnes, j.reel]).filter(fini)));
+    const y = v => haut + (bas - haut) * (1 - v / max);
+    const ronds = jours.map((j, i) => (!fini(j.personnes) ? '' : '<circle class="pvc-point pvg-point' + (j.complet ? '' : ' pvc-incomplet') + '" cx="' + f1(g.x(i))
+      + '" cy="' + f1(y(j.personnes)) + '" r="4"/>')).join('');
+    const reel = '<path class="pvc-reel" d="' + trait(jours, j => fini(j.reel), g.x, j => y(j.reel)) + '"/>'
+      + jours.map((j, i) => (!fini(j.reel) ? '' : '<rect class="pvc-reel-point" x="' + f1(g.x(i) - 3.5) + '" y="' + f1(y(j.reel) - 3.5) + '" width="7" height="7"/>')).join('');
+    return '<svg class="ds-graphique pvg-svg pvg-reel" width="' + g.L + '" height="' + (bas + AXE) + '" viewBox="0 0 ' + g.L + ' ' + (bas + AXE) + '" role="img" aria-label="'
+      + esc(decrireCalculEtReel(jours)) + '"' + reperes(g) + '>' + fondsWeekEnd(jours, g, haut, bas) + grille(max, y, g, v => nombre(v, 0))
+      + '<path class="pvc-unite pvg-ligne" d="' + trait(jours, j => j.complet && fini(j.personnes), g.x, j => y(j.personnes)) + '"/>' + ronds + reel
+      + joursSousLAxe(jours, g, bas + AXE - 6) + curseur(haut, bas) + '</svg>';
+  }
+
+  /** Deux points reliés sur une même échelle (`max`) : le calcul tel quel (creux, au bleu du calcul) et le résultat calé (plein). */
   function haltere(tel, cale, max) {
     const L = 150, H = 20, M = 7, x = v => M + (L - 2 * M) * Math.max(0, Math.min(1, (v || 0) / (max || 1)));
     if (!fini(tel) || !fini(cale)) return '';
@@ -302,7 +332,7 @@
   }
 
   const api = { MARGE_G, MARGE_D, geometrie, hautRond, heures, enDeux, etiquette, decrirePersonnes, courbeDesPersonnes, decrireHeuresSup, barresDesHeuresSup,
-    petiteCourbe, decrireAvantApres, courbeAvantApres, haltere, barreDuCritere, montrerBulle, suivre };
+    petiteCourbe, decrireAvantApres, courbeAvantApres, decrireCalculEtReel, courbeCalculEtReel, haltere, barreDuCritere, montrerBulle, suivre };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeGraphiques = api;
 })(typeof window !== 'undefined' ? window : globalThis);

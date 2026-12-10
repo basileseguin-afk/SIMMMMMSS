@@ -170,3 +170,16 @@ test('RETOUCHE 51.1 (a) 6 : un calage qui ne couvre qu’une partie des services
   assert.equal(L.couverture(null, services), null, 'rien à dire sans calage');
 });
 
+
+test('RETOUCHE 51.1 (c) : sans calage utilisé, le calcul et le réel des mois passés, jour par jour', () => {
+  const jours = L.joursDe(B);
+  const reel = jours.slice(2, 9).map((j, i) => ({ date: j.date, reel: 3 + i / 10 })).concat([{ date: '2030-01-01', reel: 9 }, { date: jours[10].date, reel: null }]);
+  const cr = L.calculEtReel(jours, reel);
+  assert.equal(cr.length, jours.length, 'un point par jour de la période');
+  assert.deepEqual(cr.map(j => j.personnes), jours.map(j => j.personnes), 'le calcul : les personnes de l’unité');
+  assert.deepEqual(cr.map(j => j.reel), jours.map((j, i) => (i >= 2 && i < 9 ? 3 + (i - 2) / 10 : null)), 'le réel des jours qui en ont, rien ailleurs');
+  assert.deepEqual(cr.map(j => [j.date, j.complet, j.weekEnd]), jours.map(j => [j.date, j.complet, j.weekEnd]));
+  assert.equal(L.calculEtReel(jours, [{ date: '2030-01-01', reel: 9 }]), null, 'des mois passés hors de la période : rien à tracer');
+  assert.equal(L.calculEtReel(jours, []), null, 'sans mois passés : rien');
+  assert.equal(L.calculEtReel(jours, null), null);
+});

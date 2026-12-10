@@ -76,3 +76,16 @@ test('les heures : des minutes sous une heure, « 2 h 30 » sous 10 h, des heure
   assert.deepEqual(PG.enDeux(45), ['45', 'min']); assert.deepEqual(PG.enDeux(22506), ['375', 'h']);
   for (const m of [0, 1, 59, 60, 61, 599, 600, 601, 22506]) assert.doesNotMatch(PG.heures(m), /,|\b([6-9]\d|\d{3,}) min/, 'ni décimale, ni 60 min ou plus : ' + m);
 });
+
+test('RETOUCHE 51.1 (c) : la courbe du calcul et du réel des mois passés', () => {
+  const cr = JOURS.map((j, i) => ({ date: j.date, complet: j.complet, personnes: j.personnes, weekEnd: j.weekEnd, reel: i < 6 ? 3.4 : null }));
+  const svg = PG.courbeCalculEtReel(cr, { largeur: 1000 });
+  assert.equal(compte(svg, /class="pvc-unite pvg-ligne"/g), 1, 'le calcul : la ligne des personnes, au bleu du calcul');
+  assert.equal(compte(svg, /class="pvc-point pvg-point[^"]*"/g), JOURS.filter(j => Number.isFinite(j.personnes)).length, 'un rond par jour du calcul');
+  assert.equal(compte(svg, /class="pvc-reel"/g), 1, 'le réel : un trait');
+  assert.equal(compte(svg, /class="pvc-reel-point"/g), 6, 'et un carré par jour qui en a');
+  assert.match(svg, /class="ds-graphique pvg-svg pvg-reel"/);
+  assert.match(svg, new RegExp('data-n="' + JOURS.length + '"'), 'un jour par bande, comme les autres courbes');
+  assert.match(svg, /role="img" aria-label="Le calcul et le réel des mois passés, jour par jour, du [^"]+ : personnes de l’unité, \d+ en moyenne ; le réel des mois passés sur 6 jours, 3,4 en moyenne\."/);
+  assert.equal(PG.courbeCalculEtReel([], { largeur: 1000 }), '');
+});

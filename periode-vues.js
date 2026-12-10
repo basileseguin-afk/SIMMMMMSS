@@ -319,20 +319,42 @@
         <td class="pv-n" data-col="ecart">${sens(g.ecart)}${signe(g.ecart)}</td>
         <td data-col="fait">${esc(mots.get(g.nom) || 'le calcul tel quel')}</td></tr>`).join('')}</tbody></table></section>`;
   }
+  /** La bulle d'un jour de la courbe du calcul et du réel : les personnes du calcul, le réel s'il y en a (RETOUCHE 51.1 c). */
+  function bulleCalculEtReel(j) {
+    return jourCourt(j.date) + ' : ' + (fini(j.personnes) ? pluriel(j.personnes, 'personne', 'personnes') : '—') + (fini(j.reel) ? ' · réel ' + nombre(j.reel, 1) : '')
+      + (j.complet ? '' : ' (jour incomplet, hors des totaux)');
+  }
+  /**
+   * Sans calage utilisé, quand des mois passés couvrent la période (RETOUCHE 51.1 c) : la courbe d'avant, le calcul et le
+   * réel des mois passés, jour par jour, et sa légende. `cr` : PL.calculEtReel(…).
+   */
+  function blocCalculEtReel(cr) {
+    const l = [['ligne', 'personnes de l’unité']];
+    if (cr.some(j => !j.complet && fini(j.personnes))) l.push(['incomplet', 'jour incomplet']);
+    l.push(['reel', 'réel des mois passés']);
+    return `<section class="pv-bloc" aria-labelledby="pv-t-calcul-reel">
+      <h3 class="pv-titre" id="pv-t-calcul-reel">Le calcul et le réel des mois passés, jour par jour</h3>
+      <p class="pvg-legende" aria-hidden="true">${l.map(([k, t]) => `<span class="pvg-l-${k}">${esc(t)}</span>`).join('')}</p>
+      <div class="pvg-cadre" data-graphique="calcul-reel" tabindex="0" role="group" aria-label="Le calcul et le réel des mois passés, jour par jour : les flèches gauche et droite lisent un jour">
+        <div class="pvg-dessin" data-dessin="calcul-reel"></div><p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div></section>`;
+  }
   /**
    * La vue « Avant et après calage » (évolution 39 f). Avec un calage utilisé : trois chiffres ; son verdict ; la courbe ;
-   * le tableau de ses groupes. Sans : une ligne et un lien vers « Calage ».
-   * `o` : { aa: PL.avantApres(…) ou null, detail: { id, nom, aRefaire, refaire, verdict, groupes } ou null, criteres, complets }
+   * le tableau de ses groupes. Sans : une ligne et un lien vers « Calage » ; et quand des mois passés couvrent la période,
+   * la courbe du calcul et du réel des mois passés (RETOUCHE 51.1 c).
+   * `o` : { aa: PL.avantApres(…) ou null, detail: { id, nom, aRefaire, refaire, verdict, groupes } ou null, criteres, complets,
+   *   reel: PL.calculEtReel(…) ou null }
    */
   function vueCalage(o) {
     const { aa, detail: d } = o;
     if (!d || !aa) return `<p class="pv-aucun" data-pv-aucun>${d ? 'Le calage utilisé ne prévoit rien pour ces jours.' : 'Aucun calage utilisé.'}
-      <a href="#" class="lien-discret" data-pv="calage">${d ? 'Voir ce calage →' : 'Calage →'}</a></p>`;
+      <a href="#" class="lien-discret" data-pv="calage">${d ? 'Voir ce calage →' : 'Calage →'}</a></p>${!d && o.reel ? blocCalculEtReel(o.reel) : ''}`;
     return chiffresDuCalage(aa, o.complets) + blocDuVerdict(d, o.criteres) + blocAvantApres(aa) + tableauDesGroupes(aa, d);
   }
 
   const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble,
-    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices, vueJours, signe, pct, valeurDuCritere, zoneDuCritere, bulleAvantApres, vueCalage };
+    ecrireMesure, bulleDuService, decrireLaPetiteCourbe, vueServices, vueJours, signe, pct, valeurDuCritere, zoneDuCritere, bulleAvantApres, bulleCalculEtReel,
+    blocCalculEtReel, vueCalage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeVues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

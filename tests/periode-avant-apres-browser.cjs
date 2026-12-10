@@ -2,7 +2,9 @@
  *
  * Sur l'unité fictive et la grande unité fictive, un programme daté fictif d'un mois, et des mois passés fabriqués d'après
  * leur propre période (tests/periode-vues-page.cjs, utiliserUnCalage), à 1 366 × 768, dans les deux thèmes :
- *   1. sans calage utilisé : une ligne, « Aucun calage utilisé. », et un lien vers « Calage » ;
+ *   1. sans calage utilisé : une ligne, « Aucun calage utilisé. », et un lien vers « Calage » ; sans mois passés, la
+ *      phrase seule ; quand des mois passés couvrent la période, la courbe d'avant dessous, le calcul et le réel des mois
+ *      passés, jour par jour, avec leur légende (RETOUCHE 51.1 c) ;
  *   2. un calage utilisé : trois chiffres, la moyenne du calcul tel quel (`unite[i].simule`) et du résultat calé
  *      (`unite[i].prevu`) sur les jours complets, leur écart en personnes et en part du calcul, ceux de `prevuDesJours` ;
  *   3. « Ce calage, jugé sur vos mois passés » : ses trois critères, chacun avec sa zone admise (les seuils lus dans
@@ -91,10 +93,48 @@ async function contre(page, U, calage, bilan, o = {}) {
       try {
         await simuler(page); await vue(page, 'calage');
         assert.equal((await page.evaluate(LU)).aucun, 'Aucun calage utilisé. Calage →', U + 'une ligne et un lien');
+        assert.equal(await page.locator('#pv-periode svg.pvg-reel, #pv-periode .pvg-cadre').count(), 0, U + 'sans mois passés : la phrase seule (RETOUCHE 51.1 c)');
         await budget(page, U, 'calage', bilan);
         await page.locator('#pv-periode [data-pv-aucun] [data-pv="calage"]').click(); await page.waitForTimeout(200);
         assert.equal(await page.evaluate(() => document.body.dataset.sous), 'rg-calage', U + 'le lien mène à la page « Calage »');
         bilan.push(U + '« Aucun calage utilisé. », un lien vers « Calage »');
+        assert.deepEqual(erreurs, [], U + 'aucune erreur de page : ' + erreurs.join(' | '));
+      } finally { await site.effacer(); await ctx.close(); }
+    }
+    // ---- RETOUCHE 51.1 (c) : sans calage utilisé, des mois passés qui couvrent la période : le calcul et le réel. ----
+    for (const [unite, theme] of [['fictive', 'clair'], ['grande', 'sombre']]) {
+      const { ctx, page, erreurs, site } = await ouvrir(browser, unite, 31, theme), U = unite + ', des mois passés sans calage, ' + theme + ' : ';
+      try {
+        await simuler(page);
+        const { bilan: b } = await utiliserUnCalage(page, site, unite, 31, { moisSeuls: true });
+        assert.equal(await page.evaluate(() => (JSON.parse(localStorage.getItem('ory-calages-v1') || 'null') || {}).utilise || null), null, U + 'aucun calage utilisé');
+        const reel = await page.evaluate(() => JSON.parse(JSON.stringify(Sim.calagePage.reelDeLUnite(Sim.periode.resultat.bilan) || [])));
+        const dates = new Set(b.joursTravail.map(w => w.date)), dans = reel.filter(r => dates.has(r.date) && Number.isFinite(r.reel));
+        assert.ok(dans.length >= 25, U + dans.length + ' jours de réel dans la période');
+        await vue(page, 'calage');
+        const C = await page.evaluate(() => { const n = s => String(s || '').replace(/\s+/g, ' ').trim(), svg = document.querySelector('#pv-periode svg.pvg-reel');
+          return { aucun: n((document.querySelector('#pv-periode [data-pv-aucun]') || {}).textContent), titre: n((document.querySelector('#pv-t-calcul-reel') || {}).textContent),
+            legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)), nom: svg && svg.getAttribute('aria-label'),
+            calcul: svg ? svg.querySelectorAll('.pvc-unite').length : 0, ronds: svg ? svg.querySelectorAll('.pvc-point').length : 0,
+            reel: svg ? svg.querySelectorAll('.pvc-reel').length : 0, carres: svg ? svg.querySelectorAll('.pvc-reel-point').length : 0, n: svg ? +svg.dataset.n : 0,
+            couleurs: svg ? [getComputedStyle(svg.querySelector('.pvc-unite')).stroke, getComputedStyle(svg.querySelector('.pvc-reel-point')).fill] : [] }; });
+        assert.equal(C.aucun, 'Aucun calage utilisé. Calage →', U + 'la phrase, puis la courbe');
+        assert.equal(C.titre, 'Le calcul et le réel des mois passés, jour par jour', U + 'son titre');
+        assert.deepEqual(C.legende.filter(t => t !== 'jour incomplet'), ['personnes de l’unité', 'réel des mois passés'], U + 'sa légende');
+        assert.equal(C.legende.includes('jour incomplet'), b.joursTravail.some(w => !w.complet), U + 'la légende dit les jours incomplets');
+        assert.deepEqual([C.calcul, C.ronds, C.reel, C.carres, C.n], [1, b.joursTravail.length, 1, dans.length, b.joursTravail.length], U + 'le calcul, un rond par jour ; le réel, un carré par jour qui en a');
+        assert.match(C.nom, /^Le calcul et le réel des mois passés, jour par jour, du /, U + 'la courbe a un nom');
+        const J = await page.evaluate(() => { const p = document.createElement('span'); document.body.appendChild(p); const r = {};
+          for (const k of ['d1', 'texte-1']) { p.style.color = 'var(--ds-' + k + ')'; r[k] = getComputedStyle(p).color; } p.remove(); return r; });
+        assert.deepEqual(C.couleurs, [J.d1, J['texte-1']], U + 'le calcul au bleu du calcul, le réel en couleur de texte');
+        // La bulle d'un jour qui a du réel : les personnes du calcul, le réel.
+        const cadre = page.locator('#pv-periode .pvg-cadre[data-graphique="calcul-reel"]'), i = b.joursTravail.findIndex(w => w.date === dans[0].date), w = b.joursTravail[i];
+        await cadre.focus(); await page.keyboard.press('Home'); for (let k = 0; k < i; k++) await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60);
+        const texte = net(await cadre.locator('.pvg-bulle').textContent());
+        assert.equal(texte.replace(/ \(jour incomplet, hors des totaux\)$/, ''), jourCourt(w.date) + ' : ' + fr(w.total.personnes) + ' personne' + (w.total.personnes >= 2 ? 's' : '') + ' · réel ' + fr(dans[0].reel, 1),
+          U + 'la bulle d’un jour : ' + texte);
+        for (const v of ['ensemble', 'services', 'jours', 'calage']) { await vue(page, v); await budget(page, U, v, bilan); }
+        bilan.push(U + 'la phrase, puis le calcul (' + C.ronds + ' jours) et le réel (' + C.carres + ' jours), leur légende');
         assert.deepEqual(erreurs, [], U + 'aucune erreur de page : ' + erreurs.join(' | '));
       } finally { await site.effacer(); await ctx.close(); }
     }

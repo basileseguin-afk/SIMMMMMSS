@@ -551,8 +551,10 @@
       try { d = this.a.detailDuCalage ? this.a.detailDuCalage() : null; } catch (e) { d = null; }
       try { reel = this.a.reel ? this.a.reel(b) : null; } catch (e) { reel = null; }
       const aa = L && L.prevu ? PL().avantApres(b, L.prevu, reel) : null;
-      this.calageEnLecture = aa;
-      return { aa, detail: d, criteres: PL().criteres(d && d.verdict), complets: b.joursTravail.filter(w => w.complet).length };
+      // RETOUCHE 51.1 (c) : sans calage utilisé, le calcul et le réel des mois passés, s'ils couvrent la période.
+      const cr = !d && L ? PL().calculEtReel(L.jours, reel) : null;
+      this.calageEnLecture = aa; this.reelEnLecture = cr;
+      return { aa, detail: d, criteres: PL().criteres(d && d.verdict), complets: b.joursTravail.filter(w => w.complet).length, reel: cr };
     }
     /** Le focus, après un nouveau dessin, sur ce qui l'avait (un choix de la vue). */
     focaliser(sel) {
@@ -584,8 +586,12 @@
       if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
       this.suivreLeMois(box);
     }
-    /** « Avant et après calage » : la courbe à la largeur de son cadre ; la bulle suit la souris et les flèches. */
+    /**
+     * « Avant et après calage » : la courbe à la largeur de son cadre ; la bulle suit la souris et les flèches. Sans calage
+     * utilisé, la courbe du calcul et du réel des mois passés (RETOUCHE 51.1 c).
+     */
     peindreCalage(box) {
+      if (this.reelEnLecture) { this.peindreCalculEtReel(box); return; }
       const aa = this.calageEnLecture, cadre = box.querySelector('.pvg-cadre[data-graphique="avant-apres"]'); if (!aa || !cadre) return;
       const dessin = cadre.querySelector('[data-dessin="avant-apres"]');
       const dessiner = () => {
@@ -594,6 +600,18 @@
       };
       cadre.__l = null; dessiner();
       PG().suivre(cadre, i => PVS().bulleAvantApres(aa.jours[i]), 0);
+      if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
+    }
+    /** La courbe du calcul et du réel des mois passés, à la largeur de son cadre ; la bulle suit la souris et les flèches. */
+    peindreCalculEtReel(box) {
+      const cr = this.reelEnLecture, cadre = box.querySelector('.pvg-cadre[data-graphique="calcul-reel"]'); if (!cr || !cadre) return;
+      const dessin = cadre.querySelector('[data-dessin="calcul-reel"]');
+      const dessiner = () => {
+        const l = Math.round(dessin.clientWidth); if (!l || cadre.__l === l) return;
+        cadre.__l = l; dessin.innerHTML = PG().courbeCalculEtReel(cr, { largeur: l });
+      };
+      cadre.__l = null; dessiner();
+      PG().suivre(cadre, i => PVS().bulleCalculEtReel(cr[i]), Math.max(0, cr.findIndex(j => j.reel !== null)));
       if (!cadre.__redessiner && root.ResizeObserver) { cadre.__redessiner = true; new root.ResizeObserver(() => { if (cadre.isConnected) dessiner(); }).observe(cadre); }
     }
     /** « Par service » : la bulle de chaque petite courbe suit la souris et les flèches ; le jour le plus chargé d'abord. */
