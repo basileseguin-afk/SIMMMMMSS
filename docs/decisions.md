@@ -41,6 +41,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-12-04 — Le verdict d'un calage juge le total de l'unité sur les trois seuils : l'écart moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son état : calé, le calcul tel quel, comme les mois passés, ou non simulé. Le seuil par service se juge au test à l'aveugle.
 - 2026-12-04 — Une case incohérente du relevé d'heures (des heures supp plus grandes que les heures réalisées, une heure négative, des heures supp sans heures réalisées) est écartée avec sa raison, sans refuser le fichier ; « Contrôles » le dit.
 - 2026-12-04 — « Remettre l'outil à zéro », sur « Fichiers », efface tout ce que le navigateur garde de l'outil, après une question qui propose de tout sauvegarder d'abord.
+- 2026-12-10 — Les outils en ligne de commande jouent les horaires des vols de la sauvegarde : pour chaque valeur (le décalage, le délai de chargement), celle d'`options.json`, sinon celle de la sauvegarde, sinon le défaut ; une entrée invalide est refusée avec le message de la page ; chaque outil dit les deux valeurs jouées et d'où vient chacune.
 
 ## 3. Moteur
 
@@ -115,6 +116,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-25 — Une fiche par commande, avec un récap des temps toujours accessible.
 - 2026-11-30 — « Commandes » montre toutes les classes de la liste, avec ou sans vol le jour affiché ; la fiche d'une commande réunit son chemin, l'équipe et le temps par vol de chaque étape ; le récap des temps n'existe que dans « Commandes ».
 - 2026-12-07 — Une commande se retire du programme depuis sa fiche, sur toute unité, avec ou sans liste des compagnies : « Retirer du programme », plus aucune équipe ne la prépare ; « Annuler » et ↶ le défont ; elle se remet depuis « Chemins ». Avec une liste, la fiche porte aussi « Ôter de la liste » : sa classe quitte la liste de sa compagnie, ses équipes gardent sa préparation. Deux gestes, nommés à part, chacun dit ce qu'il fait.
+- 2026-12-10 — « Retirer du programme » exclut une commande que le programme de vols porte, même déclarée à la main : sa déclaration reste, elle se lit dans « Retirées du programme » et « La remettre au programme » la ramène avec sa déclaration. Seule une commande que sa déclaration fait exister (aucun vol ne la porte) perd sa déclaration.
 - 2026-11-24 — Le tableau de tous les temps et la fiche d'équipe montrent le même champ : une valeur changée ici se lit là-bas.
 - 2026-11-24 — Un temps par vol qui ne sert plus (la commande a quitté le chemin) est retiré.
 - 2026-11-24 — Ce retrait épargne les commandes absentes du programme chargé et les valeurs « toutes compagnies ». [À CONFIRMER]
@@ -157,6 +159,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-12-10 — Les horaires des vols (le décalage de tous les vols, « Repas prêts … avant le départ ») sont des réglages comme les autres : ils restent après une actualisation, entrent dans « Tout sauvegarder » et « Exporter sans les vols », et un changement se dit « Non sauvegardé », défait aussi. Une sauvegarde qui n'en porte pas les remet à leurs défauts ; « Remettre l'outil à zéro » aussi.
 - 2026-12-10 — « Contrôles » : un décalage des vols qui n'est pas nul se lit, en information (« Les vols sont décalés de +N min. »), avec un bouton vers « Réglages › Horaires des vols » ; il ne compte pas parmi les points à corriger.
 - 2026-12-10 — Les pages « Détails » : un geste qui y écrit un réglage (« La remettre au programme », la carte du handling de « Détails › Vols ») se défait par ↶ et Ctrl+Z et se refait par ↷, comme sur « Réglages » ; ↶ y défait le dernier geste sur les équipes, où qu'il ait été fait.
+- 2026-12-10 — « Mettre en place le handling » est un seul geste : « Annuler », ↶ et Ctrl+Z le défont en entier, le service qu'il a créé dans le plan compris ; ↷ le refait en entier. Sa notification dit que le service a été créé, quand il l'a été.
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
