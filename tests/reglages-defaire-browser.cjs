@@ -10,8 +10,9 @@
  * et chaque fois, la valeur à l'écran (les champs de la section et son texte), la valeur gardée (les entrées du
  * navigateur, les horaires des vols) et le résultat d'une journée (le calcul, et ce que les seuils d'alerte en lisent)
  * redeviennent ceux d'avant le geste ; ↷ rend ceux d'après lui. L'état de sauvegarde suit : marqué « Sauvegardé » avant
- * le geste, il dit « Non sauvegardé » après lui, et encore après ↶ (le retour en arrière s'écrit) ; les horaires des vols,
- * que la sauvegarde ne garde pas, ne le changent pas.
+ * le geste, il dit « Non sauvegardé » après lui, et encore après ↶ (le retour en arrière s'écrit). Évolution 38 (PROMPT
+ * 45f) : les horaires des vols entrent dans la sauvegarde (« ory-horaires-vols-v1 ») ; leurs deux gestes la changent
+ * comme les autres, et la valeur gardée lit leur entrée.
  *   4. Une saisie refusée (règle 21) n'entre pas dans l'historique.
  *   5. Plusieurs frappes dans un même champ font un seul pas, à la sortie du champ ou à la validation ; un glissé du
  *      curseur, un seul pas.
@@ -71,12 +72,12 @@ async function tempsAMoi(page) {
  * Le relevé (PROMPT 45e a) : chaque geste qui écrit un réglage, dans sa section. `sel` : l'élément, dans la fiche ; `dans` :
  * ailleurs dans la page ; `remplir` (puis Tab), `choisir`, `touche` (le clavier sur l'élément) ou un clic ; `avant` : ce
  * qui doit être en place pour qu'il se montre ; `dit` : ce que sa notification doit dire ; `horsSauvegarde` : la
- * sauvegarde ne le garde pas. Les boutons qui ne règlent rien (le choix d'une section, « ? », un lien vers une autre page,
+ * sauvegarde ne le garde pas (aucun depuis l'évolution 38 : les horaires des vols s'y gardent). Les boutons qui ne règlent rien (le choix d'une section, « ? », un lien vers une autre page,
  * « Comparer J+1 et planche retour », qui retient deux essais) ne sont pas des réglages : RAPPORT 45e, tableau de (a).
  */
 const GESTES = [
-  { id: 'horaires › Décaler tous les vols', s: 'horaires', sel: '#shift', touche: 'ArrowRight', dit: /\+5 min/, horsSauvegarde: true },
-  { id: 'horaires › Repas prêts combien de minutes avant le départ ?', s: 'horaires', sel: '#loadDelay', remplir: '50', dit: /50 min/, horsSauvegarde: true },
+  { id: 'horaires › Décaler tous les vols', s: 'horaires', sel: '#shift', touche: 'ArrowRight', dit: /\+5 min/ },
+  { id: 'horaires › Repas prêts combien de minutes avant le départ ?', s: 'horaires', sel: '#loadDelay', remplir: '50', dit: /50 min/ },
   { id: 'retours › D’où viennent les retours ?', s: 'retours', sel: '[data-at-champ="mat-retours"]', choisir: 'programme', dit: /[Rr]etours/ },
   { id: 'retours › Délai après atterrissage', s: 'retours', sel: '[data-at-champ="mat-delai"]', remplir: '40', dit: /40 min/ },
   { id: 'retours › Sale de la veille', s: 'retours', sel: '[data-at-champ="mat-sale"]', remplir: '7', dit: /\b7 u\b/ },
@@ -120,7 +121,7 @@ const lire = page => page.evaluate(() => {
   const f = document.getElementById('rg-modele'), vu = e => e.getClientRects().length > 0;
   const champs = [...f.querySelectorAll('input, select')].filter(vu)
     .map(e => (e.dataset.atChamp || e.dataset.rgChamp || e.dataset.seuil || e.dataset.rf || e.id || e.type) + '=' + (e.type === 'checkbox' ? e.checked : e.value));
-  const garde = ['ory-modele-v1', 'ory-ateliers-v1', 'ory-seuils-v1'].map(k => localStorage.getItem(k));
+  const garde = ['ory-modele-v1', 'ory-ateliers-v1', 'ory-seuils-v1', 'ory-horaires-vols-v1'].map(k => localStorage.getItem(k));
   return { ecran: h(JSON.stringify(champs) + '|' + f.innerText.replace(/\s+/g, ' ').trim()), champs: champs.join(' '),
     garde: h(JSON.stringify(garde)) + ' · ' + Sim.cfg.shift + ' · ' + Sim.cfg.loadDelay,
     resultat: h(JSON.stringify(Sim.ateliers.resultat)), reponses: h(JSON.stringify(Sim.reponses ? Sim.reponses() : null)),

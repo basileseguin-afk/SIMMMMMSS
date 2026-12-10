@@ -120,6 +120,14 @@ champ inconnu) est refusé, en le nommant ; une option inconnue aussi. Les
 options des évolutions suivantes s'ajoutent à ce tableau ; celles d'une
 équipe (le handling 24 h/24, § 3) se forcent par `equipes`.
 
+Les horaires des vols se gardent aussi dans la sauvegarde, depuis
+l'évolution 38 (l'entrée `ory-horaires-vols-v1`, quand ils ne sont pas à
+leurs défauts : `docs/CAHIER_DES_CHARGES.md`, « Les horaires des vols se
+gardent »). Les outils ne la lisent pas : leurs horaires sont ceux de
+`options.json` (`decalage`, `delaiChargement`), et sans eux les défauts, comme
+avant. Pour rejouer la journée de la page sur une sauvegarde qui la porte,
+recopiez ses deux valeurs dans `options.json`.
+
 ### Ce que rend chaque équipe
 
 `resultat.ateliers` porte une ligne par équipe. En plus de ce qu'elle rendait
