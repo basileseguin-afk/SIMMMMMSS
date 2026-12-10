@@ -5,6 +5,47 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
+
+Aucun calcul ne change ; la sauvegarde et le classeur de la période non plus ;
+`moteur/`, `v2/` et les jumeaux ne changent pas.
+
+- **(a) Le calcul d'abord.** Avec ou sans calage, tout ce qui vient du calcul
+  est le même dans la vue d'ensemble : « Personnes par jour » et sa plage, le
+  jour le plus chargé, la ligne des personnes de la courbe, sa moyenne, le
+  calendrier, les jours à regarder. Avec un calage utilisé, le premier chiffre
+  gagne une seconde ligne, « d'après les heures réelles : N (de a à b) »
+  (« calage partiel » quand le calage ne relie qu'une partie des services, le
+  compte au survol), et la courbe une seconde ligne, le prévu calé, avec sa
+  fourchette. « Jour par jour » : « Personnes » reste le calcul ; une colonne
+  de plus, « D'après les heures réelles », le prévu calé et sa fourchette dans
+  la même case. Le prévu calé prend `--ds-d3`, le même dans les quatre vues ; le
+  calcul garde `--ds-d1` (le calcul tel quel de « Avant et après » compris).
+  Derrière le « ? » : ce que le second nombre compte et que le premier ne
+  compte pas (`periode-lecture.js`, `periode-graphiques.js`, `periode-vues.js`,
+  `periode-vue.js`, `periode.css` ; `calage-page.js` : la ligne de « Période »
+  porte le verdict et les services du calage). Tests :
+  `tests/periode-calcul-d-abord-browser.cjs` (nouveau) ; `periode-lecture`,
+  `periode-graphiques`, `periode-jours`, `periode-avant-apres`,
+  `periode-couleurs` suivent.
+- **(b) Ce que vaut le calage utilisé.** L'en-tête dit « Calage utilisé : … →
+  tient les seuils », « … → ne tient pas les seuils » ou « … → à refaire »,
+  avec les mots et la couleur d'état de la liste des calages de « Calage » ; le
+  lien mène toujours à « Calage » (`periode-vue.js`). Tests :
+  `tests/periode-verdict-browser.cjs` (nouveau), `periode-calage-browser`
+  suit ; `tests/periode-vues-page.cjs` garde le thème sombre après un
+  rechargement.
+- **(c) Le réel des mois passés, sans calage utilisé.** Sous « Aucun calage
+  utilisé. », quand des mois passés couvrent la période, la courbe d'avant :
+  le calcul et le réel des mois passés, jour par jour, avec leur légende ;
+  sans mois passés, la phrase seule (`periode-lecture.js` `calculEtReel`,
+  `periode-graphiques.js` `courbeCalculEtReel`, `periode-vues.js`,
+  `periode-vue.js`). Tests : `periode-lecture`, `periode-graphiques`,
+  `periode-avant-apres-browser`.
+- **(d) `.pv-table`.** Le sélecteur mort quitte `visuel.css`.
+- **(e) Les documents.** La section de l'évolution 39 du cahier,
+  `docs/decisions.md` (sections 6 et 8) et ce journal, à leur place.
+
 ## 2026-12-10 — Prompt 51 : évolution 39, la page « Période » en quatre vues
 
 La page « Période » se lit en quatre vues : « Vue d'ensemble », « Par
