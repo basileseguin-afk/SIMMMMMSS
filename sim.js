@@ -840,8 +840,9 @@ function initAteliers(){
     aucunVol:()=>aucunVol(),
     // Le plan dit « aménagé » d'après les ateliers : il doit suivre leur saisie.
     // La liste du barème marque les services qui portent une équipe : elle doit
-    // donc se redessiner quand les ateliers bougent.
-    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();},
+    // donc se redessiner quand les ateliers bougent. « Détails › Vols » aussi, quand elle est ouverte (évolution 38) : un
+    // geste de sa carte du handling s'y défait par ↶ et Ctrl+Z, et la carte suit.
+    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();if(document.body.dataset.sous==='v-departs')renderFlights();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();},
     // Une case se règle dans le chemin d'une commande : l'ouvrir d'ailleurs y mène.
     onglet:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // Le chemin d'une commande mène à son flux (Chemins) et à ses services (Équipes).
@@ -2150,6 +2151,10 @@ const HISTOIRES_DES_PAGES={'mu-services':['rg','at'],'mu-commandes':['ri','rg','
   'mu-flux':['at'],'v-planche':['at'],'v-programme':['vo','ri'],'u-sauvegarde':['vo'],
   // « Réglages » (évolution 37) : ses quatre historiques ; avant, le barème seul.
   'rg-simulation':['rg','at','ho','se'],
+  // Les pages « Détails » (évolution 38, PROMPT 45f b) : l'historique des équipes, comme « Réglages ». Leurs gestes qui
+  // écrivent un réglage l'écrivent là : « La remettre au programme » (« Commandes »), la carte du handling (« Vols »).
+  // Comme sur « Réglages », ↶ y défait aussi le dernier geste sur les équipes fait ailleurs.
+  'at-repas':['at'],'v-departs':['at'],'j-stocks':['at'],'j-details':['at'],
   // « Appliquer au barème » (page « Calage ») touche aussi les temps par vol et les cases : un seul pas.
   'rg-calage':['ca','rg','at']};
 const ordreGestes={faits:[],defaits:[]};
