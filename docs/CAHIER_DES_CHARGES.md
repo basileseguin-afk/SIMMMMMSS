@@ -2410,24 +2410,46 @@ comportement ; aucune animation n'est ajoutée.
 | Une ligne robotisée | une boîte, ses plateaux qui avancent quand elle travaille | un tapis plus sombre que ses flancs ; ses plateaux, comme avant |
 | Son bras | à l'accent quand son équipe travaille | un boîtier au ton de machine, un voyant allumé à la couleur du travail quand son équipe travaille, éteint sinon (règle 13) |
 | Un tunnel | une boîte, son dessus éclairé quand il lave | une bande sombre le long de ses grandes faces ; son dessus, comme avant |
-| Un chariot | de la couleur de sa sorte (les repas du bleu du travail) | un corps clair, couleur métal, le même pour tous ; une étiquette carrée (repas) ou un bandeau en haut (équipement), aux couleurs d'avant ; le retour sale, le corps entier plus sombre |
+| Un chariot | de la couleur de sa sorte (les repas du bleu du travail) | des flancs de métal, d'un ton moyen, les mêmes pour tous ; son dessus à la couleur de sa sorte, de près comme de loin ; de près, une étiquette carrée (repas) ou un bandeau en haut (équipement), aux couleurs d'avant ; le retour sale, le corps entier à sa couleur |
 | Une personne | un corps à la couleur de son état | le même, et une coiffe claire ; de loin, un pion |
-| L'état des personnes | sa couleur seule | sa couleur et une bulle (règle 16) : « … n » au-dessus des personnes sans travail d'une équipe, « II n » au-dessus de l'aire de pause |
+| L'état des personnes | sa couleur seule | sa couleur et une bulle (règle 16) : « … n » au-dessus des personnes sans travail d'une équipe (d'un service, dans une zone chargée), « II n » au-dessus de l'aire de pause |
 
-**De loin**, sous 14 pixels par mètre, les détails ne se dessinent pas : une
+**De loin**, sous 10 pixels par mètre, les détails ne se dessinent pas : une
 table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes et les
-marques des chariots disparaissent ; les ombres restent.
+marques des chariots disparaissent ; le dessus d'un chariot garde la couleur
+de sa sorte ; les ombres restent. Le seuil était de 14 jusqu'à la retouche
+52.1 : la grande unité fictive, à 10,9 pixels par mètre à « Tout voir »,
+s'ouvrait sans aucun détail, comme toute unité de sa taille ; elle s'ouvre
+maintenant avec. Aucun détail n'a de seuil à lui : à 10 pixels par mètre, les
+pieds d'une table (7 cm) et les joints des dalles (tous les 2 m) se lisent
+encore.
+
+**Un chariot se voit, et sa sorte se lit, à tout zoom** (retouche 52.1). Une
+file de chariots dit où le travail s'entasse : avec un corps de métal clair,
+sur le sol pâle, elle ne se voyait presque plus de loin, sa sorte ne s'y
+lisait plus, et en thème sombre le corps était l'objet le plus clair de la
+scène. Le dessus d'un chariot de repas ou d'équipement prend la couleur de sa
+sorte, de près comme de loin ; ses flancs restent en métal, d'un ton moyen ;
+de près, ses marques ne changent pas ; le retour sale non plus. Les personnes
+au travail gardent leur bleu : de près, leur coiffe les distingue des
+chariots de repas ; de loin, ce sont des pions.
 
 **Les bulles.** Jamais une par personne : une bulle « … » suivie du nombre de
 personnes sans travail de l'équipe (celui de `direct-etat.js` à cette heure),
-une par équipe ; une seule bulle « II » suivie du nombre de personnes
+une par équipe ; dans une zone chargée — quand plus de trois bulles « … » s'y
+poseraient —, elles se fondent en une seule par service : le signe, puis le
+total des personnes sans travail de ce service dans la zone, au-dessus de leur
+milieu (retouche 52.1 : sur la grande unité fictive, une zone en portait
+jusqu'à 27) ; une seule bulle « II » suivie du nombre de personnes
 dessinées sur l'aire de pause, sans celles qui y vont ou en reviennent ; aucune
 pour le travail, l'appui ou le chemin. Un petit cartouche arrondi, au fond des
 étiquettes, cerné de la couleur de l'état, son texte en 13 px. Les bulles se
 posent avec les étiquettes, sans en recouvrir aucune ni sortir de la toile :
 si la place manque, l'étiquette passe avant. Un vol suivi les pâlit. La
 légende, derrière le « ? », garde ses mots et gagne les deux signes et les
-trois marques de chariot.
+trois marques de chariot : « … sans travail : leur nombre, par équipe ou par
+service » ; le petit chariot de repas, d'équipement, montre son dessus à sa
+couleur.
 
 **Les couleurs.** Toutes viennent des jetons `--dv-…` de `direct.css`, faits
 des jetons du visuel, dans les deux thèmes ; de nouveaux jetons pour la route,
@@ -2435,10 +2457,16 @@ la dalle, le liseré, le socle, l'ombre, le tapis, la bande, le voyant éteint,
 le carton, le plateau, le pied, le corps d'un chariot et la coiffe. Contre le
 sol d'une zone, le corps d'une personne dans chaque état, le trait d'une
 bulle et chaque marque de chariot tiennent 3 pour 1 au moins ; chaque meuble,
-pas moins qu'avant.
+pas moins qu'avant. Les flancs d'un chariot, chacun à son ombre, tiennent
+3 pour 1 au moins contre le sol d'une zone et contre le couloir, dans les deux
+thèmes (au plus bas 3,55 en thème clair, 3,18 en thème sombre) ; en thème
+sombre, son corps n'est plus la couleur du texte.
 
 **La vitesse.** Sur 300 personnes et 500 chariots, caméra qui tourne, à
-1 920 px : 60 images par seconde de près comme de loin. Les ombres se bâtissent
+1 920 px : 60 images par seconde de près comme de loin. Avec le seuil à 10
+(retouche 52.1), la même mesure à 10,9 pixels par mètre, détails compris :
+de 4 à 6 ms le dessin d'une image (de 3,3 à 3,7 sans les détails), sous le
+même garde-fou. Les ombres se bâtissent
 une fois par heure rejouée, dans le repère du site, et se remplissent au sol
 à chaque image ; les pieds d'une table et les cartons d'une face, d'un seul
 trait.
@@ -2450,15 +2478,18 @@ Aucun calcul ne change ; la sauvegarde non plus ; `moteur/`, `v2/`,
 Code : `direct-dessin.js` (les détails, les ombres au sol, la bulle),
 `direct-scene.js` (`bulles`, leur pose dans `poserEtiquettes`),
 `direct-vue.js` (le socle, le liseré, les dalles, les ombres, les détails de
-près, les bulles ; `ZOOM_DETAILS`), `direct.css` (les jetons, la légende),
+près, le dessus d'un chariot, les bulles ; `ZOOM_DETAILS`), `direct.css` (les
+jetons, la légende),
 `index.html` (la légende). Contrôlé par `tests/direct-temoin.test.cjs`
 (nouveau : `personnages`, `circulation` et le résultat identiques à ceux du
 commit de départ, sur les deux unités fictives, à dix heures),
 `tests/direct-bulles.test.cjs`, `tests/direct-jetons.test.cjs`,
 `tests/direct-details-browser.cjs`, `tests/direct-couleurs-browser.cjs`
-(nouveaux), `tests/direct-ips-browser.cjs` (de près et de loin),
-`tests/direct-legende-browser.cjs` (la légende et ses deux signes) et
-`tests/direct-lire-browser.cjs` (un chariot pâli se lit à sa marque).
+(nouveaux), `tests/direct-seuil-browser.cjs` (le seuil, sur la grande unité
+fictive ; retouche 52.1), `tests/direct-ips-browser.cjs` (de près, à 10,9
+et de loin), `tests/direct-legende-browser.cjs` (la légende, ses deux signes,
+le dessus du petit chariot) et `tests/direct-lire-browser.cjs` (un chariot
+pâli se lit à son dessus).
 
 ### Trois corrections : une commande déclarée se retire, le handling se défait, les outils lisent les horaires (version 1, évolution 41)
 

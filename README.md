@@ -1524,17 +1524,23 @@ et quelques détails de métier (règle 18 de la charte) :
   l'accent) avec un voyant, allumé à la couleur du travail quand son équipe
   travaille, éteint et sombre sinon ; un tunnel, une bande sombre le long de
   ses grandes faces, son dessus éclairé quand il lave ; une personne, une
-  coiffe claire. **Un chariot** a un corps clair, couleur métal, le même
-  pour tous : sa sorte se lit à sa marque — une petite étiquette carrée pour
-  les repas, un bandeau en haut pour l'équipement ; un retour sale a le corps
-  entier plus sombre. Il ne se confond plus avec une personne au travail. Les
-  détails se posent sur les faces tournées vers l'œil, à tout angle.
-- **De loin**, sous 14 pixels par mètre, les détails ne se dessinent pas : une
+  coiffe claire. **Un chariot** a des flancs de métal, d'un ton moyen, les
+  mêmes pour tous ; sa sorte se lit à son dessus, à sa couleur, de près comme
+  de loin, et de près à sa marque — une petite étiquette carrée pour les
+  repas, un bandeau en haut pour l'équipement ; un retour sale a le corps
+  entier à sa couleur. Une file de chariots se voit à tout zoom, dans les deux
+  thèmes. Les détails se posent sur les faces tournées vers l'œil, à tout
+  angle.
+- **De loin**, sous 10 pixels par mètre, les détails ne se dessinent pas : une
   table et un rayonnage redeviennent des boîtes ; les dalles, les coiffes et
-  les marques des chariots disparaissent ; les ombres restent.
+  les marques des chariots disparaissent ; le dessus d'un chariot garde sa
+  couleur ; les ombres restent. Une grande unité s'ouvre à « Tout voir » avec
+  ses détails.
 - **Les bulles** : l'état d'une personne se lit aussi à un signe (règle 16).
   Au-dessus des personnes sans travail d'une équipe, une bulle « … » suivie
-  de leur nombre ; au-dessus de l'aire de pause, une seule bulle « II »
+  de leur nombre — dans une zone où plus de trois bulles « … » se
+  poseraient, une seule par service, avec leur total ; au-dessus de l'aire de
+  pause, une seule bulle « II »
   suivie du nombre de personnes qui s'y tiennent (sans celles qui y vont ou
   en reviennent). Jamais une bulle par personne, aucune pour le travail,
   l'appui ou le chemin. Une bulle est un petit cartouche arrondi, cerné de la
@@ -1542,7 +1548,8 @@ et quelques détails de métier (règle 18 de la charte) :
   sans en recouvrir aucune : si la place manque, l'étiquette passe avant. Un
   vol suivi la pâlit comme les personnes.
 - **La légende**, derrière le « ? », garde ses mots et gagne les deux signes
-  et les trois marques de chariot.
+  (« … sans travail : leur nombre, par équipe ou par service ») et les trois
+  marques de chariot, le dessus à sa couleur.
 
 Toutes les couleurs viennent des jetons `--dv-…` de `direct.css`, faits des
 jetons du visuel, dans les deux thèmes (`docs/DESIGN_SYSTEM.md`).

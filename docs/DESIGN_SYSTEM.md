@@ -764,14 +764,23 @@ valeur propre en thème sombre.
 | `--dv-carton` | les cartons d'un rayonnage | `--ds-d6` 40 % → 207,190,167 | 108,97,80 |
 | `--dv-plateau`, `--dv-table` (changé) | le plateau d'une table ; de loin, la table | texte 37 % → 176,172,174 | 108,101,103 |
 | `--dv-pied` | les pieds d'une table, les niveaux d'un rayonnage | texte 66 % → 114,107,110 | texte 14 % → 60,53,55 |
-| `--dv-chariot` | le corps de métal d'un chariot | texte 18 % → 217,215,215 | `--ds-texte-1` → 242,234,236 |
+| `--dv-chariot` (retouche 52.1) | les flancs de métal d'un chariot, d'un ton moyen | texte 48 % → 153,147,149 (avant : 18 %) | texte 76 % → 191,183,185 (avant : `--ds-texte-1`) |
 | `--dv-coiffe` | la coiffe d'une personne | `--ds-surface-1` → 255,255,255 | `--ds-texte-1` → 242,234,236 |
 
 Les marques des chariots gardent les jetons d'avant : `--dv-repas`
 (l'étiquette carrée), `--dv-equipement` (le bandeau), `--dv-sale` (le corps
-entier d'un retour sale). Une bulle : le fond des étiquettes
+entier d'un retour sale). Depuis la retouche 52.1, le dessus d'un chariot de
+repas ou d'équipement est à la couleur de sa sorte (`--dv-repas`,
+`--dv-equipement`), de près comme de loin (`pal.boite('chariot', sorte)`,
+`direct-dessin.js`) ; ses flancs, chacun à son ombre, tiennent 3 pour 1 au
+moins contre `--dv-zone` et contre `--dv-couloir`, dans les deux thèmes (au
+plus bas 3,55 en thème clair, 3,18 en thème sombre). Dans la légende, le petit
+chariot montre son dessus à sa couleur (`.dl-c-repas`, `.dl-c-equipement`).
+Une bulle : le fond des étiquettes
 (`--dv-etiquette`), cernée de `--dv-attente` (« … ») ou de `--dv-neutre`
-(« II »), son texte `--dv-texte`. Les teintes des zones passent de 20 % à
+(« II »), son texte `--dv-texte` ; dans une zone où plus de trois bulles
+« … » se poseraient, une par service (retouche 52.1). Les détails se dessinent
+dès 10 pixels par mètre (`ZOOM_DETAILS`, 14 avant la retouche 52.1). Les teintes des zones passent de 20 % à
 22 % (« à surveiller ») et de 22 % à 24 % (« coince ») : sur le sol gris,
 leurs écarts (CIEDE2000) ne baissent pas (`tests/direct-couleurs-browser.cjs`).
 Contre le sol d'une zone, le corps d'une personne dans chaque état, le trait

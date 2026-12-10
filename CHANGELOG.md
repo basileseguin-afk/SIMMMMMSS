@@ -93,6 +93,37 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
   relief, redessinée »), `docs/decisions.md` (une ligne du 2026-12-10),
   `README.md`, ce journal ; l'en-tête de `direct-scene.js` dit la règle 18 au
   lieu de « Rien n'est décoratif ».
+- **Retouche 52.1** (même branche, après la fusion de la branche par défaut,
+  qui apporte le prompt 45g ; trois points repris avant la fusion) :
+  - **(a) Un chariot se voit, et sa sorte se lit, à tout zoom.** Le dessus d'un
+    chariot de repas ou d'équipement prend la couleur de sa sorte, de près comme
+    de loin ; ses flancs restent en métal, d'un ton moyen (`--dv-chariot` :
+    texte 48 % en thème clair, 76 % en thème sombre, plus la couleur du texte),
+    chacun à 3 pour 1 au moins contre le sol d'une zone et contre le couloir,
+    dans les deux thèmes ; de près, les marques ne changent pas ; le retour sale
+    non plus. La légende : le petit chariot montre son dessus coloré ; le titre
+    du retour sale ne dit plus « plus sombre » (`direct-dessin.js`
+    `pal.boite(nom, dessus)`, `direct-vue.js`, `direct.css`, `index.html`).
+    Tests : `tests/direct-details-browser.cjs` (le dessus à sa couleur, de près
+    et de loin, à quatre caps, deux thèmes), `tests/direct-couleurs-browser.cjs`
+    (les flancs mesurés), `tests/direct-lire-browser.cjs` (un chariot pâli se lit
+    de nouveau à son dessus), `tests/direct-legende-browser.cjs`.
+  - **(b) Le seuil des détails : 10 pixels par mètre** (14 avant) : la grande
+    unité fictive, à 10,9 à « Tout voir », s'ouvre avec ses détails ; aucun
+    détail n'a de seuil à lui (`direct-vue.js` `ZOOM_DETAILS`). Tests :
+    `tests/direct-seuil-browser.cjs` (nouveau), `tests/direct-ips-browser.cjs`
+    (aussi à 10,9 px/m, même garde-fou), `tests/direct-camera-browser.cjs` (les
+    points du sol lus évitent les joints des dalles).
+  - **(c) Les bulles d'une zone chargée.** Quand plus de trois bulles « … » se
+    poseraient dans une même zone, elles se fondent en une par service : le
+    signe, puis le total de ses personnes sans travail dans la zone, au-dessus
+    de leur milieu ; trois ou moins, une par équipe. La légende : « … sans
+    travail : leur nombre, par équipe ou par service » (`direct-scene.js`
+    `bulles`, `BULLES_PAR_ZONE` ; `index.html`). Tests :
+    `tests/direct-bulles.test.cjs`, `tests/direct-legende-browser.cjs`.
+  - **(d) Les documents.** `docs/CAHIER_DES_CHARGES.md` (la section de
+    l'évolution 40), `docs/DESIGN_SYSTEM.md`, `docs/decisions.md` (la ligne du
+    2026-12-10), `README.md`, ce journal.
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 
