@@ -702,10 +702,14 @@
 
     /* Les classes du programme que l'utilisateur a retirées, pour pouvoir les
      * rétablir : un retrait qu'on ne peut pas défaire est un piège. Avec la liste
-     * des compagnies, celles du programme qui n'y sont pas. */
+     * des compagnies, celles du programme qui n'y sont pas.
+     * Évolution 41 (PROMPT 45g a) : une commande retirée qui reste déclarée à la main se lit aussi les jours où aucun vol
+     * ne la porte. Elle s'y lisait, déclarée, avant d'être retirée : sans cela, ce jour-là, elle disparaîtrait sans trace. */
     get retirees() {
       const exclues = new Set(this.etatPourLeCalcul().exclues || []);
-      return (this.a.classes() || []).filter(c => exclues.has(c.id));
+      const duJour = (this.a.classes() || []).filter(c => exclues.has(c.id)), vues = new Set(duJour.map(c => c.id));
+      const declarees = (this.state.ajoutees || []).filter(c => { const id = P.idClasse(c.cie, c.cabine); return exclues.has(id) && !vues.has(id); });
+      return declarees.length ? [...duJour, ...J().classesDuProgramme([], { ajoutees: declarees })] : duJour;
     }
 
     /**
@@ -1939,9 +1943,15 @@
     /* Retirer une compagnie × classe, c'est aussi couper tous les liens que les
      * ateliers avaient avec elle : sinon ils désigneraient un identifiant qui
      * n'existe plus, et le modèle refuserait de tourner. Un lot vidé de sa
-     * dernière classe disparaît avec elle. */
+     * dernière classe disparaît avec elle.
+     * Évolution 41 (PROMPT 45g a) : une commande que le programme de vols porte, un jour ou un autre (`idsDuProgramme`),
+     * est exclue (`exclues`), même déclarée à la main : sa déclaration reste telle quelle, et « La remettre au programme »
+     * la ramène avec elle. Avant, déclarée, elle perdait sa déclaration sans être exclue : elle restait au calcul, sans
+     * équipe, et n'avait pas de « La remettre au programme ». Seule une commande que sa déclaration fait exister (aucun vol
+     * ne la porte) perd sa déclaration, comme avant. */
     supprimerClasse(id) {
       const ajoutee = (this.state.ajoutees || []).some(c => P.idClasse(c.cie, c.cabine) === id);
+      const duProgramme = new Set(this.idsDuProgramme() || []).has(id);
       // Le message se construit AVANT le changement : les arguments d'un appel
       // sont évalués d'abord, compter pendant la modification ne dirait rien.
       const touches = this.state.ateliers.filter(a => a.lots.some(l => l.includes(id)));
@@ -1963,7 +1973,7 @@
           }
           a.lots = restants;
         }
-        if (ajoutee) this.state.ajoutees = this.state.ajoutees.filter(c => P.idClasse(c.cie, c.cabine) !== id);
+        if (ajoutee && !duProgramme) this.state.ajoutees = this.state.ajoutees.filter(c => P.idClasse(c.cie, c.cabine) !== id);
         else this.state.exclues = [...new Set([...(this.state.exclues || []), id])];
         this.classeDansLaListe(id, false);
       }, message);
