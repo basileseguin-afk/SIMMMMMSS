@@ -12,7 +12,9 @@
  *  une table à plateau et pieds, des rayonnages à trois niveaux et leurs
  *  cartons, le tapis d'une ligne, le voyant de son bras, la bande d'un
  *  tunnel, le corps de métal d'un chariot et sa marque, la coiffe d'une
- *  personne, les bulles des états. Chaque détail se pose sur les faces
+ *  personne, les bulles des états. RETOUCHE 52.1 : le dessus d'un chariot
+ *  de repas ou d'équipement prend la couleur de sa sorte (`pal.boite(nom,
+ *  dessus)`), à tout zoom. Chaque détail se pose sur les faces
  *  tournées vers l'œil (`devant`) : aucun angle n'est écrit ici. Aucun ne
  *  montre une quantité : le motif des cartons est le même partout.
  *
@@ -60,8 +62,8 @@
   /**
    * La palette de la scène, lue dans la page : chaque jeton `--dv-<nom>` de l'hôte, calculé par le navigateur pour le
    * thème courant. `pal.c(nom)` : la couleur (transparente si son jeton l'est : l'ombre) ; `pal.ton(nom, f)` : assombrie
-   * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom)` : les tons des faces d'une boîte ; `pal.voile(nom, a)` : la couleur,
-   * transparente.
+   * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom, dessus)` : les tons des faces d'une boîte — son dessus du ton `dessus`
+   * s'il est donné (le dessus d'un chariot, à la couleur de sa sorte) ; `pal.voile(nom, a)` : la couleur, transparente.
    */
   function palette(hote) {
     const base = {}, alpha = {}, tons = new Map(), boites = new Map();
@@ -75,9 +77,10 @@
       base, alpha,
       c: nom => (alpha[nom] < 1 ? pal.voile(nom, alpha[nom]) : pal.ton(nom, 0)),
       ton(nom, f) { const k = nom + '|' + f; let v = tons.get(k); if (!v) { v = css(brut(nom, f)); tons.set(k, v); } return v; },
-      boite(nom) {
-        let v = boites.get(nom);
-        if (!v) { v = { dessus: pal.ton(nom, 0), x0: pal.ton(nom, OMBRES.x0), x1: pal.ton(nom, OMBRES.x1), y0: pal.ton(nom, OMBRES.y0), y1: pal.ton(nom, OMBRES.y1) }; boites.set(nom, v); }
+      boite(nom, dessus) {
+        const k = dessus ? nom + '|' + dessus : nom;
+        let v = boites.get(k);
+        if (!v) { v = { dessus: pal.ton(dessus || nom, 0), x0: pal.ton(nom, OMBRES.x0), x1: pal.ton(nom, OMBRES.x1), y0: pal.ton(nom, OMBRES.y0), y1: pal.ton(nom, OMBRES.y1) }; boites.set(k, v); }
         return v;
       },
       voile: (nom, a) => { const c = base[nom] || NOIR; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; },
@@ -266,7 +269,7 @@
   /** La boîte d'un chariot en (x, y) : [x, y, z, w, d, h]. */
   const chariotBoite = (x, y) => [x - CHARIOT.w / 2, y - CHARIOT.d / 2, CHARIOT.z, CHARIOT.w, CHARIOT.d, CHARIOT.h];
   /**
-   * Un chariot en (x, y). `tons` : son corps ; `marque` : sa sorte, s'il en porte une — { forme: 'carre', couleur } : une
+   * Un chariot en (x, y). `tons` : son corps et son dessus (pal.boite) ; `marque` : sa sorte, s'il en porte une — { forme: 'carre', couleur } : une
    * petite étiquette carrée sur une face vue ; { forme: 'bandeau', couleur } : un bandeau en haut de ses faces vues.
    */
   function chariot(ctx, p, devant, x, y, tons, marque) {

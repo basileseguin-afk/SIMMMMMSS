@@ -5,6 +5,10 @@
  *        attente, neutre), le trait d'une bulle (attente, neutre) et chaque marque de chariot (repas, équipement, et le
  *        corps du retour sale) ; chaque meuble (le plateau d'une table, le rayonnage, la machine, le mur) : pas moins
  *        qu'aujourd'hui.
+ *  RETOUCHE 52.1 (a 2) : les flancs d'un chariot (ses quatre faces, chacune à son ombre) en métal d'un ton moyen, à 3 pour 1
+ *        au moins contre le sol d'une zone et contre le couloir, dans les deux thèmes ; en thème sombre, plus la couleur du
+ *        texte ; le dessus d'un chariot de repas ou d'équipement à la couleur de sa sorte ; le retour sale ne change pas et
+ *        reste loin du métal.
  * Les teintes se peignent comme dans la scène : le sol de la zone, puis le voile de sa teinte (TEINTE, direct-vue.js), lus
  * dans un canvas. Les jetons calculés par le navigateur ; le test les affiche. */
 const assert=require('node:assert/strict'),path=require('node:path');
@@ -44,7 +48,12 @@ const MESURE=`((arg) => {
   const meubles = Object.fromEntries(Object.entries(arg.meubles).map(([k, j]) => [k, r2(ratio(b[j], zone))]));
   const contre = l => Object.fromEntries(l.map(j => [j, b[j] ? r2(ratio(b[j], zone)) : null]));
   const L2 = j => r2(L(b[j]));
-  return { lum: { chariot: L2('chariot'), sale: L2('sale') }, chariotTravail: r2(de00(b.chariot, b.travail)), zone, chroma: r2(Math.hypot(lab(zone)[1], lab(zone)[2])), sol: { neutre: N, attend: A, coince: R }, ecarts: { neutreAttend: r2(de00(N, A)), neutreCoince: r2(de00(N, R)), attendCoince: r2(de00(A, R)) }, meubles,
+  // Les flancs d'un chariot : ses quatre faces, chacune à son ombre (pal.boite) ; contre le sol d'une zone et le couloir.
+  const flancs = (({ x0, x1, y0, y1 }) => ({ x0, x1, y0, y1 }))(pal.boite('chariot')), rv = OrlyDirectDessin.rvb;
+  const contreSol = sol => Object.fromEntries(Object.entries(flancs).map(([f, c]) => [f, r2(ratio(rv(c), b[sol]))]));
+  const dessus = Object.fromEntries(['repas', 'equipement'].map(j => [j, rv(pal.boite('chariot', j).dessus).join(',') === b[j].join(',')]));
+  return { lum: { chariot: L2('chariot'), sale: L2('sale') }, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
+    flancs: { zone: contreSol('zone'), couloir: contreSol('couloir') }, dessus, zone, chroma: r2(Math.hypot(lab(zone)[1], lab(zone)[2])), sol: { neutre: N, attend: A, coince: R }, ecarts: { neutreAttend: r2(de00(N, A)), neutreCoince: r2(de00(N, R)), attendCoince: r2(de00(A, R)) }, meubles,
     contrastes: contre(['travail', 'attente', 'neutre', 'repas', 'equipement', 'sale']), jetons: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.join(',') + (pal.alpha && pal.alpha[k] < 1 ? ' / ' + pal.alpha[k] : '')])) };
 })`;
 (async()=>{
@@ -65,16 +74,20 @@ const MESURE=`((arg) => {
    // (f 3) 3 pour 1 au moins contre le sol d'une zone ; les meubles, pas moins qu'aujourd'hui.
    for(const j of [...etats.personnes,...etats.bulles,'repas','equipement','sale'])assert.ok(r.contrastes[j]>=3,V+j+' contre le sol d’une zone : '+r.contrastes[j]+' pour 1');
    for(const k of Object.keys(MEUBLES))assert.ok(r.meubles[k]>=A.meubles[k],V+k+' contre le sol : pas moins qu’aujourd’hui ('+A.meubles[k]+' → '+r.meubles[k]+')');
-   // Un chariot : un corps de métal, clair ; le retour sale, le corps entier plus sombre ; il ne se confond plus avec une
-   // personne au travail (un écart CIEDE2000 de 10 au moins entre son corps et la couleur du travail ; avant, un chariot de
-   // repas avait la couleur même du travail : un écart de 0).
-   assert.ok(r.lum.sale<r.lum.chariot,V+'le retour sale plus sombre que le corps de métal ('+r.lum.sale+' < '+r.lum.chariot+')');
+   // Un chariot : un corps de métal, d'un ton moyen (RETOUCHE 52.1 a 2) — chacun de ses flancs à 3 pour 1 au moins contre
+   // le sol d'une zone et contre le couloir ; en thème sombre, plus la couleur du texte (un écart CIEDE2000 de 10 au moins) ;
+   // son dessus à la couleur de sa sorte ; le retour sale reste loin du métal ; le corps ne se confond pas avec une personne
+   // au travail (un écart de 10 au moins ; avant l'évolution 40, un chariot de repas avait la couleur même du travail).
+   for(const sol of ['zone','couloir'])for(const [f,c] of Object.entries(r.flancs[sol]))assert.ok(c>=3,V+'le flanc '+f+' d’un chariot contre le '+(sol==='zone'?'sol d’une zone':'couloir')+' : '+c+' pour 1');
+   assert.ok(r.chariotTexte>=10,V+'le corps d’un chariot n’est pas la couleur du texte ('+r.chariotTexte+')');
+   assert.deepEqual(r.dessus,{repas:true,equipement:true},V+'le dessus d’un chariot de repas, d’équipement, à la couleur de sa sorte');
+   assert.ok(r.chariotSale>=10,V+'le retour sale loin du métal ('+r.chariotSale+')');
    assert.ok(r.chariotTravail>=10,V+'le corps d’un chariot loin de la couleur du travail ('+r.chariotTravail+')');
    // Le sol d'une zone, neutre : ni sable, ni ocre, ni rosé — un gris du visuel, d'une chroma (CIELAB) sous 5 (un sable en a 15 et plus).
    assert.ok(r.chroma<5,V+'le sol d’une zone est un gris : '+r.zone+', chroma '+r.chroma);
-   lignes.push(theme+' — sol '+r.zone+' (chroma '+r.chroma+') ; chariot/travail '+r.chariotTravail+', luminances chariot/sale '+r.lum.chariot+'/'+r.lum.sale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles));
+   lignes.push(theme+' — sol '+r.zone+' (chroma '+r.chroma+') ; chariot '+r.jetons.chariot+' : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+', luminances chariot/sale '+r.lum.chariot+'/'+r.lum.sale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles));
   }
   assert.deepEqual(erreurs,[]);
-  console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince ne baissent pas ; personnes, bulles et marques à 3 pour 1 au moins contre le sol d’une zone ; les meubles pas moins qu’aujourd’hui, dans les deux thèmes\n  '+lignes.join('\n  '));
+  console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince ne baissent pas ; personnes, bulles et marques à 3 pour 1 au moins contre le sol d’une zone ; les flancs d’un chariot à 3 pour 1 au moins contre le sol d’une zone et le couloir, son dessus à la couleur de sa sorte ; les meubles pas moins qu’aujourd’hui, dans les deux thèmes\n  '+lignes.join('\n  '));
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

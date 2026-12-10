@@ -33,7 +33,8 @@
  *  en pause, posées avec les étiquettes. De loin (sous `ZOOM_DETAILS` pixels
  *  par mètre), les tables et les rayonnages redeviennent des boîtes, et les
  *  dalles, les coiffes et les marques des chariots ne se dessinent pas ; les
- *  ombres restent.
+ *  ombres restent. RETOUCHE 52.1 : le dessus d'un chariot de repas ou
+ *  d'équipement est à la couleur de sa sorte, de près comme de loin.
  * ==========================================================================*/
 (function (root) {
   'use strict';
@@ -58,7 +59,11 @@
   const ZOOM_DETAILS = 14;
   /** Le socle sous le sol du site, de la route et de l'aire (m) ; le liseré d'une zone, en dedans de son bord (m) ; le pas des dalles (m). */
   const SOCLE = 0.4, LISERE = 0.25, DALLE = 2, SOUS_LE_SOCLE = new Set(['site', 'route', 'aire']);
-  /** La marque d'un chariot selon sa sorte : une étiquette carrée (repas), un bandeau en haut (équipement) ; le retour sale n'en porte pas, son corps est plus sombre. */
+  /**
+   * La marque d'un chariot selon sa sorte, de près : une étiquette carrée (repas), un bandeau en haut (équipement). Le dessus
+   * d'un chariot qui porte une marque est à la couleur de sa sorte, à tout zoom (RETOUCHE 52.1) ; le retour sale n'en porte
+   * pas, son corps entier est à sa couleur.
+   */
   const MARQUES = { repas: 'carre', equipement: 'bandeau' };
   /** Le nom d'un atelier s'écrit à partir de ce zoom (pixels par mètre) : en dessous, il ne se lirait pas. */
   const ZOOM_NOMS = 30;
@@ -290,9 +295,11 @@
         const coiffe = proche ? pal.c('coiffe') : null; if (coiffe) n.coiffe++;
         G().personne(ctx, p, o.x, o.y, pal.c(o.ton), pal.ton(o.ton, 0.35), pal.c('peau'), pal.voile('texte', 0.16), o.bob, coiffe);
       } else if (o.quoi === 'chariot') {
-        // Un corps de métal, le même pour tous ; sa sorte se lit à sa marque. Le retour sale : le corps entier plus sombre.
-        const sale = o.ton === 'sale', forme = proche && !sale ? MARQUES[o.ton] : null;
-        G().chariot(ctx, p, devant, o.x, o.y, pal.boite(sale ? 'sale' : 'chariot'), forme ? { forme, couleur: pal.c(o.ton) } : null);
+        // Un corps de métal, le même pour tous ; sa sorte se lit à son dessus, à sa couleur, à tout zoom, et de près à sa
+        // marque. Le retour sale : le corps entier à sa couleur.
+        const sale = o.ton === 'sale', sorte = MARQUES[o.ton] ? o.ton : null, forme = proche && sorte ? MARQUES[sorte] : null;
+        G().chariot(ctx, p, devant, o.x, o.y, sale ? pal.boite('sale') : pal.boite('chariot', sorte), forme ? { forme, couleur: pal.c(o.ton) } : null);
+        if (sorte) n.dessus++;
         if (forme) n.marque++;
       } else if (o.quoi === 'vehicule') G().vehicule(ctx, p, devant, o.x, o.y, o.phase === 'retour' ? -1 : 1, o.type === 'vl', pal.boite('vehicule'), pal.boite('travail'));
       else if (o.quoi === 'avion') {
@@ -358,7 +365,7 @@
       }
       const p = C().projecteur(v.cam, ecran), devant = C().facesDevant(v.cam), fond = C().mursDuFond(v.cam);
       // Ce qui se dessine à cette image, pour le contrôle : le zoom des détails est-il atteint, et combien de chaque détail.
-      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0, table: 0, rayonnage: 0, tapis: 0, voyant: 0, bande: 0, marque: 0, coiffe: 0 };
+      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0, ombres: 0, table: 0, rayonnage: 0, tapis: 0, voyant: 0, bande: 0, dessus: 0, marque: 0, coiffe: 0 };
       v.details = compte;
       // Le socle : une dalle épaisse sous le sol du site (et, du côté des avions, sous la route et l'aire) ; on en voit les tranches tournées vers l'œil.
       for (const s of v.decor.sols) if (SOUS_LE_SOCLE.has(s.ton)) { G().socle(ctx, p, devant, s.x, s.y, s.w, s.d, SOCLE, pal.boite('socle')); compte.socle++; }

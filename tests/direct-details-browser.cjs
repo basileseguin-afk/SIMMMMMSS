@@ -7,6 +7,9 @@
  *      des boîtes, les dalles, les coiffes et les marques ne se dessinent pas, les ombres restent. Les marques se posent
  *      sur une face tournée vers l'œil, à tout cap : un chariot de repas montre son étiquette carrée, un chariot
  *      d'équipement son bandeau, à leur couleur.
+ *  RETOUCHE 52.1 (a) : de près comme de loin, à chaque cap et inclinaison, dans les deux thèmes, le dessus d'un chariot
+ *      de repas et celui d'un chariot d'équipement se lisent à leur couleur, à l'écran (au milieu des chariots de leur
+ *      sorte).
  *  (e 3) les bulles posées ne recouvrent aucun cartouche et ne sortent pas de la toile, à chaque angle ;
  *  (e 5) un vol suivi pâlit les bulles, comme il pâlit les personnes.
  * Unité, équipes et vols fictifs. */
@@ -16,8 +19,10 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const HEURE=365,CAPS=[45,135,225,315],INCLINAISONS=[30,70],PRES=22,LOIN=9,MARQUES=40;
-const PRES_TOUS=['socle','lisere','dalles','ombres','table','rayonnage','tapis','voyant','bande','marque','coiffe'];
-const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['socle','lisere','ombres','tapis','voyant','bande'];
+const PRES_TOUS=['socle','lisere','dalles','ombres','table','rayonnage','tapis','voyant','bande','dessus','marque','coiffe'];
+const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['socle','lisere','ombres','tapis','voyant','bande','dessus'];
+/** Le plus loin (distance dans l'espace des couleurs) qu'un pixel puisse être de la couleur cherchée pour la porter. */
+const PRES_DE=24;
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1366,height:768},deviceScaleFactor:1,reducedMotion:'reduce'}),erreurs=[];
@@ -31,7 +36,9 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
    * Pose la caméra (cap, inclinaison, zoom ; au centre du site, ou au milieu des chariots de la sorte `sur`), attend
    * l'image, rend l'état de la vue et ce qu'on lit à l'écran.
    */
-  const voir=(cap,site,zoom,sur)=>page.evaluate(([cap,site,zoom,sur])=>new Promise(fin=>{
+  const voir=(cap,site,zoom,sur,sansEtiquettes)=>page.evaluate(([cap,site,zoom,sur,arg])=>new Promise(fin=>{
+    // Sans étiquettes (le temps d'une mesure) : quand toutes celles d'une vue couvrent les chariots d'une sorte.
+    const S=OrlyDirectScene,poser=S.poserEtiquettes;if(arg.sansEtiquettes)S.poserEtiquettes=()=>[];
     const v=Sim.direct,C=OrlyDirectCamera,G=OrlyDirectDessin,b=OrlyDirectScene.boite(v.site,null),l=sur?v.circule.chariots.filter(o=>o.ton===sur):[];
     const centre=l.length?{cx:l.reduce((s,o)=>s+o.x,0)/l.length,cy:l.reduce((s,o)=>s+o.y,0)/l.length}:{cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2};
     v.ajustee=false;v.cam=C.camera({cap,site,zoom,...centre});v.demander();
@@ -47,11 +54,19 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
       for(const o of v.circule.chariots){if(!haut[o.ton])continue;let dedans=false,m=1e9;
         for(const g of faces[o.ton]){const p=v.ecranDe(o.x+milieu[g][0],o.y+milieu[g][1],haut[o.ton]);if(!pixel(p[0],p[1]))continue;dedans=true;
           for(const ex of [-1,0,1])for(const ey of [-1,0,1]){const c=pixel(p[0]+ex,p[1]+ey);if(c)m=Math.min(m,Math.hypot(...c.map((x,i)=>x-pal.base[o.ton][i])));}}
-        if(dedans)cherchees[o.ton]++;if(m<24)vues[o.ton]++;}
-      fin({details:e.details,bulles:e.bulles,recouvrements:e.recouvrements,ecran:e.ecran,vues,cherchees,face:f,cap:e.camera.cap,site:Math.round(e.camera.site),zoom:e.camera.zoom});
+        if(dedans)cherchees[o.ton]++;if(m<arg.presDe)vues[o.ton]++;}
+      // Le dessus (RETOUCHE 52.1 a) : en son milieu, à la hauteur du haut du chariot, à un pixel près — hors des cartouches
+      // posés par-dessus la scène (étiquettes, bulles), sous lesquels rien ne se voit.
+      const dessus={repas:0,equipement:0},dessusCherches={repas:0,equipement:0},pris=[...e.etiquettes,...e.vols,...e.circule.marques,...e.bulles.posees];
+      for(const o of v.circule.chariots){if(!haut[o.ton])continue;const p=v.ecranDe(o.x,o.y,K.z+K.h);if(!pixel(p[0],p[1]))continue;
+        if(pris.some(q=>p[0]>=q.x-2&&p[0]<=q.x+q.w+2&&p[1]>=q.y-2&&p[1]<=q.y+q.h+2))continue;dessusCherches[o.ton]++;let m=1e9;
+        for(const ex of [-1,0,1])for(const ey of [-1,0,1]){const c=pixel(p[0]+ex,p[1]+ey);if(c)m=Math.min(m,Math.hypot(...c.map((x,i)=>x-pal.base[o.ton][i])));}
+        if(m<arg.presDe)dessus[o.ton]++;}
+      if(arg.sansEtiquettes){S.poserEtiquettes=poser;v.demander();}
+      fin({details:e.details,bulles:e.bulles,recouvrements:e.recouvrements,ecran:e.ecran,vues,cherchees,dessus,dessusCherches,face:f,cap:e.camera.cap,site:Math.round(e.camera.site),zoom:e.camera.zoom});
     }));
-  }),[cap,site,zoom,sur||null]);
-  let vus=0;
+  }),[cap,site,zoom,sur||null,{presDe:PRES_DE,sansEtiquettes:!!sansEtiquettes}]);
+  let vus=0,sousEtiquettes=0;const dessusVus={repas:0,equipement:0};
   for(const theme of ['clair','sombre']){
    await page.evaluate(th=>{document.documentElement.dataset.theme=th;},theme);
    await page.waitForFunction(th=>getComputedStyle(document.querySelector('.direct')).getPropertyValue('--dv-zone')!==''&&document.documentElement.dataset.theme===th,theme);
@@ -68,8 +83,14 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
     }else{
       for(const k of LOIN_AUCUN)assert.equal(r.details[k],0,V+k+' ne se dessine pas de loin');
       for(const k of LOIN_TOUS)assert.ok(r.details[k]>0,V+k+' reste de loin : '+JSON.stringify(r.details));
-      assert.equal(r.vues.repas+r.vues.equipement,0,V+'pas de marque de loin');
     }
+    // (RETOUCHE 52.1 a) Le dessus d'un chariot de repas et d'un chariot d'équipement, à sa couleur, de près comme de loin.
+    // Une vue où les étiquettes couvrent tous les chariots d'une sorte (de loin, l'étiquette de leur zone se pose sur sa
+    // file) se relit sans elles : elles se posent par-dessus tout, la couleur du dessus n'y peut rien.
+    for(const sorte of ['repas','equipement']){let m=await voir(cap,site,zoom,sorte);
+      if(!m.dessusCherches[sorte]){m=await voir(cap,site,zoom,sorte,true);sousEtiquettes++;}
+      assert.ok(m.dessus[sorte]>0,V+'le dessus d’un chariot '+(sorte==='repas'?'de repas':'d’équipement')+' se lit à sa couleur : '+JSON.stringify([m.dessus,m.dessusCherches]));
+      dessusVus[sorte]+=m.dessus[sorte];}
     // Les bulles : dans la toile, sans recouvrir aucun cartouche.
     assert.deepEqual(r.recouvrements,[],V+'rien ne se recouvre');
     for(const b of r.bulles.posees)assert.ok(b.x>=0&&b.y>=0&&b.x+b.w<=r.ecran.w&&b.y+b.h<=r.ecran.h,V+'la bulle '+b.titre+' dans la toile');
@@ -105,6 +126,6 @@ const LOIN_AUCUN=['dalles','table','rayonnage','marque','coiffe'],LOIN_TOUS=['so
   await page.locator('#direct-toile').focus();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!Sim.direct.etatVue().suivi);
   assert.deepEqual(erreurs,[]);
-  console.log('direct-details-browser : ok — unité fictive à '+Math.floor(HEURE/60)+' h '+String(HEURE%60).padStart(2,'0')+', deux thèmes, caps '+CAPS.join(', ')+', inclinaisons '+INCLINAISONS.join(' et ')+'° : de près ('+PRES+' px/m) chaque détail se dessine, les marques sur une face tournée vers l’œil ; de loin ('+LOIN+' px/m) tables et rayonnages en boîtes, ni dalles, ni coiffes, ni marques, les ombres restent ; les bulles dans la toile, sans recouvrement ; un vol suivi les pâlit');
+  console.log('direct-details-browser : ok — unité fictive à '+Math.floor(HEURE/60)+' h '+String(HEURE%60).padStart(2,'0')+', deux thèmes, caps '+CAPS.join(', ')+', inclinaisons '+INCLINAISONS.join(' et ')+'° : de près ('+PRES+' px/m) chaque détail se dessine, les marques sur une face tournée vers l’œil ; de loin ('+LOIN+' px/m) tables et rayonnages en boîtes, ni dalles, ni coiffes, ni marques, les ombres restent ; de près comme de loin, le dessus d’un chariot à la couleur de sa sorte (lu sur '+dessusVus.repas+' chariots de repas, '+dessusVus.equipement+' d’équipement ; '+sousEtiquettes+' vue(s) relue(s) sans étiquettes, qui couvraient toute une sorte) ; les bulles dans la toile, sans recouvrement ; un vol suivi les pâlit');
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

@@ -153,13 +153,12 @@ const hh=t=>{const m=((Math.round(t)%1440)+1440)%1440;return String(Math.floor(m
   await aLHeure(tard.depart+5);
   const e5=await dessinee(),avion=e5.circule.avions.find(a=>a.id===tard.id);
   assert.ok(avion,'l’avion du vol en retard est là');
-  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran. Son corps est clair, couleur métal
-  // (évolution 40) : on lit sa marque — l'étiquette carrée d'un chariot de repas, le bandeau d'un chariot d'équipement,
-  // sur une face tournée vers l'œil —, ou le corps sombre d'un retour sale ; plus son dessus.
+  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran, lue à son dessus. Son corps est de
+  // métal (évolution 40) ; son dessus est à la couleur de sa sorte, de près comme de loin (RETOUCHE 52.1) — celui d'un
+  // retour sale, à la sienne : sa pâleur s'y lit de nouveau, comme avant l'évolution 40.
   const autre=await page.evaluate(vol=>{const v=Sim.direct,s=OrlyDirectLire.suivi(v.journee,vol),e=v.etatVue(),pris=[...e.etiquettes,...e.vols,...e.circule.marques];
-    const G=OrlyDirectDessin,C=G.CHARIOT,f=G.faceVue(OrlyDirectCamera.facesDevant(v.cam)),face={y0:[0,-C.d/2],y1:[0,C.d/2],x0:[-C.w/2,0],x1:[C.w/2,0]}[f];
-    const haut={repas:C.z+C.h-G.MARQUE.sousLeHaut-G.MARQUE.carre/2,equipement:C.z+C.h-G.MARQUE.bandeau/2,sale:C.z+C.h/2};
-    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin||(o.ton!=='sale'&&!e.details.proche))continue;const p=v.ecranDe(o.x+face[0],o.y+face[1],haut[o.ton]);
+    const C=OrlyDirectDessin.CHARIOT;
+    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin)continue;const p=v.ecranDe(o.x,o.y,C.z+C.h);
       if(pris.some(q=>p[0]>=q.x-4&&p[0]<=q.x+q.w+4&&p[1]>=q.y-4&&p[1]<=q.y+q.h+4))continue;
       if(v.circule.chariots.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<0.75)||v.personnes.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<1))continue;
       return {X:p[0],Y:p[1]};}

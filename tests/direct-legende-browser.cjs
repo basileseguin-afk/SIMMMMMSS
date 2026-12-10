@@ -8,7 +8,8 @@
  *   — un seul panneau à côté : l'aide ouverte, « En ce moment › » se dit fermé ; ce bouton (ou un service choisi) rouvre
  *     son panneau et referme l'aide ; Échap et « Fermer » referment l'aide ;
  *   — la toile garde sa place et sa taille, l'aide ouverte ou fermée ; « Plein écran » garde l'aide ouverte ;
- *   — à plat, la page n'a pas de « ? » (le plan a sa légende).
+ *   — à plat, la page n'a pas de « ? » (le plan a sa légende) ;
+ *   — RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte.
  * Chaque étape attend son effet, pas un délai. Unité, équipes et vols fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
@@ -63,7 +64,8 @@ const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… 
     const lue=await page.evaluate(()=>({items:[...document.querySelectorAll('#direct-legende > span:not(.dl-sep):not(.dl-tranche)')].map(s=>s.textContent.trim()),
       tranche:document.getElementById('direct-tranche').textContent,note:document.getElementById('direct-note').innerText,aide:document.getElementById('direct-aide').innerText,
       couleurs:['.dl-travail','.dl-attente','.dl-neutre','.dl-repas','.dl-equipement','.dl-sale'].map(s=>getComputedStyle(document.querySelector('#direct-legende '+s)).backgroundColor),
-      titre:document.querySelector('.page-aide-corps[data-sous="j-plan"] h3').textContent}));
+      titre:document.querySelector('.page-aide-corps[data-sous="j-plan"] h3').textContent,
+      dessus:['repas','equipement'].map(k=>[getComputedStyle(document.querySelector('#direct-legende .dl-c-'+k)).backgroundImage,getComputedStyle(document.querySelector('#direct-legende .dl-'+k)).backgroundColor])}));
     assert.deepEqual(lue.items,ORDRE,V+'les personnes, puis ce qui circule');
     assert.match(lue.tranche,/^un chariot = \d+ repas$/,V+'la tranche d’un chariot');
     assert.equal(lue.titre,'Légende');
@@ -71,6 +73,8 @@ const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… 
     assert.match(lue.aide,/Glisser : se déplacer/,V+'les gestes de la caméra');
     assert.ok(lue.couleurs.every(c=>c&&c!=='rgba(0, 0, 0, 0)'),V+'chaque pastille a sa couleur : '+lue.couleurs.join(', '));
     assert.equal(new Set(lue.couleurs.slice(3)).size,3,V+'trois couleurs pour ce qui circule');
+    // RETOUCHE 52.1 (a 4) : le petit chariot de repas, d'équipement, montre son dessus à la couleur de sa sorte.
+    for(const [image,couleur] of lue.dessus)assert.ok(image.startsWith('linear-gradient('+couleur),V+'le dessus du petit chariot à sa couleur : '+image);
 
     // 3. Un seul panneau à côté : « En ce moment › » rouvre son panneau et referme l'aide ; le « ? » fait l'inverse.
     await page.locator('#btn-en-ce-moment').click();
