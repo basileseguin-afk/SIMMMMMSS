@@ -363,6 +363,9 @@
         ...((type === 'manuel' || type === 'robot') && Number.isInteger(a.personnesMax) && a.personnesMax > 0 ? { personnesMax: Math.min(999, a.personnesMax) } : {}),
         // L'ordre de ses lots (correction 6) : souple (true) ou strict (false) pour elle ; sans lui, la règle du modèle.
         ...((type === 'manuel' || type === 'robot') && typeof a.ordreSouple === 'boolean' ? { ordreSouple: a.ordreSouple } : {}),
+        // Une chaîne manuelle (évolution 42) : une équipe qui prépare, marquée `tapis`, et son minimum pour tourner tel
+        // que l'utilisateur l'a saisi — jamais un défaut : sans lui, elle reste à compléter (un point de « Contrôles »).
+        ...(type === 'manuel' && a.tapis === true ? { tapis: true, ...(Number.isInteger(a.personnesMin) ? { personnesMin: Math.max(0, a.personnesMin) } : {}) } : {}),
         ...(type === 'robot' ? {
           debit: Number.isFinite(a.debit) ? Math.max(1, a.debit) : 320,
           personnesMin: Number.isInteger(a.personnesMin) ? Math.max(0, a.personnesMin) : 1,
