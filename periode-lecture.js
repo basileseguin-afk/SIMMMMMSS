@@ -77,16 +77,17 @@
    * Les jours de la période, prêts à lire : un par jour de travail du bilan, dans son ordre.
    * `o.prevu` : l'effectif prévu du calage utilisé sur `bilan.joursTravail` (`prevuDesJours`), ou null : aucun calage.
    * `o.vols(date)` : les vols de la journée de ce jour (départs, sans les commandes fixes), ou null hors de la période.
-   * Avec un calage, « personnes » est le prévu calé de l'unité, arrondi comme dans la Synthèse, et sa fourchette
-   * (p10–p90) l'accompagne ; sans calage, la mesure « Personnes » d'aujourd'hui (le total des services).
-   * [{ date, complet, manque, personnes, calcul, p10, p90, simule, prevu, heuresSup, retards, vols, etat, weekEnd }]
+   * « personnes » est toujours le calcul : la mesure « Personnes » (le total des services). Avec un calage (RETOUCHE 51.1 a),
+   * « cale » est le prévu calé de l'unité, arrondi comme dans la Synthèse, et sa fourchette (p10–p90) l'accompagne ; sans
+   * calage, ils sont nuls.
+   * [{ date, complet, manque, personnes, calcul, cale, p10, p90, simule, prevu, heuresSup, retards, vols, etat, weekEnd }]
    */
   function joursDe(b, o = {}) {
     const u = o.prevu && o.prevu.unite;
     return (b.joursTravail || []).map((w, i) => {
       const t = w.total || {}, p = u && u[i] && u[i].date === w.date ? u[i] : null;
       const calcul = fini(t.personnes) ? t.personnes : null;
-      const j = { date: w.date, complet: !!w.complet, manque: w.manque || [], personnes: p ? entier(p.prevu) : calcul, calcul,
+      const j = { date: w.date, complet: !!w.complet, manque: w.manque || [], personnes: calcul, calcul, cale: p ? entier(p.prevu) : null,
         p10: p ? entier(p.p10) : null, p90: p ? entier(p.p90) : null, simule: p ? p.simule : null, prevu: p ? p.prevu : null,
         heuresSup: t.heuresSup || 0, retards: t.commandesEnRetard || 0, vols: o.vols ? o.vols(w.date) : null, weekEnd: estWeekEnd(w.date) };
       j.etat = etatDuJour(j);
@@ -101,16 +102,19 @@
     return m;
   }
 
+  /** La moyenne, le plus bas et le plus haut d'une suite de nombres de personnes : { moyenne, min, max, jours }. */
+  const plage = p => ({ moyenne: moyenneDe(p), min: p.length ? Math.min(...p) : null, max: p.length ? Math.max(...p) : null, jours: p.length });
   /**
    * Les quatre chiffres de la vue d'ensemble (évolution 39 c 1), sur les jours complets :
    * personnes { moyenne, min, max, jours } ; pic { date, personnes, vols } ; heuresSup { total (minutes), jours } ;
-   * retards { total, jours } (`jours` : les jours qui en ont).
+   * retards { total, jours } (`jours` : les jours qui en ont). Tous viennent du calcul. Avec un calage (RETOUCHE 51.1 a),
+   * cale { moyenne, min, max, jours } : le prévu calé arrondi, la seconde ligne du premier chiffre ; null sans calage.
    */
   function chiffres(jours) {
-    const c = jours.filter(j => j.complet), p = c.map(j => j.personnes).filter(fini);
+    const c = jours.filter(j => j.complet), p = c.map(j => j.personnes).filter(fini), k = c.map(j => j.cale).filter(fini);
     const pic = plusHaut(jours, j => j.personnes);
     return {
-      personnes: { moyenne: moyenneDe(p), min: p.length ? Math.min(...p) : null, max: p.length ? Math.max(...p) : null, jours: p.length },
+      personnes: plage(p), cale: k.length ? plage(k) : null,
       pic: pic ? { date: pic.date, personnes: pic.personnes, vols: pic.vols } : null,
       heuresSup: { total: c.reduce((n, j) => n + j.heuresSup, 0), jours: c.filter(j => j.heuresSup > EPS).length },
       retards: { total: c.reduce((n, j) => n + j.retards, 0), jours: c.filter(j => j.retards > EPS).length }
@@ -212,15 +216,15 @@
    * Les rangées de « Jour par jour » (évolution 39 e) : `montrer` (« tous », « retards », « heures-sup ») et `service`
    * (null : toute l'unité). La marque compare les personnes du jour à la moyenne des jours complets telle qu'elle s'écrit
    * (en personnes entières) : « dessus », « dessous », ou rien à égalité ; un jour incomplet n'en a pas. Pour un service,
-   * ses personnes, ses heures sup et ses commandes en retard, sans fourchette (le calage prévoit l'unité).
-   * { moyenne, lignes: [{ date, complet, manque, vols, personnes, marque, p10, p90, heuresSup, retards, etat }] }
+   * ses personnes, ses heures sup et ses commandes en retard, sans prévu calé ni fourchette (le calage prévoit l'unité).
+   * { moyenne, lignes: [{ date, complet, manque, vols, personnes, marque, cale, p10, p90, heuresSup, retards, etat }] }
    */
   function jourParJour(b, jours, { montrer = 'tous', service = null } = {}) {
     const par = new Map((b.joursTravail || []).map(w => [w.date, w]));
     const lignes = jours.map(j => {
       if (!service) return { ...j };
       const s = (par.get(j.date).services || {})[service] || {};
-      const x = { ...j, personnes: fini(s.personnes) ? s.personnes : null, p10: null, p90: null, heuresSup: s.heuresSup || 0, retards: s.commandesEnRetard || 0 };
+      const x = { ...j, personnes: fini(s.personnes) ? s.personnes : null, cale: null, p10: null, p90: null, heuresSup: s.heuresSup || 0, retards: s.commandesEnRetard || 0 };
       x.etat = etatDuJour(x);
       return x;
     });
@@ -229,6 +233,16 @@
     for (const l of lignes) l.marque = !l.complet || repere === null || !fini(l.personnes) || l.personnes === repere ? null : l.personnes > repere ? 'dessus' : 'dessous';
     const garde = montrer === 'retards' ? l => l.retards > EPS : montrer === 'heures-sup' ? l => l.heuresSup > EPS : () => true;
     return { moyenne, lignes: lignes.filter(garde) };
+  }
+
+  /**
+   * Ce que couvre le calage utilisé (RETOUCHE 51.1 a 6) : parmi les services de la page (`services` : [{ id }]), ceux que
+   * ses groupes de rôles relient (`ids` : les services de sa correspondance). { couverts, total, partiel } ; null sans calage.
+   */
+  function couverture(ids, services) {
+    if (!Array.isArray(ids)) return null;
+    const dans = new Set(ids), couverts = services.filter(s => dans.has(s.id)).length;
+    return { couverts, total: services.length, partiel: couverts < services.length };
   }
 
   /* ---- « Avant et après calage » ----------------------------------------------- */
@@ -276,7 +290,7 @@
 
   const api = { MOIS, JOURS, SEMAINE, MONTRER, NB_A_REGARDER, jourDeSemaine, rangDansLaSemaine, estWeekEnd, nomDuMois, moisEnMots, phraseDeLaPeriode,
     entier, etatDuJour, joursDe, plusHaut, chiffres, joursARegarder, moisDeLaPeriode, calendrier, blocDe, moisAuChoix, parService, jourParJour,
-    avantApres, criteres };
+    avantApres, criteres, couverture };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeLecture = api;
 })(typeof window !== 'undefined' ? window : globalThis);

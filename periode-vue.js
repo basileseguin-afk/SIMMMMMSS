@@ -508,7 +508,9 @@
       // Les vols d'un jour : ses départs, sans ceux des commandes fixes (évolution 27 c), comme la barre « Journée de vols ».
       const fixes = this.a.departsFixes ? this.a.departsFixes() : null, vols = new Map(d.parJour.map(j => [j.date, j.departs - ((fixes && fixes.get(j.date)) || 0)]));
       const jours = PL().joursDe(r.bilan, { prevu, vols: x => (vols.has(x) ? vols.get(x) : null) });
-      const L = { jours, calage: !!prevu, prevu, ligne: c, chiffres: PL().chiffres(jours), regarder: PL().joursARegarder(jours), mois: PL().moisDeLaPeriode(d) };
+      // RETOUCHE 51.1 (a 6) : ce que couvre le calage, parmi les services de la page.
+      const couverture = prevu ? PL().couverture(c.services, servicesOrdonnes(r.bilan, this.a.ordre)) : null;
+      const L = { jours, calage: !!prevu, prevu, ligne: c, couverture, chiffres: PL().chiffres(jours), regarder: PL().joursARegarder(jours), mois: PL().moisDeLaPeriode(d) };
       this.lu = { resultat: r, cle, L };
       if (this.moisIndex >= L.mois.length) this.moisIndex = 0;
       return L;
@@ -572,7 +574,8 @@
         const p = cadre.querySelector('[data-dessin="personnes"]'), h = cadre.querySelector('[data-dessin="heures-sup"]'), l = p.clientWidth;
         if (!l || cadre.__largeur === l && cadre.__L === L) return;
         cadre.__largeur = l; cadre.__L = L;
-        p.innerHTML = PG().courbeDesPersonnes(L.jours, { largeur: l, moyenne: L.chiffres.personnes.moyenne, pic: L.chiffres.pic, calage: L.calage });
+        p.innerHTML = PG().courbeDesPersonnes(L.jours, { largeur: l, moyenne: L.chiffres.personnes.moyenne, pic: L.chiffres.pic, calage: L.calage,
+          cale: L.chiffres.cale && L.chiffres.cale.moyenne });
         h.innerHTML = PG().barresDesHeuresSup(L.jours, { largeur: l });
       };
       cadre.__L = null; dessiner();
@@ -700,7 +703,7 @@
     }
     /** « ? » : comment les jours sont comptés, les jours incomplets, les quatre vues, les courbes, la mesure choisie. */
     aide() {
-      const d = this.description(), r = this.resultat, m = r ? this.mesureChoisie() : null;
+      const d = this.description(), r = this.resultat, m = r ? this.mesureChoisie() : null, L = r ? this.lecture() : null;
       const bloc = (titre, html) => `<section class="pv-p-bloc"><h4>${esc(titre)}</h4>${html}</section>`, p = t => `<p class="pv-p-texte">${t}</p>`;
       return { titre: 'Lire la période', sous: 'Les jours de travail, service par service',
         html: (d ? bloc('Comment les jours sont comptés', motsDesJours(d)) : '')
@@ -711,6 +714,7 @@
             + p(`« Jour par jour » : un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols${
               m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.`)
             + p('« Avant et après calage » : ce que le calage utilisé change, jour par jour et par groupe, et son verdict sur vos mois passés.'))
+          + (L && L.calage ? bloc('Les deux nombres de personnes', DEUX_NOMBRES.map(t => p(esc(t))).join('')) : '')
           + bloc('Les courbes', p('Les flèches gauche et droite lisent un jour ; la bulle dit ses valeurs.'))
           + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : p('Le choix « Mesure » de « Par service » change la petite courbe, la moyenne et le jour le plus chargé.')) : '') };
     }
@@ -742,6 +746,17 @@
             <td class="pv-n">${duree(c.retardMax)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
   }
+
+  /**
+   * Derrière le « ? », avec un calage utilisé (RETOUCHE 51.1 a 5) : ce que le second nombre compte et que le premier ne
+   * compte pas, d'après moteur/reel.js (`simuleDe` : la charge des services d'un groupe, son encadrement, ses chauffeurs ;
+   * 0 hors simulation) et moteur/calage-periode.js (`prevuDesJours` : la formule de chaque groupe sur son simulé, la somme
+   * des groupes) ; « Personnes » : les personnes des équipes de tous les services (moteur/periode.js), sans l'encadrement
+   * ni les chauffeurs.
+   */
+  const DEUX_NOMBRES = [
+    '« D’après les heures réelles » compte ce que « Personnes » ne compte pas : pour chaque groupe de rôles du calage, la formule apprise sur les heures réelles de vos mois passés, appliquée au travail calculé de ses services, en ETP ; l’encadrement et les chauffeurs quand un groupe les relie ; les groupes hors simulation, comme les mois passés.',
+    'Il ne compte pas, lui, les services qu’aucun groupe ne relie, ni ce que les personnes des équipes ajoutent à leur charge en ETP.'];
 
   /** Le mot court de la barre « Journée de vols » pour un état de la période ; `p` : { fait, total } pendant le calcul. */
   function motDeLaBarre(etat, p) {

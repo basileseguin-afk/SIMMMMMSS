@@ -12,7 +12,8 @@
  *      réel des mois passés, un point par jour qui en a ; la bulle d'un jour, au clavier et à la souris ;
  *   5. le tableau des groupes du calage : avant → après, l'écart et son sens, « Ce que fait le calage » avec les mots de la
  *      page « Calage » ;
- *   6. la vue d'ensemble avec un calage : le prévu calé de l'unité, arrondi, sa fourchette, « d'après les heures réelles » ;
+ *   6. la vue d'ensemble avec un calage : le premier chiffre reste le calcul ; sa seconde ligne, le prévu calé de l'unité,
+ *      arrondi, et sa plage ; la fourchette, « d'après les heures réelles » dans la légende (RETOUCHE 51.1 a) ;
  *   7. les vues tiennent le budget de la règle 8.
  * Unité, vols, compagnies, équipes, rôles et heures fictifs. */
 const assert = require('node:assert/strict');
@@ -117,14 +118,17 @@ async function contre(page, U, calage, bilan, o = {}) {
         // « Voir ce calage → » : ce calage, dans la page « Calage ».
         await page.locator('#pv-periode [data-pv="voir-calage"]').click(); await page.waitForTimeout(250);
         assert.deepEqual(await page.evaluate(() => [document.body.dataset.sous, Sim.calagePage.panneau && Sim.calagePage.panneau.id]), ['rg-calage', calage.id], U + '« Voir ce calage → »');
-        // La vue d'ensemble : le prévu calé de l'unité, arrondi ; sa fourchette ; « d'après les heures réelles ».
+        // La vue d'ensemble (RETOUCHE 51.1 a) : le premier chiffre reste le calcul ; sa seconde ligne, le prévu calé de
+        // l'unité, arrondi ; sa fourchette ; « d'après les heures réelles ».
         await nav.aller(page, 'j-periode'); await vue(page, 'ensemble');
         const ici = b.joursTravail.map((x, i) => (x.complet ? i : -1)).filter(i => i >= 0), arrondi = ici.map(i => Math.max(0, Math.round(prevu.unite[i].prevu)));
         const E = await page.evaluate(() => { const n = s => String(s || '').replace(/\s+/g, ' ').trim(), e = document.querySelector('#pv-periode [data-chiffre="personnes"]');
-          return { nom: n(e.querySelector('.pv-ch-nom').textContent), valeur: n(e.querySelector('.pv-ch-nombre').textContent), legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)),
+          return { nom: n(e.querySelector('.pv-ch-nom').textContent), valeur: n(e.querySelector('.pv-ch-nombre').textContent), cale: n((e.querySelector('.pv-ch-cale') || {}).textContent),
+            legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)),
             fourchette: document.querySelectorAll('#pv-periode svg.pvg-personnes .pvg-fourchette').length }; });
-        assert.deepEqual([E.nom, E.valeur], ['Personnes par jour d’après les heures réelles', fr(moyenne(arrondi))], U + 'le premier chiffre : le prévu calé, arrondi comme la Synthèse');
-        assert.ok(E.legende.includes('fourchette (8 jours sur 10)') && E.fourchette === 1, U + 'la fourchette, dite dans la légende');
+        assert.deepEqual([E.nom, E.valeur], ['Personnes par jour', fr(moyenne(ici.map(i => b.joursTravail[i].total.personnes)))], U + 'le premier chiffre : le calcul');
+        assert.ok(E.cale.startsWith('d’après les heures réelles : ' + fr(moyenne(arrondi)) + ' (de ' + Math.min(...arrondi) + ' à ' + Math.max(...arrondi) + ')'), U + 'sa seconde ligne : le prévu calé, arrondi comme la Synthèse : ' + E.cale);
+        assert.ok(E.legende.includes('d’après les heures réelles') && E.legende.includes('fourchette (8 jours sur 10)') && E.fourchette === 1, U + 'la seconde ligne et sa fourchette, dites dans la légende');
         await budget(page, U, 'ensemble, un calage', bilan);
         // Les trois moyennes de (c) 3, pour le rapport.
         bilan.push(U + 'moyennes sur ' + ici.length + ' jours complets : Personnes ' + fr(b.periode.moyenne.personnes, 2) + ', simulé du calage ' + fr(tel, 2) + ', prévu calé ' + fr(cale, 2)

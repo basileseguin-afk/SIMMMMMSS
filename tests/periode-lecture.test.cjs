@@ -124,8 +124,7 @@ test('« Avant et après calage » : les moyennes de `prevuDesJours` sur les jou
   assert.deepEqual(x.groupes.map(g => [g.nom, g.tel, g.cale, g.ecart]), [['Groupe A', 10, 9, -1], ['Groupe B', 20, 21, 1]]);
   assert.equal(x.jours.find(d => d.date === '2031-03-04').reel, 33);
   const j = L.joursDe(B, { prevu });
-  assert.equal(j[3].personnes, 28 + (3 % 2), 'avec un calage : le prévu calé, arrondi comme dans la Synthèse');
-  assert.equal(j[3].calcul, B.joursTravail[3].total.personnes, 'et le calcul tel quel, à côté');
+  assert.equal(j[3].cale, 28 + (3 % 2), 'avec un calage : le prévu calé, arrondi comme dans la Synthèse');
   assert.deepEqual([j[3].p10, j[3].p90], [26, 31]);
   const c = L.criteres({ criteres: [{ code: 'ecart', valeur: 0.031, tient: true }, { code: 'biais', valeur: -0.05, tient: false }, { code: 'bande', valeur: 0.8, tient: true }] });
   assert.deepEqual(c.map(k => k.zone), [[0, AP.SEUILS.ecart], [-AP.SEUILS.biais, AP.SEUILS.biais], AP.SEUILS.bande], 'les zones admises : les seuils du moteur');
@@ -134,3 +133,40 @@ test('« Avant et après calage » : les moyennes de `prevuDesJours` sur les jou
   assert.equal(L.avantApres(B, null), null);
   assert.deepEqual(L.criteres(null).map(k => k.valeur), [null, null, null], 'un verdict absent : rien de mesuré');
 });
+
+/* RETOUCHE 51.1 (a) — avec un calage, le calcul reste le premier chiffre ; le prévu calé vient en second. */
+test('RETOUCHE 51.1 (a) : avec un calage, les personnes restent le calcul ; le prévu calé, arrondi, et sa fourchette à côté', () => {
+  const prevu = { unite: B.joursTravail.map((w, i) => ({ date: w.date, simule: 1 + (i % 3) / 10, prevu: 3.4 + (i % 4) / 3, p10: 2.6, p90: 5.2 })), lignes: [] };
+  const sans = L.joursDe(B), avec = L.joursDe(B, { prevu });
+  const calcul = x => [x.date, x.complet, x.personnes, x.calcul, x.heuresSup, x.retards, x.etat];
+  assert.deepEqual(avec.map(calcul), sans.map(calcul), 'les personnes, l’état, les heures sup, les retards : ceux du calcul, avec ou sans calage');
+  avec.forEach((x, i) => {
+    assert.equal(x.personnes, B.joursTravail[i].total.personnes, x.date);
+    assert.deepEqual([x.cale, x.p10, x.p90], [Math.round(prevu.unite[i].prevu), 3, 5], x.date + ' : le prévu calé et sa fourchette, en personnes entières');
+  });
+  assert.ok(sans.every(x => x.cale === null && x.p10 === null && x.p90 === null), 'sans calage, pas de prévu calé');
+  // Les quatre chiffres : ceux du calcul, avec ou sans calage ; avec un calage, le prévu calé en plus.
+  const cs = L.chiffres(sans), ca = L.chiffres(avec);
+  assert.deepEqual([ca.personnes, ca.pic, ca.heuresSup, ca.retards], [cs.personnes, cs.pic, cs.heuresSup, cs.retards]);
+  assert.equal(cs.cale, null);
+  const ici = B.joursTravail.map((w, i) => (w.complet ? i : -1)).filter(i => i >= 0), r = ici.map(i => Math.round(prevu.unite[i].prevu));
+  assert.ok(Math.abs(ca.cale.moyenne - moyenne(r)) < 1e-9, 'la moyenne du prévu calé arrondi, sur les jours complets');
+  assert.deepEqual([ca.cale.min, ca.cale.max, ca.cale.jours], [Math.min(...r), Math.max(...r), r.length]);
+  // Les jours à regarder et le calendrier ne bougent pas.
+  assert.deepEqual(L.joursARegarder(avec).map(calcul), L.joursARegarder(sans).map(calcul));
+  assert.deepEqual(L.calendrier(avec, '2031-03').moyennes, L.calendrier(sans, '2031-03').moyennes);
+  // « Jour par jour » : les personnes du calcul, leur marque ; le prévu calé et sa fourchette pour l'unité, pas pour un service.
+  const jp = L.jourParJour(B, avec), js = L.jourParJour(B, sans);
+  assert.deepEqual(jp.lignes.map(l => [l.personnes, l.marque]), js.lignes.map(l => [l.personnes, l.marque]));
+  assert.deepEqual(jp.lignes.map(l => l.cale), avec.map(x => x.cale));
+  const s = PV.servicesOrdonnes(B)[0];
+  assert.ok(L.jourParJour(B, avec, { service: s.id }).lignes.every(l => l.cale === null && l.p10 === null), 'un service : pas de prévu calé');
+});
+
+test('RETOUCHE 51.1 (a) 6 : un calage qui ne couvre qu’une partie des services', () => {
+  const services = PV.servicesOrdonnes(B);
+  assert.deepEqual(L.couverture(['cuisine', 'plonge', 'inconnu'], services), { couverts: 2, total: services.length, partiel: true });
+  assert.deepEqual(L.couverture(services.map(s => s.id), services), { couverts: services.length, total: services.length, partiel: false });
+  assert.equal(L.couverture(null, services), null, 'rien à dire sans calage');
+});
+

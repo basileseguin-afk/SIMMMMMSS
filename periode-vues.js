@@ -28,31 +28,51 @@
   /** Les mots des états d'un jour (le calendrier, sa légende, « Jour par jour »). */
   const ETATS = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', incomplet: 'incomplet' };
 
-  /** La bulle d'un jour : le jour et ses valeurs (évolution 39 h). `j` : PL.joursDe(…)[i] ; `calage` : un calage est utilisé. */
+  /**
+   * La bulle d'un jour : le jour et ses valeurs (évolution 39 h). `j` : PL.joursDe(…)[i] ; `calage` : un calage est utilisé,
+   * la bulle dit alors aussi le prévu calé et sa fourchette, après les personnes du calcul (RETOUCHE 51.1 a).
+   */
   function bulleDuJour(j, calage) {
     return jourCourt(j.date) + ' : ' + (fini(j.personnes) ? pluriel(j.personnes, 'personne', 'personnes') : '—')
-      + (calage && fini(j.p10) ? ' (fourchette ' + j.p10 + ' à ' + j.p90 + ')' : '') + (calage && fini(j.calcul) ? ' · calcul tel quel ' + nombre(j.calcul, 0) : '')
+      + (calage && fini(j.cale) ? ' · d’après les heures réelles ' + j.cale + (fini(j.p10) ? ' (fourchette ' + j.p10 + ' à ' + j.p90 + ')' : '') : '')
       + ' · heures sup ' + heures(j.heuresSup) + ' · ' + (j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : 'commandes à l’heure')
       + (fini(j.vols) ? ' · ' + pluriel(j.vols, 'vol', 'vols') : '') + (j.complet ? '' : ' (jour incomplet, hors des totaux)');
   }
 
   /* ---- « Vue d'ensemble » (évolution 39 c) --------------------------------------------------------------- */
 
-  /** Un chiffre : une marque de sa couleur, son nom, le nombre et son unité, une ligne de contexte. */
-  const chiffre = (code, nom, valeur, unite, contexte, source = '') => `<div class="pv-chiffre" data-chiffre="${code}">
-      <p class="pv-ch-nom"><span class="pv-marque pv-m-${code}" aria-hidden="true"></span>${esc(nom)}${source}</p>
+  /** Un chiffre : une marque de sa couleur, son nom, le nombre et son unité, une ligne de contexte, et une ligne de plus. */
+  const chiffre = (code, nom, valeur, unite, contexte, plus = '') => `<div class="pv-chiffre" data-chiffre="${code}">
+      <p class="pv-ch-nom"><span class="pv-marque pv-m-${code}" aria-hidden="true"></span>${esc(nom)}</p>
       <p class="pv-ch-valeur"><b class="pv-ch-nombre">${esc(valeur)}</b> <span class="pv-ch-unite">${esc(unite)}</span></p>
-      <p class="pv-ch-contexte">${esc(contexte)}</p></div>`;
+      <p class="pv-ch-contexte">${esc(contexte)}</p>${plus}</div>`;
+  /** « de 3 à 5 », « chaque jour » : la plage d'une suite de personnes ({ min, max }). */
+  const plage = p => (p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max);
+  /**
+   * Un calage qui ne couvre qu'une partie des services (RETOUCHE 51.1 a 6) le dit, et la seconde ligne reste sous 12 mots
+   * (la règle 8 compte une phrase longue dès 12 ; « d'après les heures réelles : 3 (de 3 à 5) » en a 9) : « calage
+   * partiel » ; le compte au survol (« Le calage couvre 2 services sur 10. »). `c` : PL.couverture(…) ; rien s'il les
+   * couvre tous.
+   */
+  const partiel = c => (c && c.partiel ? ', calage partiel' : '');
+  const surTout = c => (c && c.partiel ? ' title="' + esc('Le calage couvre ' + (c.couverts ? pluriel(c.couverts, 'service', 'services') : 'aucun service') + ' sur ' + nombre(c.total, 0) + '.') + '"' : '');
+  /**
+   * La seconde ligne du premier chiffre, avec un calage utilisé (RETOUCHE 51.1 a 2) : « d'après les heures réelles : 3 (de
+   * 3 à 5) », et sa couverture si elle est partielle ; sa marque est celle du prévu calé.
+   */
+  const ligneDuCale = (k, c) => `<p class="pv-ch-cale"${surTout(c)}><span class="pv-marque pv-m-cale" aria-hidden="true"></span>d’après les heures réelles : <b>${nombre(k.moyenne, 0)}</b>
+      (${esc(plage(k))})${esc(partiel(c))}</p>`;
 
   /**
    * Les quatre chiffres (évolution 39 c 1) : « Personnes par jour », « Jour le plus chargé », « Heures sup », « Commandes en
-   * retard ». Avec un calage utilisé, le premier dit « d'après les heures réelles ».
+   * retard » ; tous du calcul, avec ou sans calage. Avec un calage utilisé, le premier a une seconde ligne, le prévu calé
+   * (RETOUCHE 51.1 a). `o` : { calage, couverture }.
    */
-  function chiffres(ch, calage) {
+  function chiffres(ch, o = {}) {
     const p = ch.personnes, pic = ch.pic;
     return `<div class="pv-chiffres">${[
-      chiffre('personnes', 'Personnes par jour', nombre(p.moyenne, 0), 'personnes', p.min === null ? 'aucun jour complet' : p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max + ' selon le jour',
-        calage ? ' <span class="pv-ch-source">d’après les heures réelles</span>' : ''),
+      chiffre('personnes', 'Personnes par jour', nombre(p.moyenne, 0), 'personnes', p.min === null ? 'aucun jour complet' : p.min === p.max ? 'chaque jour' : plage(p) + ' selon le jour',
+        o.calage && ch.cale ? ligneDuCale(ch.cale, o.couverture) : ''),
       chiffre('pic', 'Jour le plus chargé', pic ? nombre(pic.personnes, 0) : '—', 'personnes', pic ? jourCourt(pic.date) + (fini(pic.vols) ? ', ' + pluriel(pic.vols, 'vol', 'vols') : '') : 'aucun jour complet'),
       chiffre('heures-sup', 'Heures sup', ...PG().enDeux(ch.heuresSup.total), surJours(ch.heuresSup.jours)),
       chiffre('retards', 'Commandes en retard', nombre(ch.retards.total, 0), ch.retards.total >= 2 ? 'commandes' : 'commande', surJours(ch.retards.jours))].join('')}</div>`;
@@ -60,8 +80,8 @@
 
   /** La légende de la courbe des personnes, en mots et en formes (elle n'est pas lue : le graphique a son nom). */
   function legendeDesPersonnes(jours, calage) {
-    const l = [['ligne', calage ? 'prévu calé de l’unité' : 'personnes de l’unité']];
-    if (calage) l.push(['fourchette', 'fourchette (8 jours sur 10)']);
+    const l = [['ligne', 'personnes de l’unité']];
+    if (calage) l.push(['cale', 'd’après les heures réelles'], ['fourchette', 'fourchette (8 jours sur 10)']);
     l.push(['moyenne', 'moyenne'], ['pic', 'jour le plus chargé']);
     if (jours.some(j => j.complet && j.retards > 0)) l.push(['retard', 'des retards']);
     if (jours.some(j => !j.complet)) l.push(['incomplet', 'jour incomplet']);
@@ -80,14 +100,17 @@
         <p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div></section>`;
   }
 
-  /** La place d'un jour dans le calendrier : un lien vers sa journée (sa Synthèse), sa teinte dit son état. */
-  function placeDuJour(p, max, calage) {
+  /**
+   * La place d'un jour dans le calendrier : un lien vers sa journée (sa Synthèse), sa teinte dit son état. Le calendrier
+   * vient du calcul : le même avec ou sans calage (RETOUCHE 51.1 a 1).
+   */
+  function placeDuJour(p, max) {
     if (!p) return '<td class="pvm-vide"></td>';
     const j = p.j;
     if (!j) return `<td class="pvm-hors"><span class="pvm-num">${p.numero}</span></td>`;
     const l = fini(j.personnes) && max > 0 ? Math.round(100 * j.personnes / max) : 0;
-    return `<td class="pvm-jour" data-etat="${j.etat}"><a href="#" class="pvm-lien" data-pv="journee" data-date="${j.date}" data-bulle="${esc(bulleDuJour(j, calage))}"
-        aria-label="${esc(bulleDuJour(j, calage) + ' — ' + ETATS[j.etat] + ' ; ouvrir sa journée')}"><span class="pvm-haut"><span class="pvm-num">${p.numero}</span>
+    return `<td class="pvm-jour" data-etat="${j.etat}"><a href="#" class="pvm-lien" data-pv="journee" data-date="${j.date}" data-bulle="${esc(bulleDuJour(j, false))}"
+        aria-label="${esc(bulleDuJour(j, false) + ' — ' + ETATS[j.etat] + ' ; ouvrir sa journée')}"><span class="pvm-haut"><span class="pvm-num">${p.numero}</span>
         <span class="pvm-pers">${fini(j.personnes) ? nombre(j.personnes, 0) : '—'}</span></span><span class="pvm-trait"><span style="width:${l}%"></span></span>
         <span class="pvm-mot">${ETATS[j.etat]}</span></a></td>`;
   }
@@ -108,7 +131,7 @@
       <div class="pv-bloc-tete"><h3 class="pv-titre" id="pv-t-mois">Le mois</h3>${fleches}</div>
       <div class="pvm-cadre"><table class="pvm-table" aria-label="${esc(c.nom)}, jour par jour : les personnes et l’état de chaque jour">
         <thead><tr>${PL().SEMAINE.map(s => `<th scope="col">${s}</th>`).join('')}</tr></thead>
-        <tbody>${c.semaines.map(s => '<tr>' + s.map(p => placeDuJour(p, max, L.calage)).join('') + '</tr>').join('')}</tbody>
+        <tbody>${c.semaines.map(s => '<tr>' + s.map(p => placeDuJour(p, max)).join('') + '</tr>').join('')}</tbody>
         <tfoot><tr class="pvm-moyennes">${c.moyennes.map((v, i) => `<td title="La moyenne des ${PL().SEMAINE[i].replace('.', '')} complets du mois"><span class="pvm-moy">moy.</span> ${nombre(v, 0)}</td>`).join('')}</tr></tfoot></table>
         <p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div>
       <p class="pvm-legende">${['sans-souci', 'heures-sup', 'retards', 'incomplet'].map(k => `<span class="pvm-l" data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`;
@@ -133,7 +156,7 @@
 
   /** La vue d'ensemble : les quatre chiffres, la courbe et les heures sup, puis le mois et les jours à regarder. */
   function vueEnsemble(L) {
-    return chiffres(L.chiffres, L.calage) + blocCourbe(L) + `<div class="pv-deux">${blocMois(L)}${blocARegarder(L)}</div>`;
+    return chiffres(L.chiffres, { calage: L.calage, couverture: L.couverture }) + blocCourbe(L) + `<div class="pv-deux">${blocMois(L)}${blocARegarder(L)}</div>`;
   }
 
   /* ---- « Par service » (évolution 39 d) ------------------------------------------------------------------ */
@@ -194,37 +217,40 @@
   /** La marque des personnes d'un jour : au-dessus ou en dessous de la moyenne (une forme, un nom). */
   const MARQUES = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moyenne' };
   const marque = m => (m ? ` <span class="pv-marque pv-m-${m}" role="img" aria-label="${MARQUES[m]}" title="${MARQUES[m]}"></span>` : '');
+  /** Le prévu calé d'un jour et sa fourchette, dans la même case (RETOUCHE 51.1 a 3) : « 3 (3 à 5) ». */
+  const caleDuJour = l => (!fini(l.cale) ? '—' : nombre(l.cale, 0) + (fini(l.p10) ? ' <span class="pv-fourchette">(' + l.p10 + ' à ' + l.p90 + ')</span>' : ''));
   /** Une rangée : un clic ou Entrée ouvre le détail du jour à côté ; « Ouvrir → » ouvre sa journée. */
-  function rangeeDuJour(l, fourchette) {
+  function rangeeDuJour(l, cale) {
     const titre = l.complet ? 'Le détail du ' + PE().dateLongue(l.date) + ', par équipe et par compagnie' : 'Incomplet : il manque les vols du ' + (l.manque || []).map(PE().dateLongue).join(', ');
     return `<tr data-pv-jour="${l.date}" data-etat="${l.etat}" class="${l.complet ? '' : 'pv-incomplet'}" title="${esc(titre)}" tabindex="0" aria-controls="pv-panneau">
       <th scope="row"><span class="pv-jour-nom">${jourCourt(l.date)}</span>${l.complet ? '' : ' <span class="pv-badge">incomplet</span>'}</th>
       <td class="pv-n" data-col="vols">${fini(l.vols) ? nombre(l.vols, 0) : '—'}</td>
       <td class="pv-n" data-col="personnes">${fini(l.personnes) ? nombre(l.personnes, 0) : '—'}<span class="pv-place-marque">${marque(l.marque)}</span></td>
-      ${fourchette ? `<td class="pv-n" data-col="fourchette">${fini(l.p10) ? l.p10 + ' à ' + l.p90 : '—'}</td>` : ''}
+      ${cale ? `<td class="pv-n" data-col="heures-reelles">${caleDuJour(l)}</td>` : ''}
       <td class="pv-n" data-col="heures-sup">${l.heuresSup > 0 ? heures(l.heuresSup) : '<span class="pv-zero">0 h</span>'}</td>
       <td data-col="commandes">${commandes(l.retards)}</td>
       <td class="pv-ouvrir"><a href="#" class="lien-discret" data-pv="journee" data-date="${l.date}" aria-label="Ouvrir la journée du ${esc(jourCourt(l.date))}">Ouvrir →</a></td></tr>`;
   }
   /**
    * La vue « Jour par jour » (évolution 39 e) : les choix « Montrer » et « Service » ; un tableau de sept colonnes au
-   * plus : Jour, Vols, Personnes (sa marque : au-dessus ou en dessous de la moyenne), Fourchette (avec un calage, pour
-   * l'unité), Heures sup, Commandes, « Ouvrir → ».
+   * plus : Jour, Vols, Personnes (le calcul ; sa marque : au-dessus ou en dessous de la moyenne), « D'après les heures
+   * réelles » (avec un calage, pour l'unité : le prévu calé et sa fourchette, RETOUCHE 51.1 a 3), Heures sup, Commandes,
+   * « Ouvrir → ».
    * `o` : { jp: PL.jourParJour(…), montrer, service, services: [{ id, nom }], calage }
    */
   function vueJours(o) {
-    const { jp, montrer, service, services } = o, fourchette = o.calage && !service;
+    const { jp, montrer, service, services } = o, cale = o.calage && !service;
     const vide = { retards: 'Aucun jour avec des retards.', 'heures-sup': 'Aucun jour avec des heures sup.', tous: 'Aucun jour.' }[montrer];
     const repere = fini(jp.moyenne) ? Math.round(jp.moyenne) : null;
     return `<div class="pv-choix">
       <label class="pv-champ">Montrer <select id="pv-montrer">${PL().MONTRER.map(([k, t]) => `<option value="${k}"${k === montrer ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="pv-champ">Service <select id="pv-service"><option value="">Toute l’unité</option>${services.map(s => `<option value="${esc(s.id)}"${s.id === service ? ' selected' : ''}>${esc(s.nom)}</option>`).join('')}</select></label>
       ${repere === null ? '' : `<p class="pv-legende-jours"><span class="pv-marque pv-m-dessus" aria-hidden="true"></span>au-dessus de la moyenne (${nombre(repere, 0)})
-        <span class="pv-marque pv-m-dessous" aria-hidden="true"></span>en dessous</p>`}</div>
-      <table class="svc-table pv-jours"${fourchette ? ' data-fourchette' : ''}>
-        <thead><tr><th scope="col">Jour</th><th scope="col" class="pv-n">Vols</th><th scope="col" class="pv-n">Personnes</th>${fourchette ? '<th scope="col" class="pv-n">Fourchette</th>' : ''}
+        <span class="pv-marque pv-m-dessous" aria-hidden="true"></span>en dessous${cale ? '<span class="pv-l-fourchette">(… à …) : fourchette, 8 jours sur 10</span>' : ''}</p>`}</div>
+      <table class="svc-table pv-jours"${cale ? ' data-cale' : ''}>
+        <thead><tr><th scope="col">Jour</th><th scope="col" class="pv-n">Vols</th><th scope="col" class="pv-n">Personnes</th>${cale ? '<th scope="col" class="pv-n pv-th-cale"><span class="pv-marque pv-m-cale" aria-hidden="true"></span>D’après les heures réelles</th>' : ''}
           <th scope="col" class="pv-n">Heures sup</th><th scope="col">Commandes</th><th scope="col"><span class="sr-only">Sa journée</span></th></tr></thead>
-        <tbody>${jp.lignes.length ? jp.lignes.map(l => rangeeDuJour(l, fourchette)).join('') : `<tr class="pv-vide"><td colspan="${fourchette ? 7 : 6}">${esc(vide)}</td></tr>`}</tbody></table>`;
+        <tbody>${jp.lignes.length ? jp.lignes.map(l => rangeeDuJour(l, cale)).join('') : `<tr class="pv-vide"><td colspan="${cale ? 7 : 6}">${esc(vide)}</td></tr>`}</tbody></table>`;
   }
 
   /* ---- « Avant et après calage » (évolution 39 f) ---------------------------------------------------------- */

@@ -2,9 +2,10 @@
  *  LES GRAPHIQUES DE LA PAGE « PÉRIODE » (version 1, évolution 39)
  *  ------------------------------------------------------------------------
  *  Des dessins en SVG, un sens par couleur, la même dans les quatre vues
- *  (periode.css, jetons du visuel) : les personnes (--ds-d1), le jour le plus
- *  chargé et ce que le calage ajoute (--ds-d4), les heures sup (--ds-d6), les
- *  retards (jeton du retard), le calcul tel quel (gris de texte). Jamais deux
+ *  (periode.css, jetons du visuel) : les personnes (--ds-d1), le prévu calé et
+ *  sa fourchette (--ds-d3, RETOUCHE 51.1), le jour le plus chargé et ce que le
+ *  calage ajoute (--ds-d4), les heures sup (--ds-d6), les retards (jeton du
+ *  retard), le calcul tel quel du calage (gris de texte). Jamais deux
  *  échelles sur un même graphique ; jamais la couleur seule : une forme (un
  *  rond, un cercle, un trait plein ou en tirets) et un mot dans la légende.
  *    — la courbe des personnes de l'unité, jour par jour, et dessous, sur le
@@ -94,31 +95,32 @@
 
   /* ---- la courbe des personnes (vue d'ensemble, évolution 39 c 2) ------------------------------------- */
 
-  /** Le nom de la courbe des personnes, pour qui ne la voit pas. `o` : { moyenne, pic, calage }. */
+  /** Le nom de la courbe des personnes, pour qui ne la voit pas. `o` : { moyenne, pic, calage, cale (la moyenne du prévu calé) }. */
   function decrirePersonnes(jours, o) {
     if (!jours.length) return 'Aucun jour.';
     const c = jours.filter(j => j.complet && fini(j.personnes)), r = c.filter(j => j.retards > 0).length, inc = jours.filter(j => !j.complet).length;
     const v = c.map(j => j.personnes);
-    return (o.calage ? 'Prévu calé de l’unité, d’après les heures réelles' : 'Personnes de l’unité') + ', jour par jour, du ' + jourCourt(jours[0].date) + ' au '
-      + jourCourt(jours[jours.length - 1].date)
+    return 'Personnes de l’unité, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date)
       + (v.length ? ' : ' + nombre(o.moyenne, 0) + ' en moyenne, de ' + Math.min(...v) + ' à ' + Math.max(...v) + ' selon le jour' : '')
       + (o.pic ? ' ; jour le plus chargé ' + etiquette(o.pic.date) + ' (' + o.pic.personnes + ')' : '')
-      + (o.calage ? ' ; fourchette (8 jours sur 10) autour de chaque jour' : '')
+      + (o.calage ? ' ; d’après les heures réelles, ' + (fini(o.cale) ? nombre(o.cale, 0) + ' en moyenne, ' : '') + 'fourchette (8 jours sur 10) autour de chaque jour' : '')
       + (r ? ' ; des retards ' + (r > 1 ? r + ' jours' : 'un jour') : '') + (inc ? ' ; ' + inc + (inc > 1 ? ' jours incomplets' : ' jour incomplet') : '') + '.';
   }
 
   /**
    * La courbe « Personnes de l'unité, jour par jour » : un rond par jour (creux pour un jour incomplet), le trait entre les
    * jours complets qui se suivent, la moyenne en pointillé, le jour le plus chargé marqué et nommé, un cercle autour des
-   * jours qui ont des retards, les week-ends sur un fond discret ; avec un calage utilisé, la fourchette autour du prévu.
-   * `jours` : PL.joursDe ; `o` : { largeur, moyenne, pic: { date, personnes }, calage }.
+   * jours qui ont des retards, les week-ends sur un fond discret ; avec un calage utilisé (RETOUCHE 51.1 a 2), une seconde
+   * ligne, le prévu calé, et sa fourchette autour d'elle ; la ligne des personnes reste celle du calcul.
+   * `jours` : PL.joursDe ; `o` : { largeur, moyenne, pic: { date, personnes }, calage, cale }.
    */
   function courbeDesPersonnes(jours, o) {
     if (!jours.length) return '<p class="mini-note">Aucun jour de travail : pas de courbe.</p>';
     const g = geometrie(jours.length, o.largeur), haut = HAUT_ETIQUETTE, bas = HAUT_COURBE;
-    const max = hautRond(Math.max(1, ...jours.flatMap(j => [j.personnes, j.p90]).filter(fini)));
+    const max = hautRond(Math.max(1, ...jours.flatMap(j => [j.personnes, j.cale, j.p90]).filter(fini)));
     const y = v => haut + (bas - haut) * (1 - v / max);
-    const fourchette = o.calage ? '<path class="pvg-fourchette" d="' + aire(jours, j => j.complet && fini(j.p10) && fini(j.p90), g.x, j => y(j.p10), j => y(j.p90)) + '"/>' : '';
+    const fourchette = o.calage ? '<path class="pvg-fourchette" d="' + aire(jours, j => j.complet && fini(j.p10) && fini(j.p90), g.x, j => y(j.p10), j => y(j.p90)) + '"/>'
+      + '<path class="pvg-cale pvg-cale-ligne" d="' + trait(jours, j => j.complet && fini(j.cale), g.x, j => y(j.cale)) + '"/>' : '';
     const moyenne = fini(o.moyenne) ? '<line class="pvg-moyenne" x1="' + MARGE_G + '" x2="' + (g.L - MARGE_D) + '" y1="' + f1(y(o.moyenne)) + '" y2="' + f1(y(o.moyenne)) + '"/>'
       + '<text class="pvg-moyenne-mot" x="' + (g.L - MARGE_D) + '" y="' + f1(y(o.moyenne) - 6) + '">moyenne ' + esc(nombre(o.moyenne, 0)) + '</text>' : '';
     const ronds = jours.map((j, i) => {

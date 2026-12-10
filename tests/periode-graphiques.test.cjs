@@ -28,8 +28,17 @@ test('la courbe des personnes : un rond par jour, les incomplets creux, les reta
   assert.equal(compte(svg, /class="pvg-weekend"/g), JOURS.filter(j => j.weekEnd).length, 'les week-ends, sur un fond discret');
   assert.doesNotMatch(svg, /pvg-fourchette/, 'sans calage, pas de fourchette');
   assert.match(svg, /role="img" aria-label="[^"]+"/, 'un nom pour les lecteurs d’écran');
-  const cale = PG.courbeDesPersonnes(JOURS.map(j => ({ ...j, p10: j.personnes - 1, p90: j.personnes + 1 })), { largeur: 1000, moyenne: CH.personnes.moyenne, pic: CH.pic, calage: true });
+  // RETOUCHE 51.1 (a) 2 : avec un calage, la ligne des personnes reste celle du calcul ; le prévu calé, une seconde ligne,
+  // avec sa fourchette.
+  const avec = JOURS.map(j => ({ ...j, cale: 3, p10: 2, p90: 5 }));
+  const cale = PG.courbeDesPersonnes(avec, { largeur: 1000, moyenne: CH.personnes.moyenne, pic: CH.pic, calage: true, cale: 3 });
   assert.equal(compte(cale, /class="pvg-fourchette"/g), 1, 'avec un calage, la fourchette');
+  assert.equal(compte(cale, /class="pvg-cale pvg-cale-ligne"/g), 1, 'et la ligne du prévu calé, la forme de « Avant et après »');
+  const ligne = x => x.match(/class="pvc-unite pvg-ligne" d="([^"]*)"/)[1];
+  assert.equal(ligne(cale), ligne(svg), 'la ligne des personnes : la même avec ou sans calage');
+  assert.equal(compte(cale, /class="pvc-point pvg-point[^"]*"/g), JOURS.length, 'un rond par jour, ceux du calcul');
+  assert.match(cale, /aria-label="Personnes de l’unité[^"]*; d’après les heures réelles, 3 en moyenne, fourchette \(8 jours sur 10\) autour de chaque jour/);
+  assert.doesNotMatch(svg, /pvg-cale-ligne/, 'sans calage, pas de seconde ligne');
 });
 
 test('les barres des heures sup : une par jour qui en a, sur le même axe des jours que la courbe', () => {

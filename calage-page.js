@@ -423,12 +423,15 @@
       } catch (e) { return []; }
     }
     /**
-     * La ligne de « Période » : { nom, aRefaire, id, date } du calage utilisé ; null : aucun calage, le calcul tel quel.
-     * Évolution 39 : son identifiant et sa date disent à « Période » quand relire son prévu.
+     * La ligne de « Période » : { nom, aRefaire, id, date, verdict, services } du calage utilisé ; null : aucun calage, le
+     * calcul tel quel. Évolution 39 : son identifiant et sa date disent à « Période » quand relire son prévu. RETOUCHE 51.1 :
+     * `verdict`, son état dans la liste des calages (`etatDuCalage` : « tient », « non », « refaire ») ; `services`, les
+     * services que ses groupes de rôles relient (sa correspondance).
      */
     ligneDuCalage() {
-      const c = this.utilise();
-      return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire, id: c.id, date: c.date } : null;
+      const c = this.utilise(); if (!c) return null;
+      const r = this.refaire(c), services = ((c.correspondance || {}).lignes || []).flatMap(l => l.services || []);
+      return { nom: c.nom, aRefaire: r.aRefaire, id: c.id, date: c.date, verdict: etatDuCalage(c, r).code, services };
     }
     /**
      * « Période », vue « Avant et après calage » (évolution 39 f) : le calage utilisé, son verdict (ses trois critères), ses

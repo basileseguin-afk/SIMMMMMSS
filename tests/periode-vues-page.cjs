@@ -75,17 +75,24 @@ async function budget(page, U, v, bilan) {
  * standard : les vols du programme, des heures qui suivent le travail simulé de la cuisine et de la plonge, et le bureau
  * hors simulation — tests/apprentissage-fictif.cjs), appris et gardé dans la page « Calage » ; la période simulée de
  * nouveau. Rend le calage gardé et le bilan.
+ * RETOUCHE 51.1 : `o.mode` (« facteur » : un calage qui tient les seuils ; « sans lien » : des heures sans rapport avec le
+ * travail, un calage qui ne les tient pas) ; `o.moisSeuls` : les mois passés ajoutés, aucun calage appris ni utilisé.
  */
-async function utiliserUnCalage(page, site, unite, jours) {
+async function utiliserUnCalage(page, site, unite, jours, o = {}) {
   const TB = require('../tableur.js'), AF = require('./apprentissage-fictif.cjs'), U = T.UNITES[unite], csv = U.csv(jours, '2031-03-01');
   const bilan = T.bilan(U.sauvegarde(), csv);
   await page.evaluate(c => localStorage.setItem('ory-calage-v1', JSON.stringify({ correspondance: c, decisions: {} })), AF.CORRESPONDANCE);
   await nav.recharger(page);
-  const classeur = Buffer.from(TB.ecrireClasseur([{ nom: 'Vols', lignes: TB.lireCsv(csv) }, { nom: 'Heures', lignes: AF.heuresDuBilan(bilan) }]));
+  const classeur = Buffer.from(TB.ecrireClasseur([{ nom: 'Vols', lignes: TB.lireCsv(csv) }, { nom: 'Heures', lignes: AF.heuresDuBilan(bilan, { mode: o.mode || 'facteur' }) }]));
   await nav.aller(page, 'rg-calage');
   await page.locator('#rg-calage [data-ca-action="ajouter"]').click();
   await page.locator('#ca-fichier').setInputFiles(site.fichier('classeur-fictif.xlsx', classeur));
   await page.locator('#rg-calage [data-ca-action="ajouter-mois"]').click();
+  if (o.moisSeuls) {
+    await page.waitForFunction(() => (Sim.calagePage.mois().liste || []).length > 0, null, { timeout: 60000 });
+    await nav.aller(page, 'j-periode'); await simuler(page);
+    return { calage: null, bilan: await page.evaluate(() => JSON.parse(JSON.stringify(Sim.periode.resultat.bilan))) };
+  }
   await page.locator('#rg-calage [data-ca-action="nouveau"]').click();
   await page.waitForSelector('#rg-calage [data-ca-action="garder"]', { timeout: 300000 });
   await page.locator('#rg-calage [data-ca-action="garder"]').click();

@@ -74,6 +74,15 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-jours tr.pv-choisi>th{box-shadow:inset 3px 0 0 var(--ds-accent)}
 .pv-jours [data-col="personnes"]{min-width:5.5rem}
 .pv-place-marque{display:inline-block;width:16px;text-align:center}
+/* « D'après les heures réelles » (RETOUCHE 51.1 a 3) : le prévu calé et sa fourchette dans la même case ; l'en-tête va à
+   la ligne pour que le tableau tienne à côté du panneau. */
+.pv-jours thead th.pv-th-cale{white-space:normal;min-width:6.5rem;max-width:9rem}
+.pv-th-cale .pv-marque{margin-right:6px}
+.pv-jours [data-col="heures-reelles"]{white-space:nowrap}
+.pv-panneau-large .pv-jours thead th.pv-th-cale{min-width:0;max-width:6.5rem}
+.pv-panneau-large .pv-jours .pv-fourchette{display:block}
+.pv-fourchette,.pv-l-fourchette{color:var(--ds-texte-2)}
+.pv-l-fourchette{margin-left:8px}
 .pv-jours [data-col="commandes"]{white-space:nowrap}
 .pv-jours [data-col="commandes"] .pv-marque{margin-right:8px}
 .pv-jours .pv-ouvrir{text-align:right;white-space:nowrap}
@@ -220,14 +229,18 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 }
 
 /* ---- Évolution 39 (c) : « Vue d'ensemble » ----------------------------------------------------------------------------
-   Un sens, une couleur, la même dans les quatre vues : les personnes (--ds-d1), le jour le plus chargé (--ds-d4), les
-   heures sup (--ds-d6), les retards (le jeton du retard), le calcul tel quel (gris de texte). Les nombres restent en couleur
-   de texte ; la couleur est portée par une marque, toujours à côté d'un mot. */
+   Un sens, une couleur, la même dans les quatre vues : le calcul, les personnes (--ds-d1, le bleu de la page) ; le prévu
+   calé et sa fourchette (--ds-d3, qui ne sert à rien d'autre sur la page, RETOUCHE 51.1 a 4) ; le jour le plus chargé
+   (--ds-d4), les heures sup (--ds-d6), les retards (le jeton du retard). Les nombres restent en couleur de texte ; la
+   couleur est portée par une marque, toujours à côté d'un mot. */
 .pv-chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-e-3)}
 .pv-chiffre{min-width:0;padding:10px 14px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);background:var(--ds-surface-1)}
 .pv-chiffre>p{margin:0}
 .pv-ch-nom{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
-.pv-ch-source{font-weight:var(--ds-g-normal);color:var(--ds-texte-3)}
+/* La seconde ligne du premier chiffre, avec un calage utilisé (RETOUCHE 51.1 a 2) : le prévu calé, sa marque. */
+.pv-chiffre>.pv-ch-cale{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;margin-top:4px;padding-top:4px;border-top:1px solid var(--ds-bordure);color:var(--ds-texte-2)}
+.pv-ch-cale .pv-marque{align-self:center}
+.pv-ch-cale b{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-ch-valeur{margin-top:2px;white-space:nowrap}
 .pv-ch-nombre{font-size:var(--ds-t-24);line-height:1.2;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-ch-unite{color:var(--ds-texte-2)}
@@ -248,7 +261,7 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-legende{display:flex;flex-wrap:wrap;gap:2px var(--ds-e-4);margin:0 0 6px;color:var(--ds-texte-2)}
 .pvg-legende span::before{content:"";display:inline-block;margin-right:6px;vertical-align:middle}
 .pvg-l-ligne::before{width:14px;height:0;border-top:2px solid var(--ds-d1)}
-.pvg-l-fourchette::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d1) 18%,transparent)}
+.pvg-l-fourchette::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d3) 16%,transparent)}
 .pvg-l-moyenne::before{width:14px;height:0;border-top:2px dotted var(--ds-texte-2)}
 .pvg-l-pic::before{width:9px;height:9px;border-radius:50%;background:var(--ds-d4)}
 .pvg-l-retard::before{box-sizing:border-box;width:12px;height:12px;border:2px solid var(--ds-retard);border-radius:50%}
@@ -264,7 +277,8 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-echelle{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:end}
 .pvg-jour{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:middle}
 .pvg-weekend{fill:color-mix(in srgb,var(--ds-texte-1) 5%,transparent)}
-.pvg-fourchette{fill:color-mix(in srgb,var(--ds-d1) 16%,transparent)}
+.pvg-fourchette{fill:color-mix(in srgb,var(--ds-d3) 16%,transparent)}
+/* La seconde ligne de la courbe (RETOUCHE 51.1 a 2) : le prévu calé, la forme et le jeton de « Avant et après » (.pvg-cale). */
 .pvg-moyenne{stroke:var(--ds-texte-2);stroke-width:1.5;stroke-dasharray:2 4}
 .pvg-moyenne-mot{fill:var(--ds-texte-2);font-size:var(--ds-t-11);text-anchor:end}
 .pvc-point.pvg-pic,.pvg-mini .pvg-pic{fill:var(--ds-d4);stroke:var(--ds-surface-1)}
@@ -345,11 +359,12 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-mini .pvg-curseur{stroke:var(--ds-texte-2);stroke-width:1}
 
 /* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------------- */
-/* Une couleur pour un sens : le calcul tel quel en gris (des tirets), le résultat calé en --ds-d1 (un trait plein), ce que
-   le calage ajoute en --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
+/* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le calcul tel quel au bleu du calcul (--ds-d1, des tirets), le résultat
+   calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue d'ensemble ; ce que le calage ajoute en
+   --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
 .pv-chiffres-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-texte-2)}
-.pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d1)}
+.pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-d1)}
+.pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d3)}
 .pv-m-ecart,.pv-m-ajoute{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid var(--ds-d4)}
 .pv-m-retire{width:0;height:0;border-radius:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--ds-texte-2)}
 .pv-m-tient{width:11px;height:6px;border-radius:0;background:none;border-left:2px solid var(--ds-ok);border-bottom:2px solid var(--ds-ok);transform:translateY(-2px) rotate(-45deg)}
@@ -369,14 +384,14 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-repere.pvg-tient{stroke:var(--ds-texte-1)}.pvg-repere.pvg-tient-pas{stroke:var(--ds-texte-1)}
 .pvg-repere-pointe{fill:var(--ds-texte-1);stroke:none}
 /* La courbe : l'espace entre les deux, teinté ; le réel des mois passés en pointillé et en carrés, en couleur de texte. */
-.pvg-tel-quel{fill:none;stroke:var(--ds-texte-2);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
-.pvg-cale{fill:none;stroke:var(--ds-d1);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.pvg-tel-quel{fill:none;stroke:var(--ds-d1);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
+.pvg-cale{fill:none;stroke:var(--ds-d3);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
 .pvg-entre.pvg-ajoute{fill:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
 .pvg-entre.pvg-retire{fill:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
 .pvg-avant-apres .pvc-reel{stroke:var(--ds-texte-1);stroke-width:1.6;stroke-dasharray:1.5 4;stroke-linecap:round}
 .pvg-avant-apres .pvc-reel-point{fill:var(--ds-texte-1)}
-.pvg-l-tel-quel::before{width:16px;height:0;border-top:2px dashed var(--ds-texte-2)}
-.pvg-l-cale::before{width:16px;height:0;border-top:3px solid var(--ds-d1)}
+.pvg-l-tel-quel::before{width:16px;height:0;border-top:2px dashed var(--ds-d1)}
+.pvg-l-cale::before{width:16px;height:0;border-top:3px solid var(--ds-d3)}
 .pvg-l-ajoute::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
 .pvg-l-retire::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
 .pvg-l-reel::before{width:8px;height:8px;background:var(--ds-texte-1)}
@@ -391,5 +406,5 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-lien{stroke-width:3;stroke-linecap:round}
 .pvg-lien.pvg-ajoute{stroke:color-mix(in srgb,var(--ds-d4) 55%,transparent)}
 .pvg-lien.pvg-retire{stroke:color-mix(in srgb,var(--ds-texte-2) 45%,transparent)}
-.pvg-point-tel{fill:var(--ds-surface-1);stroke:var(--ds-texte-2);stroke-width:2}
-.pvg-point-cale{fill:var(--ds-d1);stroke:var(--ds-surface-1);stroke-width:1.5}
+.pvg-point-tel{fill:var(--ds-surface-1);stroke:var(--ds-d1);stroke-width:2}
+.pvg-point-cale{fill:var(--ds-d3);stroke:var(--ds-surface-1);stroke-width:1.5}
