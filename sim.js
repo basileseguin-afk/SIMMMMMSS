@@ -19,6 +19,9 @@ let activeView = 'plan', dataSource = 'Aucun vol';
  *  `loadDelay` : minutes entre l'échéance de production et le départ.
  *  `shift` : décalage appliqué à tous les départs, pour éprouver un programme
  *  avancé ou retardé sans réimporter.
+ *  Évolution 38 (PROMPT 45f) : ils se gardent dans le navigateur et dans la
+ *  sauvegarde (horaires-vols.js, l'entrée « ory-horaires-vols-v1 ») ; la page
+ *  les reprend au démarrage (`chargerHoraires`), avant la première journée.
  * ==========================================================================*/
 const CFG = { loadDelay: 45, shift: 0 };
 
@@ -1110,7 +1113,9 @@ function sourcesProblemes(){
   // PROMPT 45c (e) : ce qui reste de l'organisation d'avant (handling commande par commande, postes de mise à disposition…),
   // qui se lisait dans « Points à regarder ici » sur « Chemins » : des points, chacun avec son geste (ateliers.js).
   const anciens=Sim.ateliers&&Sim.ateliers.pointsAnciens?Sim.ateliers.pointsAnciens():[];
-  return avecSitePret({points:pointsDesCompagnies().concat(anciens),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
+  // Évolution 38 (PROMPT 45f) : un décalage des vols qui n'est pas nul se lit dans « Contrôles » (une information).
+  const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift})].filter(Boolean):[];
+  return avecSitePret({points:pointsDesCompagnies().concat(anciens,horaires),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
     // Correction 23 (c) : de quoi regrouper les étapes sans équipe d'une même commande, et nommer ce qui est en cause.
@@ -1859,6 +1864,8 @@ function initOnglets(){
       if(id==='mu-commandes'&&lieu==='recap'&&Sim.commandes){Sim.commandes.voir('recap');return;}
       // « Calage » (évolution 32, seconde moitié) : « ajouter », « roles », « calage:<id> », « mois:<AAAA-MM> ».
       if(id==='rg-calage'&&Sim.calagePage){Sim.calagePage.allerA(lieu);return;}
+      // « Réglages » (évolution 38) : une section, par son identifiant (« horaires » : le point d'un décalage des vols).
+      if(id==='rg-simulation'&&Sim.reglagesPage){Sim.reglagesPage.choisir(lieu);return;}
       if(!Sim.unite)return;
       if(id==='mu-services'&&Sim.unite.allerA)Sim.unite.allerA(lieu);
       if(id==='mu-flux'&&Sim.unite.allerChemins)Sim.unite.allerChemins(lieu);},
@@ -1943,11 +1950,12 @@ function majFichiers(){
   const garde=document.getElementById('sauvegarde-garde');
   if(garde&&window.OrlyFichiers&&OrlyFichiers.direGarde)garde.textContent=OrlyFichiers.direGarde(ceQueGardeLeNavigateur());
 }
-/* Ce que l'outil garde dans ce navigateur (retouche 50b.1) : les vols chargés, les mois passés, les calages (la question de la remise). */
+/* Ce que l'outil garde dans ce navigateur (retouche 50b.1) : les vols chargés, les mois passés, les calages (la question de la
+ * remise) ; et, depuis l'évolution 38, les horaires des vols quand ils ne sont pas à leurs défauts (leur entrée existe). */
 function ceQueGardeLeNavigateur(){
-  let vols=false;try{vols=localStorage.getItem(CLE_VOLS)!==null;}catch(e){vols=false;}
+  let vols=false,horaires=false;try{vols=localStorage.getItem(CLE_VOLS)!==null;horaires=localStorage.getItem(CLE_HORAIRES)!==null;}catch(e){vols=false;}
   const mois=moisAppris(),cg=window.OrlyCalagesGardes?OrlyCalagesGardes.lire(localStorage).entree:null;
-  return {vols,mois:mois?mois.mois.length:0,calages:cg?cg.calages.length:0};
+  return {vols,mois:mois?mois.mois.length:0,calages:cg?cg.calages.length:0,...(horaires?{horaires}:{})};
 }
 /* « Remettre l'outil à zéro » (retouche 50b.1) : une question ; puis chaque entrée de l'outil dans ce
  * navigateur (« ory-… », « orly-… », préférences comprises ; pas le tiroir de la version 2) est effacée, et la page se
@@ -4064,19 +4072,45 @@ function toast(msg,o) {
 }
 
 /* LES HORAIRES DES VOLS (« Réglages › Horaires des vols ») : le décalage de tous les vols, et « Repas prêts combien de
- * minutes avant le départ ? ». Ils valent le temps de la page (CFG), hors de la sauvegarde. Évolution 37 (PROMPT 45e) :
- * chaque geste est un pas de leur pile (reglages-defaire.js), dit par une notification qui porte « Annuler » ; un glissé
- * du curseur est un seul pas, à sa fin (`change`) ; une valeur refusée n'en est pas un. */
+ * minutes avant le départ ? ». La page les tient dans CFG. Évolution 37 (PROMPT 45e) : chaque geste est un pas de leur
+ * pile (reglages-defaire.js), dit par une notification qui porte « Annuler » ; un glissé du curseur est un seul pas, à sa
+ * fin (`change`) ; une valeur refusée n'en est pas un. Évolution 38 (PROMPT 45f) : ils se gardent (horaires-vols.js,
+ * l'entrée « ory-horaires-vols-v1 », absente à leurs défauts) : chaque geste, et chaque pas défait ou refait, les écrit
+ * — un changement à sauvegarder, comme tout réglage ; la page les reprend au démarrage. */
 const lireHoraires=()=>({shift:CFG.shift,loadDelay:CFG.loadDelay});
 const direDecalage=()=>{document.getElementById('shift-val').textContent=(CFG.shift>0?'+':'')+CFG.shift+' min';};
-/** Remettre des horaires (défaire, refaire) : les champs les montrent, la journée se recalcule. */
+/** Les champs montrent les horaires en place (CFG). */
+function montrerHoraires(){
+  const s=document.getElementById('shift'),d=document.getElementById('loadDelay');
+  if(s)s.value=CFG.shift;if(d)d.value=CFG.loadDelay;
+  if(document.getElementById('shift-val'))direDecalage();
+}
+/** Les horaires en place (CFG) se gardent dans le navigateur : aux défauts, l'entrée se retire (horaires-vols.js). */
+function garderHoraires(){
+  if(!window.OrlyHorairesVols)return;
+  try{OrlyHorairesVols.ecrire(localStorage,{decalage:CFG.shift,delaiChargement:CFG.loadDelay});}
+  catch(err){toast('Horaires des vols non gardés : '+err.message);}
+}
+/** Au démarrage, avant la première journée : les horaires gardés dans ce navigateur. Une entrée abîmée se retire, les
+ *  défauts restent, et une notification le dit. */
+function chargerHoraires(){
+  if(!window.OrlyHorairesVols)return;
+  const l=OrlyHorairesVols.lire(localStorage);
+  CFG.shift=l.horaires.decalage;CFG.loadDelay=l.horaires.delaiChargement;
+  montrerHoraires();
+  if(!l.abimee)return;
+  try{localStorage.removeItem(OrlyHorairesVols.CLE);}catch(e){/* stockage indisponible */}
+  setTimeout(()=>toast('Horaires des vols illisibles : les défauts reviennent ('+l.erreur+')',{annulable:false}),0);
+}
+/** Remettre des horaires (défaire, refaire) : les champs les montrent, ils se gardent, la journée se recalcule. */
 function poserHoraires(e){
   CFG.shift=e.shift;CFG.loadDelay=e.loadDelay;
-  document.getElementById('shift').value=e.shift;document.getElementById('loadDelay').value=e.loadDelay;
-  direDecalage();reset();
+  montrerHoraires();garderHoraires();reset();
 }
-/** Un geste sur les horaires vient de se faire (`avant` : les horaires qu'il a remplacés) : un pas, et sa notification. */
+/** Un geste sur les horaires vient de se faire (`avant` : les horaires qu'il a remplacés) : ils se gardent ; un pas, et sa
+ *  notification. */
 function horairesChanges(avant){
+  garderHoraires();
   if(!pileHoraires||!pileHoraires.pas(avant))return;
   toast(OrlyReglagesDefaire.direHoraires(avant,lireHoraires()),{cle:'horaires'});
   majAnnuler();
@@ -4237,6 +4271,10 @@ const PARTIES = [
   // Les couleurs choisies pour les compagnies (évolution 25 d) : un rang de couleur par compagnie, que le calcul ne lit pas.
   // Absentes d'une sauvegarde (aucun choix, ou une sauvegarde d'avant), elles sont retirées : les couleurs automatiques reviennent.
   { cle:'ory-couleurs-compagnies-v1', nom:'couleurs des compagnies', valider:r => window.OrlyPastilles.lireEnveloppe(r), siAbsente:'retirer' },
+  // Les horaires des vols (évolution 38, PROMPT 45f) : le décalage de tous les vols et « Repas prêts … avant le départ ».
+  // L'entrée n'existe qu'à des horaires qui ne sont pas les défauts ; absente d'une sauvegarde (une sauvegarde d'avant, ou
+  // des horaires par défaut), elle est retirée à la restauration : les défauts reviennent. « Exporter sans les vols » la garde.
+  { cle:'ory-horaires-vols-v1', nom:'horaires des vols',        valider:r => window.OrlyHorairesVols.lireEnveloppe(r), siAbsente:'retirer' },
   // Les calages gardés (évolution 32 e) : des paramètres, aucune donnée d'activité ; « Exporter sans les vols » les garde.
   // Absents d'une sauvegarde, ils sont retirés : ils ont été appris sur une autre unité.
   { cle:'ory-calages-v1',   nom:'calages gardés',          valider:r => window.OrlyCalagesGardes.valider(r), siAbsente:'retirer' },
@@ -4245,7 +4283,7 @@ const PARTIES = [
   // du navigateur sont gardés, comme les vols.
   { cle:'ory-apprentissage-v1', nom:'mois appris',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
 ];
-const CLE_CALAGES = 'ory-calages-v1', CLE_MOIS = 'ory-apprentissage-v1';
+const CLE_CALAGES = 'ory-calages-v1', CLE_MOIS = 'ory-apprentissage-v1', CLE_HORAIRES = 'ory-horaires-vols-v1';
 /** Les mois appris gardés dans ce navigateur (mois-appris.js) : l'entrée, ou null s'il n'y en a pas (ou si elle ne se lit pas). */
 function moisAppris() {
   if (!window.OrlyMoisAppris) return null;
@@ -4362,6 +4400,8 @@ async function restaurerSauvegarde(e) {
       + (aRetirer.includes(CLE_SEUILS) ? ' Elle n’a pas de seuils d’alerte : les seuils par défaut reviennent.' : '')
       // Des couleurs de compagnies choisies ici, et aucune dans la sauvegarde : elles s'effacent, et la question le dit.
       + (aRetirer.includes(CLE_COULEURS) && localStorage.getItem(CLE_COULEURS) ? ' Elle n’a pas de couleurs de compagnies : les couleurs automatiques reviennent.' : '')
+      // Des horaires des vols réglés ici, et aucun dans la sauvegarde (évolution 38) : les défauts reviennent, et la question le dit.
+      + (aRetirer.includes(CLE_HORAIRES) && localStorage.getItem(CLE_HORAIRES) ? ' Elle n’a pas d’horaires des vols : les vols reprennent leur heure, repas prêts 45 min avant le départ.' : '')
       // Des calages gardés ici, et aucun dans la sauvegarde : ils ont été appris sur une autre unité, ils s'en vont.
       + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
@@ -5538,6 +5578,8 @@ if(lireCle(CLE_DEMARRAGE)==='1'&&!continuer){location.replace('secours.html?bloq
 try{localStorage.setItem(CLE_DEMARRAGE,'1');}catch(e){/* stockage indisponible */}
 const pannes=[];
 const etape=(nom,fn)=>{try{fn();}catch(e){pannes.push(nom+' : '+(e&&e.message||e));console.error('Démarrage — '+nom,e);}};
+// Les horaires des vols gardés (évolution 38) : avant les vols, que le décalage déplace, et avant la première journée.
+etape('horaires des vols',chargerHoraires);
 etape('plan',()=>{chargerZones();construirePlan();});
 etape('vols',()=>{ouvrirVols();chargerVols(Sim.dataCourante);});
 // Correction 24 (h) : une valeur inhabituelle se dit (inhabituel.js). Avant « dernier réglage », qui enveloppe aussi
