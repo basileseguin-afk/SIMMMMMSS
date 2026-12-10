@@ -21,6 +21,9 @@
  *    argumentsDeLUnite(unite, vols, options) → args
  *      la même chose depuis un état déjà relu : celui de la page.
  *    jouer(args) → le résultat de `simuler`, les catégories déclarées.
+ *    horairesDeLaSauvegarde(sauvegarde, options) → { options, horaires }
+ *      les horaires des vols que joue un outil (évolution 41) : ceux des
+ *      options, sinon ceux de la sauvegarde, sinon les défauts, valeur par valeur.
  *
  *  Ce qui se range à l'ouverture de la page (les migrations : la prépa insérée
  *  dans les chemins, l'armement par compagnie…) est déjà fait dans une
@@ -520,6 +523,35 @@
       ...(o.volsVeille !== undefined ? { volsVeille: volsDecales(o.volsVeille, o.decalage) } : {}) });
   }
 
+  /* ----------------------------------------------------------------------
+   *  Les horaires des vols d'une sauvegarde (évolution 41, PROMPT 45g c)
+   * --------------------------------------------------------------------*/
+
+  const HORAIRES = ['decalage', 'delaiChargement'];
+  /**
+   * Les horaires des vols que joue un outil, pour une sauvegarde et ses options (`options.json`) : pour chacune des deux
+   * valeurs, celle des options si elles la donnent (une valeur `null` ne la donne pas) ; sinon celle de la sauvegarde
+   * (l'entrée « ory-horaires-vols-v1 » que la page garde depuis l'évolution 38) ; sinon le défaut. Une entrée invalide
+   * est refusée, avec le message de la page (horaires-vols.js), même quand les options donnent les deux valeurs : la
+   * page refuserait de restaurer cette sauvegarde. La page ne passe pas par ici : elle a ses horaires (CFG).
+   * @returns {{ options: object, horaires: { decalage: {valeur:number, source:string}, delaiChargement: {valeur:number, source:string} } }}
+   *   `options` : celles données, complétées des seules valeurs prises dans la sauvegarde (sans elles, le même objet) ;
+   *   `source` : 'options', 'sauvegarde' ou 'défaut'.
+   */
+  function horairesDeLaSauvegarde(sauvegarde, options) {
+    const o = options || {}, c = sauvegarde && objet(sauvegarde.contenu) ? sauvegarde.contenu : {};
+    const H = module_('OrlyHorairesVols', '../horaires-vols.js');
+    const garde = c[H.CLE] === undefined ? null : H.lireEnveloppe(clone(c[H.CLE]));
+    const pris = {}, horaires = {};
+    for (const k of HORAIRES) {
+      const donnee = o[k] !== undefined && o[k] !== null, source = donnee ? 'options' : garde ? 'sauvegarde' : 'défaut';
+      if (source === 'sauvegarde') pris[k] = garde[k];
+      const valeur = source === 'options' ? (k === 'delaiChargement' ? delaiDe(o) : +o[k]) : source === 'sauvegarde' ? garde[k] : H.DEFAUTS[k];
+      horaires[k] = { valeur, source };
+    }
+    return { options: Object.keys(pris).length ? { ...o, ...pris } : o, horaires };
+  }
+
   /** La journée jouée : les noms des catégories déclarés (ils nomment les commandes), puis le calcul. */
   function jouer(args) {
     P().declarerCategories(args.categories);
@@ -548,7 +580,7 @@
   }
 
   const api = {
-    argumentsDeLaJournee, argumentsDeLUnite, uniteDeLaSauvegarde, jouer, volsDuFichier, volsDecales,
+    argumentsDeLaJournee, argumentsDeLUnite, uniteDeLaSauvegarde, horairesDeLaSauvegarde, jouer, volsDuFichier, volsDecales,
     servicesDeLUnite, liaisonsDeLUnite, fantomesDeLUnite, nomDeService, estRetire, reglagesDuModele, famillesDeLUnite,
     classesDuProgramme, synchroniser, lotsAtelier, effectifConstant, effectifImpose, parVols,
     servicesCalcules, servicesImposes, servicesDeRobots, CONSTANTS, NOMS_CONSTANTS, DELAI_CHARGEMENT, delaiDe, fondre,

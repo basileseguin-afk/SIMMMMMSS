@@ -19,6 +19,10 @@
  *                               le calage du travail (--travail). La période lue, elle, a été jouée par
  *                               outils/simuler-periode.cjs, avec ou sans la même option
  *
+ *  Le calage du travail (--travail) rejoue la période avec les horaires des vols (évolution 41) des options de la
+ *  période lue, sinon ceux de la sauvegarde (« ory-horaires-vols-v1 »), sinon les défauts, valeur par valeur ; l'outil
+ *  dit sur la sortie d'erreur les deux valeurs jouées et d'où vient chacune.
+ *
  *  Une période jouée avec --planning (un rejeu) : la comparaison ajoute les heures supp jour par jour, les
  *  nuits de plonge ouvertes et les lots en retard.
  *
@@ -38,7 +42,7 @@ const T = require('../tableur.js');
 // Le classeur compressé (correction 16 c) : le même contenu, bien plus léger.
 const Z = require('../classeur-compresse.js');
 const EC = require('../echanges-calage.js');
-const { lireJson, SANS_ENCHAINER, volsDeLOutil } = require('./simuler-journee.cjs');
+const { lireJson, SANS_ENCHAINER, volsDeLOutil, direHoraires } = require('./simuler-journee.cjs');
 const { planningDuFichier } = require('./simuler-periode.cjs');
 const J = require('../moteur/journee.js');
 const CT = require('../moteur/calage-travail.js');
@@ -62,14 +66,18 @@ function lirePeriode(chemin) {
  * sauvegarde, le programme et les options de la période. `sansEnchainer` : la règle d'enchaînement coupée (évolution 31).
  */
 async function calerLeTravail(p, travail, controle, correspondance, { sansEnchainer = false } = {}) {
-  const options = p.periode.options || {}, sauvegarde = lireJson(travail.sauvegarde, 'sauvegarde', 20 * 1024 * 1024);
+  const sauvegarde = lireJson(travail.sauvegarde, 'sauvegarde', 20 * 1024 * 1024);
+  // Les horaires des vols (évolution 41) : ceux de la période lue, sinon ceux de la sauvegarde, sinon les défauts.
+  const { options, horaires } = J.horairesDeLaSauvegarde(sauvegarde, p.periode.options || {});
   // Sans fichier de vols (évolution 30 c) : les vols que la sauvegarde porte.
   const { vols } = await volsDeLOutil(sauvegarde, travail.vols);
   // La liste des compagnies (évolution 26) : la sauvegarde et les vols préparés comme dans la page. Sans liste, les mêmes.
   const pret = require('../compagnies.js').preparerSauvegarde(sauvegarde, vols);
   const planning = await planningDuFichier(travail.planning, sauvegarde, options);
-  return CT.calerTravail({ unite: J.uniteDeLaSauvegarde(pret.sauvegarde, options), vols: pret.vols, planning, controle, correspondance,
+  const cale = CT.calerTravail({ unite: J.uniteDeLaSauvegarde(pret.sauvegarde, options), vols: pret.vols, planning, controle, correspondance,
     options: { delaiChargement: J.delaiDe(options), decalage: options.decalage, ...(sansEnchainer ? { enchainer: false } : {}) } });
+  // Les horaires joués et d'où vient chacun, hors du JSON : l'outil les dit sur la sortie d'erreur.
+  return Object.defineProperty(cale, 'horaires', { value: horaires, enumerable: false });
 }
 
 /** Compare la période au réel et cale chaque ligne : rend { calage, comparaison, rapport } ; avec `travail`, le calage du travail
@@ -127,6 +135,8 @@ if (require.main === module) {
       if (xlsx) fs.writeFileSync(xlsx, classeurDuCalage(sortie));
       // Sans --travail, l'outil ne rejoue rien : la période lue a déjà été jouée, avec ou sans la règle.
       if (sansEnchainer) console.error(travail ? SANS_ENCHAINER : '--sans-enchainer : sans --travail, cet outil ne rejoue rien ; la période lue a été jouée par outils/simuler-periode.cjs, avec ou sans la règle.');
+      // Avec --travail, l'outil rejoue la période : les horaires qu'il joue (évolution 41). Sans, il ne joue rien.
+      if (sortie.travail) console.error(direHoraires(sortie.travail.horaires, 'période lue'));
       const { _bilan, _reel, ...json } = sortie;
       process.stdout.write(JSON.stringify(json) + '\n');
       const c = sortie.comparaison;
