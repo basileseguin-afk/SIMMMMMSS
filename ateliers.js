@@ -1425,11 +1425,14 @@
      * dans son service à lui, jamais dans CF départ food (la zone « handling »
      * du plan), où des checkeurs vérifient les trolleys. */
     brancherHandling() {
+      // Évolution 41 (PROMPT 45g b) : `serviceCree` dit que le geste a créé le service du handling dans le plan ; la page
+      // le dit, et le défait avec le reste.
+      const avant = new Set(this.a.services().map(s => s.id));
       const service = this.serviceHandling();
-      const nom = (this.a.services().find(s => s.id === service) || {}).nom || 'Handling';
+      const leService = this.a.services().find(s => s.id === service), nom = (leService || {}).nom || 'Handling';
       let r;
       this.changer(() => { r = PC.brancherHandling(this.state, service, nom, this.servicesHandling()); }, 'Handling en place.');
-      return r;
+      return r && { ...r, serviceCree: !!leService && !avant.has(service) };
     }
 
     /* Le service du handling : celui qui en a déjà la case, sinon un service qui
