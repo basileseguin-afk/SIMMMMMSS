@@ -29,6 +29,7 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const site=siteSansPlan(),page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+ await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const attendre=(ms=300)=>page.waitForTimeout(ms);
  const ch=await F.charger(page,nav,site.url('index.html'),{pageId:'j-chiffres'});

@@ -50,6 +50,7 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true}),errors=[];
+ await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
  page.on('pageerror',e=>errors.push(e.message));
  const attendre=(ms=250)=>page.waitForTimeout(ms);
  const dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-charge-page-'));

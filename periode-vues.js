@@ -1,0 +1,142 @@
+/* ==========================================================================
+ *  LES QUATRE VUES DE LA PAGE « PÉRIODE » (version 1, évolution 39)
+ *  ------------------------------------------------------------------------
+ *  Le HTML de chaque vue, d'après ce que lit periode-lecture.js ; les
+ *  graphiques qui dépendent de la largeur de leur cadre se peignent après
+ *  (periode-graphiques.js, appelé par periode-vue.js). Les nombres restent
+ *  en couleur de texte ; la couleur est portée par une marque à côté, et
+ *  jamais seule (un mot, une forme). L'accent ne sert qu'à l'action et au
+ *  choix.
+ *  Fonctions pures, appelées par la page et par les tests.
+ * ==========================================================================*/
+(function (root) {
+  'use strict';
+
+  const enNode = typeof module !== 'undefined' && module.exports && typeof require === 'function';
+  const PE = () => (enNode ? require('./moteur/periode.js') : root.OrlyPeriode);
+  const PL = () => (enNode ? require('./periode-lecture.js') : root.OrlyPeriodeLecture);
+  const PG = () => (enNode ? require('./periode-graphiques.js') : root.OrlyPeriodeGraphiques);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fini = x => typeof x === 'number' && Number.isFinite(x);
+  /** 1 234,5 : un nombre à la française, `k` décimales au plus (un −0 s'écrit 0). */
+  const nombre = (x, k = 1) => (!fini(x) ? '—' : (Math.round(x * 10 ** k) / 10 ** k + 0).toLocaleString('fr-FR', { maximumFractionDigits: k }));
+  const pluriel = (n, un, plusieurs) => nombre(n, 0) + ' ' + (Math.abs(n) >= 2 ? plusieurs : un);
+  /** « sam. 01/03 ». */
+  const jourCourt = d => PL().jourDeSemaine(d) + ' ' + PE().dateCourte(d);
+  const heures = min => PG().heures(min);
+  const surJours = n => (n ? 'sur ' + pluriel(n, 'jour', 'jours') : 'aucun jour');
+  /** Les mots des états d'un jour (le calendrier, sa légende, « Jour par jour »). */
+  const ETATS = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', incomplet: 'incomplet' };
+
+  /** La bulle d'un jour : le jour et ses valeurs (évolution 39 h). `j` : PL.joursDe(…)[i] ; `calage` : un calage est utilisé. */
+  function bulleDuJour(j, calage) {
+    return jourCourt(j.date) + ' : ' + (fini(j.personnes) ? pluriel(j.personnes, 'personne', 'personnes') : '—')
+      + (calage && fini(j.p10) ? ' (fourchette ' + j.p10 + ' à ' + j.p90 + ')' : '') + (calage && fini(j.calcul) ? ' · calcul tel quel ' + nombre(j.calcul, 0) : '')
+      + ' · heures sup ' + heures(j.heuresSup) + ' · ' + (j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : 'commandes à l’heure')
+      + (fini(j.vols) ? ' · ' + pluriel(j.vols, 'vol', 'vols') : '') + (j.complet ? '' : ' (jour incomplet, hors des totaux)');
+  }
+
+  /* ---- « Vue d'ensemble » (évolution 39 c) --------------------------------------------------------------- */
+
+  /** Un chiffre : une marque de sa couleur, son nom, le nombre et son unité, une ligne de contexte. */
+  const chiffre = (code, nom, valeur, unite, contexte, source = '') => `<div class="pv-chiffre" data-chiffre="${code}">
+      <p class="pv-ch-nom"><span class="pv-marque pv-m-${code}" aria-hidden="true"></span>${esc(nom)}${source}</p>
+      <p class="pv-ch-valeur"><b class="pv-ch-nombre">${esc(valeur)}</b> <span class="pv-ch-unite">${esc(unite)}</span></p>
+      <p class="pv-ch-contexte">${esc(contexte)}</p></div>`;
+
+  /**
+   * Les quatre chiffres (évolution 39 c 1) : « Personnes par jour », « Jour le plus chargé », « Heures sup », « Commandes en
+   * retard ». Avec un calage utilisé, le premier dit « d'après les heures réelles ».
+   */
+  function chiffres(ch, calage) {
+    const p = ch.personnes, pic = ch.pic;
+    return `<div class="pv-chiffres">${[
+      chiffre('personnes', 'Personnes par jour', nombre(p.moyenne, 0), 'personnes', p.min === null ? 'aucun jour complet' : p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max + ' selon le jour',
+        calage ? ' <span class="pv-ch-source">d’après les heures réelles</span>' : ''),
+      chiffre('pic', 'Jour le plus chargé', pic ? nombre(pic.personnes, 0) : '—', 'personnes', pic ? jourCourt(pic.date) + (fini(pic.vols) ? ', ' + pluriel(pic.vols, 'vol', 'vols') : '') : 'aucun jour complet'),
+      chiffre('heures-sup', 'Heures sup', nombre(ch.heuresSup.total / 60, ch.heuresSup.total < 600 ? 1 : 0), 'h', surJours(ch.heuresSup.jours)),
+      chiffre('retards', 'Commandes en retard', nombre(ch.retards.total, 0), ch.retards.total >= 2 ? 'commandes' : 'commande', surJours(ch.retards.jours))].join('')}</div>`;
+  }
+
+  /** La légende de la courbe des personnes, en mots et en formes (elle n'est pas lue : le graphique a son nom). */
+  function legendeDesPersonnes(jours, calage) {
+    const l = [['ligne', calage ? 'prévu calé de l’unité' : 'personnes de l’unité']];
+    if (calage) l.push(['fourchette', 'fourchette (8 jours sur 10)']);
+    l.push(['moyenne', 'moyenne'], ['pic', 'jour le plus chargé']);
+    if (jours.some(j => j.complet && j.retards > 0)) l.push(['retard', 'des retards']);
+    if (jours.some(j => !j.complet)) l.push(['incomplet', 'jour incomplet']);
+    if (jours.some(j => j.weekEnd)) l.push(['weekend', 'week-end']);
+    return `<p class="pvg-legende" aria-hidden="true">${l.map(([k, t]) => `<span class="pvg-l-${k}">${esc(t)}</span>`).join('')}</p>`;
+  }
+
+  /** La courbe et les barres, dans un même cadre (un même axe des jours) ; elles se peignent à la largeur du cadre. */
+  function blocCourbe(L) {
+    return `<section class="pv-bloc pv-bloc-courbe" aria-labelledby="pv-t-courbe">
+      <h3 class="pv-titre" id="pv-t-courbe">Personnes de l’unité, jour par jour</h3>${legendeDesPersonnes(L.jours, L.calage)}
+      <div class="pvg-cadre" data-graphique="ensemble" tabindex="0" role="group" aria-label="Les personnes et les heures sup, jour par jour : les flèches gauche et droite lisent un jour">
+        <div class="pvg-dessin" data-dessin="personnes"></div>
+        <p class="pvg-sous-titre" aria-hidden="true"><span class="pv-marque pv-m-heures-sup"></span>Heures sup, jour par jour</p>
+        <div class="pvg-dessin" data-dessin="heures-sup"></div>
+        <p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div></section>`;
+  }
+
+  /** La place d'un jour dans le calendrier : un lien vers sa journée (sa Synthèse), sa teinte dit son état. */
+  function placeDuJour(p, max, calage) {
+    if (!p) return '<td class="pvm-vide"></td>';
+    const j = p.j;
+    if (!j) return `<td class="pvm-hors"><span class="pvm-num">${p.numero}</span></td>`;
+    const l = fini(j.personnes) && max > 0 ? Math.round(100 * j.personnes / max) : 0;
+    return `<td class="pvm-jour" data-etat="${j.etat}"><a href="#" class="pvm-lien" data-pv="journee" data-date="${j.date}" data-bulle="${esc(bulleDuJour(j, calage))}"
+        aria-label="${esc(bulleDuJour(j, calage) + ' — ' + ETATS[j.etat] + ' ; ouvrir sa journée')}"><span class="pvm-haut"><span class="pvm-num">${p.numero}</span>
+        <span class="pvm-pers">${fini(j.personnes) ? nombre(j.personnes, 0) : '—'}</span></span><span class="pvm-trait"><span style="width:${l}%"></span></span>
+        <span class="pvm-mot">${ETATS[j.etat]}</span></a></td>`;
+  }
+
+  /**
+   * « Le mois » (évolution 39 c 4) : un calendrier de sept colonnes, du lundi au dimanche ; la dernière rangée donne la
+   * moyenne de chaque jour de la semaine ; « ‹ » et « › » changent de mois s'il y en a plusieurs. `L.mois` : les mois,
+   * `L.moisIndex` : celui qu'on regarde.
+   */
+  function blocMois(L) {
+    const m = L.mois[L.moisIndex], c = PL().calendrier(L.jours, m), max = Math.max(0, ...L.jours.map(j => j.personnes).filter(fini));
+    const plusieurs = L.mois.length > 1;
+    const fleches = plusieurs ? `<button type="button" class="btn btn-sm pvm-fleche" data-pv="mois" data-pas="-1" aria-label="Le mois d’avant"${L.moisIndex === 0 ? ' disabled' : ''}>‹</button>
+        <span class="pvm-nom" aria-live="polite">${esc(c.nom)}</span>
+        <button type="button" class="btn btn-sm pvm-fleche" data-pv="mois" data-pas="1" aria-label="Le mois d’après"${L.moisIndex === L.mois.length - 1 ? ' disabled' : ''}>›</button>`
+      : `<span class="pvm-nom">${esc(c.nom)}</span>`;
+    return `<section class="pv-bloc pv-mois" aria-labelledby="pv-t-mois">
+      <div class="pv-bloc-tete"><h3 class="pv-titre" id="pv-t-mois">Le mois</h3>${fleches}</div>
+      <div class="pvm-cadre"><table class="pvm-table" aria-label="${esc(c.nom)}, jour par jour : les personnes et l’état de chaque jour">
+        <thead><tr>${PL().SEMAINE.map(s => `<th scope="col">${s}</th>`).join('')}</tr></thead>
+        <tbody>${c.semaines.map(s => '<tr>' + s.map(p => placeDuJour(p, max, L.calage)).join('') + '</tr>').join('')}</tbody>
+        <tfoot><tr class="pvm-moyennes">${c.moyennes.map((v, i) => `<td title="La moyenne des ${PL().SEMAINE[i].replace('.', '')} complets du mois"><span class="pvm-moy">moy.</span> ${nombre(v, 0)}</td>`).join('')}</tr></tfoot></table>
+        <p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div>
+      <p class="pvm-legende">${['sans-souci', 'heures-sup', 'retards', 'incomplet'].map(k => `<span class="pvm-l" data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`;
+  }
+
+  /** Pourquoi regarder ce jour : ses retards, ses heures sup, ou il est parmi les plus chargés. */
+  const POURQUOI = { retards: 'des retards', 'heures-sup': 'des heures sup', charge: 'parmi les plus chargés' };
+  /** « Les jours à regarder » (évolution 39 c 5) : une liste plate ; « Tous les jours → » mène à la vue « Jour par jour ». */
+  function blocARegarder(L) {
+    const l = L.regarder;
+    return `<section class="pv-bloc pv-regarder" aria-labelledby="pv-t-regarder">
+      <div class="pv-bloc-tete"><h3 class="pv-titre" id="pv-t-regarder">Les jours à regarder</h3>
+        <a href="#" class="lien-discret pv-tous" data-pv="vue" data-vue="jours">Tous les jours →</a></div>
+      ${l.length ? `<ul class="pv-liste">${l.map(j => `<li class="pv-rangee" data-pv-regarder="${j.date}" data-raison="${j.raison}">
+          <span class="pv-r-tete"><span class="pv-r-jour">${esc(jourCourt(j.date))}</span>
+            <span class="pv-r-pourquoi"><span class="pv-marque pv-m-${j.raison === 'charge' ? 'pic' : j.raison}" aria-hidden="true"></span>${POURQUOI[j.raison]}</span></span>
+          <span class="pv-r-n"><span class="pv-r-personnes">${pluriel(j.personnes, 'personne', 'personnes')}</span> · <span class="pv-r-heures-sup">heures sup ${heures(j.heuresSup)}</span>
+            · <span class="pv-r-retards">${j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : 'commandes à l’heure'}</span></span>
+          <a href="#" class="lien-discret pv-r-ouvrir" data-pv="journee" data-date="${j.date}">Ouvrir la journée →</a></li>`).join('')}</ul>`
+        : '<p class="mini-note">Aucun jour complet.</p>'}</section>`;
+  }
+
+  /** La vue d'ensemble : les quatre chiffres, la courbe et les heures sup, puis le mois et les jours à regarder. */
+  function vueEnsemble(L) {
+    return chiffres(L.chiffres, L.calage) + blocCourbe(L) + `<div class="pv-deux">${blocMois(L)}${blocARegarder(L)}</div>`;
+  }
+
+  const api = { ETATS, POURQUOI, nombre, pluriel, jourCourt, bulleDuJour, chiffres, legendeDesPersonnes, blocCourbe, placeDuJour, blocMois, blocARegarder, vueEnsemble };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.OrlyPeriodeVues = api;
+})(typeof window !== 'undefined' ? window : globalThis);

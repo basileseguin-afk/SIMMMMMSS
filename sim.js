@@ -3236,6 +3236,8 @@ function initPeriode(){
     reel:bilan=>(Sim.calagePage?Sim.calagePage.reelDeLUnite(bilan):null),
     // La ligne du calage utilisé, sous le résumé (évolution 32, seconde moitié) : son nom, « à refaire » ; ou aucun.
     calage:()=>(Sim.calagePage?Sim.calagePage.ligneDuCalage():null),
+    // Évolution 39 : l'effectif prévu de la période par le calage utilisé, comme le classeur de la période (prevuDesJours).
+    prevu:jours=>(Sim.calagePage?Sim.calagePage.prevuDesJours(jours):null),
     // Les colonnes des services dans l'ordre des chemins (correction 17 b), comme la Synthèse et le planning ; sans chemin, l'ordre du bilan.
     ordre:ids=>{const p=((Sim.ateliers&&Sim.ateliers.args)||{}).parcours;
       return window.OrlyOrdreServices&&OrlyOrdreServices.avecCases(p)?OrlyOrdreServices.ordreDesServices(p,ids):ids;}

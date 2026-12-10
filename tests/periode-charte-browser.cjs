@@ -185,6 +185,7 @@ async function comparer(page, U, C, bilan) {
       // défaut) : la page la joue coupée.
       await require('./enchainement-fictif.cjs').couperDansLaPage(ctx);
       const page = await ctx.newPage(), erreurs = [];
+      await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
       page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
       const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');
       try {

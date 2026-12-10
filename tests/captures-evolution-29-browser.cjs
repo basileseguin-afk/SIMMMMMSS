@@ -51,6 +51,7 @@ const OUVERT = sel => { const e = document.querySelector(sel); if (!e || e.hidde
       const V = unite + ', ' + largeur + ' × ' + hauteur + ', thème ' + theme + ' : ';
       const ctx = await browser.newContext({ viewport: { width: largeur, height: hauteur }, reducedMotion: 'reduce' });
       const page = await ctx.newPage(), erreurs = [], vues = [];
+      await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
       page.on('pageerror', e => erreurs.push(e.message)); page.on('dialog', d => d.accept());
       const attendre = (ms = 300) => page.waitForTimeout(ms);
       const site = await L.charger(page, nav, URL_V1, unite, 'j-chiffres');

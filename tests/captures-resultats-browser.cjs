@@ -35,6 +35,7 @@ const taillePng=f=>{const b=fs.readFileSync(f);assert.equal(b.toString('latin1',
    const V=theme+', '+largeur+' px : ';
    const ctx=await browser.newContext({viewport:{width:largeur,height:hauteur},colorScheme:theme==='sombre'?'dark':'light',reducedMotion:'no-preference'});
    const page=await ctx.newPage(),errors=[];
+   await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
    const attendre=(ms=250)=>page.waitForTimeout(ms);
    const ch=await F.charger(page,nav,site.url('index.html'),{sauvegarde,csv:F.volsCsv(),pageId:'j-chiffres'});

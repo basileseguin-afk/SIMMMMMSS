@@ -39,6 +39,7 @@ function classeur(dossier){
  const erreurs=[],dossier=fs.mkdtempSync(path.join(os.tmpdir(),'ory-periode-calage-'));
  try{
   const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce',acceptDownloads:true});
+  await require('./periode-tableau-d-avant.cjs').garder(page); // évolution 39 (c) : le tableau d'avant, dans « Jour par jour »
   page.on('pageerror',e=>erreurs.push(e.message));
   const fichier=(nom,texte)=>{const f=path.join(dossier,nom);fs.writeFileSync(f,texte);return f;};
   const lire=cle=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),cle);

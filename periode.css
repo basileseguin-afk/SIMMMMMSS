@@ -53,6 +53,9 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-tete .mini-note{max-width:110ch;margin:0}
 .pv-calage{display:inline-flex;align-items:center;gap:6px}
 .pv-vues{align-self:flex-start}
+/* Sous l'en-tête et les vues, qui restent en haut de la zone, le cadre d'un tableau tient dans ce qui reste (--pv-haut : leur hauteur). */
+#journee-periode .pv-corps .pv-tableau .table-scroll{max-height:calc(min(70vh,calc(100vh - 240px)) - var(--pv-haut,0px))}
+.pv-haut{position:sticky;top:0;z-index:4;display:flex;flex-direction:column;gap:var(--ds-e-3);padding-bottom:var(--ds-e-2);background:var(--ds-fond)}
 .pv-corps{display:flex;flex-direction:column;gap:var(--ds-e-4);min-width:0}
 .pv-outils{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);margin-bottom:var(--ds-e-3)}
 .pv-outils label{display:flex;align-items:center;gap:6px;font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
@@ -236,3 +239,105 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
   .panneau-compare.cmp-avec-panneau{display:block}
   .panneau-compare .cmp-panneau{margin-top:var(--ds-e-4)}
 }
+
+/* ---- Évolution 39 (c) : « Vue d'ensemble » ----------------------------------------------------------------------------
+   Un sens, une couleur, la même dans les quatre vues : les personnes (--ds-d1), le jour le plus chargé (--ds-d4), les
+   heures sup (--ds-d6), les retards (le jeton du retard), le calcul tel quel (gris de texte). Les nombres restent en couleur
+   de texte ; la couleur est portée par une marque, toujours à côté d'un mot. */
+.pv-chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-e-3)}
+.pv-chiffre{min-width:0;padding:10px 14px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);background:var(--ds-surface-1)}
+.pv-chiffre>p{margin:0}
+.pv-ch-nom{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
+.pv-ch-source{font-weight:var(--ds-g-normal);color:var(--ds-texte-3)}
+.pv-ch-valeur{margin-top:2px;white-space:nowrap}
+.pv-ch-nombre{font-size:var(--ds-t-24);line-height:1.2;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+.pv-ch-unite{color:var(--ds-texte-2)}
+.pv-ch-contexte{color:var(--ds-texte-3);overflow-wrap:anywhere}
+/* Les marques : une forme par sens (un trait, un rond, une barre, un cercle), celle de son graphique. */
+.pv-marque{flex:none;display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;background:var(--ds-texte-3)}
+.pv-m-personnes{width:14px;height:3px;border-radius:2px;background:var(--ds-d1)}
+.pv-m-pic{border-radius:50%;background:var(--ds-d4)}
+.pv-m-heures-sup{width:7px;height:12px;border-radius:1px;background:var(--ds-d6)}
+.pv-m-retards{box-sizing:border-box;width:12px;height:12px;border:2px solid var(--ds-retard);border-radius:50%;background:none}
+.pv-bloc{min-width:0;padding:var(--ds-e-4);border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);background:var(--ds-surface-1)}
+.pv-titre{margin:0 0 6px;font-size:var(--ds-t-14);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.pv-bloc-tete{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.pv-bloc-tete .pv-titre{margin:0 auto 0 0}
+.pv-deux{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--ds-e-4);align-items:start}
+@media (max-width:1180px){.pv-deux{grid-template-columns:minmax(0,1fr)}}
+/* La courbe des personnes et, dessous, les heures sup : un même cadre, un même axe des jours, la même bulle. */
+.pvg-legende{display:flex;flex-wrap:wrap;gap:2px var(--ds-e-4);margin:0 0 6px;color:var(--ds-texte-2)}
+.pvg-legende span::before{content:"";display:inline-block;margin-right:6px;vertical-align:middle}
+.pvg-l-ligne::before{width:14px;height:0;border-top:2px solid var(--ds-d1)}
+.pvg-l-fourchette::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d1) 18%,transparent)}
+.pvg-l-moyenne::before{width:14px;height:0;border-top:2px dotted var(--ds-texte-2)}
+.pvg-l-pic::before{width:9px;height:9px;border-radius:50%;background:var(--ds-d4)}
+.pvg-l-retard::before{box-sizing:border-box;width:12px;height:12px;border:2px solid var(--ds-retard);border-radius:50%}
+.pvg-l-incomplet::before{box-sizing:border-box;width:8px;height:8px;border:2px solid var(--ds-d1);border-radius:50%}
+.pvg-l-weekend::before{width:12px;height:12px;background:color-mix(in srgb,var(--ds-texte-1) 7%,transparent)}
+.pvg-cadre{position:relative;border-radius:var(--ds-r-2)}
+.pvg-cadre:focus{outline:none}
+.pvg-cadre:focus-visible{box-shadow:var(--ds-focus)}
+.pvg-dessin{width:100%;min-width:0;overflow:hidden}
+.pvg-sous-titre{display:flex;align-items:center;gap:6px;margin:4px 0 2px;font-weight:var(--ds-g-moyen);color:var(--ds-texte-2)}
+.pvg-svg{display:block}
+.pvg-grille{stroke:var(--ds-bordure);stroke-width:1}
+.pvg-echelle{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:end}
+.pvg-jour{fill:var(--ds-texte-3);font-size:var(--ds-t-11);text-anchor:middle}
+.pvg-weekend{fill:color-mix(in srgb,var(--ds-texte-1) 5%,transparent)}
+.pvg-fourchette{fill:color-mix(in srgb,var(--ds-d1) 16%,transparent)}
+.pvg-moyenne{stroke:var(--ds-texte-2);stroke-width:1.5;stroke-dasharray:2 4}
+.pvg-moyenne-mot{fill:var(--ds-texte-2);font-size:var(--ds-t-11);text-anchor:end}
+.pvc-point.pvg-pic,.pvg-mini .pvg-pic{fill:var(--ds-d4);stroke:var(--ds-surface-1)}
+.pvg-retard{fill:none;stroke:var(--ds-retard);stroke-width:2}
+.pvg-pic-mot{fill:var(--ds-texte-1);font-size:var(--ds-t-12);font-weight:var(--ds-g-fort)}
+.pvg-barre{fill:var(--ds-d6)}
+.pvg-barre.pvc-incomplet{fill:var(--ds-surface-1);stroke:var(--ds-d6);stroke-width:1.5}
+.pvg-curseur{stroke:var(--ds-texte-1);stroke-width:1;stroke-dasharray:3 3}
+/* La bulle (évolution 39 h) : le jour et ses valeurs, au-dessus du point, de la barre ou de la place survolée. */
+.pvg-bulle{position:absolute;z-index:5;max-width:min(440px,92%);margin:0;padding:6px 10px;border:1px solid var(--ds-bordure-forte);border-radius:var(--ds-r-2);
+  background:var(--ds-surface-1);box-shadow:var(--ds-ombre-carte);color:var(--ds-texte-1);font-size:var(--ds-t-13);line-height:1.4;pointer-events:none}
+.pvg-bulle[hidden]{display:none}
+/* « Le mois » : un calendrier de sept colonnes ; la teinte d'un jour dit son état, son mot le redit. */
+.pvm-nom{min-width:9ch;text-align:center;font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.pvm-fleche{min-width:var(--ds-h-compact);padding:0 6px}
+.pvm-cadre{position:relative}
+.pvm-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;font-size:var(--ds-t-13)}
+.pvm-table thead th{padding:0 4px 2px;font-weight:var(--ds-g-moyen);color:var(--ds-texte-3);text-align:left}
+.pvm-table td{height:58px;padding:0;vertical-align:top;border-radius:var(--ds-r-2)}
+.pvm-jour{background:var(--ds-surface-2)}
+.pvm-jour[data-etat="sans-souci"]{background:var(--ds-jour-sans-souci)}
+.pvm-jour[data-etat="heures-sup"]{background:var(--ds-jour-heures-sup)}
+.pvm-jour[data-etat="retards"]{background:var(--ds-jour-retards)}
+.pvm-jour[data-etat="incomplet"]{background:var(--ds-surface-1);box-shadow:inset 0 0 0 1px var(--ds-bordure-forte)}
+.pvm-hors{color:var(--ds-texte-3);background:var(--ds-surface-2)}
+.pvm-hors .pvm-num{display:block;padding:4px 6px}
+#pv-periode a.pvm-lien{text-decoration:none}
+.pvm-lien{box-sizing:border-box;display:flex;flex-direction:column;gap:3px;height:100%;padding:4px 6px;border-radius:inherit;color:var(--ds-texte-1);text-decoration:none;
+  border:1px solid transparent}
+.pvm-lien:hover{border-color:var(--ds-bordure-forte)}
+.pvm-lien:focus{outline:none}
+.pvm-lien:focus-visible{border-color:var(--ds-accent);box-shadow:var(--ds-focus)}
+.pvm-haut{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.pvm-num{font-weight:var(--ds-g-fort);color:var(--ds-texte-2)}
+.pvm-pers{font-weight:var(--ds-g-fort);font-variant-numeric:tabular-nums}
+.pvm-trait{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ds-texte-1) 10%,transparent)}
+.pvm-trait>span{display:block;height:100%;border-radius:inherit;background:var(--ds-d1)}
+.pvm-mot{overflow:hidden;white-space:nowrap;color:var(--ds-texte-2)}
+.pvm-moyennes td{height:auto;padding:2px 6px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ds-texte-1)}
+.pvm-moy{color:var(--ds-texte-3)}
+.pvm-legende{display:flex;flex-wrap:wrap;gap:2px var(--ds-e-4);margin:6px 0 0;color:var(--ds-texte-2)}
+.pvm-l::before{content:"";display:inline-block;box-sizing:border-box;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border-radius:3px}
+.pvm-l[data-etat="sans-souci"]::before{background:var(--ds-jour-sans-souci)}
+.pvm-l[data-etat="heures-sup"]::before{background:var(--ds-jour-heures-sup)}
+.pvm-l[data-etat="retards"]::before{background:var(--ds-jour-retards)}
+.pvm-l[data-etat="incomplet"]::before{background:var(--ds-surface-1);border:1px solid var(--ds-bordure-forte)}
+/* « Les jours à regarder » : une liste plate, un seul cadre, des rangées séparées par un trait (règle 11). */
+.pv-liste{margin:0;padding:0;list-style:none;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);overflow:hidden}
+.pv-rangee{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border-bottom:1px solid var(--ds-bordure)}
+.pv-rangee:last-child{border-bottom:0}
+.pv-r-tete{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.pv-r-jour{font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
+.pv-r-pourquoi{display:inline-flex;align-items:center;gap:6px;color:var(--ds-texte-1)}
+.pv-r-n{color:var(--ds-texte-2);font-variant-numeric:tabular-nums}
+.pv-tous{white-space:nowrap}

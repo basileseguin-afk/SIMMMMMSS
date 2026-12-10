@@ -422,10 +422,13 @@
           ecartees: m.entree ? MA().ecarteesDe(m.entree) : [], libres: rolesDuReleve(m.entree).filter(x => !dans.has(x)) });
       } catch (e) { return []; }
     }
-    /** La ligne de « Période » : { nom, aRefaire } du calage utilisé ; null : aucun calage, le calcul tel quel. */
+    /**
+     * La ligne de « Période » : { nom, aRefaire, id, date } du calage utilisé ; null : aucun calage, le calcul tel quel.
+     * Évolution 39 : son identifiant et sa date disent à « Période » quand relire son prévu.
+     */
     ligneDuCalage() {
       const c = this.utilise();
-      return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire } : null;
+      return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire, id: c.id, date: c.date } : null;
     }
     /** L'effectif prévu de ces jours de travail par le calage utilisé (sa politique, ses rôles et services), ou null. */
     prevuDesJours(jours) { return prevuDuCalage(this.utilise(), jours); }

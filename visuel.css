@@ -57,6 +57,10 @@
   /* « Au travail » (correction 24 c) : un état, une couleur, la même partout — le bleu des données, jamais l'accent,
      qui reste à l'action et au choix. Son texte posé dessus tient 4,5:1. */
   --ds-travail:var(--ds-d1); --ds-sur-travail:var(--ds-sur-donnee);
+  /* Le calendrier de « Période » (évolution 39 g) : trois teintes pâles, une par état du jour — « sans souci » (du vert
+     de « à l'heure »), « heures sup » (de l'ocre des heures sup), « retards » (du rouge du retard). Un état, pas une
+     quantité ; toujours avec son mot. Le texte posé dessus tient 4,5:1. */
+  --ds-jour-sans-souci:#E3F1E8; --ds-jour-heures-sup:#F4EAD8; --ds-jour-retards:#F9E1E1;
   --ds-entete-bas:#FBF8F6;
   /* Les rayons : un champ et un bouton à 8 px, une carte à 14 px. */
   --ds-r-1:5px; --ds-r-2:8px; --ds-r-3:14px; --ds-r-4:16px;
@@ -100,6 +104,7 @@
   --ds-chaine:#B666A4;
   --ds-sur-donnee:#161113; --ds-sur-attente:#1A1206;
   --ds-travail:var(--ds-d1); --ds-sur-travail:var(--ds-sur-donnee);
+  --ds-jour-sans-souci:#1D3325; --ds-jour-heures-sup:#362C1B; --ds-jour-retards:#421F22;
   --ds-entete-bas:#161113;
   --ds-saisi-fond:#2E2019; --ds-saisi-bord:#5A3A28;
   /* En sombre, le choix retenu : la surface la plus haute, cernée de l'accent. */
