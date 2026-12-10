@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-09.
+Dernière mise à jour : 2026-12-10.
 
 ## 1. Conduite du projet
 
@@ -131,7 +131,8 @@ Dernière mise à jour : 2026-12-09.
 - 2026-11-14 — Les réglages sans effet sont masqués ; seuls les vraiment inutiles sont supprimés.
 - 2026-11-19 — La page du plan quitte le menu ; ses données restent, elle s'ouvre par « Aller à… ».
 - 2026-11-19 — « En direct » s'ouvre en relief ; la vue à plat ne s'ouvre que par « Aller à… ».
-- 2026-11-25 — La vue en relief d'« En direct » est gardée ; seules ses couleurs suivent le visuel.
+- 2026-11-25 — La vue en relief d'« En direct » est gardée ; seules ses couleurs suivent le visuel. (remplacée le 2026-12-10)
+- 2026-12-10 — Règle 18 de la charte : la vue en relief d'« En direct » reste ; son dessin peut porter des détails de métier ; aucun détail ne montre une quantité que le calcul ne donne pas ; ses couleurs suivent le visuel. Cette ligne remplace celle du 2026-11-25.
 - 2026-11-13 — Vue en direct : générée par des règles à partir des réglages, schématique ; exactement les équipes et les personnes réglées ; tables, trolleys ou rayonnages selon le service ; une ligne robot dès qu'il y a un robot ; autant de tunnels de plonge que réglés ; caméra libre, sans bibliothèque.
 - 2026-11-16 — Vue en direct : la disposition des zones et leur part de surface sont des réglages de l'utilisateur.
 - 2026-11-17 — Vue en direct : à l'ouverture, une vue légèrement tournée, colonnes de gauche à droite.
