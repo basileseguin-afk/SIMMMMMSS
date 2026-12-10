@@ -16,7 +16,8 @@
  *  d'un rayonnage, la marque d'un chariot, la coiffe d'une personne : le
  *  motif des cartons est le même partout (il ne dit pas un stock), et le
  *  nombre d'une bulle est celui des personnes déjà dessinées. RETOUCHE 52.1 :
- *  plus de trois bulles « … » dans une zone se fondent en une par service.
+ *  plus de trois bulles « … » dans une zone se fondent en une par service ;
+ *  RETOUCHE 52.2 : plus de trois services, en une pour la zone.
  *
  *  Sans navigateur : ce module ne dessine pas, il dit quoi dessiner et où.
  *  Les mêmes réglages donnent la même scène.
@@ -737,7 +738,10 @@
   const TON_BULLE = { sansTravail: TON_ETAT.sansTravail, enPause: TON_ETAT.enPause }, HAUT_BULLE = 2.2;
   /** Le texte d'une bulle, en pixels : 13 au moins (règle 10) ; sa marge ; sa hauteur. */
   const BULLE = { taille: 13, marge: 8, h: 22 };
-  /** Au-delà de ce nombre de bulles « … » dans une même zone, elles se fondent en une par service (RETOUCHE 52.1). */
+  /**
+   * Au-delà de ce nombre de bulles « … » dans une même zone, elles se fondent en une par service (RETOUCHE 52.1) ; au-delà
+   * de ce nombre de services, en une seule pour la zone (RETOUCHE 52.2 f).
+   */
   const BULLES_PAR_ZONE = 3;
 
   /**
@@ -749,7 +753,10 @@
    * la pause en dernier. Ce ne sont que des comptes des personnes déjà dessinées : rien de neuf n'est lu dans la journée.
    * Une zone chargée (RETOUCHE 52.1) : quand plus de `BULLES_PAR_ZONE` bulles « … » s'y poseraient, elles se fondent en
    * une seule par service — { id: 'bulle:service:<zone>:<service>', service, zone, ateliers, … } —, au-dessus du milieu
-   * de ses personnes sans travail dans la zone, n : leur total. Trois ou moins : une par équipe.
+   * de ses personnes sans travail dans la zone, n : leur total. Trois ou moins : une par équipe. Si plus de
+   * `BULLES_PAR_ZONE` services de la zone ont alors leur bulle (RETOUCHE 52.2 f), elles se fondent en une seule pour la
+   * zone — { id: 'bulle:zone:<zone>', zone, services, ateliers, … } —, au-dessus du milieu de toutes ses personnes sans
+   * travail, n : leur total.
    */
   function bulles(site, personnes) {
     const out = [], groupes = new Map(), pause = [];
@@ -772,7 +779,18 @@
       if (!b) { b = { id, service: l[0].service, zone, ateliers: [], l: [], rang: out.length }; services.set(id, b); out.push(null); }
       b.ateliers.push(atelier); b.l.push(...l);
     }
-    for (const b of services.values()) out[b.rang] = { ...bulle(b.id, 'sansTravail', b.l, ...milieu(b.l)), service: b.service, zone: b.zone, ateliers: b.ateliers };
+    // Plus de BULLES_PAR_ZONE services dans une zone : une seule bulle pour la zone, à la place de celle de son premier service.
+    const servicesParZone = new Map();
+    for (const b of services.values()) servicesParZone.set(b.zone, (servicesParZone.get(b.zone) || 0) + 1);
+    const zones = new Map();
+    for (const b of services.values()) {
+      if (servicesParZone.get(b.zone) <= BULLES_PAR_ZONE) { out[b.rang] = { ...bulle(b.id, 'sansTravail', b.l, ...milieu(b.l)), service: b.service, zone: b.zone, ateliers: b.ateliers }; continue; }
+      let z = zones.get(b.zone);
+      if (!z) { z = { id: 'bulle:zone:' + b.zone, zone: b.zone, services: [], ateliers: [], l: [], rang: b.rang }; zones.set(b.zone, z); }
+      z.services.push(b.service); z.ateliers.push(...b.ateliers); z.l.push(...b.l);
+    }
+    for (const z of zones.values()) out[z.rang] = { ...bulle(z.id, 'sansTravail', z.l, ...milieu(z.l)), zone: z.zone, services: z.services, ateliers: z.ateliers };
+    for (let i = out.length - 1; i >= 0; i--) if (out[i] == null) out.splice(i, 1);
     if (pause.length && site && site.pause) out.push(bulle('bulle:pause', 'enPause', pause, site.pause.x + site.pause.w / 2, site.pause.y + site.pause.h / 2));
     return out;
   }

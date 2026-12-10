@@ -10,6 +10,7 @@
  *   — la toile garde sa place et sa taille, l'aide ouverte ou fermée ; « Plein écran » garde l'aide ouverte ;
  *   — à plat, la page n'a pas de « ? » (le plan a sa légende) ;
  *   — RETOUCHE 52.1 (c) : la ligne des bulles « … » dit « par équipe ou par service », en moins de 12 mots ;
+ *     RETOUCHE 52.2 (f) : « par équipe, service ou zone », toujours en moins de 12 mots ;
  *   — RETOUCHE 52.2 (c 6) : le petit chariot d'inox porte la pastille carrée d'une compagnie, à sa couleur (celle de la
  *     scène) ; la ligne dit « à la couleur de sa compagnie », en moins de 12 mots ; le chariot d'équipement a son bandeau
  *     en plus.
@@ -21,7 +22,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
 const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const ANCIENNE_CLE='ory-ui-direct-legende';
 // Évolution 40 : la légende garde ses mots et gagne les deux signes des bulles, entre les personnes et ce qui circule.
-const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe ou par service','II en pause : leur nombre, sur l’aire de pause','chariot : à la couleur de sa compagnie','équipement : un bandeau en plus','retour sale'];
+const ORDRE=['au travail','sans travail','en pause, en appui ou en chemin','… sans travail : leur nombre, par équipe, service ou zone','II en pause : leur nombre, sur l’aire de pause','chariot : à la couleur de sa compagnie','équipement : un bandeau en plus','retour sale'];
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  try{

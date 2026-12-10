@@ -192,6 +192,17 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     pâleur d'un chariot qu'aucune personne, devant lui, ne couvre (la coiffe
     d'une personne plus grande passait sur le point lu), et exige d'en
     trouver un.
+  - **(f) Une bulle pour une zone chargée de services.** Quand plus de trois
+    services d'une même zone auraient leur bulle « … » (après la règle de la
+    RETOUCHE 52.1), une seule bulle pour la zone, avec le total de ses
+    personnes sans travail, au-dessus de leur milieu (`direct-scene.js`
+    `bulles`, id `bulle:zone:<zone>`). Les unités fictives n'en ont pas :
+    aucune de leurs zones n'a plus de trois services sans travail à la fois.
+    La légende : « … sans travail : leur nombre, par équipe, service ou
+    zone ». Tests : `tests/direct-bulles.test.cjs` (quatre services fictifs
+    dans une zone : une bulle, au total juste ; trois : une par service ; sur
+    les unités fictives, jamais plus de trois bulles « … » par zone, personne
+    n'est perdu), `tests/direct-legende-browser.cjs`.
 
 ## 2026-12-10 — Prompt 45g : évolution 41, trois corrections
 

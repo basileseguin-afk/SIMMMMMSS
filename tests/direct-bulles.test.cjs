@@ -165,3 +165,28 @@ test('bulles : trois bulles « … » dans une zone restent une par équipe ; qu
   const ailleurs = quatre.concat([{ ...q('e5', 's3', 20, 0), zone: 'z2' }]);
   assert.deepEqual(D.bulles(null, ailleurs).map(x => x.id), ['bulle:service:z1:s1', 'bulle:service:z1:s2', 'bulle:e5']);
 });
+
+test('bulles : plus de trois services sans travail dans une zone — une seule bulle pour la zone, au total juste (RETOUCHE 52.2 f)', () => {
+  // Des personnes fictives : quatre services, cinq équipes, dans la même zone ; une autre zone à côté.
+  const q = (atelier, service, x, y, zone, etat) => ({ quoi: 'personne', atelier, service, zone: zone || 'z1', etat: etat || 'sansTravail', x, y });
+  const quatre = [q('e1', 's1', 0, 0), q('e1', 's1', 2, 0), q('e2', 's2', 4, 0), q('e3', 's3', 6, 0), q('e3', 's3', 8, 0), q('e4', 's4', 10, 0), q('e5', 's4', 12, 0),
+    q('e9', 's4', 9, 9, 'z1', 'travail'), q('e6', 's5', 30, 0, 'z2')];
+  const b = D.bulles(null, quatre);
+  assert.deepEqual(b.map(x => [x.id, x.titre, x.n]), [['bulle:zone:z1', '… 7', 7], ['bulle:e6', '… 1', 1]], 'une bulle pour la zone, sept personnes ; l’autre zone garde la sienne');
+  assert.deepEqual([b[0].zone, b[0].services, b[0].ateliers], ['z1', ['s1', 's2', 's3', 's4'], ['e1', 'e2', 'e3', 'e4', 'e5']], 'ses services et ses équipes');
+  assert.deepEqual([b[0].x, b[0].y], [6, 0], 'au-dessus du milieu de ses personnes sans travail');
+  assert.equal(b[0].ton, 'attente');
+  // Trois services seulement (quatre équipes) : une bulle par service, comme à la RETOUCHE 52.1.
+  const trois = quatre.filter(x => x.service !== 's2');
+  assert.deepEqual(D.bulles(null, trois).map(x => [x.id, x.titre]), [['bulle:service:z1:s1', '… 2'], ['bulle:service:z1:s3', '… 2'], ['bulle:service:z1:s4', '… 2'], ['bulle:e6', '… 1']]);
+});
+
+test('bulles : sur les unités fictives, aucune zone ne porte plus de trois bulles « … », et personne n’est perdu', () => {
+  for (const [nom, u] of Object.entries(UNITES)) for (const t of HEURES_BULLES) {
+    const ps = D.personnages({ site: u.site, ilots: u.ilots }, u.journee, t), sans = D.bulles(u.site, ps).filter(b => b.etat === 'sansTravail');
+    const parZone = new Map();
+    for (const b of sans) { const z = zoneDe(b, ps); parZone.set(z, (parZone.get(z) || 0) + 1); }
+    for (const [z, n] of parZone) assert.ok(n <= D.BULLES_PAR_ZONE, nom + ' à ' + t + ' : la zone ' + z + ' porte ' + n + ' bulles');
+    assert.equal(sans.reduce((s, b) => s + b.n, 0), ps.filter(q => q.etat === 'sansTravail' && !q.enChemin && !q.hors).length, nom + ' à ' + t + ' : personne n’est perdu');
+  }
+});
