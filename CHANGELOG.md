@@ -5,6 +5,35 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-10 — Prompt 52 : évolution 40, la vue en relief redessinée
+
+La vue en relief d'« En direct » se lit mieux : plus de contraste et quelques
+détails de métier (règle 18 de la charte). Les mêmes objets, aux mêmes places,
+en même nombre, dans les mêmes états, à chaque heure : `direct-etat.js`,
+`direct-lire.js`, `direct-camera.js`, `direct-allees.js`, `direct-disposer.js` et
+`moteur/site.js` ne changent pas. Aucun calcul ne change ; la sauvegarde non
+plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
+« aujourd'hui → après » est dans le rapport.
+
+- **La charte.** La règle 18 change d'abord : la vue en relief reste ; son
+  dessin peut porter des détails de métier ; aucun détail ne montre une quantité
+  que le calcul ne donne pas ; ses couleurs suivent le visuel
+  (`docs/CHARTE_INTERFACE.md`, `docs/decisions.md`).
+- **(a) Le témoin.** Ce que la scène montre, relevé avant le nouveau dessin sur
+  les deux unités fictives à dix heures (les personnages, ce qui circule, le
+  résultat) : `tests/direct-temoin.cjs`, `tests/direct-temoin.attendu.json` ;
+  `tests/direct-temoin.test.cjs` le compare à chaque commit.
+- **(b) Le socle et les sols.** Le site repose sur un socle de 0,4 m (sous le
+  site, la route et l'aire), dont on voit les deux tranches tournées vers l'œil.
+  Le sol d'une zone est un gris pâle neutre, un peu plus soutenu que celui du
+  couloir, avec un liseré en dedans de son bord ; de près, des dalles de 2 m,
+  très discrètes. La route garde le ton de l'ancien couloir. Les teintes
+  « attend » et « coince » se lisent au moins autant qu'avant (écarts mesurés
+  dans le rapport) ; les meubles foncent d'autant, pour garder leur contraste
+  sur ce sol. De loin (sous 14 px par mètre), pas de dalles (`direct.css`,
+  `direct-dessin.js` `socle`, `dalles`, `direct-vue.js` `ZOOM_DETAILS`). Test :
+  `tests/direct-details-browser.cjs` (nouveau).
+
 ## 2026-12-09 — Prompt 45e : évolution 37, tout réglage de « Réglages » se défait
 
 Chaque geste des dix sections de « Réglages », et « Remettre les temps par vol

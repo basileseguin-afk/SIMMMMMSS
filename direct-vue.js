@@ -41,13 +41,17 @@
   /** La durée d'un changement d'angle animé (ms) ; un pas de déplacement au clavier (px) ; les degrés par pixel glissé. */
   const DUREE = 240, PAS_PX = 48, CAP_PAR_PX = 0.4, SITE_PAR_PX = 0.3;
   /** Le sol : le ton de chaque sorte de sol. */
-  const TON_SOL = { site: 'sol', couloir: 'couloir', pause: 'pause', zone: 'zone', route: 'couloir', aire: 'sol' };
+  const TON_SOL = { site: 'sol', couloir: 'couloir', pause: 'pause', zone: 'zone', route: 'route', aire: 'sol' };
+  /** Les détails de métier se dessinent à partir de ce zoom (pixels par mètre) : en dessous, les dalles ne se dessinent pas (évolution 40). */
+  const ZOOM_DETAILS = 14;
+  /** Le socle sous le sol du site, de la route et de l'aire (m) ; le liseré d'une zone, en dedans de son bord (m) ; le pas des dalles (m). */
+  const SOCLE = 0.4, LISERE = 0.25, DALLE = 2, SOUS_LE_SOCLE = new Set(['site', 'route', 'aire']);
   /** Le nom d'un atelier s'écrit à partir de ce zoom (pixels par mètre) : en dessous, il ne se lirait pas. */
   const ZOOM_NOMS = 30;
   /** Ce qui s'anime pendant la lecture : la vague d'un tunnel qui lave (rad/s, rad/m), les plateaux d'une ligne robotisée (m/s, un tous les 0,9 m). */
   const VAGUE = { temps: 5, espace: 1.6 }, PLATEAUX = { vitesse: 0.6, pas: 0.9, taille: 0.5 };
   /** La teinte du sol d'une zone (son voile sur le sol) ; le contour du goulot du moment, qui pulse (px, rad/s) ; ce qui n'est pas du vol suivi pâlit. */
-  const TEINTE = { avertissement: ['attente', 0.2], critique: ['critique', 0.22] }, POULS = { fin: 2, gros: 5, vitesse: 4.2, pause: 50 }, PALE = 0.2;
+  const TEINTE = { avertissement: ['attente', 0.22], critique: ['critique', 0.24] }, POULS = { fin: 2, gros: 5, vitesse: 4.2, pause: 50 }, PALE = 0.2;
   /** Ce que dit la teinte d'une zone, en un mot dans son étiquette : jamais la couleur seule. */
   const MOT_DE_TEINTE = { avertissement: 'à surveiller', critique: 'coince' };
   /** La phrase du goulot, dans son étiquette, se replie en lignes d'au plus 40 caractères. */
@@ -269,7 +273,7 @@
       const t0 = root.performance.now(), r = root.devicePixelRatio || 1, pal = v.pal;
       ctx.setTransform(r, 0, 0, r, 0, 0);
       ctx.fillStyle = pal.c('fond'); ctx.fillRect(0, 0, ecran.w, ecran.h);
-      v.poses = [];
+      v.poses = []; v.details = null;
       if (!v.site || !v.site.zones.length) {
         ctx.fillStyle = pal.c('texte2'); ctx.font = G().police(13, false); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('Aucune équipe à montrer : décrivez votre unité dans « Équipes ».', ecran.w / 2, ecran.h / 2);
@@ -277,7 +281,16 @@
         return;
       }
       const p = C().projecteur(v.cam, ecran), devant = C().facesDevant(v.cam), fond = C().mursDuFond(v.cam);
+      // Ce qui se dessine à cette image, pour le contrôle : le zoom des détails est-il atteint, et combien de chaque détail.
+      const proche = v.cam.zoom >= ZOOM_DETAILS, compte = { proche, socle: 0, lisere: 0, dalles: 0 };
+      v.details = compte;
+      // Le socle : une dalle épaisse sous le sol du site (et, du côté des avions, sous la route et l'aire) ; on en voit les tranches tournées vers l'œil.
+      for (const s of v.decor.sols) if (SOUS_LE_SOCLE.has(s.ton)) { G().socle(ctx, p, devant, s.x, s.y, s.w, s.d, SOCLE, pal.boite('socle')); compte.socle++; }
       for (const s of v.decor.sols) G().sol(ctx, p, s.x, s.y, s.w, s.d, pal.c(TON_SOL[s.ton]), s.ton === 'zone' || s.ton === 'pause' ? pal.c('bordure') : null, 1);
+      // Le sol d'une zone : un liseré en dedans de son bord ; de près, des dalles de 2 m, très discrètes.
+      const zonesSol = v.decor.sols.filter(s => s.ton === 'zone');
+      for (const s of zonesSol) if (s.w > 2 * LISERE && s.d > 2 * LISERE) { G().sol(ctx, p, s.x + LISERE, s.y + LISERE, s.w - 2 * LISERE, s.d - 2 * LISERE, null, pal.c('lisere'), 1); compte.lisere++; }
+      if (proche && zonesSol.length) { G().dalles(ctx, p, zonesSol, DALLE, pal.c('dalle')); compte.dalles = zonesSol.length; }
       // Le sol de chaque zone se teinte selon ce que disent les réponses : avertissement, critique ; sinon rien.
       const pouls = !immobile() ? ts / 1000 : null, zoneGoulot = v.goulot ? D().zoneDuService(v.site, v.goulot.service) : null;
       v.teintes = {};
@@ -487,6 +500,8 @@
         suivi: v.suivi ? { vol: v.suivi.vol, phrase: v.suivi.phrase, nets: c ? c.chariots.filter(o => LIRE().estDuVol(v.suivi, o)).length : 0, pales: c ? c.chariots.filter(o => !LIRE().estDuVol(v.suivi, o)).length : 0 } : null,
         ilots: v.ilots.map(i => ({ atelier: i.atelier, service: i.service, zone: i.zone, poste: i.poste, tables: i.tables.length, places: i.places.length, echelle: i.echelle })),
         personnes: v.personnes.map(q => ({ atelier: q.atelier, etat: q.etat, ton: q.ton, hors: !!q.hors, enChemin: !!q.enChemin, x: q.x, y: q.y })), noms: v.noms.map(n => n.nom),
+        // Les détails dessinés à la dernière image (évolution 40), et le zoom à partir duquel ils se dessinent.
+        details: v.details ? { ...v.details, seuil: ZOOM_DETAILS } : null,
         recouvrements: C().recouvrements(v.poses), images: v.stats.images, msDessin: v.stats.ms, couleurs: v.pal ? { fond: G().css(v.pal.base.fond), zone: G().css(v.pal.base.zone), texte: G().css(v.pal.base.texte), critique: G().css(v.pal.base.critique), repas: G().css(v.pal.base.repas),
           equipement: G().css(v.pal.base.equipement), sale: G().css(v.pal.base.sale), etiquetteCritique: v.pal.melange('etiquette', 'critique', 0.16) } : null };
     }
@@ -497,7 +512,7 @@
     return v;
   }
 
-  const api = { BANDES, DUREE, creer };
+  const api = { BANDES, DUREE, TON_SOL, ZOOM_DETAILS, SOCLE, LISERE, DALLE, TEINTE, creer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectVue = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

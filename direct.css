@@ -7,18 +7,25 @@
  * ==========================================================================*/
 
 /* Les couleurs de la scène : le sol et les volumes en gris du thème, les états et les natures aux couleurs du système.
- * La légende les lit aussi : ses carrés ont la couleur des chariots. */
+ * La légende les lit aussi : ses carrés ont la couleur des chariots.
+ * Évolution 40 (PROMPT 52) : plus de contraste (règle 18). Le sol d'une zone est un gris pâle, un peu plus soutenu que
+ * celui du couloir (jamais sable, ocre ni rosé : sa teinte dit « attend » et « coince ») ; les meubles foncent d'autant,
+ * pour garder au moins leur contraste d'avant sur ce sol. */
 .direct,.direct-legende{
   --dv-fond:var(--ds-fond);
-  --dv-sol:color-mix(in srgb,var(--ds-texte-1) 10%,var(--ds-surface-1));
-  --dv-couloir:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
-  --dv-zone:var(--ds-surface-1);
+  --dv-sol:color-mix(in srgb,var(--ds-texte-1) 12%,var(--ds-surface-1));
+  --dv-couloir:color-mix(in srgb,var(--ds-texte-1) 4%,var(--ds-surface-1));
+  --dv-route:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
+  --dv-zone:color-mix(in srgb,var(--ds-texte-1) 8%,var(--ds-surface-1));
+  --dv-dalle:color-mix(in srgb,var(--ds-texte-1) 14%,var(--ds-surface-1));
+  --dv-lisere:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
+  --dv-socle:color-mix(in srgb,var(--ds-texte-1) 30%,var(--ds-surface-1));
   --dv-pause:color-mix(in srgb,var(--ds-ok) 16%,var(--ds-surface-1));
-  --dv-mur:color-mix(in srgb,var(--ds-texte-1) 28%,var(--ds-surface-1));
-  --dv-machine:color-mix(in srgb,var(--ds-texte-1) 48%,var(--ds-surface-1));
+  --dv-mur:color-mix(in srgb,var(--ds-texte-1) 35%,var(--ds-surface-1));
+  --dv-machine:color-mix(in srgb,var(--ds-texte-1) 56%,var(--ds-surface-1));
   --dv-bras:var(--ds-accent);
-  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-1) 36%,var(--ds-surface-1));
-  --dv-table:color-mix(in srgb,var(--ds-texte-1) 30%,var(--ds-surface-1));
+  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-1) 43%,var(--ds-surface-1));
+  --dv-table:color-mix(in srgb,var(--ds-texte-1) 37%,var(--ds-surface-1));
   --dv-peau:color-mix(in srgb,var(--ds-d4) 34%,var(--ds-surface-1));
   --dv-travail:var(--ds-travail);
   --dv-attente:var(--ds-attente);

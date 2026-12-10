@@ -14,7 +14,8 @@
   'use strict';
 
   /** Les jetons de couleur de la scène (`--dv-<nom>`, direct.css). */
-  const JETONS = ['fond', 'sol', 'couloir', 'zone', 'pause', 'mur', 'machine', 'bras', 'rayonnage', 'table', 'peau', 'travail', 'attente', 'neutre',
+  const JETONS = ['fond', 'sol', 'couloir', 'route', 'zone', 'dalle', 'lisere', 'socle', 'pause', 'mur', 'machine', 'bras', 'rayonnage', 'table', 'peau',
+    'travail', 'attente', 'neutre',
     'critique', 'ok', 'repas', 'equipement', 'sale', 'texte', 'texte2', 'etiquette', 'bordure', 'choisi', 'vehicule', 'avion'];
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
   const OMBRES = { x1: 0.30, y1: 0.16, x0: 0.22, y0: 0.36 };
@@ -80,13 +81,28 @@
    * Une boîte : ses deux faces tournées vers l'œil (`devant` : { x0, x1, y0, y1 }, direct-camera.js), puis son dessus.
    * `tons` : { dessus, x0, x1, y0, y1 } (pal.boite).
    */
-  function boite(ctx, p, devant, x, y, z, w, d, h, tons) {
+  function boite(ctx, p, devant, x, y, z, w, d, h, tons, sansDessus) {
     const xa = p.x(x, y), ya = p.y(x, y, z), xb = p.x(x + w, y), yb = p.y(x + w, y, z), xc = p.x(x + w, y + d), yc = p.y(x + w, y + d, z), xd = p.x(x, y + d), yd = p.y(x, y + d, z), dh = h * p.haut;
     if (devant.x0) poly(ctx, [xa, ya, xd, yd, xd, yd - dh, xa, ya - dh], tons.x0);
     if (devant.x1) poly(ctx, [xb, yb, xc, yc, xc, yc - dh, xb, yb - dh], tons.x1);
     if (devant.y0) poly(ctx, [xa, ya, xb, yb, xb, yb - dh, xa, ya - dh], tons.y0);
     if (devant.y1) poly(ctx, [xd, yd, xc, yc, xc, yc - dh, xd, yd - dh], tons.y1);
-    poly(ctx, [xa, ya - dh, xb, yb - dh, xc, yc - dh, xd, yd - dh], tons.dessus);
+    if (!sansDessus) poly(ctx, [xa, ya - dh, xb, yb - dh, xc, yc - dh, xd, yd - dh], tons.dessus);
+  }
+
+  /* ---- les détails (évolution 40) : posés sur les faces tournées vers l'œil ------------------------------- */
+
+  /** Le socle du site : une dalle épaisse de `ep` mètres sous le rectangle (x, y, w, d) ; on n'en voit que les tranches tournées vers l'œil. */
+  function socle(ctx, p, devant, x, y, w, d, ep, tons) { boite(ctx, p, devant, x, y, -ep, w, d, ep, tons, true); }
+
+  /** Les dalles de sols ([{ x, y, w, d }]) : un quadrillage de `pas` mètres depuis le coin de chacun, en traits fins, d'un seul trait. */
+  function dalles(ctx, p, sols, pas, trait) {
+    ctx.beginPath();
+    for (const r of sols) {
+      for (let u = pas; u < r.w - 1e-6; u += pas) { ctx.moveTo(p.x(r.x + u, r.y), p.y(r.x + u, r.y, 0)); ctx.lineTo(p.x(r.x + u, r.y + r.d), p.y(r.x + u, r.y + r.d, 0)); }
+      for (let v = pas; v < r.d - 1e-6; v += pas) { ctx.moveTo(p.x(r.x, r.y + v), p.y(r.x, r.y + v, 0)); ctx.lineTo(p.x(r.x + r.w, r.y + v), p.y(r.x + r.w, r.y + v, 0)); }
+    }
+    ctx.strokeStyle = trait; ctx.lineWidth = 1; ctx.stroke();
   }
 
   /**
@@ -162,7 +178,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, rvb, css, melange, palette, poly, sol, boite, personne, chariot, vehicule, avion, police, etiquette };
+  const api = { JETONS, OMBRES, rvb, css, melange, palette, poly, sol, boite, socle, dalles, personne, chariot, vehicule, avion, police, etiquette };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
