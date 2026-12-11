@@ -34,7 +34,9 @@
 .pj-relancer{color:var(--ds-attente-texte)}
 .pj-erreur{color:var(--ds-retard-texte)}
 .pj-progression{font-variant-numeric:tabular-nums;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);margin-right:8px}
-.pj-etat progress,.pv-etat progress{width:min(180px,40vw);height:6px;vertical-align:middle;accent-color:var(--ds-accent)}
+/* Évolution 44 (h) : la barre de progression prend le jeton de l’état « au travail » (règle 16), comme celle de « Calage »
+   (évolution 43 c) ; plus l’accent, réservé à l’action et au choix (règle 13). */
+.pj-etat progress,.pv-etat progress{width:min(180px,40vw);height:6px;vertical-align:middle;accent-color:var(--ds-travail)}
 
 /* ---- La page Période ------------------------------------------------------- */
 body:not([data-vue="plan"]) .journee-periode{display:none}

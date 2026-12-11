@@ -2949,10 +2949,19 @@ case, « Retard » (« 2 lots, jusqu'à 1 h 10 » ; « — » sans retard). Rest
 compagnie » prend la même forme. Les deux tableaux tiennent dans le panneau,
 sans défiler sur le côté, à 1 366 px, sur la grande unité fictive aussi.
 
+**(h) La barre de progression, au jeton du travail.** Demandé par le chef de
+projet le 11/12, après le rapport. Pendant la simulation, la barre de
+progression de l'en-tête (`.pj-etat progress`, `.pv-etat progress`) prenait
+la couleur de l'accent, qui est pour l'action et le choix (règle 13). Elle
+prend `--ds-travail`, le jeton de l'état « au travail » (règle 16), dans les
+deux thèmes, comme la barre de « Calage » (évolution 43 c). Rien d'autre ne
+change de couleur.
+
 Code : `onglets.js`, `periode-vue.js`, `periode-vues.js`, `periode-lecture.js`,
 `periode-graphiques.js`, `periode.css`, `index.html`. Contrôlé par
 `tests/periode-barre-browser.cjs`, `tests/periode-etp-browser.cjs`,
-`tests/periode-detail-browser.cjs` (nouveaux), `tests/periode-verdict-browser.cjs`,
+`tests/periode-detail-browser.cjs`, `tests/periode-progression-browser.cjs`
+(nouveaux), `tests/periode-verdict-browser.cjs`,
 `tests/periode-lecture.test.cjs`, et les tests d'avant aux nouveaux mots
 (`onglets.test`, `barre-jour`, `barre-une-ligne`, `periode-page`,
 `periode-lisible`, `periode-charte`, `periode-browser`, `periode-jours`,

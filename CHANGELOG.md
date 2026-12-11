@@ -39,6 +39,12 @@ change ; la sauvegarde et le classeur de la période non plus ; `moteur/`,
   « Par service ») ; « Retard » réunit les lots en retard et le plus long
   retard. « Par compagnie » prend la même forme. Test :
   `tests/periode-detail-browser.cjs` (nouveau).
+- **(h) La barre de progression au jeton du travail.** Pendant la simulation,
+  la barre de l'en-tête de « Période » (`.pj-etat progress`,
+  `.pv-etat progress`) prend `--ds-travail`, dans les deux thèmes, comme celle
+  de « Calage » (évolution 43 c) : l'accent reste à l'action et au choix
+  (règle 13). Rien d'autre ne change de couleur. Test :
+  `tests/periode-progression-browser.cjs` (nouveau).
 - **Les documents.** `docs/CAHIER_DES_CHARGES.md` (évolution 44),
   `docs/decisions.md` (la barre hors de « Période » ; les ETP pour les nombres
   du calage ; les couleurs de « Calage » pour les verdicts), `README.md`.
