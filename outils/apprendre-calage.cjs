@@ -2,8 +2,8 @@
 /* ==========================================================================
  *  APPRENDRE UN CALAGE SUR DES MOIS PASSÉS (banc d'essai, évolution 32 d)
  *
- *  La sauvegarde de l'unité (« Tout sauvegarder »), le classeur standard
- *  d'apprentissage (une feuille « Vols », le programme daté ; une feuille
+ *  La sauvegarde de l'unité (« Tout sauvegarder »), le classeur des mois
+ *  passés (une feuille « Vols », le programme daté ; une feuille
  *  « Heures », une ligne par jour et par rôle : les heures réalisées, heures
  *  supp comprises, et les heures supp à part, titulaires et intérim), et, au
  *  besoin, un export de l'ERP pour les vols. Chaque mois qui a ses vols et ses
@@ -18,8 +18,9 @@
  *          --correspondance c.json  la correspondance des rôles avec la simulation (et ses décisions, comme
  *                                outils/caler-periode.cjs la lit) ; sans elle, celle de la sauvegarde
  *          --sans-enchainer      coupe la règle d'enchaînement du moteur (évolution 31) dans ce qui se joue
- *      node outils/apprendre-calage.cjs --modele modele.xlsx
- *          écrit le modèle vide du classeur : « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls en-têtes
+ *      node outils/apprendre-calage.cjs --modele classeur-mois-passes.xlsx
+ *          écrit le modèle vide du classeur des mois passés : « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls
+ *          en-têtes (le nom du fichier est libre ; la page l'appelle classeur-mois-passes.xlsx)
  *
  *  Les horaires des vols (évolution 41) : ceux de la sauvegarde (« ory-horaires-vols-v1 »), sinon les défauts, comme la
  *  page les a ; l'outil dit sur la sortie d'erreur les deux valeurs jouées et d'où vient chacune.
@@ -44,7 +45,7 @@ const J = require('../moteur/journee.js');
 const { lireJson, SANS_ENCHAINER, direHoraires } = require('./simuler-journee.cjs');
 
 const USAGE = 'Usage : node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance correspondance.json] [--sans-enchainer] > calage.json\n'
-  + '        node outils/apprendre-calage.cjs --modele modele.xlsx';
+  + '        node outils/apprendre-calage.cjs --modele classeur-mois-passes.xlsx';
 const MAX_FICHIER = 50 * 1024 * 1024;
 
 /** Les feuilles d'un fichier (un classeur, ou un CSV : une seule feuille). */
@@ -104,7 +105,7 @@ if (require.main === module) {
   if (modele !== null) {
     if (inconnu || fichiers.length || vols !== null || correspondance !== null || !/\.xlsx$/i.test(modele)) { console.error(USAGE); process.exit(2); }
     ecrireModele(modele);
-    console.error('Modèle du classeur standard d’apprentissage : ' + modele + '.');
+    console.error('Modèle du classeur des mois passés : ' + modele + '.');
   } else {
     if (inconnu || fichiers.length !== 2 || vols === '' || correspondance === '') { console.error(USAGE); process.exit(2); }
     apprendreCalage(fichiers[0], fichiers[1], { vols, correspondance, sansEnchainer })

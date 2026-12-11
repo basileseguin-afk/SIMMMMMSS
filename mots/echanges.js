@@ -1870,7 +1870,7 @@
       ...(prevu ? ['   Ligne : … — avec une politique d’effectif (un calage gardé) : le simulé de la ligne, son prévu calé (le modèle appliqué au simulé)',
         '   et sa bande P10–P90 ; « Toute l’unité (prévu calé) » : toutes les lignes (sans calage : leur simulé), sa bande à σ = √Σσ².',
         '   Le calage : du ' + ((prevu.calage && prevu.calage.date) || '?').slice(0, 10) + (prevu.calage && prevu.calage.periode
-          ? ', appris du ' + prevu.calage.periode.debut + ' au ' + prevu.calage.periode.fin : '') + ' (à refaire si les temps par vol, les équipes ou la correspondance ont changé depuis).'] : []),
+          ? ', calculé du ' + prevu.calage.periode.debut + ' au ' + prevu.calage.periode.fin : '') + ' (à refaire si les temps par vol, les équipes ou la correspondance ont changé depuis).'] : []),
       '   Marge (min) : l’échéance moins la fin (négative : en retard). Effectif : calculé d’après le travail, ou saisi.',
       '   Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ;',
       '   pas encore les lots non finis, les retards ni les préparations d’avance.',

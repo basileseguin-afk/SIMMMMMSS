@@ -26,7 +26,7 @@
  *   - `lien` : un lien vers une autre page, à un endroit (`lieu`) : il garde
  *     son mot et son allure de lien (évolution 32 : « Dans Calage → »).
  *
- * Évolution 32 (seconde moitié) : la rangée du classeur d'apprentissage.
+ * Évolution 32 (seconde moitié) : la rangée du classeur des mois passés (son nom depuis l'évolution 45 d).
  * Retouche 50b.1 : la place que l'outil prend dans le navigateur
  * (`direPlace`) ; la question de « Remettre l'outil à zéro »
  * (`questionRemise`, `demanderRemise`) et ce qu'elle efface
@@ -76,7 +76,7 @@
     { id: 'liens', nom: 'Liens entre services', note: 'Qui livre qui dans l’unité (un fichier JSON).',
       importer: ['fc-import-button', 'fc-import'], exporter: ['fc-export'] },
     // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans la page « Calage », panneau « Ajouter des mois ».
-    { id: 'apprentissage', nom: 'Classeur d’apprentissage', note: 'Les vols et les heures réelles de mois passés, pour le calage.',
+    { id: 'apprentissage', nom: 'Classeur des mois passés', note: 'Les vols et les heures réelles de mois passés, pour le calage.',
       importer: [{ lien: 'rg-calage', lieu: 'ajouter', id: 'fi-apprentissage-import', nom: 'Dans Calage →' }],
       vide: [{ geste: 'apprentissage-vide', id: 'fi-apprentissage-vide' }] }
   ];
@@ -137,7 +137,7 @@
           const b = doc.createElement('button');
           b.type = 'button'; b.className = 'lien-discret'; if (x.id) b.id = x.id;
           b.dataset.page = x.lien; if (x.lieu) b.dataset.lieu = x.lieu;
-          // Son nom, comme celui des autres boutons du tableau : « Importer dans Calage : Classeur d'apprentissage ».
+          // Son nom, comme celui des autres boutons du tableau : « Importer dans Calage : Classeur des mois passés ».
           const ou = mot.replace(/\s*→$/, '');
           b.textContent = mot; b.setAttribute('aria-label', s.nom + ' ' + ou.charAt(0).toLowerCase() + ou.slice(1) + ' : ' + c.nom);
           cellule.appendChild(b); pose++;

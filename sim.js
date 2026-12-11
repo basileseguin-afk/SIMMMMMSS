@@ -1950,7 +1950,7 @@ function gestesFichiers(){
     'periode':{faire:exporterPeriode,etat:()=>{const pe=Sim.periode;
       if(!pe||!pe.resultat||!pe.description())return {ok:false,raison:'Aucune période simulée.'};
       return pe.aJour()?{ok:true}:{ok:false,raison:'À relancer d’abord : un réglage ou les vols ont changé depuis le calcul.'};}},
-    // Évolution 32 (seconde moitié) : le classeur standard d'apprentissage, vide (le même que la page « Calage »).
+    // Évolution 32 (seconde moitié) : le classeur des mois passés, vide (le même que la page « Calage »).
     'apprentissage-vide':{faire:()=>{if(Sim.calagePage)Sim.calagePage.telechargerModele();}}
   };
 }
@@ -5461,18 +5461,12 @@ function allerAuHandling() {
 /**
  * La notification du handling mis en place (« Mettre en place le handling », « Passer au handling par vol », « L’ajouter
  * aux N chemins… ») : une phrase juste dans chaque cas, en moins de 12 mots (évolution 43, PROMPT 46a d 1). Avant, une
- * équipe créée dans un service qui existait disait « Équipe Handling créée ajouté à 2 chemins. ».
+ * équipe créée dans un service qui existait disait « Équipe Handling créée ajouté à 2 chemins. ». Écrite dans
+ * ateliers.js depuis l'évolution 45 (d) : le geste « Passer au handling par vol » de « Contrôles » dit la même phrase.
  * @param {{converties?:number, serviceCree?:boolean, cree?:boolean, chemins?:number}} r ce que rend
  *   `Sim.ateliers.brancherHandling()`
  */
-function phraseDuHandling(r) {
-  const n = r.chemins || 0, aux = ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
-  if (r.converties) return r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient')
-    + ' une équipe Handling' + (n ? ', ajoutée' + aux : ' par vol.');
-  if (r.serviceCree) return 'Service et équipe Handling créés' + (n ? ', ajoutés' + aux : '.');
-  if (r.cree) return 'Équipe Handling créée' + (n ? ', ajoutée' + aux : '.');
-  return n ? 'Handling ajouté' + aux : 'Le handling est déjà sur chaque chemin.';
-}
+function phraseDuHandling(r) { return window.OrlyAteliers.phraseDuHandling(r); }
 function initHandlingVols() {
   const box = document.getElementById('vols-handling'); if (!box) return;
   box.addEventListener('click', e => {

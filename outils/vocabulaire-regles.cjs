@@ -206,7 +206,9 @@ const parFichier = {
     ['les heures de travail qu’un atelier fixe pour une compagnie × classe', 'les heures qu’une équipe fixe pour une compagnie × classe'],
     ['à la place du barème. Absente = le barème.', 'à la place de ses temps par vol. Absente = ses temps par vol.'],
     ['Ouverte comme une boutique : Permanent = oui', 'Ouverte de … à … : Permanent = oui'],
-    ['PROTOTYPE — barème non calibré', 'PROTOTYPE — temps par vol non calibrés']
+    ['PROTOTYPE — barème non calibré', 'PROTOTYPE — temps par vol non calibrés'],
+    // Évolution 45 (d) : le calage gardé de l'export de « Période » est « calculé du … au … » (les mots de « Calage »).
+    [', appris du ', ', calculé du ']
   ]
 };
 

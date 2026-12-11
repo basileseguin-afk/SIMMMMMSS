@@ -53,6 +53,21 @@
   const clone = x => JSON.parse(JSON.stringify(x));
   /** Un pictogramme de icones.js (exporter, importer, annuler…), au lieu d'un caractère. */
   const pic = (nom, classe) => (root.OrlyIcones ? root.OrlyIcones.ico(nom, classe) : '');
+  /**
+   * La notification du handling mis en place (« Mettre en place le handling », « Passer au handling par vol », « L’ajouter
+   * aux N chemins… ») : une phrase juste dans chaque cas, en moins de 12 mots (évolution 43, PROMPT 46a d 1). Le geste
+   * « Passer au handling par vol » de « Contrôles » dit la même phrase que la carte du handling (évolution 45 d) ; avant,
+   * 18 mots (« … deviennent une seule équipe Handling, qui charge les vols ; ajoutée à N autres chemins. »).
+   * @param {{converties?:number, serviceCree?:boolean, cree?:boolean, chemins?:number}} r ce que rend `brancherHandling()`
+   */
+  function phraseDuHandling(r) {
+    const n = r.chemins || 0, aux = ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
+    if (r.converties) return r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient')
+      + ' une équipe Handling' + (n ? ', ajoutée' + aux : ' par vol.');
+    if (r.serviceCree) return 'Service et équipe Handling créés' + (n ? ', ajoutés' + aux : '.');
+    if (r.cree) return 'Équipe Handling créée' + (n ? ', ajoutée' + aux : '.');
+    return n ? 'Handling ajouté' + aux : 'Le handling est déjà sur chaque chemin.';
+  }
   /** « Trier par », dans « Détails › Commandes » (prompt 45b b) : les clés de resultats-vue.js `trier`, dans cet ordre. */
   const TRIS_REPAS = [['marge', 'marge'], ['avant', 'prête avant'], ['a', 'prête à'], ['nom', 'commande']];
   /** Une heure en 24 h (champs.js, étape 7) : un champ texte, plus le champ natif
@@ -1506,9 +1521,9 @@
       const a = this.state.ateliers.find(x => x.id === id);
       switch (quoi) {
         case 'handling-convertir': {
+          // Évolution 45 (d) : la phrase de la carte du handling (`phraseDuHandling`), en moins de 12 mots.
           const r = this.brancherHandling();
-          if (r) this.rendre(r.converties + (r.converties > 1 ? ' équipes de handling deviennent' : ' équipe de handling devient')
-            + ' une seule équipe Handling, qui charge les vols' + (r.chemins ? ' ; ajoutée à ' + r.chemins + (r.chemins > 1 ? ' autres chemins.' : ' autre chemin.') : '.'));
+          if (r) this.rendre(phraseDuHandling(r));
           return;
         }
         case 'chemin': return this.a.chemin ? this.a.chemin(data.classe, a ? a.service : '') : undefined;
@@ -3227,7 +3242,7 @@
     }
   }
 
-  const api = { CentreAteliers, valider, vide, CLE };
+  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyAteliers = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
