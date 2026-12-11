@@ -2589,7 +2589,10 @@ fictives n'en ont pas : aucune de leurs zones n'a plus de trois services sans
 travail à la fois). Une seule bulle « II » suivie du nombre de personnes
 dessinées sur l'aire de pause, sans celles qui y vont ou en reviennent ; aucune
 pour le travail, l'appui ou le chemin. Un petit cartouche arrondi, au fond des
-étiquettes, cerné de la couleur de l'état, son texte en 13 px. Les bulles se
+étiquettes, cerné de la couleur de l'état, son texte en 13 px, ancré à 2,2 m à
+l'échelle des personnes (retouche 52.3 : 2,64 m ; la bulle monte avec elles, et
+la tête d'une personne debout sous elle touche son pied à partir de 74,2°
+d'inclinaison, comme avant la retouche 52.2, au lieu de 65,9°). Les bulles se
 posent avec les étiquettes, sans en recouvrir aucune ni sortir de la toile :
 si la place manque, l'étiquette passe avant. Un vol suivi les pâlit.
 

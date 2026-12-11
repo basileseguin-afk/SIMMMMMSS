@@ -229,6 +229,14 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     disaient déjà. Le budget de la page ne bouge pas (mesuré avant et après,
     sur les deux unités fictives : 73 mots, 1 phrase, 12 boutons, rien à
     déplier ; le titre de la légende n'est pas compté).
+  - **(d) Les bulles montent avec les personnes** : 2,2 m × 1,2 (2,64 m), la
+    bulle « II » comprise (`HAUT_BULLE`, `direct-scene.js`) ; rien d'autre ne
+    bouge. La tête d'une personne debout sous une bulle touche son pied à
+    partir de 74,2° d'inclinaison, comme avant la retouche 52.2 (65,9° depuis).
+    Tests : `tests/direct-bulles.test.cjs` (la hauteur est celle des
+    personnes ; aucune bulle ne recouvre une étiquette ni une autre bulle, sur
+    les deux unités fictives, à « Tout voir » et de près, à l'inclinaison
+    d'ouverture et à 80°).
 
 ## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
 

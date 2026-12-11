@@ -734,8 +734,12 @@
 
   /** Le signe d'une bulle : « … » au-dessus des personnes sans travail d'une équipe, « II » au-dessus de l'aire de pause. */
   const SIGNES = { sansTravail: '…', enPause: 'II' };
-  /** La couleur d'une bulle : celle de l'état (TON_ETAT) ; sa hauteur dans la scène, au-dessus des têtes (m). */
-  const TON_BULLE = { sansTravail: TON_ETAT.sansTravail, enPause: TON_ETAT.enPause }, HAUT_BULLE = 2.2;
+  /**
+   * La couleur d'une bulle : celle de l'état (TON_ETAT) ; sa hauteur dans la scène, au-dessus des têtes (m) : 2,2 m, à
+   * l'échelle des personnes (`PERSONNE.echelle` de direct-dessin.js, 1,2 depuis la RETOUCHE 52.2) — la bulle monte avec
+   * elles (RETOUCHE 52.3 d), et la tête touche son pied à la même inclinaison qu'avant (74,2°).
+   */
+  const TON_BULLE = { sansTravail: TON_ETAT.sansTravail, enPause: TON_ETAT.enPause }, HAUT_BULLE = 2.2 * 1.2;
   /** Le texte d'une bulle, en pixels : 13 au moins (règle 10) ; sa marge ; sa hauteur. */
   const BULLE = { taille: 13, marge: 8, h: 22 };
   /**

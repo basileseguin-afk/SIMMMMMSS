@@ -190,3 +190,48 @@ test('bulles : sur les unités fictives, aucune zone ne porte plus de trois bull
     assert.equal(sans.reduce((s, b) => s + b.n, 0), ps.filter(q => q.etat === 'sansTravail' && !q.enChemin && !q.hors).length, nom + ' à ' + t + ' : personne n’est perdu');
   }
 });
+
+/** L'inclinaison (°) à partir de laquelle la tête d'une personne debout à l'ancre d'une bulle touche le pied de la bulle :
+ *  le haut de sa coiffe (1,1 m de corps, puis 0,30 m à l'écran, sans raccourci, à l'échelle des personnes) atteint le bas
+ *  du cartouche, posé à `haut` m. Au dixième de degré, de 25° à 80° ; null si jamais. */
+function inclinaisonDuContact(haut, echelle) {
+  for (let site = C.SITE_MIN; site <= C.SITE_MAX + 1e-9; site = Math.round((site + 0.1) * 10) / 10) {
+    const p = C.projecteur(C.camera({ cap: 45, site, zoom: 30, cx: 0, cy: 0 }), { w: 800, h: 600, haut: 0, bas: 0, gauche: 0, droite: 0 });
+    if ((1.1 * p.haut + 0.30 * p.sol) * echelle >= haut * p.haut) return site;
+  }
+  return null;
+}
+
+test('bulles : elles montent avec les personnes, 2,2 m × 1,2, « II » comprise (RETOUCHE 52.3 d)', () => {
+  const G = require('../direct-dessin.js');
+  assert.ok(Math.abs(D.HAUT_BULLE - 2.2 * G.PERSONNE.echelle) < 1e-9, 'la hauteur des bulles : ' + D.HAUT_BULLE + ' m');
+  for (const [nom, u] of Object.entries(UNITES)) for (const t of HEURES_BULLES) {
+    const bs = D.bulles(u.site, D.personnages({ site: u.site, ilots: u.ilots }, u.journee, t));
+    assert.ok(bs.every(b => b.z === D.HAUT_BULLE), nom + ' à ' + t + ' min : « … » et « II » à la même hauteur');
+  }
+  // La tête touche le pied d'une bulle à la même inclinaison qu'avant les personnes agrandies (74,2°, au-delà de celle
+  // d'ouverture) : à 2,2 m, avec des personnes 1,2 fois plus grandes, dès 65,9°.
+  assert.equal(inclinaisonDuContact(2.2, 1), 74.2);
+  assert.equal(inclinaisonDuContact(2.2, 1.2), 65.9);
+  assert.equal(inclinaisonDuContact(D.HAUT_BULLE, G.PERSONNE.echelle), 74.2);
+  assert.ok(inclinaisonDuContact(D.HAUT_BULLE, G.PERSONNE.echelle) > C.SITE_MAQUETTE);
+});
+
+test('bulles : aucune ne recouvre une étiquette ni une autre bulle — deux unités, « Tout voir » et de près, à l’inclinaison d’ouverture et à la plus forte (RETOUCHE 52.3 d)', () => {
+  const ecran = { w: 1366, h: 768, haut: 0, bas: 0, gauche: 0, droite: 0 };
+  let posees = 0, pres = 0;
+  for (const [nom, u] of Object.entries(UNITES)) for (const t of [255, 365, 600]) for (const cap of [45, 135, 225, 315]) for (const site of [C.SITE_MAQUETTE, C.SITE_MAX]) {
+    const bs = D.bulles(u.site, D.personnages({ site: u.site, ilots: u.ilots }, u.journee, t));
+    const toutVoir = C.cadrer(C.camera({ cap, site }), ecran, D.boite(u.site, u.aire));
+    // De près : 30 pixels par mètre, centré sur chaque bulle.
+    const cams = [['Tout voir', toutVoir], ...bs.map(b => ['de près sur ' + b.id, C.camera({ cap, site, zoom: 30, cx: b.x, cy: b.y })])];
+    for (const [ou, cam] of cams) {
+      const et = etiquettesDe(u, t, cam), avec = D.poserEtiquettes(et.concat(bs), cam, ecran, mesure), V = nom + ' ' + t + ' min, cap ' + cap + ', ' + site.toFixed(1) + '°, ' + ou + ' : ';
+      assert.deepEqual(C.recouvrements(avec), [], V + 'rien ne se recouvre');
+      assert.deepEqual(avec.filter(e => !e.bulle), D.poserEtiquettes(et, cam, ecran, mesure), V + 'les étiquettes gardent leur place');
+      const b = avec.filter(e => e.bulle);
+      posees += b.length; if (ou !== 'Tout voir') pres += b.length;
+    }
+  }
+  assert.ok(posees > 0 && pres > 0, 'des bulles posées, de près aussi');
+});
