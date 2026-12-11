@@ -153,14 +153,21 @@ const hh=t=>{const m=((Math.round(t)%1440)+1440)%1440;return String(Math.floor(m
   await aLHeure(tard.depart+5);
   const e5=await dessinee(),avion=e5.circule.avions.find(a=>a.id===tard.id);
   assert.ok(avion,'l’avion du vol en retard est là');
-  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran.
+  // Un chariot qui n'est pas de ce vol, avant de le suivre : sa couleur à l'écran, lue là où il la porte. Son corps est
+  // d'inox ; la couleur de sa compagnie est sur sa pastille de près, sur son dessus de loin (RETOUCHE 52.2) — un retour
+  // sale a le corps entier à la sienne : sa pâleur s'y lit, comme avant l'évolution 40.
   const autre=await page.evaluate(vol=>{const v=Sim.direct,s=OrlyDirectLire.suivi(v.journee,vol),e=v.etatVue(),pris=[...e.etiquettes,...e.vols,...e.circule.marques];
-    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin)continue;const p=v.ecranDe(o.x,o.y,0.95);
+    const C=OrlyDirectDessin.CHARIOT,M=OrlyDirectDessin.MARQUE,d=e.details,f=d.pastilleVue?d.faces[0]:null,milieu={x0:[-C.w/2,0],x1:[C.w/2,0],y0:[0,-C.d/2],y1:[0,C.d/2]};
+    for(const o of v.circule.chariots){if(OrlyDirectLire.estDuVol(s,o)||o.enChemin)continue;const p=f&&o.ton!=='sale'?v.ecranDe(o.x+milieu[f][0],o.y+milieu[f][1],C.z+C.h-M.sousLeHaut-M.carre/2):v.ecranDe(o.x,o.y,C.z+C.h);
       if(pris.some(q=>p[0]>=q.x-4&&p[0]<=q.x+q.w+4&&p[1]>=q.y-4&&p[1]<=q.y+q.h+4))continue;
-      if(v.circule.chariots.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<0.75)||v.personnes.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<1))continue;
+      // Ni un chariot voisin, ni une personne dont la silhouette (1,2 fois le décor depuis la RETOUCHE 52.2 d) passe sur le point.
+      // Seule une personne devant lui (dessinée après : ses pieds plus bas à l'écran) peut le couvrir.
+      const k=OrlyDirectDessin.PERSONNE.echelle,z=e.camera.zoom*k,pied=v.ecranDe(o.x,o.y,0)[1],devant=q=>{const a=v.ecranDe(q.x,q.y,0),t=v.ecranDe(q.x,q.y,1.1*k);return a[1]>pied&&p[0]>=a[0]-0.3*z-2&&p[0]<=a[0]+0.3*z+2&&p[1]>=t[1]-0.36*z-2&&p[1]<=a[1]+2;};
+      if(v.circule.chariots.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<0.75)||v.personnes.some(devant))continue;
       return {X:p[0],Y:p[1]};}
     return null;},tard.id);
-  const avantSuivi=autre?await pixel(autre.X,autre.Y):null;
+  assert.ok(autre,'un chariot d’un autre vol, à découvert, dont lire la pâleur');
+  const avantSuivi=await pixel(autre.X,autre.Y);
   const pAv=await page.evaluate(([x,y])=>{const p=Sim.direct.ecranDe(x,y,0.6);return {X:p[0],Y:p[1]};},[avion.x,avion.y]),cAv=await surLaToile(pAv);
   await page.mouse.click(cAv.x,cAv.y);
   await page.waitForFunction(v=>{const s=Sim.direct.etatVue().suivi;return s&&s.vol===v;},tard.id);
@@ -170,7 +177,7 @@ const hh=t=>{const m=((Math.round(t)%1440)+1440)%1440;return String(Math.floor(m
   const bandeau=page.locator('#direct-suivi');
   assert.ok(await bandeau.isVisible()&&(await bandeau.textContent()).includes(e6.suivi.phrase),'elle s’affiche sur la scène');
   assert.ok((await panneau()).texte.includes('Vol suivi : '+tard.id),'et dans le panneau');
-  if(avantSuivi){const apresSuivi=await pixel(autre.X,autre.Y),sol=e6.couleurs.zone.match(/\d+/g).map(Number),d=c=>Math.hypot(c[0]-sol[0],c[1]-sol[1],c[2]-sol[2]);
+  {const apresSuivi=await pixel(autre.X,autre.Y),sol=e6.couleurs.zone.match(/\d+/g).map(Number),d=c=>Math.hypot(c[0]-sol[0],c[1]-sol[1],c[2]-sol[2]);
     assert.ok(d(apresSuivi)<d(avantSuivi)-20,'un chariot d’un autre vol pâlit : '+avantSuivi+' → '+apresSuivi);}
   // Échap annule ; un clic sur un chariot suit aussi son vol.
   await page.locator('#direct-toile').focus();

@@ -56,6 +56,263 @@ s'affiche ou s'écrit).
 - **(e) Documents.** `docs/CAHIER_DES_CHARGES.md` (évolution 43),
   `docs/decisions.md` (les décisions des 7, 9 et 10 décembre), ce journal.
 
+## 2026-12-10 — Prompt 52 : évolution 40, la vue en relief redessinée
+
+La vue en relief d'« En direct » se lit mieux : plus de contraste et quelques
+détails de métier (règle 18 de la charte). Les mêmes objets, aux mêmes places,
+en même nombre, dans les mêmes états, à chaque heure : `direct-etat.js`,
+`direct-lire.js`, `direct-camera.js`, `direct-allees.js`, `direct-disposer.js` et
+`moteur/site.js` ne changent pas. Aucun calcul ne change ; la sauvegarde non
+plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
+« aujourd'hui → après » est dans le rapport.
+
+- **La charte.** La règle 18 change d'abord : la vue en relief reste ; son
+  dessin peut porter des détails de métier ; aucun détail ne montre une quantité
+  que le calcul ne donne pas ; ses couleurs suivent le visuel
+  (`docs/CHARTE_INTERFACE.md`, `docs/decisions.md`).
+- **(a) Le témoin.** Ce que la scène montre, relevé avant le nouveau dessin sur
+  les deux unités fictives à dix heures (les personnages, ce qui circule, le
+  résultat) : `tests/direct-temoin.cjs`, `tests/direct-temoin.attendu.json` ;
+  `tests/direct-temoin.test.cjs` le compare à chaque commit.
+- **(b) Le socle et les sols.** Le site repose sur un socle de 0,4 m (sous le
+  site, la route et l'aire), dont on voit les deux tranches tournées vers l'œil.
+  Le sol d'une zone est un gris pâle neutre, un peu plus soutenu que celui du
+  couloir, avec un liseré en dedans de son bord ; de près, des dalles de 2 m,
+  très discrètes. La route garde le ton de l'ancien couloir. Les teintes
+  « attend » et « coince » se lisent au moins autant qu'avant (écarts mesurés
+  dans le rapport) ; les meubles foncent d'autant, pour garder leur contraste
+  sur ce sol. De loin (sous 14 px par mètre), pas de dalles (`direct.css`,
+  `direct-dessin.js` `socle`, `dalles`, `direct-vue.js` `ZOOM_DETAILS`). Test :
+  `tests/direct-details-browser.cjs` (nouveau).
+- **(c) Les ombres.** Chaque boîte (machine, meuble, mur du fond, chariot,
+  véhicule, avion) porte une ombre au sol : une seule couleur transparente
+  (`--dv-ombre`), sans flou, dont la longueur suit la hauteur ; la lumière ne
+  tourne pas avec la caméra. Dessinées après les sols et leurs teintes, avant
+  les objets ; là où deux se croisent, le sol n'est pas plus sombre ; un vol
+  suivi pâlit celles de ce qui n'est pas à lui. Les chemins se bâtissent une fois
+  par heure rejouée, dans le repère du site (`direct-dessin.js` `ombre`,
+  `ombres`, `auSol`, `chariotBoite`, `vehiculeBoites`, `avionBoites` ;
+  `direct-vue.js` `ombresDe`). Les ombres restent de loin. Test :
+  `tests/direct-details-browser.cjs`.
+- **(d) Les objets.** Chaque détail se pose sur les faces tournées vers l'œil,
+  sans angle écrit. Une table : un plateau clair mince sur quatre pieds plus
+  sombres. Un rayonnage : trois niveaux marqués d'un trait, des cartons entre
+  eux, le même motif partout (il ne dit pas un stock). Une ligne : un tapis plus
+  sombre que ses flancs, ses plateaux comme avant. Le bras : un boîtier au ton
+  de machine et un voyant, allumé à la couleur du travail quand son équipe
+  travaille, éteint sinon ; plus d'accent (règle 13). Un tunnel : une bande
+  sombre le long de ses grandes faces, son dessus éclairé comme avant. Un
+  chariot : un corps de métal, le même pour tous ; sa sorte se lit à sa marque —
+  une petite étiquette carrée (repas), un bandeau en haut (équipement), le corps
+  entier plus sombre (retour sale), aux trois couleurs d'avant : un chariot de
+  repas ne se confond plus avec une personne au travail. Une personne : une
+  coiffe claire ; de loin, un pion. Murs, véhicules et avions gardent leur forme.
+  De loin (sous 14 px par mètre), une table et un rayonnage redeviennent des
+  boîtes, ni coiffes ni marques. La légende montre les trois marques
+  (`direct.css`, `direct-dessin.js`, `direct-vue.js`, `index.html`). Tests :
+  `tests/direct-details-browser.cjs` (chaque détail, les marques sur une face vue
+  à tout cap), `tests/direct-lire-browser.cjs` (un chariot pâli se lit à sa
+  marque, son corps de métal est trop proche du sol).
+- **(e) Les bulles.** Jamais une par personne : au-dessus des personnes sans
+  travail d'une équipe, une bulle « … » et leur nombre ; au-dessus de l'aire de
+  pause, une seule bulle « II » et le nombre de personnes qui s'y tiennent (pas
+  celles qui y vont ou en reviennent) ; aucune pour le travail, l'appui ou le
+  chemin. Un petit cartouche aux bouts ronds, au fond des étiquettes, cerné de
+  la couleur de l'état, texte de 13 px. Les bulles se posent avec les
+  étiquettes, après elles : aucune ne recouvre un cartouche ni ne sort de la
+  toile ; si la place manque, l'étiquette passe avant. Un vol suivi les pâlit
+  comme les personnes. La légende garde ses mots et gagne les deux signes
+  (`direct-scene.js` `bulles`, `poserEtiquettes` ; `direct-dessin.js` `bulle` ;
+  `direct-vue.js` ; `direct.css` ; `index.html`). Tests :
+  `tests/direct-bulles.test.cjs` (nouveau : les nombres, la pose, l'étiquette
+  passe avant), `tests/direct-details-browser.cjs` (dans la toile, sans
+  recouvrement, pâlies par un vol suivi), `tests/direct-legende-browser.cjs`
+  (les deux signes, entre les personnes et ce qui circule) ;
+  `tests/direct-temoin.cjs` donne aussi les scènes des deux unités (`scenes`).
+- **(f) Les couleurs.** Toute couleur de la scène vient d'un jeton `--dv-…` de
+  `direct.css`, fait des jetons du visuel, dans les deux thèmes ; aucune couleur
+  en dur dans `direct-*.js`. Contre le sol d'une zone, 3 pour 1 au moins pour le
+  corps d'une personne dans chaque état, le trait d'une bulle, chaque marque de
+  chariot ; les meubles pas moins qu'avant (valeurs dans le rapport). Tests :
+  `tests/direct-jetons.test.cjs`, `tests/direct-couleurs-browser.cjs` (nouveaux).
+- **(g) La vitesse.** `tests/direct-ips-browser.cjs` mesure aussi de près (les
+  détails se dessinent) et de loin (ils ne se dessinent pas), sous le même
+  garde-fou de 30 images par seconde ; de près, 60 images par seconde dans ce
+  conteneur (mesures avant et après dans le rapport).
+- **(h) Les documents.** `docs/DESIGN_SYSTEM.md` (les jetons de la scène, leurs
+  valeurs dans les deux thèmes), `docs/CAHIER_DES_CHARGES.md` (« La vue en
+  relief, redessinée »), `docs/decisions.md` (une ligne du 2026-12-10),
+  `README.md`, ce journal ; l'en-tête de `direct-scene.js` dit la règle 18 au
+  lieu de « Rien n'est décoratif ».
+- **Retouche 52.1** (même branche, après la fusion de la branche par défaut,
+  qui apporte le prompt 45g ; trois points repris avant la fusion) :
+  - **(a) Un chariot se voit, et sa sorte se lit, à tout zoom.** Le dessus d'un
+    chariot de repas ou d'équipement prend la couleur de sa sorte, de près comme
+    de loin ; ses flancs restent en métal, d'un ton moyen (`--dv-chariot` :
+    texte 48 % en thème clair, 76 % en thème sombre, plus la couleur du texte),
+    chacun à 3 pour 1 au moins contre le sol d'une zone et contre le couloir,
+    dans les deux thèmes ; de près, les marques ne changent pas ; le retour sale
+    non plus. La légende : le petit chariot montre son dessus coloré ; le titre
+    du retour sale ne dit plus « plus sombre » (`direct-dessin.js`
+    `pal.boite(nom, dessus)`, `direct-vue.js`, `direct.css`, `index.html`).
+    Tests : `tests/direct-details-browser.cjs` (le dessus à sa couleur, de près
+    et de loin, à quatre caps, deux thèmes), `tests/direct-couleurs-browser.cjs`
+    (les flancs mesurés), `tests/direct-lire-browser.cjs` (un chariot pâli se lit
+    de nouveau à son dessus), `tests/direct-legende-browser.cjs`.
+  - **(b) Le seuil des détails : 10 pixels par mètre** (14 avant) : la grande
+    unité fictive, à 10,9 à « Tout voir », s'ouvre avec ses détails ; aucun
+    détail n'a de seuil à lui (`direct-vue.js` `ZOOM_DETAILS`). Tests :
+    `tests/direct-seuil-browser.cjs` (nouveau), `tests/direct-ips-browser.cjs`
+    (aussi à 10,9 px/m, même garde-fou), `tests/direct-camera-browser.cjs` (les
+    points du sol lus évitent les joints des dalles).
+  - **(c) Les bulles d'une zone chargée.** Quand plus de trois bulles « … » se
+    poseraient dans une même zone, elles se fondent en une par service : le
+    signe, puis le total de ses personnes sans travail dans la zone, au-dessus
+    de leur milieu ; trois ou moins, une par équipe. La légende : « … sans
+    travail : leur nombre, par équipe ou par service » (`direct-scene.js`
+    `bulles`, `BULLES_PAR_ZONE` ; `index.html`). Tests :
+    `tests/direct-bulles.test.cjs`, `tests/direct-legende-browser.cjs`.
+  - **(d) Les documents.** `docs/CAHIER_DES_CHARGES.md` (la section de
+    l'évolution 40), `docs/DESIGN_SYSTEM.md`, `docs/decisions.md` (la ligne du
+    2026-12-10), `README.md`, ce journal.
+- **Retouche 52.2** (même branche ; le maître d'œuvre avait écrit le prompt 52
+  sans l'audit de la vue ni la fiche du nouveau style du chef de projet, et ses
+  décisions du 2 décembre ; elle les applique) :
+  - **(a) La règle 18 de la charte**, au mot près : « La vue en relief
+    d'« En direct » reste. Dans sa scène, les formes, les ombres, les
+    personnages et le mouvement peuvent changer ; le reste de la charte s'y
+    applique. Ce qui s'y montre sans venir du calcul est dit dans la
+    légende. » `docs/decisions.md` : la décision au 2026-12-02 (elle remplace
+    celle du 2026-11-25), les points (b) à (f) au 2026-12-10. Aucun mouvement
+    n'est ajouté : la règle l'ouvre pour un prompt suivant. L'en-tête de
+    `direct-scene.js`, le cahier, `docs/DESIGN_SYSTEM.md` et `README.md` ne
+    disent plus le contraire.
+  - **(b) Une palette chaude, le décor en retrait.** L'essai validé par le chef
+    de projet, ajusté par la mesure : le sol d'une zone crème, le couloir et les
+    allées au fond de la page, le sol du site plus soutenu, un socle taupe, des
+    dalles et un liseré à peine plus soutenus que le sol ; des murs et des
+    rayonnages taupe, des cartons ocre, une table d'inox clair sur des pieds gris
+    bleuté, des lignes et des tunnels ardoise (le tapis et la bande plus
+    sombres, le boîtier du bras plus clair), le corps d'un chariot en inox. La
+    machine s'éclaircit par rapport à l'essai (`--ds-texte-4` au lieu de
+    `--ds-texte-3`), pour peser moins que les personnes. Un trait fin, de
+    0,7 px, cerne le dessus de chaque boîte (`--dv-arete`, `ARETE`), sauf un
+    dessus coloré, qui ne se perd pas sur le sol (de loin, sur un dessus de
+    deux pixels, le trait le mangerait). Le thème
+    sombre suit la même intention, en valeurs propres. Les teintes « attend »
+    et « coince » passent à 25 % et 26 % : leurs six écarts restent au-dessus de
+    la base (`direct.css`, `direct-dessin.js`, `direct-vue.js` `TEINTE`).
+    Tests : `tests/direct-couleurs-browser.cjs` (les écarts, les personnes, les
+    bulles et le retour sale à 3 pour 1, les meubles sous les personnes,
+    l'inox), `tests/direct-dessin.test.cjs` (le trait du dessus),
+    `tests/direct-circulation-browser.cjs` (le dessus d'un tunnel se lit à sa
+    couleur la plus fréquente : un point peut tomber sur le joint de deux
+    modules).
+  - **(c) Un chariot porte la couleur de sa compagnie.** Son corps est en inox,
+    le même pour tous. De près, une pastille carrée à la couleur de sa
+    compagnie — celle de sa pastille dans tout l'outil, par son rang
+    (`pastilles.js`), choix de l'utilisateur compris, dans les deux thèmes
+    (`--dv-cie-1` à `--dv-cie-12`, faits des `--pa-…` de `visuel.css`) — sur
+    chaque face vue où elle fait au moins 3 pixels ; sur aucune (de loin), la
+    couleur passe sur son dessus. Dans une file serrée, où le voisin cache la
+    pastille, le dessus porte la couleur de près aussi. Un chariot
+    d'équipement garde de près son bandeau, en plus ; le retour sale ne
+    change pas. La compagnie : celle de la commande d'un lot en file, celle
+    des commandes d'un lot en cours si elles sont toutes de la même, sinon
+    celle de son vol ; sans compagnie (un lot de plusieurs compagnies), le ton
+    neutre des pastilles (`--dv-cie-neutre`). En thème sombre, l'inox fonce un
+    peu, pour que chaque pastille tienne 3 pour 1 contre la face la plus
+    claire. La légende : « chariot : à la couleur de sa compagnie »,
+    « équipement : un bandeau en plus » (`direct-scene.js`
+    `compagnieDuChariot`, `direct-dessin.js` `facesPastille`,
+    `taillePastille`, `pastillesCachees`, `chariot`, `direct-vue.js`
+    `tonDuChariot`, `PASTILLE_MIN`, `direct.css`, `index.html`). Tests :
+    `tests/direct-compagnie.test.cjs` (nouveau), `tests/direct-dessin.test.cjs`,
+    `tests/direct-details-browser.cjs` (de près la pastille, de loin le
+    dessus, à quatre caps, deux thèmes ; deux compagnies, deux couleurs ; un
+    choix de couleur se voit, ↶ le défait), `tests/direct-couleurs-browser.cjs`,
+    `tests/direct-legende-browser.cjs`, `tests/direct-lire-browser.cjs`,
+    `tests/direct-jetons.test.cjs` (les `--pa-…` sont des jetons du visuel).
+  - **(d) Les personnes, 1,2 fois plus grandes que le décor**, de près comme
+    de loin (le pion aussi) : à la taille du décor, elles se perdaient entre
+    les tables et les chariots. Leur place ne change pas — leurs pieds restent
+    au même point, le témoin ne bouge pas ; le pion vient au même zoom
+    qu'avant (5 pixels par mètre), le léger mouvement d'une personne au
+    travail ne change pas (`direct-dessin.js` `PERSONNE`, `personne`). Tests :
+    `tests/direct-dessin.test.cjs` ; `tests/direct-lire-browser.cjs` lit la
+    pâleur d'un chariot qu'aucune personne, devant lui, ne couvre (la coiffe
+    d'une personne plus grande passait sur le point lu), et exige d'en
+    trouver un.
+  - **(f) Une bulle pour une zone chargée de services.** Quand plus de trois
+    services d'une même zone auraient leur bulle « … » (après la règle de la
+    RETOUCHE 52.1), une seule bulle pour la zone, avec le total de ses
+    personnes sans travail, au-dessus de leur milieu (`direct-scene.js`
+    `bulles`, id `bulle:zone:<zone>`). Les unités fictives n'en ont pas :
+    aucune de leurs zones n'a plus de trois services sans travail à la fois.
+    La légende : « … sans travail : leur nombre, par équipe, service ou
+    zone ». Tests : `tests/direct-bulles.test.cjs` (quatre services fictifs
+    dans une zone : une bulle, au total juste ; trois : une par service ; sur
+    les unités fictives, jamais plus de trois bulles « … » par zone, personne
+    n'est perdu), `tests/direct-legende-browser.cjs`.
+  - **(e) La vitesse, remesurée** après (b), (c) et (d), sans rien retirer :
+    trois mesures en alternance avec la tête de la retouche 52.1, sur 300
+    personnes et 500 chariots, à 1 920 px. Le dessin d'une image, en
+    moyenne : de près (22 pixels par mètre), 4,3 à 4,5 ms (avant : 4 à 4,3) ;
+    à 10,9 (« Tout voir » de la grande unité), 4 à 4,3 ms (avant : 3,8 à 4,5) ;
+    de loin (9), 3,1 à 3,2 ms (avant : 3,3 à 3,4). Sous 6 ms aux trois zooms.
+  - **(g) Les documents** : la section de l'évolution 40 du cahier (le
+    tableau, la palette, le chariot et sa compagnie, les personnes, les
+    bulles, la légende, les couleurs mesurées, la vitesse),
+    `docs/DESIGN_SYSTEM.md` (les jetons et leurs valeurs dans les deux
+    thèmes, dont `--dv-arete` et `--dv-cie-…`), le `README.md` (ce qui se
+    montre et d'où ça vient, le dessin, la fluidité, les tests) ; aucune
+    nouvelle évolution.
+- **Retouche 52.3** (même branche ; les questions de la retouche 52.2,
+  tranchées par le chef de projet) :
+  - **(a) La branche par défaut fusionnée** (le prompt 51, 01ed63e), les deux
+    côtés gardés : trois conflits, ce journal, le cahier (les sections 39 et
+    40, dans l'ordre) et les empreintes d'`index.html` (le côté de la branche
+    par défaut, puis `node outils/empreinte.cjs`).
+  - **(b) La file serrée garde son dessus coloré.** `docs/decisions.md` le dit
+    dans la ligne du 2026-12-10 (« ou son dessus dans une file serrée, où le
+    voisin cache ses faces ») ; la légende du chariot aussi (« de loin, ou dans
+    une file serrée, son dessus »). Le cahier et `docs/DESIGN_SYSTEM.md` le
+    disaient déjà. Le budget de la page ne bouge pas (mesuré avant et après,
+    sur les deux unités fictives : 73 mots, 1 phrase, 12 boutons, rien à
+    déplier ; le titre de la légende n'est pas compté).
+  - **(c) Chaque pastille à 3 pour 1, en thème clair aussi.** En thème clair,
+    les pastilles sont plus foncées que l'inox : foncer ses faces les aurait
+    rapprochées. Ses quatre faces s'éclaircissent donc, aussi peu qu'il le
+    faut : leurs ombres à 37 % de celles d'une boîte (`--dv-chariot-relief`,
+    `direct.css` ; `RELIEF`, `pal.relief`, `direct-dessin.js`). Les douze
+    pastilles et le ton neutre tiennent 3 pour 1 au moins contre chaque face
+    (3,01 au plus bas, contre 1,63 avant) ; le dessus d'inox ne change pas,
+    son trait non plus. En thème sombre, c'était déjà le cas (3,15 au plus
+    bas) : `--dv-chariot-relief` y vaut 1, rien ne change. Test :
+    `tests/direct-couleurs-browser.cjs` lit dans la page les treize couleurs
+    contre les quatre faces, dans les deux thèmes, et refuse tout ce qui est
+    sous 3 pour 1. Le cahier, `docs/DESIGN_SYSTEM.md` et le README le disent.
+  - **(d) Les bulles montent avec les personnes** : 2,2 m × 1,2 (2,64 m), la
+    bulle « II » comprise (`HAUT_BULLE`, `direct-scene.js`) ; rien d'autre ne
+    bouge. La tête d'une personne debout sous une bulle touche son pied à
+    partir de 74,2° d'inclinaison, comme avant la retouche 52.2 (65,9° depuis).
+    Tests : `tests/direct-bulles.test.cjs` (la hauteur est celle des
+    personnes ; aucune bulle ne recouvre une étiquette ni une autre bulle, sur
+    les deux unités fictives, à « Tout voir » et de près, à l'inclinaison
+    d'ouverture et à 80°).
+  - **(e) Le test de vitesse se joue seul.** `outils/batterie.cjs` : une
+    courte liste de tests joués seuls (`SEULS`), après ceux qui se jouent à
+    plusieurs et avant les tests rejoués ; elle contient
+    `direct-ips-browser.cjs`, et lui seul. Sa ligne dit « joué seul » ; en
+    échec, il compte ÉCHEC sans être rejoué ; il ne compte jamais comme
+    « rejoué seul ». L'en-tête dit combien de tests se jouent seuls (la
+    première ligne de `--lister` aussi) ; la ligne « FIN … » garde sa forme.
+    La liste ne touche pas au découpage : un test de la liste est dans une
+    seule tranche, et s'y joue seul. Un par un, rien ne change. Le garde-fou
+    du test de vitesse (30 images par seconde) ne change pas. Tests :
+    `tests/batterie.test.cjs`. `docs/BANC_ESSAI.md` (section 12) et le README
+    le disent.
+
 ## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
 
 Aucun calcul ne change ; la sauvegarde et le classeur de la période non plus ;

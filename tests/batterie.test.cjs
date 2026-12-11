@@ -136,3 +136,77 @@ test('« --a-la-fois auto » : une fois et demie le nombre de cœurs, arrondi, a
   assert.equal(B.nombreALaFois(5, 4), 5, 'un nombre donné ne dépend pas des cœurs');
   assert.equal(B.nombreALaFois(undefined, 4), 1, 'sans l’option, un par un');
 });
+
+/** Un test navigateur factice qui note quand il commence et finit (dans $ORY_TRACE_BATTERIE), dure `ms`, et réussit ou
+ *  échoue. */
+const traceur = (ms, ok) => "const fs = require('fs'), path = require('path'), debut = Date.now();\n"
+  + "setTimeout(() => { fs.appendFileSync(process.env.ORY_TRACE_BATTERIE, JSON.stringify({ nom: path.basename(__filename), debut, fin: Date.now() }) + '\\n');"
+  + (ok ? '' : " console.error('échec voulu'); process.exitCode = 1;") + ' }, ' + ms + ');\n';
+
+test('les tests joués seuls (retouche 52.3 e) : seuls, après les autres, jamais comptés comme « rejoué seul » ; chacun dans une seule tranche', async () => {
+  // Dans le dépôt : la liste contient le test de la vitesse de la vue en relief, et lui seul.
+  assert.deepEqual(B.SEULS, ['direct-ips-browser.cjs']);
+  const vrai = B.testsDe(path.join(__dirname, '..'));
+  assert.ok(vrai.navigateur.includes('tests/direct-ips-browser.cjs'), 'le test est dans la batterie');
+  for (const n of [1, 2, 3, 4, 6, 8]) {
+    const parts = B.tranches(vrai.navigateur, n, { node: 34 });
+    assert.equal(parts.filter(p => p.includes('tests/direct-ips-browser.cjs')).length, 1, n + ' tranches : le test est dans une seule');
+  }
+  const r = depot(), trace = path.join(r, 'trace.jsonl'), lignes = [], avant = process.env.ORY_TRACE_BATTERIE;
+  const ecrire = (f, t) => fs.writeFileSync(path.join(r, 'tests', f), t);
+  ecrire('lent-1-browser.cjs', traceur(500, true)); ecrire('lent-2-browser.cjs', traceur(500, true));
+  ecrire('vite-browser.cjs', traceur(300, true)); ecrire('seul-ko-browser.cjs', traceur(300, false));
+  fs.writeFileSync(path.join(r, '.gitignore'), 'plan-prive/\nreel*.csv\ntrace.jsonl\n');
+  process.env.ORY_TRACE_BATTERIE = trace;
+  try {
+    const seuls = ['vite-browser.cjs', 'seul-ko-browser.cjs'];
+    const b = await B.lancerBatterieAPlusieurs({ racine: r, aLaFois: 3, seuls, ecrire: l => lignes.push(l) });
+    assert.match(lignes[0], / ; 3 tests navigateur à la fois ; 2 tests joués seuls, après les autres : seul-ko-browser\.cjs, vite-browser\.cjs$/);
+    assert.deepEqual(lignes.slice(1).map(l => l.replace(/ \(\d+ s\)/, '').replace(/\(\d+ s, /, '(').replace(/ — journaux : .*/, '')), [
+      'NODE OK (2 réussis, 0 en échec)',
+      'À REJOUER ko-browser.cjs : en échec à plusieurs, rejoué seul à la fin',
+      'OK   lent-1-browser.cjs',
+      'OK   lent-2-browser.cjs',
+      'OK   nouveau-browser.cjs',
+      'OK   ok-browser.cjs',
+      'ÉCHEC seul-ko-browser.cjs (joué seul)',
+      'OK   vite-browser.cjs (joué seul)',
+      'ÉCHEC, rejoué seul : ko-browser.cjs',
+      'FIN 6 OK, 2 ÉCHEC, 1 rejoué seul'
+    ]);
+    assert.deepEqual(b.rejoues.map(x => x.nom), ['ko-browser.cjs'], 'un test joué seul ne compte pas comme rejoué, même en échec');
+    assert.deepEqual([b.reussis, b.echecs], [6, 2]);
+    // Seuls : aucun autre test ne tourne pendant qu'ils tournent ; les autres, eux, tournent ensemble.
+    const t = fs.readFileSync(trace, 'utf8').trim().split('\n').map(l => JSON.parse(l)), de = n => t.find(x => x.nom === n);
+    const croise = (a, c) => a.debut < c.fin && c.debut < a.fin;
+    for (const s of seuls) assert.deepEqual(t.filter(x => x.nom !== s && croise(x, de(s))).map(x => x.nom), [], s + ' se joue seul');
+    assert.ok(croise(de('lent-1-browser.cjs'), de('lent-2-browser.cjs')), 'les autres se jouent ensemble');
+    assert.ok(seuls.every(s => de(s).debut >= de('lent-1-browser.cjs').fin), 'après les autres');
+    sansJournaux(b.journaux);
+    // Les tranches : chaque test joué seul est dans une seule, s'y joue seul, et « --lister » le dit.
+    const listes = [1, 2].map(k => B.listerBatterie({ racine: r, tranche: { k, n: 2 }, seuls, ecrire: () => {} }));
+    for (const s of seuls) assert.equal(listes.filter(l => l.tests.includes(s)).length, 1, s + ' : dans une seule tranche');
+    assert.deepEqual(listes.flatMap(l => l.seuls).sort(), [...seuls].sort());
+    const k = listes.findIndex(l => l.tests.includes('vite-browser.cjs')) + 1, dans = [];
+    const bt = await B.lancerBatterieAPlusieurs({ racine: r, aLaFois: 3, seuls, tranche: { k, n: 2 }, ecrire: l => dans.push(l) });
+    assert.ok(dans.some(l => /^OK {3}vite-browser\.cjs \(\d+ s, joué seul\)$/.test(l)), dans.join('\n'));
+    assert.match(dans[dans.length - 1], new RegExp('^FIN tranche ' + k + '/2 : \\d+ OK, \\d+ ÉCHEC, \\d+ rejoués? seuls?'));
+    sansJournaux(bt.journaux);
+  } finally {
+    if (avant === undefined) delete process.env.ORY_TRACE_BATTERIE; else process.env.ORY_TRACE_BATTERIE = avant;
+    fs.rmSync(r, { recursive: true, force: true });
+  }
+});
+
+test('les tests joués seuls : un par un, rien ne change ; l’en-tête n’en dit rien', () => {
+  // Un test factice au nom du test de la vitesse : la liste du dépôt, telle quelle.
+  const r = depot(), lignes = [];
+  fs.writeFileSync(path.join(r, 'tests', 'direct-ips-browser.cjs'), "console.log('ok');\n");
+  try {
+    const b = B.lancerBatterie({ racine: r, ecrire: l => lignes.push(l) });
+    assert.deepEqual(lignes.filter(l => /^(OK|ÉCHEC) /.test(l)).map(l => l.replace(/ \(\d+ s\)$/, '')),
+      ['OK   direct-ips-browser.cjs', 'ÉCHEC ko-browser.cjs', 'OK   nouveau-browser.cjs', 'OK   ok-browser.cjs'], 'dans l’ordre de la liste');
+    assert.doesNotMatch(lignes[0], /joué seul/);
+    sansJournaux(b.journaux);
+  } finally { fs.rmSync(r, { recursive: true, force: true }); }
+});

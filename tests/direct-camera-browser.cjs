@@ -167,7 +167,9 @@ const MARGE=24,proche=(a,b,mot,t=1.5)=>assert.ok(Math.abs(a-b)<=t,mot+' : '+a+' 
    // 7. Les deux thèmes : les couleurs de la scène sont celles des jetons ; la toile suit.
    // Des points du sol des zones, loin de leurs îlots, de leurs machines, des personnes et des chariots, hors de toute
    // étiquette (celles des services, des avions, les mots de la scène) : la plupart ont exactement la couleur du jeton.
+   // Et loin des joints des dalles (évolution 40), qui se dessinent dès 10 px/m depuis la RETOUCHE 52.1 : à deux pixels près.
    const pixel=()=>page.evaluate(()=>{const v=Sim.direct,e=v.etatVue(),r=devicePixelRatio||1,pris=[...e.etiquettes,...e.vols,...e.circule.marques],mobiles=[...e.personnes,...e.circule.chariots],out=[];
+     const pas=OrlyDirectVue.DALLE,jeu=2/e.camera.zoom,surJoint=u=>e.details&&e.details.proche&&(u%pas<jeu||pas-u%pas<jeu);
      for(const z of v.site.zones){
        const meubles=[...(z.lignes||[]),...(z.tunnels||[]),...(z.rayonnages||[]),...v.ilots.filter(i=>i.zone===z.id)];
        for(const fx of [0.15,0.3,0.5,0.7,0.85])for(const fy of [0.15,0.3,0.5,0.7,0.85]){
@@ -175,6 +177,7 @@ const MARGE=24,proche=(a,b,mot,t=1.5)=>assert.ok(Math.abs(a-b)<=t,mot+' : '+a+' 
          if(p[0]<4||p[1]<4||p[0]>e.ecran.w-4||p[1]>e.ecran.h-4)continue;
          if(pris.some(q=>p[0]>=q.x-3&&p[0]<=q.x+q.w+3&&p[1]>=q.y-3&&p[1]<=q.y+q.h+3))continue;
          if(meubles.some(m=>x>=m.x-1.5&&x<=m.x+m.w+1.5&&y>=m.y-1.5&&y<=m.y+m.h+1.5)||mobiles.some(m=>Math.hypot(m.x-x,m.y-y)<1.5))continue;
+         if(surJoint(x-z.x)||surJoint(y-z.y))continue;
          out.push('rgb('+[...v.toile.getContext('2d').getImageData(Math.round(p[0]*r),Math.round(p[1]*r),1,1).data].slice(0,3).join(',')+')');}}
      return out;});
    const duJeton=(l,c)=>l.length>=5&&l.filter(x=>x===c).length>=Math.ceil(l.length*0.6);

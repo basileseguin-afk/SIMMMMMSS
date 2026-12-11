@@ -3495,6 +3495,21 @@ journal à plusieurs reste (`nom.log`), à côté de celui du rejeu
 (`nom.seul.log`). Interrompue (Ctrl-C, SIGTERM), la batterie ne lance plus
 aucun test, attend ceux qui tournent, ne rejoue rien et le dit.
 
+**Les tests joués seuls (retouche 52.3 e).** Une courte liste, `SEULS` dans
+`outils/batterie.cjs` : les tests qui mesurent la vitesse de la page et ne se
+mesurent pas juste quand d'autres tests chargent la machine. Elle contient
+`direct-ips-browser.cjs` (les images par seconde de la vue en relief, garde-fou
+à 30), et lui seul. À plusieurs, un test de la liste ne tourne pas avec les
+autres : il se joue seul, un par un, après les tests joués ensemble et avant
+les tests rejoués ; sa ligne le dit, « OK   nom (n s, joué seul) » ou « ÉCHEC
+nom (n s, joué seul) ». En échec, il compte ÉCHEC sans être rejoué ; il ne
+compte jamais parmi les tests rejoués seuls de la ligne finale, qui garde sa
+forme. L'en-tête dit combien de tests se jouent seuls, et lesquels (« ; 1 test
+joué seul, après les autres : direct-ips-browser.cjs », ou « ; aucun test joué
+seul » dans une tranche qui n'en a pas) ; la première ligne de `--lister` aussi.
+La liste ne touche pas au découpage : un test de la liste est dans une seule
+tranche, et s'y joue seul. Un par un, rien ne change.
+
 **Rien n'est partagé.** Aucun test n'ouvre de port : les pages s'ouvrent en
 `file://`. Chacun lance son propre navigateur (`chromium.launch`, jamais un
 profil persistant) : Playwright lui crée un profil et un dossier de

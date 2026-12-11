@@ -6,20 +6,46 @@
  *  (`--dv-…`) sont des mélanges de ces jetons : le canvas les lit dans la page.
  * ==========================================================================*/
 
-/* Les couleurs de la scène : le sol et les volumes en gris du thème, les états et les natures aux couleurs du système.
- * La légende les lit aussi : ses carrés ont la couleur des chariots. */
+/* Les couleurs de la scène : des neutres chauds, le décor en retrait, l'activité devant ; les états et les natures aux
+ * couleurs du système. La légende les lit aussi : ses carrés ont la couleur des chariots.
+ * Évolution 40 (PROMPT 52, RETOUCHE 52.2 b : l'essai validé par le chef de projet, ajusté par la mesure). Le sol d'une
+ * zone est crème, le couloir et les allées au fond de la page, le sol du site plus soutenu ; un socle taupe ; des dalles
+ * et un liseré à peine plus soutenus que le sol d'une zone. Le décor pèse moins que les personnes : des murs et des
+ * rayonnages taupe, des tables d'inox clair sur des pieds gris bleuté, des lignes et des tunnels ardoise (le tapis et la
+ * bande plus sombres, le boîtier du bras plus clair). Le corps d'un chariot est en inox, le même pour tous. Un trait fin
+ * (`--dv-arete`) cerne le dessus de chaque boîte : sans lui, un plateau ou un chariot d'inox se perdrait sur le sol.
+ * Le thème sombre suit la même intention, en valeurs propres, opaques : des sols sombres et chauds, le décor en retrait,
+ * l'inox plus clair que le sol sans être l'objet le plus clair de la scène. */
 .direct,.direct-legende{
   --dv-fond:var(--ds-fond);
-  --dv-sol:color-mix(in srgb,var(--ds-texte-1) 10%,var(--ds-surface-1));
-  --dv-couloir:color-mix(in srgb,var(--ds-texte-1) 22%,var(--ds-surface-1));
-  --dv-zone:var(--ds-surface-1);
+  --dv-sol:color-mix(in srgb,var(--ds-bordure-forte) 78%,var(--ds-surface-1));
+  --dv-couloir:var(--ds-fond);
+  --dv-route:color-mix(in srgb,var(--ds-texte-3) 18%,var(--ds-bordure-forte));
+  --dv-zone:color-mix(in srgb,var(--ds-bordure-forte) 52%,var(--ds-surface-1));
+  --dv-dalle:color-mix(in srgb,var(--ds-bordure-forte) 62%,var(--ds-surface-1));
+  --dv-lisere:color-mix(in srgb,var(--ds-bordure-forte) 72%,var(--ds-surface-1));
+  --dv-socle:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-bordure-forte));
+  --dv-ombre:color-mix(in srgb,var(--ds-texte-1) 18%,transparent);
+  --dv-arete:color-mix(in srgb,var(--ds-texte-1) 30%,transparent);
   --dv-pause:color-mix(in srgb,var(--ds-ok) 16%,var(--ds-surface-1));
-  --dv-mur:color-mix(in srgb,var(--ds-texte-1) 28%,var(--ds-surface-1));
-  --dv-machine:color-mix(in srgb,var(--ds-texte-1) 48%,var(--ds-surface-1));
-  --dv-bras:var(--ds-accent);
-  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-1) 36%,var(--ds-surface-1));
-  --dv-table:color-mix(in srgb,var(--ds-texte-1) 30%,var(--ds-surface-1));
+  --dv-mur:color-mix(in srgb,var(--ds-texte-3) 14%,var(--ds-bordure-forte));
+  --dv-machine:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-4));
+  --dv-tapis:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-3));
+  --dv-bande:color-mix(in srgb,var(--ds-d1) 26%,var(--ds-texte-2));
+  --dv-bras:color-mix(in srgb,var(--ds-d1) 30%,color-mix(in srgb,var(--ds-texte-4) 50%,var(--ds-bordure-forte)));
+  --dv-eteint:color-mix(in srgb,var(--ds-d1) 18%,var(--ds-texte-1));
+  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-3) 26%,var(--ds-bordure-forte));
+  --dv-carton:color-mix(in srgb,var(--ds-d6) 58%,var(--ds-surface-1));
+  --dv-plateau:color-mix(in srgb,var(--ds-d1) 7%,var(--ds-surface-1));
+  --dv-pied:color-mix(in srgb,var(--ds-d1) 16%,var(--ds-texte-4));
+  --dv-table:var(--dv-plateau);
+  --dv-chariot:color-mix(in srgb,var(--ds-d1) 9%,var(--ds-surface-1));
+  /* La part des ombres d'une boîte que prennent les faces d'un chariot d'inox (RETOUCHE 52.3 c) : en thème clair, ses faces
+   * s'éclaircissent aussi peu qu'il le faut pour que chaque pastille de compagnie (et le ton neutre) tienne 3 pour 1 contre
+   * chacune ; 0,37, le plus grand qui le tient (au centième). Son dessus ne change pas. En thème sombre, 1 : rien ne change. */
+  --dv-chariot-relief:0.37;
   --dv-peau:color-mix(in srgb,var(--ds-d4) 34%,var(--ds-surface-1));
+  --dv-coiffe:var(--ds-surface-1);
   --dv-travail:var(--ds-travail);
   --dv-attente:var(--ds-attente);
   --dv-neutre:var(--ds-texte-3);
@@ -35,8 +61,34 @@
   --dv-choisi:var(--ds-accent);
   --dv-vehicule:color-mix(in srgb,var(--ds-texte-1) 12%,var(--ds-surface-1));
   --dv-avion:color-mix(in srgb,var(--ds-texte-1) 4%,var(--ds-surface-1));
+  /* La couleur d'une compagnie (RETOUCHE 52.2 c) : celle de sa pastille dans tout l'outil, par son rang (pastilles.js ;
+   * les teintes --pa-… de visuel.css, qui suivent le thème) ; sans compagnie, le ton neutre des pastilles. */
+  --dv-cie-1:var(--pa-1);--dv-cie-2:var(--pa-2);--dv-cie-3:var(--pa-3);--dv-cie-4:var(--pa-4);--dv-cie-5:var(--pa-5);--dv-cie-6:var(--pa-6);
+  --dv-cie-7:var(--pa-7);--dv-cie-8:var(--pa-8);--dv-cie-9:var(--pa-9);--dv-cie-10:var(--pa-10);--dv-cie-11:var(--pa-11);--dv-cie-12:var(--pa-12);
+  --dv-cie-neutre:var(--ds-texte-3);
 }
 :root[data-theme="sombre"] .direct,:root[data-theme="sombre"] .direct-legende{
+  --dv-sol:color-mix(in srgb,var(--ds-d6) 16%,var(--ds-surface-1));
+  --dv-route:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-surface-1));
+  --dv-zone:color-mix(in srgb,var(--ds-d6) 10%,var(--ds-surface-1));
+  --dv-dalle:color-mix(in srgb,var(--ds-d6) 14%,var(--ds-surface-1));
+  --dv-lisere:color-mix(in srgb,var(--ds-d6) 19%,var(--ds-surface-1));
+  --dv-socle:color-mix(in srgb,var(--ds-texte-3) 28%,var(--ds-surface-1));
+  --dv-ombre:color-mix(in srgb,var(--ds-fond) 62%,transparent);
+  --dv-arete:color-mix(in srgb,var(--ds-texte-1) 30%,transparent);
+  --dv-mur:color-mix(in srgb,var(--ds-texte-3) 24%,var(--ds-surface-1));
+  --dv-machine:color-mix(in srgb,var(--ds-d1) 22%,var(--ds-texte-4));
+  --dv-tapis:color-mix(in srgb,var(--ds-d1) 16%,var(--ds-surface-1));
+  --dv-bande:color-mix(in srgb,var(--ds-d1) 8%,var(--ds-fond));
+  --dv-bras:color-mix(in srgb,var(--ds-d1) 34%,var(--ds-texte-4));
+  --dv-eteint:var(--ds-fond);
+  --dv-rayonnage:color-mix(in srgb,var(--ds-texte-3) 34%,var(--ds-surface-1));
+  --dv-carton:color-mix(in srgb,var(--ds-d6) 40%,var(--ds-surface-1));
+  --dv-plateau:color-mix(in srgb,var(--ds-d1) 20%,var(--ds-texte-4));
+  --dv-pied:color-mix(in srgb,var(--ds-d1) 12%,var(--ds-surface-3));
+  --dv-chariot:color-mix(in srgb,var(--ds-d1) 12%,color-mix(in srgb,var(--ds-texte-4) 60%,var(--ds-surface-1)));
+  --dv-chariot-relief:1;
+  --dv-coiffe:var(--ds-texte-1);
   --dv-peau:color-mix(in srgb,var(--ds-d4) 42%,var(--ds-texte-1));
   --dv-vehicule:color-mix(in srgb,var(--ds-texte-1) 72%,var(--ds-surface-1));
   --dv-avion:color-mix(in srgb,var(--ds-texte-1) 84%,var(--ds-surface-1));
@@ -76,11 +128,21 @@
 .direct-legende .dl-travail{background:var(--ds-travail)}
 .direct-legende .dl-attente{background:var(--ds-attente)}
 .direct-legende .dl-neutre{background:var(--ds-texte-3)}
-.direct-legende .carre{display:inline-block;width:10px;height:9px;margin-right:5px;border-radius:2px;border:0;vertical-align:baseline}
-.direct-legende .dl-repas{background:var(--dv-repas)}
-.direct-legende .dl-equipement{background:var(--dv-equipement)}
-.direct-legende .dl-sale{background:var(--dv-sale)}
-/* Les personnes sur une ligne, ce qui circule sur la suivante. */
+/* Les bulles (évolution 40) : le signe dans un petit cartouche aux bouts ronds, au fond des étiquettes, cerné de la
+ * couleur de l'état — comme dans la scène. */
+.direct-legende .dl-bulle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:26px;height:20px;padding:0 6px;border:2px solid var(--dv-bordure);border-radius:10px;background:var(--dv-etiquette);color:var(--dv-texte);font-weight:600;line-height:1;vertical-align:middle}
+.direct-legende .dl-b-attente{border-color:var(--dv-attente)}
+.direct-legende .dl-b-neutre{border-color:var(--dv-neutre)}
+/* Les chariots (RETOUCHE 52.2 c) : un corps d'inox, le même pour tous, cerné comme le dessus d'une boîte de la scène ;
+ * la pastille carrée de sa compagnie (deux couleurs de compagnie, pour l'exemple) ; le bandeau en haut d'un chariot
+ * d'équipement ; le retour sale, le corps entier à sa couleur. Les couleurs sont celles de la scène. */
+.direct-legende .dl-chariot{position:relative;display:inline-block;box-sizing:border-box;width:13px;height:12px;margin-right:5px;border-radius:2px;background:var(--dv-chariot);box-shadow:inset 0 0 0 1px var(--dv-arete);vertical-align:baseline}
+.direct-legende .dl-marque{position:absolute}
+.direct-legende .dl-pastille{left:4px;top:5px;width:5px;height:5px;background:var(--dv-cie-1)}
+.direct-legende .dl-p-autre{background:var(--dv-cie-8)}
+.direct-legende .dl-equipement{left:0;right:0;top:0;height:3px;border-radius:2px 2px 0 0;background:var(--dv-equipement)}
+.direct-legende .dl-sale{background:var(--dv-sale);box-shadow:none}
+/* Les personnes sur une ligne, leurs bulles sur la suivante, puis ce qui circule. */
 #page-aide .direct-legende .dl-sep{flex:1 1 100%;height:0;margin:0}
 .direct-legende .dl-tranche{color:var(--ds-texte-3)}
 /* La légende décrit la scène en relief : à plat (« Aller à… »), le plan a la sienne, et la page n'a pas de « ? ». */
