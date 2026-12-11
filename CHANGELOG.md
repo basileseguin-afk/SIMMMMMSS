@@ -249,6 +249,18 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     personnes ; aucune bulle ne recouvre une étiquette ni une autre bulle, sur
     les deux unités fictives, à « Tout voir » et de près, à l'inclinaison
     d'ouverture et à 80°).
+  - **(e) Le test de vitesse se joue seul.** `outils/batterie.cjs` : une
+    courte liste de tests joués seuls (`SEULS`), après ceux qui se jouent à
+    plusieurs et avant les tests rejoués ; elle contient
+    `direct-ips-browser.cjs`, et lui seul. Sa ligne dit « joué seul » ; en
+    échec, il compte ÉCHEC sans être rejoué ; il ne compte jamais comme
+    « rejoué seul ». L'en-tête dit combien de tests se jouent seuls (la
+    première ligne de `--lister` aussi) ; la ligne « FIN … » garde sa forme.
+    La liste ne touche pas au découpage : un test de la liste est dans une
+    seule tranche, et s'y joue seul. Un par un, rien ne change. Le garde-fou
+    du test de vitesse (30 images par seconde) ne change pas. Tests :
+    `tests/batterie.test.cjs`. `docs/BANC_ESSAI.md` (section 12) et le README
+    le disent.
 
 ## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
 

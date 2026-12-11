@@ -58,6 +58,16 @@
  *  avec --a-la-fois. --lister écrit les tests navigateur de la tranche (ou
  *  de toute la liste), un par ligne, sans rien jouer. Voir docs/BANC_ESSAI.md,
  *  section 12, « Plusieurs tests à la fois ».
+ *  LES TESTS JOUÉS SEULS (retouche 52.3 e). Une courte liste (SEULS) : les
+ *  tests qui mesurent la vitesse de la page et ne se mesurent pas juste
+ *  quand d'autres tests chargent la machine ; aujourd'hui
+ *  `direct-ips-browser.cjs`, et lui seul. À plusieurs, un test de la liste
+ *  se joue seul, un par un, après les tests joués ensemble et avant les
+ *  tests rejoués : sa ligne dit « joué seul » ; en échec, il compte ÉCHEC,
+ *  sans être rejoué ; il ne compte jamais comme « rejoué seul ». L'en-tête
+ *  dit combien de tests se jouent seuls ; la ligne « FIN … » garde sa forme.
+ *  La liste ne touche pas au découpage : un test de la liste est dans une
+ *  seule tranche, et s'y joue seul. Un par un, rien ne change.
  * ==========================================================================*/
 'use strict';
 const fs = require('node:fs');
@@ -142,6 +152,10 @@ const DUREES = {
   'vols-fixes-browser.cjs': 17, 'vols-page-browser.cjs': 8, 'vue-ensemble-browser.cjs': 13, 'zoom-browser.cjs': 5
 };
 const DUREE_NODE = 34;
+/** Les tests joués seuls à plusieurs, après les autres (retouche 52.3 e) : le test de la vitesse de la vue en relief. */
+const SEULS = Object.freeze(['direct-ips-browser.cjs']);
+/** Le test `f` est-il de la liste `seuls` ? */
+const joueSeul = (f, seuls = SEULS) => seuls.includes(path.basename(f));
 const git = (racine, ...a) => execFileSync('git', a, { cwd: racine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
 function lireArguments(argv) {
@@ -349,17 +363,24 @@ function jouerEnsemble(dossier, journaux, liste, n, ecrire, arreter) {
   });
 }
 
-/** À plusieurs : la suite Node seule, comme un par un ; puis les tests navigateur `n` à la fois ; puis, un par un, chaque
- *  test en échec à plusieurs, rejoué seul une fois : OK seul, il compte OK ; en échec seul, il compte ÉCHEC. */
-async function jouerAPlusieurs(dossier, journaux, t, n, ecrire, arreter) {
+/** À plusieurs : la suite Node seule, comme un par un ; puis les tests navigateur `n` à la fois, sauf ceux de `seuls` ;
+ *  puis, un par un, chaque test de `seuls` (« joué seul » : en échec, il compte ÉCHEC, sans être rejoué) ; puis, un par
+ *  un, chaque test en échec à plusieurs, rejoué seul une fois : OK seul, il compte OK ; en échec seul, il compte ÉCHEC. */
+async function jouerAPlusieurs(dossier, journaux, t, n, ecrire, arreter, seuls = SEULS) {
   const compte = { ok: 0, echecs: 0, rejoues: [] };
   const noter = (ok, ligne) => { ecrire(ligne); if (ok) compte.ok++; else compte.echecs++; };
   if (t.node.length) { const r = jouerNode(dossier, journaux, t.node); noter(r.ok, r.ligne); }
-  const ensemble = await jouerEnsemble(dossier, journaux, t.navigateur, n, ecrire, arreter);
+  const ensemble = await jouerEnsemble(dossier, journaux, t.navigateur.filter(f => !joueSeul(f, seuls)), n, ecrire, arreter);
   const aRejouer = ensemble.resultats.filter(r => !r.ok);
   compte.ok += ensemble.resultats.length - aRejouer.length;
+  let coupee = ensemble.interrompue;
+  for (const fichier of t.navigateur.filter(f => joueSeul(f, seuls))) {
+    if (coupee || (coupee = arreter())) break;
+    const nom = path.basename(fichier), r = await lancer(dossier, journaux, nom, [fichier], DELAI_NAVIGATEUR, environnementAPart(nom));
+    noter(r.ok, (r.ok ? 'OK   ' : 'ÉCHEC ') + nom + ' (' + r.secondes + ' s, joué seul)');
+  }
   for (let i = 0; i < aRejouer.length; i++) {
-    if (ensemble.interrompue || arreter()) {
+    if (coupee || arreter()) {
       ecrire('Interrompue.'); compte.interrompue = true; compte.echecs += aRejouer.length - i; break;
     }
     const { fichier, nom } = aRejouer[i];
@@ -367,17 +388,25 @@ async function jouerAPlusieurs(dossier, journaux, t, n, ecrire, arreter) {
     compte.rejoues.push({ nom, ok: r.ok, secondes: r.secondes });
     noter(r.ok, (r.ok ? 'OK, rejoué seul : ' : 'ÉCHEC, rejoué seul : ') + nom + ' (' + r.secondes + ' s)');
   }
-  if (ensemble.interrompue && !compte.interrompue) { ecrire('Interrompue.'); compte.interrompue = true; }
+  if (coupee && !compte.interrompue) { ecrire('Interrompue.'); compte.interrompue = true; }
   return compte;
 }
 
-/** La première ligne : la copie ; avec les options, la tranche et le nombre de tests à la fois. */
-function entete(copie, { tranche, tous, t, aLaFois }) {
+/** Ce que l'en-tête dit des tests joués seuls : combien, et lesquels. */
+function direSeuls(t, seuls) {
+  const s = t.navigateur.filter(f => joueSeul(f, seuls)).map(f => path.basename(f));
+  return s.length ? s.length + (s.length > 1 ? ' tests joués seuls' : ' test joué seul') + ', après les autres : ' + s.join(', ') : 'aucun test joué seul';
+}
+
+/** La première ligne : la copie ; avec les options, la tranche, le nombre de tests à la fois et, à plusieurs, combien de
+ *  tests se jouent seuls. */
+function entete(copie, { tranche, tous, t, aLaFois, seuls = SEULS }) {
   let ligne = 'Batterie dans une copie propre : ' + copie.dossier + ' (' + copie.quoi + ')';
   if (tranche) ligne += ' ; tranche ' + tranche.k + '/' + tranche.n + ' : ' + t.navigateur.length + ' tests navigateur sur '
     + tous.navigateur.length + (t.node.length ? ', avec la suite Node' : ', sans la suite Node');
   const n = nombreALaFois(aLaFois);
   if (aLaFois !== undefined) ligne += ' ; ' + n + (n > 1 ? ' tests navigateur' : ' test navigateur') + ' à la fois' + (aLaFois === 'auto' ? ' (auto : 1,5 × ' + coeurs() + ' cœurs, arrondi, entre 1 et 8)' : '');
+  if (aLaFois !== undefined && n > 1) ligne += ' ; ' + direSeuls(t, seuls);
   return ligne;
 }
 
@@ -410,31 +439,34 @@ function lancerBatterie({ racine = RACINE, commit = null, garder = false, tranch
   return bilan(compte, copie, journaux);
 }
 
-/** La même batterie, `aLaFois` tests navigateur à la fois (un nombre, ou « auto ») ; rend une promesse. */
-async function lancerBatterieAPlusieurs({ racine = RACINE, commit = null, garder = false, tranche = null, aLaFois = 'auto', ecrire = l => process.stdout.write(l + '\n'), arreter = () => false } = {}) {
+/** La même batterie, `aLaFois` tests navigateur à la fois (un nombre, ou « auto ») ; les tests de `seuls` se jouent
+ *  seuls, après les autres ; rend une promesse. */
+async function lancerBatterieAPlusieurs({ racine = RACINE, commit = null, garder = false, tranche = null, aLaFois = 'auto', seuls = SEULS, ecrire = l => process.stdout.write(l + '\n'), arreter = () => false } = {}) {
   const copie = preparer(racine, commit);
   let journaux = null, compte = { ok: 0, echecs: 0, rejoues: [] };
   try {
     journaux = fs.mkdtempSync(path.join(os.tmpdir(), 'ory-batterie-journaux-'));
     const tous = testsDe(copie.dossier), t = choisir(tous, tranche);
-    ecrire(entete(copie, { tranche, tous, t, aLaFois }));
-    compte = await jouerAPlusieurs(copie.dossier, journaux, t, nombreALaFois(aLaFois), ecrire, arreter);
+    ecrire(entete(copie, { tranche, tous, t, aLaFois, seuls }));
+    compte = await jouerAPlusieurs(copie.dossier, journaux, t, nombreALaFois(aLaFois), ecrire, arreter, seuls);
     ecrire(ligneFin(compte, tranche, journaux));
   } finally { ranger(copie, garder, ecrire); }
   return bilan(compte, copie, journaux);
 }
 
-/** « --lister » : les tests navigateur de la tranche (sans tranche, de toute la liste), un par ligne, sans rien jouer. */
-function listerBatterie({ racine = RACINE, commit = null, garder = false, tranche = null, ecrire = l => process.stdout.write(l + '\n') } = {}) {
+/** « --lister » : les tests navigateur de la tranche (sans tranche, de toute la liste), un par ligne, sans rien jouer ;
+ *  la première ligne dit aussi lesquels se jouent seuls à plusieurs. */
+function listerBatterie({ racine = RACINE, commit = null, garder = false, tranche = null, seuls = SEULS, ecrire = l => process.stdout.write(l + '\n') } = {}) {
   const copie = preparer(racine, commit);
   try {
     const tous = testsDe(copie.dossier), t = choisir(tous, tranche), duree = dureesAttendues();
     const secondes = t.navigateur.reduce((s, f) => s + duree(f), t.node.length ? DUREE_NODE : 0);
     ecrire((tranche ? 'Tranche ' + tranche.k + '/' + tranche.n : 'Toute la liste') + ' (' + copie.quoi + ') : ' + t.navigateur.length
       + ' tests navigateur sur ' + tous.navigateur.length + ', ' + (t.node.length ? 'avec' : 'sans') + ' la suite Node ; environ '
-      + Math.round(secondes / 60) + ' min un par un, d’après les durées mesurées');
+      + Math.round(secondes / 60) + ' min un par un, d’après les durées mesurées ; à plusieurs, ' + direSeuls(t, seuls));
     for (const f of t.navigateur) ecrire(path.basename(f));
-    return { ok: true, interrompue: false, tests: t.navigateur.map(f => path.basename(f)), node: t.node.length > 0, secondes };
+    return { ok: true, interrompue: false, tests: t.navigateur.map(f => path.basename(f)),
+      seuls: t.navigateur.filter(f => joueSeul(f, seuls)).map(f => path.basename(f)), node: t.node.length > 0, secondes };
   } finally { ranger(copie, garder, ecrire); }
 }
 
@@ -455,4 +487,4 @@ if (require.main === module) {
   })();
 }
 
-module.exports = { lireArguments, fichiersPropres, testsDe, tranches, nombreALaFois, lancerBatterie, lancerBatterieAPlusieurs, listerBatterie, USAGE };
+module.exports = { lireArguments, fichiersPropres, testsDe, tranches, nombreALaFois, lancerBatterie, lancerBatterieAPlusieurs, listerBatterie, SEULS, USAGE };
