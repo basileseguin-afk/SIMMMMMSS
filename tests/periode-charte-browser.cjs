@@ -35,11 +35,28 @@ const PANNEAU = () => {
     fenetre: document.documentElement.scrollHeight > innerHeight + 1 || scrollY > 0,
     presses: [...box.querySelectorAll('[data-pv="panneau"]')].map(b => b.dataset.genre + ':' + b.getAttribute('aria-pressed')).join(' ') };
 };
+/**
+ * Évolution 44 (e) : le détail d'un jour de la base, à la forme d'après — le service, un groupe de rangées (sa ligne de
+ * tête) ; ni « Besoin exact », ni « Charge (ETP) » ; « Lots en retard » et « Retard max » dans une case, « Retard ».
+ * Toute autre valeur, celle de la base.
+ */
+function commeApres(t, equipes) {
+  const l = t.lignes.map(x => x.split(' | ')), out = [];
+  let service = null;
+  for (const c of l) {
+    if (c[0] !== service) { service = c[0]; out.push(service); }
+    if (!equipes) { out.push(c.slice(1).join(' | ')); continue; }
+    const [, equipe, vols, personnes, , , hh, hs, lots, max] = c, n = +lots, long = max === '—' ? '' : 'jusqu’à ' + max;
+    out.push([equipe, vols, personnes, hh, hs, n > 0 ? n + (n >= 2 ? ' lots' : ' lot') + (long ? ', ' + long : '') : long || '—'].join(' | '));
+  }
+  const colonnes = equipes ? 'Équipe | Vols du | Personnes | Homme-heures | Heures sup (heures × personnes) | Retard' : t.colonnes.split(' | ').slice(1).join(' | ');
+  return { caption: t.caption, colonnes, lignes: out };
+}
 /** Le détail d'un jour dans le panneau : ses deux tableaux, la phrase d'un jour incomplet, le lien vers sa journée. */
 const JOUR = () => {
   const a = document.getElementById('pv-panneau'), n = s => String(s || '').replace(/\s+/g, ' ').trim();
   const tab = t => t && ({ caption: n(t.caption && t.caption.textContent), colonnes: [...t.tHead.rows[0].cells].map(c => n(c.textContent)).join(' | '),
-    lignes: [...t.tBodies[0].rows].map(tr => [...tr.cells].map(c => n(c.textContent)).join(' | ')) });
+    lignes: [...t.tBodies].flatMap(tb => [...tb.rows].map(tr => [...tr.cells].map(c => n(c.textContent)).join(' | '))) });
   return { equipes: tab(a.querySelector('table.pv-equipes')), compagnies: tab(a.querySelector('table.pv-compagnies')),
     explique: n((a.querySelector('.pv-explique') || {}).textContent), ouvrir: n((a.querySelector('[data-pv="ouvrir"]') || {}).textContent),
     choisies: [...document.querySelectorAll('#pv-periode tr.pv-choisi')].map(t => t.dataset.pvJour) };
@@ -171,8 +188,9 @@ async function periodeSimulee(page, U, B, bilan) {
     const q = await page.evaluate(PANNEAU), d = await page.evaluate(JOUR);
     assert.ok(q.ouvert && q.aCote && q.genre === 'jour' && !q.fenetre, U + j.date + ' : un clic ouvre son détail à côté, la fenêtre ne défile pas : ' + JSON.stringify(q));
     assert.deepEqual(d.choisies, [j.date], U + j.date + ' : la ligne choisie se voit');
-    assert.deepEqual([d.equipes.caption, d.equipes.colonnes, d.equipes.lignes], [j.equipes.caption, j.equipes.colonnes, j.equipes.lignes], U + j.date + ' : par équipe, comme à la base');
-    assert.deepEqual([d.compagnies.caption, d.compagnies.colonnes, d.compagnies.lignes], [j.compagnies.caption, j.compagnies.colonnes, j.compagnies.lignes], U + j.date + ' : par compagnie, comme à la base');
+    const e = commeApres(j.equipes, true), c = commeApres(j.compagnies, false);
+    assert.deepEqual([d.equipes.caption, d.equipes.colonnes, d.equipes.lignes], [e.caption, e.colonnes, e.lignes], U + j.date + ' : par équipe, comme à la base, service par service (évolution 44 e)');
+    assert.deepEqual([d.compagnies.caption, d.compagnies.colonnes, d.compagnies.lignes], [c.caption, c.colonnes, c.lignes], U + j.date + ' : par compagnie, comme à la base, service par service');
     assert.equal(d.ouvrir, 'Ouvrir sa journée de vols →', U + j.date + ' : le lien vers sa journée de vols');
     if (/^Incomplet/.test(j.titre)) assert.deepEqual([q.sous, d.explique], [j.titre, B.apres.explique], U + j.date + ' : ce qui manque, et ce qu’est un jour incomplet');
   }

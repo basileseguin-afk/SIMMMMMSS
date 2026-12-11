@@ -108,6 +108,13 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-detail-corps caption{text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);padding:0 0 6px}
 .pv-detail-corps th,.pv-detail-corps td{padding:4px 8px;border-bottom:1px solid var(--ds-bordure);white-space:nowrap}
 .pv-detail-corps small{color:var(--ds-texte-3)}
+/* Évolution 44 (e) : le service, un groupe de rangées sur toute la largeur ; l'équipe ou la compagnie ouvre sa rangée. Les
+   en-têtes et les noms passent à la ligne : le tableau tient dans le panneau, sans défiler sur le côté. */
+.pv-detail-corps .pv-groupe th{padding-top:10px;text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);background:var(--ds-surface-2)}
+.pv-detail-corps tbody th[scope="row"]{text-align:left;font-weight:var(--ds-g-normal);white-space:normal}
+.pv-detail-corps thead th{white-space:normal;vertical-align:bottom}
+.pv-detail-corps td.pv-retard{white-space:normal}
+.pv-detail-corps .pv-insecable{white-space:nowrap}
 
 /* « En direct », panneau « En ce moment » ouvert, sur un écran de 1 366 px : la barre n'a que 736 px. Elle y tient sur
    sa ligne en serrant ses blancs et en quittant son cadre, sans rien couper ; plus étroit encore, elle va à la ligne. */

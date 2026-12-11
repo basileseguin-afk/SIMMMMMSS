@@ -759,26 +759,55 @@
       return mesures.find(x => x.id === this.mesure) || mesures[0];
     }
 
-    /** Le détail d'un jour de travail : ses équipes, et ses compagnies par service. */
+    /**
+     * Le détail d'un jour de travail : ses équipes, et ses compagnies, service par service. Évolution 44 (e) : le service
+     * est un groupe de rangées (un `tbody` et son `th scope="rowgroup"`, comme dans « Commandes »), plus une colonne ; sept
+     * colonnes au plus (règle 8) : Équipe, Vols du, Personnes, Homme-heures, Heures sup, Retard. « Besoin exact » et
+     * « Charge (ETP) » ont quitté ce tableau : ils se lisent dans la feuille « Équipes » du classeur de la période, et dans
+     * la mesure de « Par service ». « Lots en retard » et « Retard max » tiennent dans une case, « Retard ».
+     */
     detail(w, b) {
       const nomEquipe = new Map(b.equipes.map(e => [e.id, e])), nomService = new Map(b.services.map(s => [s.id, s.nom]));
+      const ns = id => nomService.get(id) || id;
       const eq = Object.entries(w.equipes).map(([id, x]) => ({ id, ...x, nom: (nomEquipe.get(id) || {}).nom || id }))
         .sort((x, y) => (nomService.get(x.service) || '').localeCompare(nomService.get(y.service) || '') || x.nom.localeCompare(y.nom));
       const cies = Object.entries(w.services).flatMap(([s, x]) => Object.entries(x.compagnies || {}).map(([cie, c]) => ({ service: s, cie, ...c })))
         .sort((x, y) => (nomService.get(x.service) || '').localeCompare(nomService.get(y.service) || '') || x.cie.localeCompare(y.cie));
-      return `<div class="pv-detail-corps"><div class="table-scroll"><table class="svc-table pv-equipes"><caption>Par équipe</caption>
-          <thead><tr><th scope="col">Service</th><th scope="col">Équipe</th><th scope="col">Vols du</th><th scope="col">Personnes</th><th scope="col">Besoin exact</th><th scope="col">Charge (ETP)</th>
-            <th scope="col">Homme-heures</th><th scope="col">Heures sup (heures × personnes)</th><th scope="col">Lots en retard</th><th scope="col">Retard max</th></tr></thead>
-          <tbody>${eq.map(x => `<tr data-pv-equipe="${esc(x.id)}"><td>${esc(nomService.get(x.service) || x.service)}</td><td>${esc(x.nom)}${'ouverte' in x ? ' <small>' + (x.ouverte ? 'nuit ouverte' : 'nuit fermée') + '</small>' : ''}</td>
-            <td>${PE().dateCourte(x.vols)}</td><td class="pv-n">${nombre(x.personnes, 0)}</td><td class="pv-n">${nombre(x.besoin, 1)}</td><td class="pv-n">${nombre(x.charge, 2)}</td><td class="pv-n">${heuresEntieres(x.hommeMinutes)}</td>
-            <td class="pv-n">${duree(x.heuresSup)}</td><td class="pv-n">${nombre(x.lotsEnRetard, 0)}</td><td class="pv-n">${duree(x.retardMax)}</td></tr>`).join('')}</tbody></table></div>
-        <div class="table-scroll"><table class="svc-table pv-compagnies"><caption>Par compagnie</caption>
-          <thead><tr><th scope="col">Service</th><th scope="col">Compagnie</th><th scope="col">Commandes</th><th scope="col">Vols</th><th scope="col">Passagers</th>
-            <th scope="col">Homme-heures</th><th scope="col">Retard max</th></tr></thead>
-          <tbody>${cies.map(c => `<tr data-pv-cie="${esc(c.service + '|' + c.cie)}"><td>${esc(nomService.get(c.service) || c.service)}</td><td>${esc(c.cie)}</td><td class="pv-n">${nombre(c.commandes, 0)}</td>
+      const equipe = x => `<tr data-pv-equipe="${esc(x.id)}"><th scope="row">${esc(x.nom)}${'ouverte' in x ? ' <small>' + (x.ouverte ? 'nuit ouverte' : 'nuit fermée') + '</small>' : ''}</th>
+            <td>${PE().dateCourte(x.vols)}</td><td class="pv-n">${nombre(x.personnes, 0)}</td><td class="pv-n">${heuresEntieres(x.hommeMinutes)}</td>
+            <td class="pv-n">${duree(x.heuresSup)}</td><td class="pv-n pv-retard">${retardDeLEquipe(x.lotsEnRetard, x.retardMax)}</td></tr>`;
+      const compagnie = c => `<tr data-pv-cie="${esc(c.service + '|' + c.cie)}"><th scope="row">${esc(c.cie)}</th><td class="pv-n">${nombre(c.commandes, 0)}</td>
             <td class="pv-n">${nombre(c.vols, 0)}</td><td class="pv-n">${nombre(c.pax, 0)}</td><td class="pv-n">${heuresEntieres(c.hommeMinutes)}</td>
-            <td class="pv-n">${duree(c.retardMax)}</td></tr>`).join('')}</tbody></table></div></div>`;
+            <td class="pv-n">${duree(c.retardMax)}</td></tr>`;
+      return `<div class="pv-detail-corps"><div class="table-scroll"><table class="svc-table pv-equipes"><caption>Par équipe</caption>
+          <thead><tr><th scope="col">Équipe</th><th scope="col">Vols du</th><th scope="col">Personnes</th>
+            <th scope="col">Homme-heures</th><th scope="col">Heures sup (heures × personnes)</th><th scope="col">Retard</th></tr></thead>
+          ${parService(eq, ns, 6, equipe)}</table></div>
+        <div class="table-scroll"><table class="svc-table pv-compagnies"><caption>Par compagnie</caption>
+          <thead><tr><th scope="col">Compagnie</th><th scope="col">Commandes</th><th scope="col">Vols</th><th scope="col">Passagers</th>
+            <th scope="col">Homme-heures</th><th scope="col">Retard max</th></tr></thead>
+          ${parService(cies, ns, 6, compagnie)}</table></div></div>`;
     }
+  }
+
+  /**
+   * Les rangées d'un tableau du détail d'un jour, service par service (évolution 44 e) : un `tbody` par service, dans
+   * l'ordre de `l` (déjà rangée par service), ouvert par le nom du service sur toute la largeur (`n` colonnes).
+   */
+  function parService(l, nomDe, n, rangee) {
+    const groupes = [];
+    for (const x of l) { const g = groupes[groupes.length - 1]; if (g && g.service === x.service) g.l.push(x); else groupes.push({ service: x.service, l: [x] }); }
+    return groupes.map(g => `<tbody data-pv-service="${esc(g.service)}"><tr class="pv-groupe"><th scope="rowgroup" colspan="${n}">${esc(nomDe(g.service))}</th></tr>${g.l.map(rangee).join('')}</tbody>`).join('');
+  }
+  /**
+   * « Retard » d'une équipe un jour (évolution 44 e) : ses lots en retard et le plus long retard, dans une case (« 2 lots,
+   * jusqu'à 1 h 10 », qui passe à la ligne après la virgule) ; « — » sans retard.
+   */
+  function retardDeLEquipe(lots, max) {
+    const bout = t => '<span class="pv-insecable">' + esc(t) + '</span>';
+    const long = Number.isFinite(max) && max > 0 ? 'jusqu’à ' + duree(max) : '';
+    if (lots > 0) return long ? bout(nombre(lots, 0) + (lots >= 2 ? ' lots,' : ' lot,')) + ' ' + bout(long) : bout(nombre(lots, 0) + (lots >= 2 ? ' lots' : ' lot'));
+    return long ? bout(long) : '—';
   }
 
   /**
