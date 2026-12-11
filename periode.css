@@ -111,7 +111,8 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 /* Évolution 44 (e) : le service, un groupe de rangées sur toute la largeur ; l'équipe ou la compagnie ouvre sa rangée. Les
    en-têtes et les noms passent à la ligne : le tableau tient dans le panneau, sans défiler sur le côté. */
 .pv-detail-corps .pv-groupe th{padding-top:10px;text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);background:var(--ds-surface-2)}
-.pv-detail-corps tbody th[scope="row"]{text-align:left;font-weight:var(--ds-g-normal);white-space:normal}
+.pv-detail-corps tbody th[scope="row"]{text-align:left;font-weight:var(--ds-g-normal);white-space:normal;vertical-align:top;color:var(--ds-texte-1);background:transparent}
+.pv-detail-corps tr:last-child th[scope="row"]{border-bottom:0}
 .pv-detail-corps thead th{white-space:normal;vertical-align:bottom}
 .pv-detail-corps td.pv-retard{white-space:normal}
 .pv-detail-corps .pv-insecable{white-space:nowrap}
