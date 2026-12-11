@@ -3027,14 +3027,14 @@
         bilan = `<p class="mini-note at-fusion-bilan">${esc(nom(f))} ${min(pm)} + ${esc(nom(a.service))} ${min(mm)} de travail →
           <b>${Number.isFinite(d) ? min(d) : 'rien ne se fait sans personne'}</b>${n === 1 ? ' : seule, la personne fait les deux, l’un après l’autre'
             : k ? ` : ${k} au ${esc(nom(f))}, ${n - k} au ${esc(nom(a.service))} — le poste le plus lent donne le rythme` : ''}.</p>`;
-        if (seules.length) bilan += `<p class="mini-note">À la chaîne pour ${esc(enChaine.map(c => PC.etiquette(c)).join(', ') || 'aucune')} ;
+        if (seules.length) bilan += `<p class="mini-note">D’un bloc pour ${esc(enChaine.map(c => PC.etiquette(c)).join(', ') || 'aucune')} ;
           ${esc(nom(a.service))} seul pour ${esc(seules.map(c => PC.etiquette(c)).join(', '))} (leur chemin ne passe pas par ${esc(nom(f))}).</p>`;
         const ailleurs = this.state.ateliers.filter(x => x.service === f && x.id !== a.id && (x.lots || []).some(l => l.some(c => enChaine.includes(c))));
         if (ailleurs.length) bilan += `<p class="mini-note at-alerte">Encore dans ${ailleurs.map(x => '« ' + esc(x.nom) + ' »').join(', ')} : ces commandes y sont faites à part.
-          Rechoisissez « à la chaîne » pour les en retirer.</p>`;
+          Rechoisissez « Oui, avec ${esc(nom(f))} » pour les en retirer.</p>`;
       }
       return `<div class="at-fusion">
-        <label class="at-mode-dispo">À la chaîne avec l’étape d’avant ?<select data-at-champ="fusion" aria-label="Cette équipe fait-elle aussi l’étape d’avant, à la chaîne ?">
+        <label class="at-mode-dispo">Fait aussi l’étape d’avant ?<select data-at-champ="fusion" aria-label="Cette équipe fait-elle aussi l’étape d’avant, d’un bloc ?">
           <option value="" ${f ? '' : 'selected'}>Non — l’étape d’avant a sa propre équipe</option>
           ${[...avant].map(s => `<option value="${esc(s)}" ${s === f ? 'selected' : ''}>Oui, avec ${esc(nom(s))} : ${esc(nom(s))} + ${esc(nom(a.service))} dans cette équipe</option>`).join('')}</select></label>
         <span class="mini-note">Pour les commandes de cette équipe dont le chemin passe par cette étape (les autres : son étape seule) : une personne dresse et passe le plat, l’autre monte directement.

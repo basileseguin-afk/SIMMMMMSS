@@ -794,7 +794,7 @@ function lectureDuGraphe(){
   grouper(lignes.filter(l=>l.produit&&!l.amonts.length&&!l.avals.length), false, noms2=>
     noms2.join(', ')+' n’est relié à personne : ce qui y est préparé ne sert à aucun autre service.');
   grouper(lignes.filter(l=>l.produit&&l.avals.length===0&&l.amonts.length), false, noms2=>
-    noms2.join(', ')+' ne livre à personne. Normal en bout de chaîne.');
+    noms2.join(', ')+' ne livre à personne. Normal en fin de chemin.');
   const orphelines=equipesOrphelines();
   if(orphelines.length)alertes.push({grave:true,orphelines:true,
     texte:orphelines.map(a=>a.nom).join(', ')+(orphelines.length>1?' travaillent':' travaille')+' dans un service qui n’existe plus sur le plan. '
@@ -1116,7 +1116,7 @@ function sourcesProblemes(){
     etapes.push({id:e.id,titre:e.titre,texte:e.texte,page:(e.geste||{}).page,services:absentes?absentes.services:services,...(absentes?{absentes:absentes.absentes}:{})});
   }
   // Les liens de l'unité ne comptent que s'ils servent au calcul (une commande sans chemin) : un service qui fournit
-  // sans équipe est à corriger, un service en bout de chaîne est une information.
+  // sans équipe est à corriger, un service en fin de chemin est une information.
   // Une compagnie qu'aucun handling ne charge se règle dans l'équipe du handling : son avis y mène (évolution 22 d).
   const handling=(Sim.ateliers.state.ateliers.find(x=>x.type==='handling')||{}).id;
   const situer=a=>(a.code==='handling-sans'&&!a.atelier&&handling?{...a,atelier:handling}:a);

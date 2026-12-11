@@ -34,7 +34,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.locator('#at-status').textContent(),'','le message ne traîne pas de page en page');
 
   // 2. Le planning : des heures lisibles, le jour écrit une fois — sur son propre niveau de l'axe (évolution 14 c).
-  // « Toute la chaîne » (correction 18 b : le planning s'ouvre sur un jour de travail) : la veille et le jour J, sur un axe.
+  // « Tous les jours » (avant : « Toute la chaîne » ; correction 18 b : le planning s'ouvre sur un jour de travail) : la veille et le jour J, sur un axe.
   await nav.aller(page,'at-planning');await attendre();
   await page.locator('#at-planning [data-pg-zoom="chaine"]').click();await page.waitForFunction(()=>OrlyPlanningVue.etat.vue&&OrlyPlanningVue.etat.vue.jour===null);await attendre();
   const heures=await page.evaluate(()=>[...document.querySelectorAll('#at-planning .pg-axe-svg .at-pl-heure')].map(t=>({x:+t.getAttribute('x'),w:t.getComputedTextLength(),s:t.textContent})));

@@ -25,7 +25,7 @@ const sources = () => ({
   ],
   fantomes: [{ id: 'vieux', nom: 'Vieux service', cases: 2, chemins: 1 }],
   liens: [
-    { texte: 'Quais ne livre à personne. Normal en bout de chaîne.', grave: false },
+    { texte: 'Quais ne livre à personne. Normal en fin de chemin.', grave: false },
     { texte: 'Magasin fournit sans avoir d’équipe.', grave: true }
   ],
   etapes: [
@@ -86,9 +86,9 @@ test('le registre : du bloquant à l’information, chacun à son niveau', () =>
     'Dressage : aucun temps par vol pour « Dressage ».', 'Magasin fournit sans avoir d’équipe.', 'Les chemins de production', 'Vos services et leurs équipes']);
   assert.match(l[2].detail, /^2 équipes et 1 chemin le citent encore/);
   assert.equal(l[7].detail, 'Cuisine, Prépa, Plonge, Dotation et 1 autre : à corriger.');
-  // Information : une commande sans vol ce jour-là, ce que la journée montre, un service en bout de chaîne.
+  // Information : une commande sans vol ce jour-là, ce que la journée montre, un service en fin de chemin.
   assert.deepEqual(de('information'), ['Montage : SUD/YC n’a aucun vol ce jour-là : elle n’est pas dans la journée.', 'Montage : le poste finit avant le travail.',
-    'Quais ne livre à personne. Normal en bout de chaîne.']);
+    'Quais ne livre à personne. Normal en fin de chemin.']);
 });
 
 test('sans vol, rien ne se calcule : l’étape des vols est bloquante', () => {

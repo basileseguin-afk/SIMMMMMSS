@@ -34,6 +34,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   const choix=fiche('[data-at-champ=fusion]');
   assert.equal(await choix.inputValue(),'','par défaut, chaque étape a sa case');
   assert.ok((await choix.locator('option').allTextContents()).some(t=>/Oui, avec PRÉPA/i.test(t)),'l’étape d’avant est proposée');
+  // Évolution 45 (c) : le champ dit « Fait aussi l’étape d’avant ? » (avant : « À la chaîne avec l’étape d’avant ? »).
+  assert.equal(await choix.evaluate(e=>e.closest('label').firstChild.textContent.trim()),'Fait aussi l’étape d’avant ?');
+  assert.deepEqual((await choix.locator('option').allTextContents()).map(t=>t.trim().toUpperCase()).slice(0,2),['NON — L’ÉTAPE D’AVANT A SA PROPRE ÉQUIPE','OUI, AVEC PRÉPA : PRÉPA + MONTAGE DANS CETTE ÉQUIPE']);
   await choix.selectOption('preparation');await attendre();
   assert.equal((await kase('mo')).fusion,'preparation');
   assert.deepEqual((await kase('pr')).lots,[['TX/YC']],'AF quitte la case de la Prépa : les deux cases n’en font qu’une');
@@ -56,25 +59,26 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.match(await nav.note(page,fiche('.at-fusion-bilan')),/seule/);
 
   // 2. La fiche de l'équipe le dit. (Évolution 22 b : « Horaires des équipes », qui le disait aussi, a quitté l'écran.)
-  assert.match(await page.locator('#mu-services [data-at="mo"] .mu-badge.chaine').first().innerText(),/PRÉPA à la chaîne/i);
+  // Évolution 45 (c) : « d’un bloc », partout où « à la chaîne » disait deux étapes faites par une même équipe.
+  assert.match(await page.locator('#mu-services [data-at="mo"] .mu-badge.chaine').first().innerText(),/PRÉPA, d’un bloc/i);
 
   // 3. « Étapes de chaque commande » : la Prépa d'AF est faite, par l'équipe du Montage.
   //    (Évolution 22 c : le tableau se lit dans « Détails › Commandes », replié sous les commandes.)
   await nav.etapesCommandes(page);
   const cellule=page.locator('tr[data-classe="AF/YC"] .qf-case[data-service="preparation"]');
-  assert.match(await cellule.innerText(),/Montage AF[\s\S]*à la chaîne/);
+  assert.match(await cellule.innerText(),/Montage AF[\s\S]*d’un bloc/);
   assert.match(await page.locator('tr[data-classe="TX/YC"] .qf-case[data-service="preparation"]').innerText(),/Prépa eco/);
 
   // 4. Le chemin d'AF, dans « Chemins » : le tableau de l'étape Prépa dit qui la fait.
   await cellule.click();await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-flux');
-  assert.match(await page.locator('#mu-flux .ch-etape[data-ch-etape=preparation] tr[data-ch-cmd="AF/YC"]').innerText(),/Montage AF[\s\S]*à la chaîne, depuis Montage/i);
+  assert.match(await page.locator('#mu-flux .ch-etape[data-ch-etape=preparation] tr[data-ch-cmd="AF/YC"]').innerText(),/Montage AF[\s\S]*d’un bloc, depuis Montage/i);
   assert.equal(await page.locator('#mu-flux .ch-etape tr[data-ch-cmd="AF/YC"] .ch-a-corriger').count(),0,'faite à la chaîne : rien à corriger');
   // Et le diagramme les montre d'un bloc : un halo sur chacun, un mot au-dessus.
   const G='#mu-flux [data-mu-graphe]';
   assert.equal(await page.locator(`${G} .gr-groupe`).count(),1,'Prépa et Montage liés');
   assert.equal(await page.locator(`${G} .gr-noeud.en-chaine`).count(),2);
-  assert.match(await page.locator(`${G} .gr-groupe`).textContent(),/\+ PRÉPA à la chaîne/i);
+  assert.match(await page.locator(`${G} .gr-groupe`).textContent(),/\+ PRÉPA, d’un bloc/i);
   assert.equal(await page.locator(`${G} .gr-lien.en-chaine[data-lien="preparation>prepa"]`).count(),1,'le lien entre eux s’épaissit');
   // TX garde ses deux équipes : rien de lié sur son chemin.
   await nav.cheminDe(page,'TX/YC');
@@ -82,17 +86,17 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 4 bis. Services et équipes le dit sans rien ouvrir : la liste, les deux fiches, l'équipe.
   await nav.aller(page,'mu-services');
-  assert.match(await page.locator('.mu-liste [data-mu-choisir=preparation] .mu-svc-chaine').innerText(),/avec MONTAGE/i);
-  assert.match(await page.locator('.mu-liste [data-mu-choisir=prepa] .mu-svc-chaine').innerText(),/\+ PRÉPA/i);
+  // Évolution 45 (c) : sous les deux services, la même mention « Prépa + Montage, d’un bloc ».
+  for(const s of ['preparation','prepa'])assert.match(await page.locator(`.mu-liste [data-mu-choisir=${s}] .mu-svc-chaine`).innerText(),/^\s*PRÉPA \+ MONTAGE, d’un bloc$/i,s);
   await page.locator('.mu-liste [data-mu-choisir=preparation]').click();await attendre();
   // (PROMPT 45c c : l'alerte tient sur une ligne, avec son lien ; ce qu'elle disait en entier est derrière le « ? ».)
-  assert.match((await page.locator('#mu-services .mu-chaine-bloc').innerText()).replace(/\s+/g,' '),/^À la chaîne avec Montage : 1 commande\. Ouvrir Montage →$/);
+  assert.match((await page.locator('#mu-services .mu-chaine-bloc').innerText()).replace(/\s+/g,' '),/^D’un bloc avec Montage : 1 commande\. Ouvrir Montage →$/);
   assert.match(await nav.aidePage(page),/est fait par « Montage AF »[\s\S]*pas besoin d’équipe ici/);
   await page.locator('#mu-services .mu-chaine-bloc [data-mu-ouvrir=prepa]').click();await attendre();
   assert.equal(await page.locator('#mu-services .mu-fiche').getAttribute('data-mu-fiche'),'prepa');
   // La fiche de l'équipe s'ouvre d'un clic sur sa ligne du tableau « Ses équipes » (évolution 22 b).
   await nav.equipe(page,'mo');
-  assert.match(await page.locator('#mu-services .mu-equipe[data-at="mo"] .mu-badge.chaine').innerText(),/\+ PRÉPA à la chaîne/i);
+  assert.match(await page.locator('#mu-services .mu-equipe[data-at="mo"] .mu-badge.chaine').innerText(),/\+ PRÉPA, d’un bloc/i);
   assert.equal(await page.locator('#mu-services .mu-equipe[data-at="mo"] .mu-chaine-reglage [data-at-champ=fusion]').isVisible(),true,'le réglage est à la vue, pas replié');
   // Le planning : la barre de la case a la teinte de la chaîne.
   await nav.aller(page,'at-planning');
@@ -112,15 +116,15 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal((await kase('mo')).fusion,'preparation');
 
   // 7. « Prêt à simuler ? » a rejoint « Contrôles » (évolution 22 d), qui n'a plus sa liste des services : la mention
-  //    « à la chaîne » d'un service se lit dans la liste de « Services et équipes » (partie 4 bis), sous son nom.
+  //    « d’un bloc » d'un service se lit dans la liste de « Services et équipes » (partie 4 bis), sous son nom.
   await nav.aller(page,'mu-pas');
   assert.equal(await page.locator('.mu-pas-services, .mu-pas-liste').count(),0,'plus de pas à pas');
   assert.equal(await page.locator('#mu-pas .ct-cadre').count(),1,'« Contrôles », à sa place');
   await nav.aller(page,'mu-services');
   const lignes=await page.locator('#mu-services .se-liste .mu-svc').evaluateAll(ls=>ls.map(li=>{const i=li.querySelector('.mu-svc-chaine'),n=li.querySelector('b,strong')||li;
     return {nom:n.textContent.trim().slice(0,30),chaine:!!i,sous:i?i.getBoundingClientRect().top>=n.getBoundingClientRect().top:true};}));
-  assert.ok(lignes.some(l=>l.chaine),'une mention « à la chaîne » est là');
-  for(const l of lignes)assert.ok(l.sous,l.nom+' : « à la chaîne » sous son nom');
+  assert.ok(lignes.some(l=>l.chaine),'une mention « d’un bloc » est là');
+  for(const l of lignes)assert.ok(l.sous,l.nom+' : « d’un bloc » sous son nom');
 
   assert.deepEqual(errors,[],'aucune erreur de page');
   console.log('fusion-browser : ok');

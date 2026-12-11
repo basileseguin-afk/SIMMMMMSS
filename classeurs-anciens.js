@@ -4,13 +4,15 @@
  *  Les classeurs de paramétrage écrivent les mots de la version 1 : la feuille
  *  « Temps par vol » (« Barème » avant), « Récap des équipes » (« Cases »),
  *  « Équipes » (« Ateliers ») ; la colonne « Équipe » (« Case », « Atelier »),
- *  « Heures pour la journée » (« Heures de travail »). Un classeur exporté
+ *  « Heures pour la journée » (« Heures de travail »), « D’un bloc avec »
+ *  (« À la chaîne avec », évolution 45 c). Un classeur exporté
  *  avant porte les anciens mots, et il se relit comme avant :
  *    — le nom d'une feuille d'avant est ramené au nouveau, à la lecture du
  *      fichier (la lecture cherche la feuille par son nouveau nom) ;
  *    — un nouvel en-tête est compris comme l'ancien (la lecture, dont le code
  *      est celui du module commun, connaît les colonnes par leurs clés
- *      d'avant : « case », « atelier », « heures_de_travail »).
+ *      d'avant : « case », « atelier », « heures_de_travail »,
+ *      « a_la_chaine_avec »).
  *  Les données ne sont pas touchées : une équipe qui s'appelle « Atelier »
  *  garde son nom. Ce module enveloppe la lecture de tableur.js (commun avec la
  *  version 2, laissé tel quel) : tous les imports de la page passent par elle.
@@ -20,11 +22,12 @@
   /** L'ancien nom d'une feuille → le nouveau. */
   const FEUILLES = Object.freeze({ 'Barème': 'Temps par vol', 'Cases': 'Récap des équipes', 'Ateliers': 'Équipes' });
   /** L'ancien en-tête d'une colonne → le nouveau (ce que les classeurs écrivent ; pour la doc et les tests). */
-  const EN_TETES = Object.freeze({ 'Case': 'Équipe', 'Atelier': 'Équipe', 'Heures de travail': 'Heures pour la journée' });
+  const EN_TETES = Object.freeze({ 'Case': 'Équipe', 'Atelier': 'Équipe', 'Heures de travail': 'Heures pour la journée',
+    'À la chaîne avec': 'D’un bloc avec' });
   /** La clé d'un nouvel en-tête → les clés d'avant, celles que la lecture connaît. */
-  const CLES = Object.freeze({ equipe: ['case', 'atelier'], heures_pour_la_journee: ['heures_de_travail'] });
+  const CLES = Object.freeze({ equipe: ['case', 'atelier'], heures_pour_la_journee: ['heures_de_travail'], d_un_bloc_avec: ['a_la_chaine_avec'] });
   /** La clé d'un nouvel en-tête → cet en-tête, tel qu'un classeur d'aujourd'hui l'écrit. */
-  const NEUFS = Object.freeze({ equipe: 'Équipe', heures_pour_la_journee: 'Heures pour la journée' });
+  const NEUFS = Object.freeze({ equipe: 'Équipe', heures_pour_la_journee: 'Heures pour la journée', d_un_bloc_avec: 'D’un bloc avec' });
   const aDe = (table, cle) => Object.prototype.hasOwnProperty.call(table, cle);
 
   /**

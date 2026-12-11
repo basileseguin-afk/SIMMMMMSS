@@ -256,7 +256,8 @@ test('les classeurs écrivent les nouveaux mots : les feuilles, les en-têtes, l
     });
   }
   assert.deepEqual([...renommees].sort(), ['Ateliers → Équipes', 'Barème → Temps par vol', 'Cases → Récap des équipes']);
-  assert.deepEqual([...enTetes].sort(), ['Atelier → Équipe', 'Case → Équipe', 'Heures de travail → Heures pour la journée']);
+  // Évolution 45 (c) : « À la chaîne avec » devient « D’un bloc avec ».
+  assert.deepEqual([...enTetes].sort(), ['Atelier → Équipe', 'Case → Équipe', 'Heures de travail → Heures pour la journée', 'À la chaîne avec → D’un bloc avec']);
 });
 
 test('un classeur d’aujourd’hui et un classeur d’avant se relisent pareil, tels quels puis modifiés dans Excel', async () => {
