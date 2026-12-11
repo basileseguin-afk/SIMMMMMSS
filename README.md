@@ -218,8 +218,10 @@ ne s’affiche que là où le jour compte : sur les pages du bloc « Lire », su
 « Programme », « Retours » et « Contrôles ». Elle n’est plus sur « Services
 et équipes », « Chemins », « Liens entre services », « Réglages »,
 « Fichiers » ni sur le plan, où elle prenait une bande de l’écran sans
-servir. Le jour choisi se garde d’une page à l’autre. Sans programme daté,
-rien ne change.
+servir. Depuis l’évolution 44 (a), elle n’est plus sur « Période » non plus,
+qui lit toute la période (`jour: false` dans `onglets.js`) : son en-tête dit
+l’état de la période. Le jour choisi se garde d’une page à l’autre, « Période »
+comprise. Sans programme daté, rien ne change.
 
 **Les fournisseurs** (version 1, évolution 24 a ; depuis l’évolution 33, ils
 se règlent commande par commande, dans la fiche d’une commande : le tableau
@@ -2671,9 +2673,10 @@ vérifie.
 ‹, la liste, ›, une étiquette d'état courte (« période simulée », « période
 non simulée », « période à relancer », « simulation en cours, 12 sur 30 »),
 puis « La période → » : une ligne, 44 px de haut au plus à 1 366 px. La
-phrase entière d'avant est l'infobulle et le texte lu de l'étiquette, et
-reste écrite dans la page « Période », où sont aussi « Simuler la période »
-et « Annuler ». Dans « En direct » en relief, rien n'est coupé : quand le
+phrase entière d'avant est l'infobulle et le texte lu de l'étiquette ; la
+page « Période », où sont « Simuler la période » et « Annuler », dit l'état
+de la période dans son en-tête (depuis l'évolution 44, la barre n'y est
+plus). Dans « En direct » en relief, rien n'est coupé : quand le
 panneau est ouvert, la barre passe sous le titre. La bande des chiffres
 cumulés de la vue à plat passe sur deux lignes au lieu de se couper par
 « … ». `tests/barre-une-ligne-browser.cjs` le vérifie.
@@ -3303,7 +3306,7 @@ contrôles : `node tests/reglages-sections-browser.cjs`,
 | `outils/simuler-journee.cjs` | Jouer une journée hors du navigateur : `node outils/simuler-journee.cjs sauvegarde.json vols.csv [options.json]` rend la journée que la page aurait calculée, et ses indicateurs de charge ; `--xlsx charge.xlsx`, le classeur de la charge de la journée ([le banc d’essai](docs/BANC_ESSAI.md)) ; `--sans-enchainer` coupe la règle d’enchaînement (évolution 31) |
 | `moteur/periode.js` | Une période : un programme de vols daté joué jour après jour (le sale, le stock propre et, en « J+1 », les départs de la veille passent au lendemain), le bilan par jour de travail, par mois et sur la période ; pour la page et pour `outils/simuler-periode.cjs` ([le banc d’essai](docs/BANC_ESSAI.md), § 9) |
 | `outils/simuler-periode.cjs` | Jouer une période hors du navigateur : `node outils/simuler-periode.cjs sauvegarde.json vols-dates.csv [options.json] > periode.json` rend la période, son bilan et chaque journée, comme la page les calcule ; `--sans-detail` ; `--xlsx periode.xlsx`, le classeur de la page ; une sauvegarde qui a une politique d’effectif rend aussi `prevuCale`, le prévu calé de chaque jour ([le banc d’essai](docs/BANC_ESSAI.md), § 9 et § 10) ; `--planning planning.csv`, un rejeu à effectif imposé (évolution 11 f) ; `--sans-enchainer` coupe la règle d’enchaînement (évolution 31) |
-| `periode-vue.js` / `periode.css` | La période dans la page (v1) : le bandeau de la journée de vols affichée (depuis l’évolution 23 b, seulement sur les pages où le jour compte : `avecJour`, `onglets.js`) et « Simuler la période » (par étapes, Annuler, « à relancer »), la page Résultats › Période ; rien sans programme daté ; dessous, « Réel et calage » (évolution 11) ; la colonne « Unité », les personnes en moyenne par jour, la première colonne collante (évolution 15 d) ; « Unité » en première colonne de chiffres, les jours incomplets expliqués une fois, le détail dépliable (correction 17 d). Depuis l’évolution 32, « Réel et calage » est dans la page « Calage » ; retouche 50b.1 : `periode.css` ne garde que les règles des tableaux et du nuage qu’elle reprend (les règles de l’ancien panneau, qui ne servaient plus, sont parties). Évolution 39 : la page en quatre vues (`periode-lecture.js`, `periode-graphiques.js`, `periode-vues.js`) ; le tableau jour × service et sa courbe (`periode-courbe.js`) s’en vont, rien de ce qu’ils montraient ne se perd |
+| `periode-vue.js` / `periode.css` | La période dans la page (v1) : le bandeau de la journée de vols affichée (depuis l’évolution 23 b, seulement sur les pages où le jour compte : `avecJour`, `onglets.js`) et « Simuler la période » (par étapes, Annuler, « à relancer »), la page Résultats › Période ; rien sans programme daté ; dessous, « Réel et calage » (évolution 11) ; la colonne « Unité », les personnes en moyenne par jour, la première colonne collante (évolution 15 d) ; « Unité » en première colonne de chiffres, les jours incomplets expliqués une fois, le détail dépliable (correction 17 d). Depuis l’évolution 32, « Réel et calage » est dans la page « Calage » ; retouche 50b.1 : `periode.css` ne garde que les règles des tableaux et du nuage qu’elle reprend (les règles de l’ancien panneau, qui ne servaient plus, sont parties). Évolution 39 : la page en quatre vues (`periode-lecture.js`, `periode-graphiques.js`, `periode-vues.js`) ; le tableau jour × service et sa courbe (`periode-courbe.js`) s’en vont, rien de ce qu’ils montraient ne se perd. Évolution 44 : la barre n’est plus sur « Période » ; les nombres du calage en ETP (le simulé des groupes : « aux temps par vol ») ; les verdicts aux couleurs de « Calage » ; « calage partiel » nomme les services qui manquent ; le détail d’un jour, service par service, en six colonnes |
 | `moteur/ordre-services.js` | L'ordre des services, de l'amont vers l'aval (v1, correction 17 b), tiré de tous les chemins à la fois : un service après tous ceux qui l'alimentent, à égalité l'ordre du premier chemin, les services hors chemin à la fin, une boucle sans effet ; pour la Synthèse, le planning des équipes et la page Période |
 | `echanges-reponses.js` | La feuille « Réponses » du classeur de la journée (v1, évolution 15 e) : les cinq réponses du module, dans l’ordre du contrat ; la page et l’outil `simuler-journee --xlsx` l’écrivent ; les autres feuilles ne changent pas |
 | `periode-lecture.js` | Ce que la page « Période » lit (v1, évolution 39), en fonctions pures, sans navigateur : la phrase de la période, les jours et leur état (sans souci, heures sup, retards, incomplet), les quatre chiffres, les jours à regarder, le calendrier d’un mois, « Par service » (la rangée « Unité » et une par service, pour une mesure et un mois), « Jour par jour » (« Montrer », « Service », la marque au-dessus ou en dessous de la moyenne), « Avant et après calage » et les critères du verdict (les seuils lus dans `moteur/apprendre.js`) ; aucun calcul neuf : le bilan et `prevuDesJours` |

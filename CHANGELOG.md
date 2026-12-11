@@ -5,6 +5,44 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-11 — Prompt 46b : évolution 44, la page « Période » après l'usage
+
+Cinq retouches de « Période » (évolution 39), après l'usage. Aucun calcul ne
+change ; la sauvegarde et le classeur de la période non plus ; `moteur/`,
+`v2/` et les jumeaux ne changent pas.
+
+- **(a) La barre « Journée de vols » quitte « Période ».** La page lit toute
+  la période : `onglets.js` la marque `jour: false`, `avecJour` lit ce drapeau
+  dans le bloc « Lire ». Son en-tête disait déjà l'état de la période ; le jour
+  choisi reste choisi ; les liens vers une journée y mènent, la barre montrant
+  ce jour. `periode.css` perd les règles qui allégeaient la barre sur la page.
+  Test : `tests/periode-barre-browser.cjs` (nouveau).
+- **(b) Les nombres du calage en ETP.** La seconde ligne du premier chiffre
+  (« d'après les heures réelles : 3 ETP (3 à 5), calage partiel », 11 mots),
+  la légende, le nom et la bulle des courbes, la colonne « D'après les heures
+  réelles (ETP) », les trois chiffres et la courbe d'« Avant et après
+  calage », les colonnes des groupes, le réel des mois passés. Le simulé des
+  groupes s'appelle « Aux temps par vol » (le mot de « Calage ») : « le
+  calcul tel quel » ne dit plus que le calcul sans calage. Sans calage, le
+  « ? » dit en une phrase ce qui sépare le calcul du réel des mois passés.
+  Test : `tests/periode-etp-browser.cjs` (nouveau).
+- **(c) Les verdicts aux couleurs de « Calage ».** « tient » et « ne tient
+  pas », dans les critères d'« Avant et après calage », prennent les classes
+  `.ca-etat ok` et `.ca-etat non` ; la marque reste. Test :
+  `tests/periode-verdict-browser.cjs`.
+- **(d) « calage partiel » dit ce qui manque.** Au survol et derrière le
+  « ? » : les services qu'aucun groupe ne relie, trois au plus, puis « et N
+  autres » (`periode-lecture.js`, `couverture` et `manquentEnMots`).
+- **(e) Le détail d'un jour en six colonnes.** Le service devient un groupe de
+  rangées ; « Besoin exact » et « Charge (ETP) » quittent le tableau (ils sont
+  dans la feuille « Équipes » du classeur de la période et dans « Mesure » de
+  « Par service ») ; « Retard » réunit les lots en retard et le plus long
+  retard. « Par compagnie » prend la même forme. Test :
+  `tests/periode-detail-browser.cjs` (nouveau).
+- **Les documents.** `docs/CAHIER_DES_CHARGES.md` (évolution 44),
+  `docs/decisions.md` (la barre hors de « Période » ; les ETP pour les nombres
+  du calage ; les couleurs de « Calage » pour les verdicts), `README.md`.
+
 ## 2026-12-10 — Prompt 52 : évolution 40, la vue en relief redessinée
 
 La vue en relief d'« En direct » se lit mieux : plus de contraste et quelques

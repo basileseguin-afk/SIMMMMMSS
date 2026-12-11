@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-10.
+Dernière mise à jour : 2026-12-11.
 
 ## 1. Conduite du projet
 
@@ -163,6 +163,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-12-10 — Les pages « Détails » : un geste qui y écrit un réglage (« La remettre au programme », la carte du handling de « Détails › Vols ») se défait par ↶ et Ctrl+Z et se refait par ↷, comme sur « Réglages » ; ↶ y défait le dernier geste sur les équipes, où qu'il ait été fait.
 - 2026-12-10 — « Période » : la phrase de la page dit la période (« Mars 2031 : 31 journées de vols, du 01/03 au 31/03. ») ; à droite, le calage utilisé et ce qu'il vaut, avec les mots et la couleur d'état de la liste des calages de la page « Calage » (« tient les seuils », « ne tient pas les seuils », « à refaire »), « Relancer la période », l'export, « ? » ; quatre vues, à la manière de « Liste · Étapes » : « Vue d'ensemble » (quatre chiffres, la courbe des personnes et les heures sup, le mois, les jours à regarder), « Par service » (une rangée par service, sa petite courbe, la mesure et le mois au choix), « Jour par jour » (un jour par rangée, son détail par équipe et par compagnie à côté), « Avant et après calage » (ce que le calage utilisé change, et son verdict sur les mois passés ; sans calage utilisé, le calcul et le réel des mois passés quand ils couvrent la période). La vue vaut pour la visite ; en changer ne recalcule rien. Plus de tableau à une colonne par service ni de défilement sur le côté. Avec un calage, le calcul reste le premier chiffre : tout ce qui vient du calcul est le même avec ou sans calage ; le prévu calé s'ajoute, « d'après les heures réelles », en seconde ligne du premier chiffre (« calage partiel » quand il ne relie qu'une partie des services), en seconde ligne de la courbe avec sa fourchette, et en une colonne de « Jour par jour » ; le « ? » dit ce que ce second nombre compte et que le premier ne compte pas (RETOUCHE 51.1).
 - 2026-12-10 — « Mettre en place le handling » est un seul geste : « Annuler », ↶ et Ctrl+Z le défont en entier, le service qu'il a créé dans le plan compris ; ↷ le refait en entier. Sa notification dit que le service a été créé, quand il l'a été.
+- 2026-12-11 — « Période » lit toute la période : elle ne porte pas la barre « Journée de vols ». Son en-tête dit l'état de la période ; le jour choisi reste choisi sur les autres pages, et les liens de « Période » vers une journée y mènent, la barre montrant ce jour (évolution 44 a).
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
@@ -203,6 +204,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-25 — Le logo et le nom de la société ne vont pas dans le dépôt : ils seront un réglage de l'utilisateur. [À CONFIRMER]
 - 2026-11-25 — Le numéro de version est au bas du menu. [À CONFIRMER]
 - 2026-12-10 — « Période » : une couleur pour un sens, la même dans les quatre vues : le calcul (les personnes, le calcul tel quel du calage) garde le bleu de la page, `--ds-d1` ; le prévu calé et sa fourchette prennent `--ds-d3`, qui ne sert à rien d'autre sur la page, le même dans la vue d'ensemble, « Jour par jour » et « Avant et après calage » (RETOUCHE 51.1) ; le jour le plus chargé, « au-dessus de la moyenne » et ce que le calage ajoute en `--ds-d4` ; les heures sup en `--ds-d6` ; les retards, la couleur du retard ; « sans souci », « à l'heure » et « tient », celle de « à l'heure » ; « en dessous de la moyenne » et ce que le calage retire, un gris de texte ; le réel des mois passés, la couleur du texte. Les jours du calendrier ont trois teintes pâles, des jetons des deux thèmes (`--ds-jour-sans-souci`, `--ds-jour-heures-sup`, `--ds-jour-retards`) ; jamais un dégradé de rouge pour une quantité ; les nombres restent en couleur de texte, la couleur va à une marque à côté.
+- 2026-12-11 — « Période » : les verdicts prennent les couleurs d'état de la page « Calage » (`.ca-etat` : « tient », « ne tient pas », « à refaire »), avec leurs mots, dans l'en-tête comme dans les critères d'« Avant et après calage », dans les deux thèmes ; la marque (✓, ✗) reste : jamais la couleur seule (évolution 44 c).
 
 ## 9. Vocabulaire
 
@@ -212,6 +214,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-13 — « Arrivage » : les lots livrés ensemble. « À la limite » et « en sur-effectif » : les deux statuts d'un service au calage.
 - 2026-11-26 — Un seul mot par jour de travail : « J-2 », « J-1 », « J » (plus de « veille »). [À CONFIRMER]
 - 2026-11-26 — Renommages : « Détails » → « Journée en détail » ; « Réglages » → « Règles du calcul » ; « Retours » → « Planche retour ». [À CONFIRMER]
+- 2026-12-11 — « Période » : tout nombre tiré du calage (le simulé de ses groupes, le prévu calé, leur écart, la fourchette, le réel des mois passés) s'écrit en ETP ; ceux du calcul, en personnes. Le simulé des groupes du calage se dit « aux temps par vol », le mot de la page « Calage » (il se disait « le calcul tel quel du calage », dans la décision du 2026-12-10 sur les couleurs) ; « le calcul tel quel » ne dit plus que le calcul sans calage, dans l'en-tête, et dans les mots de « Calage » que reprend la colonne « Ce que fait le calage » (évolution 44 b).
 
 ## 10. Questions ouvertes
 
