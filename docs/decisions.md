@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-10.
+Dernière mise à jour : 2026-12-11.
 
 ## 1. Conduite du projet
 
@@ -161,6 +161,8 @@ Dernière mise à jour : 2026-12-10.
 - 2026-12-10 — Les pages « Détails » : un geste qui y écrit un réglage (« La remettre au programme », la carte du handling de « Détails › Vols ») se défait par ↶ et Ctrl+Z et se refait par ↷, comme sur « Réglages » ; ↶ y défait le dernier geste sur les équipes, où qu'il ait été fait.
 - 2026-12-10 — « Période » : la phrase de la page dit la période (« Mars 2031 : 31 journées de vols, du 01/03 au 31/03. ») ; à droite, le calage utilisé et ce qu'il vaut, avec les mots et la couleur d'état de la liste des calages de la page « Calage » (« tient les seuils », « ne tient pas les seuils », « à refaire »), « Relancer la période », l'export, « ? » ; quatre vues, à la manière de « Liste · Étapes » : « Vue d'ensemble » (quatre chiffres, la courbe des personnes et les heures sup, le mois, les jours à regarder), « Par service » (une rangée par service, sa petite courbe, la mesure et le mois au choix), « Jour par jour » (un jour par rangée, son détail par équipe et par compagnie à côté), « Avant et après calage » (ce que le calage utilisé change, et son verdict sur les mois passés ; sans calage utilisé, le calcul et le réel des mois passés quand ils couvrent la période). La vue vaut pour la visite ; en changer ne recalcule rien. Plus de tableau à une colonne par service ni de défilement sur le côté. Avec un calage, le calcul reste le premier chiffre : tout ce qui vient du calcul est le même avec ou sans calage ; le prévu calé s'ajoute, « d'après les heures réelles », en seconde ligne du premier chiffre (« calage partiel » quand il ne relie qu'une partie des services), en seconde ligne de la courbe avec sa fourchette, et en une colonne de « Jour par jour » ; le « ? » dit ce que ce second nombre compte et que le premier ne compte pas (RETOUCHE 51.1).
 - 2026-12-10 — « Mettre en place le handling » est un seul geste : « Annuler », ↶ et Ctrl+Z le défont en entier, le service qu'il a créé dans le plan compris ; ↷ le refait en entier. Sa notification dit que le service a été créé, quand il l'a été.
+- 2026-12-09 — « Contrôles » : un point dit son constat, en une phrase de moins de douze mots, sans conseil ; un même constat ne se répète pas : les objets qu'il touche font un seul point, compté (seul, l'objet est nommé). Son « ? » ouvre un panneau à côté de la page : le conseil (quoi faire, et pourquoi) et la liste de ses objets, chacun avec son lien, ses gestes et « C'est voulu ». Le bouton du point mène au premier objet. La pastille du menu compte les points de « Bloquant » et « À corriger ».
+- 2026-12-10 — « Calage » : le calage se calcule, il n'apprend pas. Le bouton de la page est « Calculer un calage » ; la page dit « Calcule sur … », « Calculé sur N jours », « mois passés » ; sa barre de progression prend la couleur de l'état « au travail ».
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
@@ -210,6 +212,7 @@ Dernière mise à jour : 2026-12-10.
 - 2026-11-13 — « Arrivage » : les lots livrés ensemble. « À la limite » et « en sur-effectif » : les deux statuts d'un service au calage.
 - 2026-11-26 — Un seul mot par jour de travail : « J-2 », « J-1 », « J » (plus de « veille »). [À CONFIRMER]
 - 2026-11-26 — Renommages : « Détails » → « Journée en détail » ; « Réglages » → « Règles du calcul » ; « Retours » → « Planche retour ». [À CONFIRMER]
+- 2026-12-07 — Les classeurs et les fichiers de vols s'écrivent avec les mots du métier (« Vol », « Avion », « Départ ou retour » : « départ », « retour », « Heure de départ », « Business »…, « Repas spéciaux ») ; les anciens en-têtes et les anciennes valeurs se lisent toujours, sans avertissement. Le nom d'une colonne du fichier de l'utilisateur reste le sien, entre guillemets.
 
 ## 10. Questions ouvertes
 

@@ -5,6 +5,57 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-11 — Prompt 46a : les mots du métier (classeurs, « Contrôles », « Calage », notifications)
+
+Aucun calcul ne change ; le format de la sauvegarde ne change pas ; `moteur/`,
+`v2/` et les jumeaux ne changent pas (un mot qui vient d'eux se corrige là où il
+s'affiche ou s'écrit).
+
+- **(a) Les classeurs écrivent les mots du métier, et relisent les anciens.**
+  Le programme des vols (Excel, CSV, CSV daté, outil d'import) : « Date »,
+  « Vol », « Compagnie », « Avion », « Départ ou retour » (« départ »,
+  « retour »), « Heure de départ », « Heure d'arrivée », « Business »…
+  « Repas spéciaux Économie » ; la feuille « Heures » des mois passés, avec
+  une majuscule. `heure_eta` reste (décision du 11/12). Les anciens en-têtes
+  et valeurs se lisent sans avertissement ; un CSV se lit en UTF-8, sinon en
+  Windows-1252. « Programme des vols » et le rapport de l'import parlent le
+  métier ; « Vols d'exemple » (`vols-mots.js`, nouveau ; `vols-page.js`,
+  `import-flights-vue.js`, `echanges-import-flights.js`, `mois-appris.js`,
+  `outils/importer-flights.cjs`, `outils/simuler-journee.cjs`,
+  `docs/FORMATS_EXCEL.md`, `README.md`). Tests : `tests/vols-mots.test.cjs`
+  (nouveau) et ceux qui lisaient les anciens en-têtes.
+- **(b) « Contrôles » : le constat à l'écran, le conseil derrière « ? ».** Un
+  point par constat, en moins de douze mots, sans conseil ; un même constat ne
+  se répète pas : ses objets font un point compté. Le « ? » d'un point ouvre
+  le panneau `#ct-panneau` : constat, niveau, conseil, et la liste des objets
+  avec leur lien, leurs gestes et « C'est voulu » ; Échap le ferme. La
+  pastille du menu compte les points de « Bloquant » et « À corriger ».
+  « Repas prêts N min avant le départ, au lieu de 45. » : une information
+  (`controles-constats.js`, nouveau ; `controles-page.js`,
+  `controles-page.css`, `avis.js`, `horaires-vols.js`, `sim.js`,
+  `index.html`). Tests : `tests/controles-constats.test.cjs` (nouveau),
+  `controles-page-browser` (panneau au clavier, budget) et les tests qui
+  lisaient l'ancien texte d'un point (`tests/nav.cjs` : `pointsAnciens`,
+  `panneauControle`).
+- **(c) « Calage » calcule un calage, il n'apprend pas.** « Calculer un
+  calage », « Recommencer », « Calcule sur … », « Calculé sur N jours »,
+  « Le calcul du calage » (la barre, au jeton `--ds-travail`), « mois
+  passés », « il n'entre pas dans le calcul » ; le nuage dit « la semaine du
+  03/03 » et « le mois d'octobre » (`calage-page.js`, `calage-page.css`,
+  `calage-nuage.js`, `calage-vue.js`, `calages-gardes.js`, `mois-appris.js`,
+  `mots-moteur.js`, `sim.js`, `docs/FORMATS_EXCEL.md`). La barre de
+  « Période » ne change pas. Tests : `calage-sorties`, `mois-appris`,
+  `calage-page`, `calages-gardes`, `vocabulaire`, `calage-page-browser`,
+  `calage-sauvegarde-browser`, `calage-controles-browser`.
+- **(d) Les notifications.** Le handling mis en place dit une phrase juste
+  dans chaque cas, en moins de douze mots (`sim.js`, `phraseDuHandling`) ; le
+  retrait d'une commande dit « ZEN · Économie retirée du programme. »
+  (`ateliers.js`, `supprimerClasse`) ; « Annuler », ↶ et Ctrl+Z le défont
+  toujours. Tests : `handling-defaire-browser` (chaque cas),
+  `commande-retirer-browser` (Ctrl+Z), `ateliers-browser`.
+- **(e) Documents.** `docs/CAHIER_DES_CHARGES.md` (évolution 43),
+  `docs/decisions.md` (les décisions des 7, 9 et 10 décembre), ce journal.
+
 ## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
 
 Aucun calcul ne change ; la sauvegarde et le classeur de la période non plus ;
