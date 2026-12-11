@@ -171,15 +171,20 @@ test('sans personne : l’avis de toute équipe qui prépare, pas celui de la ch
   assert.ok(lotsDe(r).every(l => l.impossible));
 });
 
-test('le minimum se juge sur son effectif : une pause ne l’arrête pas, un renfort ne la lance pas', () => {
+test('le minimum se juge sur son effectif et ses renforts présents : une pause ne l’arrête pas, un renfort la lance (évolution 45 b)', () => {
   const pause = { personnes: 3, pauses: [{ de: '06:30', a: '07:00' }] };
   assert.equal(json(jouer([chaine({ personnesMin: 3, ...pause })])), json(jouer([equipe(pause)])), 'à son minimum, avec sa pause : l’équipe qui prépare');
   const deux = [dep('NO1', 'NORD', '10:30', { yc: 100 }), dep('OU1', 'OUEST', '20:00', { yc: 100 })];
   const unite = [equipe({ id: 'ma', nom: 'ma', debut: '06:00', personnes: 4, lots: [['OUEST/YC']] }), chaine({ debut: '08:00', personnes: 1, personnesMin: 2 })];
+  // Évolution 45 (b) : un renfort présent compte dans son minimum (décision du 10/12, comme pour le robot).
   const r = jouer(unite, { vols: deux, renforts: { actif: true, efficacite: 1, delai: 0 } });
-  assert.equal(vue(r).renfortsRecus || 0, 0, 'aucun renfort');
-  assert.ok(lotsDe(r).every(l => l.impossible), 'elle ne tourne pas');
-  assert.ok(codes(r).includes('chaine-arret'));
+  assert.equal(vue(r).renfortsRecus, 30, 'un renfort, de 08:00 à 08:30');
+  assert.deepEqual(lotsDe(r).map(l => [!!l.impossible, P.hhmm(l.debut), P.hhmm(l.fin)]), [[false, '08:00', '08:30']], 'elle tourne');
+  assert.equal(codes(r).includes('chaine-arret'), false, 'elle a atteint son minimum : pas de point');
+  // Sans renforts, elle ne tourne pas.
+  const seule = jouer(unite, { vols: deux });
+  assert.ok(lotsDe(seule).every(l => l.impossible), 'sans renfort, elle ne tourne pas');
+  assert.ok(codes(seule).includes('chaine-arret'));
 });
 
 /* ---- (b) 5 : sans minimum saisi --------------------------------------------------------------------------------------- */

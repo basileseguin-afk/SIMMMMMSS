@@ -28,7 +28,8 @@
   const CHOIX_CHAINE = 'chaine-manuelle';
   const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
   /* Ce que dit le « title » de ses deux bornes : moins de douze mots chacun, ce que la borne fait à la chaîne. */
-  const AIDE_MIN_CHAINE = 'Sous ce nombre de personnes, la chaîne ne tourne pas.';
+  // Évolution 45 (b) : ses renforts comptent dans son minimum (décision du 10/12).
+  const AIDE_MIN_CHAINE = 'Sous ce nombre, renforts compris, la chaîne ne tourne pas.';
   const AIDE_POSTES_CHAINE = 'L’effectif calculé et les renforts s’arrêtent là ; vide : aucune limite.';
   const NOMS_DES_GENRES = { manuel: 'équipe qui prépare', [CHOIX_CHAINE]: 'chaîne manuelle', robot: 'robot', lavage: 'lavage (plonge)',
     dispo: 'mise à disposition', handling: 'handling (par vol)', appui: 'hors tunnel, hors chemin' };

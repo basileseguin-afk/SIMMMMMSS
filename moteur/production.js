@@ -638,13 +638,14 @@
    * au temps par vol, et chaque personne en plus la fait aller plus vite. Elle
    * a les deux bornes du robot :
    *   personnesMin — le minimum pour tourner, 1 au moins (évolution 45 a).
-   *                  Sous ce nombre (son effectif, pas les présents à chaque
-   *                  instant : une pause ne l'arrête pas), elle ne tourne pas
-   *                  ce jour-là et ses commandes ne se font pas ; calculée, son
-   *                  effectif est au moins ce nombre dès qu'elle a du travail.
-   *                  Il n'a pas de valeur par défaut : tant qu'il manque (ou
-   *                  qu'il est sous 1), un avis à corriger le dit, et cette
-   *                  borne ne joue pas ;
+   *                  Sous ce nombre de personnes présentes, son effectif et ses
+   *                  renforts ensemble (évolution 45 b, décision du 10/12, comme
+   *                  le robot), elle ne tourne pas : elle attend, appelle des
+   *                  renforts, et repart dès qu'ils l'y amènent ; une pause de
+   *                  son équipe ne l'arrête pas. Calculée, son effectif est au
+   *                  moins ce nombre dès qu'elle a du travail. Il n'a pas de
+   *                  valeur par défaut : tant qu'il manque (ou qu'il est sous
+   *                  1), un avis à corriger le dit, et cette borne ne joue pas ;
    *   personnesMax — ses postes de travail, au plus : son effectif calculé s'y
    *                  arrête, ses renforts aussi. Vide : pas de limite.
    * Une chaîne au minimum de 1, sans postes de travail, rend la journée de la
@@ -658,7 +659,7 @@
    */
   const minimumDeLaChaine = a => (chaineManuelle(a) && a.personnesMin !== undefined && a.personnesMin !== null
     && !(Number.isInteger(a.personnesMin) && a.personnesMin < 1) ? a.personnesMin : null);
-  /** Une chaîne manuelle dont l'effectif est sous son minimum : elle ne tourne pas. */
+  /** Une chaîne manuelle dont l'effectif est sous son minimum : seule, elle ne tourne pas (des renforts peuvent l'y amener). */
   const chaineArretee = a => { const m = minimumDeLaChaine(a); return m !== null && !(a.personnes >= m); };
 
   /*
@@ -2830,16 +2831,20 @@
       effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}) };
       a.personnes = n;
     }
-    // Une chaîne manuelle sous son minimum pour tourner (évolution 42) : elle ne tourne pas ce jour-là, ses commandes ne
-    // se font pas (comme celles d'un robot sous le sien), et un avis à corriger le dit. Calculée, elle a au moins son
-    // minimum dès qu'elle a du travail : seul un effectif saisi (ou imposé) la laisse sous lui. Sans personne, c'est
-    // l'avis de toute équipe qui prépare (`sans-personne`) qui le dit.
+    // Une chaîne manuelle sous son minimum pour tourner (évolution 42) : seule, elle ne tourne pas, ses commandes ne se
+    // font pas (comme celles d'un robot sous le sien), et un avis à corriger le dit. Calculée, elle a au moins son minimum
+    // dès qu'elle a du travail : seul un effectif saisi (ou imposé) la laisse sous lui. Sans personne, c'est l'avis de
+    // toute équipe qui prépare (`sans-personne`) qui le dit. Des renforts comptent dans son minimum (évolution 45 b) : une
+    // chaîne qu'ils amènent à son minimum, ne serait-ce qu'une part de la journée, a tourné — son avis est retiré après
+    // la journée (`chainesArmees`) ; la journée montre ses arrêts.
+    const arretsDeChaine = new Map();
     for (const a of ateliers) {
       if (!chaineArretee(a) || !(a.personnes > 0) || effectifs[a.id] || !(a.lots || []).some(l => classesDuLot(l).length)) continue;
-      const gens = a.personnes;
-      anomalies.push({ code: 'chaine-arret', atelier: a.id,
+      const gens = a.personnes, avis = { code: 'chaine-arret', atelier: a.id,
         message: (a.nom || a.id) + ' : ' + gens + (gens > 1 ? ' personnes' : ' personne') + ' pour un minimum de ' + minimumDeLaChaine(a)
-          + ' : la chaîne ne tourne pas, ses commandes ne se font pas.' });
+          + ' : la chaîne ne tourne pas, ses commandes ne se font pas.' };
+      anomalies.push(avis);
+      arretsDeChaine.set(a.id, avis);
     }
     // L'équipe d'appui calculée : ses minutes par vol × les vols de chaque compagnie.
     // Sans minutes renseignées, son effectif saisi reste.
@@ -3539,8 +3544,8 @@
           detail = { hommeMinutes };
           base = hommeMinutes / rendement;
         }
-        // Une chaîne manuelle sous son minimum ne tourne pas (évolution 42) : ses commandes ne se font pas. Le minimum se
-        // juge sur son effectif, pas sur les présents à chaque instant : une pause ne l'arrête pas, un renfort ne la lance pas.
+        // Une chaîne manuelle sous son minimum ne tourne pas seule (évolution 42) : comme un robot sous le sien, elle attend
+        // que des renforts l'y amènent (évolution 45 b), et `base` dit son travail. Une pause de son équipe ne l'arrête pas.
         if (chaineArretee(a)) duree = Infinity;
         // Une équipe calculée à 0 personne n'a rien à faire ce jour-là (correction 10) : ses commandes sans vol
         // se font en temps nul, comme avec la personne « en temps nul » d'avant, et l'aval est servi.
@@ -3566,15 +3571,17 @@
     const pretable = a => ((a.type === 'manuel' && !sansMinutes(a)) || a.type === 'robot') && a.personnes > 0
       && (a.lots || []).some(l => classesDuLot(l).length);
     const aidants = [], receveurs = new Map();
+    // Les chaînes manuelles sous leur minimum que des renforts y ont amenées (évolution 45 b).
+    const chainesArmees = new Set();
     if (REN) {
       const preteurs = ateliers.filter(pretable);
       for (const a of ateliers) {
         // Un handling dont le moteur calcule les chauffeurs (§ 4) n'en reçoit pas : son plan les compte déjà au plus juste.
         if (a.type === 'handling' ? !(a.handling24h === true && plan24 && creneauxDe(a).length && !(a.chauffeurs && a.chauffeurs.mode === 'calcules'))
           : !((a.type === 'manuel' || a.type === 'robot') && (a.lots || []).some(l => classesDuLot(l).length))) continue;
-        // Une chaîne manuelle sous son minimum (évolution 42) ne tourne pas de la journée : un renfort n'y changerait rien.
-        if (chaineArretee(a)) continue;
         if (!preteurs.some(x => x !== a && peutAider(x.service, a))) continue;
+        // Une chaîne manuelle (évolution 45 b) : ses renforts comptent dans son minimum, comme ceux d'un robot.
+        const miniChaine = minimumDeLaChaine(a);
         const v = parId.get(a.id), reg = normaliserRegime(a.regime, opts.regime);
         const lotsIds = (a.lots || []).map(classesDuLot).filter(ids => ids.length);
         // Le handling 24 h/24 n'a pas de poste d'équipe : ses chauffeurs ont leurs créneaux.
@@ -3582,7 +3589,7 @@
         receveurs.set(a.id, { id: a.id, a, service: a.service, aides: [], proc: null, enTache: false, attend: false, fini: false, segment: null, lireEtat: null,
           debutPoste: h24 ? -Infinity : v.debut, finPresence: reg.actif && !h24 ? v.debut + reg.presence : Infinity, finPoste: reg.actif && !h24 ? v.debut + reg.presence + SUP : Infinity,
           regime: reg, pauses: a.type === 'robot' ? fusionnerPauses([pausesDe(a), lignes.get(cleLigne(a)).arrets]) : pausesDe(a),
-          mini: a.personnesMin === undefined ? 1 : a.personnesMin,
+          mini: miniChaine !== null ? miniChaine : a.personnesMin === undefined ? 1 : a.personnesMin, chaine: miniChaine !== null,
           // Pour chaque lot : son travail en minutes-personne (un robot : ses minutes de ligne), et l'échéance de ses commandes.
           bases: a.type === 'handling' ? [] : lotsIds.map(ids => travailDuLot(a, ids).base),
           echeances: a.type === 'handling' ? [] : lotsIds.map(ids => Math.min(...ids.map(id => (parClasse.get(id) || {}).echeance).filter(Number.isFinite), Infinity)) });
@@ -3603,6 +3610,7 @@
       for (const h of R.aides) { voir(h.debut); voir(h.fin); for (const p of h.pauses) { voir(p.de); voir(p.a); } }
       return m;
     }
+    /** Un robot, ou une chaîne manuelle (évolution 45 b), a-t-il son minimum à l'instant t : son effectif et ses renforts présents. */
     const robotArme = (R, t) => R.a.personnes + apport(R, t).personnes >= R.mini;
     /**
      * Où en est une équipe à l'instant t : son lot, le travail qui lui reste (en
@@ -3640,28 +3648,32 @@
     /**
      * Une équipe risque-t-elle de dépasser sa présence ? À la main : ce qui lui
      * reste, au rythme de son effectif du moment, finit après. Un robot : il
-     * n'a pas assez de monde pour tourner. Le handling : des vols attendent un
-     * chauffeur.
+     * n'a pas assez de monde pour tourner. Une chaîne manuelle (évolution 45 b) :
+     * comme un robot sous son minimum, sinon comme à la main. Le handling : des
+     * vols attendent un chauffeur.
      */
     function aRisque(R, t) {
       if (R.fini) return false;
       if (R.a.type === 'handling') { const s = suivis24h.get(R.id); return !!s && s.mesVols.some(x => x.etat === 'attente' && x.pret != null && x.blocage === 'chauffeur'); }
       const e = avancement(R, t); if (!e || !e.restants.length) return false;
       if (R.a.type === 'robot') return R.a.personnes + R.aides.filter(h => h.fin > t + 1e-9).length < R.mini;
+      if (R.chaine && R.a.personnes + R.aides.filter(h => h.fin > t + 1e-9).length < R.mini) return true;
       return finProjetee(R, e) > R.finPresence + 1e-9;
     }
     /**
      * L'heure où une équipe à la main finirait ce qui lui reste (en minutes-
      * personne), avec son effectif et les renforts qu'elle a déjà : chacun
      * compte de son arrivée à son départ, hors de ses pauses ; les pauses de
-     * l'équipe arrêtent tout le monde.
+     * l'équipe arrêtent tout le monde. Une chaîne manuelle sous son minimum,
+     * renforts compris, n'avance pas (évolution 45 b).
      */
     function finProjetee(R, e) {
       const prises = new Set(e.prises);
       let tau = e.reprise, w = e.reste, cumul = e.cumul;
       for (let garde = 0; garde < 10000; garde++) {
         if (w <= 1e-9) return tau;
-        const vitesse = R.a.personnes + apport(R, tau).efficace, suivant = prochainChangement(R, tau);
+        const ap = apport(R, tau), suivant = prochainChangement(R, tau);
+        const vitesse = R.chaine && !(R.a.personnes + ap.personnes >= R.mini) ? 0 : R.a.personnes + ap.efficace;
         if (!(vitesse > 1e-9)) { if (!Number.isFinite(suivant)) return Infinity; tau = suivant; continue; }
         const o = { depart: tau, duree: w / vitesse, cumul, prises, pauses: R.pauses, regime: R.regime, finPoste: Infinity };
         const p = executerJusqua(o, suivant);
@@ -3783,6 +3795,8 @@
           // Calculée à 0 personne, sans travail (correction 10) : sa commande se fait en temps nul, sans attendre de renfort.
           const vide = !!effectifs[R.a.id] && !(o.base > 0);
           if (o.robot) dRest = n + ap.personnes >= R.mini || vide ? rho * o.base : Infinity;
+          // Une chaîne manuelle sous son minimum, renforts présents compris (évolution 45 b) : elle s'arrête, comme un robot.
+          else if (R.chaine && !(n + ap.personnes >= R.mini) && !vide) dRest = Infinity;
           else if (!ap.personnes) dRest = n > 0 || vide ? rho * o.duree : Infinity;     // son effectif seul : la durée d'avant, telle quelle
           else dRest = rho * o.base / (n + ap.efficace);
           if (ap.personnes && Number.isFinite(dRest)) aide = true;
@@ -4599,7 +4613,8 @@
           // Pas assez de monde (un robot sous son minimum, une équipe sans personne) : une équipe qui
           // peut recevoir des renforts les attend, avant de prendre du matériel ou sa ligne.
           if (!Number.isFinite(duree) && R) {
-            const t0 = env.maintenant, arme = () => (a.type === 'robot' ? robotArme(R, env.maintenant) : apport(R, env.maintenant).personnes > 0);
+            // Un robot, une chaîne manuelle (évolution 45 b) : son minimum, renforts présents compris ; sinon, un renfort.
+            const t0 = env.maintenant, arme = () => (a.type === 'robot' || R.chaine ? robotArme(R, env.maintenant) : apport(R, env.maintenant).personnes > 0);
             R.attend = true; congedier(sansAttente ? R : null); repartir();
             const finAttente = sansAttente ? finPresence : finPoste;
             try {
@@ -4614,6 +4629,8 @@
                 fin: null, duree: null, attente, arret: 0, impossible: true, ...detail, pret: pretA }, rel);
               return;
             }
+            // Une chaîne que des renforts amènent à son minimum a tourné ce jour-là (évolution 45 b).
+            if (R.chaine) chainesArmees.add(a.id);
             attente += env.maintenant - t0;
           } else if (!Number.isFinite(duree)) {
             poser({ atelier: a.id, service: a.service, nom, classes: ids, debut: env.maintenant,
@@ -4722,6 +4739,13 @@
     }, 'mesure du sale');
 
     env.executer();
+
+    // Une chaîne manuelle que des renforts ont amenée à son minimum, ne serait-ce qu'une part de la journée (évolution
+    // 45 b), a tourné : elle n'est plus « à l'arrêt ». La journée montre ses arrêts.
+    for (const [id, avis] of arretsDeChaine) {
+      const i = chainesArmees.has(id) ? anomalies.indexOf(avis) : -1;
+      if (i >= 0) anomalies.splice(i, 1);
+    }
 
     // Le sale qui reste à la fin de la journée (évolution 6), vol par vol : ce que le banc rend à la
     // journée suivante (son `saleInitial`). Par vol : les vols qu'aucune équipe n'a lavés ; au débit :
