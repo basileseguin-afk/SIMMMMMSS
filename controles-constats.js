@@ -118,7 +118,7 @@
     'parcours-fournisseur': { objet: 'service', un: s => 'Le fournisseur ' + guill(s) + ' n’a aucune équipe pour certaines commandes.',
       compte: n => pl(n, 'fournisseur n’a', 'fournisseurs n’ont') + ' aucune équipe pour certaines commandes.',
       conseil: 'Ce service fournit des commandes sur leur chemin, mais aucune équipe n’y travaille pour elles : l’étape est sautée. Dans la fiche d’une commande, choisissez où elle se fournit, ou donnez une équipe au service.' },
-    'parcours-groupe': { objet: 'commandes', un: c => c + ' n’a pas d’équipe à plusieurs étapes.', compte: n => pl(n, 'commande n’a', 'commandes n’ont') + ' pas d’équipe à plusieurs étapes.',
+    'parcours-groupe': { objet: 'commandes', un: (c, p) => c + ' n’a pas d’équipe à ' + ((p.etapes || []).length > 1 ? p.etapes.length + ' étapes.' : 'plusieurs étapes.'), compte: n => pl(n, 'commande n’a', 'commandes n’ont') + ' pas d’équipe à plusieurs étapes.',
       conseil: 'Une commande sans équipe à plusieurs étapes de son chemin suit souvent un chemin qui n’est pas le sien. Donnez-lui un autre chemin, ou choisissez son équipe à chaque étape.' },
     'hors-parcours': { objet: 'equipe', un: (e, p) => e + ((p.classes || []).length > 1 ? ' a des commandes hors de leur chemin.' : ' a une commande hors de son chemin.'),
       compte: n => pl(n, 'équipe a', 'équipes ont') + ' des commandes hors de leur chemin.',

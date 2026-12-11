@@ -79,6 +79,15 @@ test('un groupe d’un seul objet le nomme ; un nom trop long pour la phrase, il
   assert.equal(K.points(deux, noms)[0].constat, '« Dressage » n’a pas de temps par vol.');
 });
 
+test('une commande sans équipe à plusieurs étapes : son constat dit combien', () => {
+  const trou = (service, classes) => ({ code: 'parcours-trou', service, classes, message: service });
+  const chemin = { id: 'complet', nom: 'Complet', defaut: true };
+  const trois = A.lister({ anomalies: ['cuisine', 'prepa', 'dotation'].map(s => trou(s, ['NEUF/YC'])), cheminDe: () => chemin });
+  assert.equal(K.points(trois, noms)[0].constat, 'NEUF · YC n’a pas d’équipe à 3 étapes.');
+  const deux = A.lister({ anomalies: ['cuisine', 'prepa', 'dotation'].map(s => trou(s, ['a/YC', 'b/YC'])), cheminDe: () => chemin });
+  assert.equal(K.points(deux, noms)[0].constat, '2 commandes n’ont pas d’équipe à plusieurs étapes.');
+});
+
 test('« C’est voulu » reste par objet ; le point ne compte que les compagnies qui ne le sont pas', () => {
   const l = A.lister({ anomalies: [
     { code: 'handling-sans', message: '2 vols EST : aucun handling ne charge cette compagnie.', compagnie: 'EST', service: 'quais', atelier: 'h1' },
