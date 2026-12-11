@@ -682,23 +682,23 @@
        "barres": [
         [
          "11",
-         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nÀ la chaîne : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
+         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nD’un bloc : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
         ],
         [
          "14",
-         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nÀ la chaîne : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
+         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nD’un bloc : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
         ],
         [
          "16",
-         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nÀ la chaîne : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
+         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nD’un bloc : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
         ],
         [
          "17",
-         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nÀ la chaîne : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
+         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nD’un bloc : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
         ],
         [
          "22",
-         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nÀ la chaîne : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
+         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nD’un bloc : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
         ]
        ],
        "avant": []
@@ -1211,23 +1211,23 @@
        "barres": [
         [
          "31",
-         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nÀ la chaîne : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
+         "NORD · Économie + NORD · Business + NORD · Premium\n03:00 → 04:33 (1 h 33)\nD’un bloc : Prépa 1 h 16 + Montage 12 h 36 de travail\nAttente : aucune\nMarge : 52 min"
         ],
         [
          "49",
-         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nÀ la chaîne : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
+         "SUD · Économie + SUD · Business\n04:33 → 05:57 (1 h 23)\nD’un bloc : Prépa 2 h 36 + Montage 8 h 46 de travail\nAttente : aucune\nRetard : 7 min"
         ],
         [
          "51",
-         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nÀ la chaîne : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
+         "EST · Équipage + SUD · Équipage\n05:57 → 06:40 (28 min, dont 15 min d’arrêt)\nD’un bloc : Prépa 50 min + Montage 3 h 04 de travail\nAttente : aucune\nRetard : 50 min"
         ],
         [
          "52",
-         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nÀ la chaîne : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
+         "OUEST · Économie + OUEST · Business + OUEST · Premium\n06:40 → 07:55 (1 h 15)\nD’un bloc : Prépa 1 h 45 + Montage 9 h 02 de travail\nAttente : aucune\nRetard : 1 h 20"
         ],
         [
          "59",
-         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nÀ la chaîne : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
+         "NORD · Équipage + NORD · Repas spéciaux + OUEST · Équipage + OUEST · Repas spéciaux + SUD · Repas spéciaux\n07:55 → 09:12 (1 h 17)\nD’un bloc : Prépa 2 h 29 + Montage 8 h 04 de travail\nAttente : aucune\nRetard : 3 h 47"
         ]
        ],
        "avant": []
