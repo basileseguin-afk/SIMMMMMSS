@@ -216,6 +216,19 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     thèmes, dont `--dv-arete` et `--dv-cie-…`), le `README.md` (ce qui se
     montre et d'où ça vient, le dessin, la fluidité, les tests) ; aucune
     nouvelle évolution.
+- **Retouche 52.3** (même branche ; les questions de la retouche 52.2,
+  tranchées par le chef de projet) :
+  - **(a) La branche par défaut fusionnée** (le prompt 51, 01ed63e), les deux
+    côtés gardés : trois conflits, ce journal, le cahier (les sections 39 et
+    40, dans l'ordre) et les empreintes d'`index.html` (le côté de la branche
+    par défaut, puis `node outils/empreinte.cjs`).
+  - **(b) La file serrée garde son dessus coloré.** `docs/decisions.md` le dit
+    dans la ligne du 2026-12-10 (« ou son dessus dans une file serrée, où le
+    voisin cache ses faces ») ; la légende du chariot aussi (« de loin, ou dans
+    une file serrée, son dessus »). Le cahier et `docs/DESIGN_SYSTEM.md` le
+    disaient déjà. Le budget de la page ne bouge pas (mesuré avant et après,
+    sur les deux unités fictives : 73 mots, 1 phrase, 12 boutons, rien à
+    déplier ; le titre de la légende n'est pas compté).
 
 ## 2026-12-10 — Retouche 51.1 : avec un calage, le calcul reste le premier chiffre de « Période »
 
