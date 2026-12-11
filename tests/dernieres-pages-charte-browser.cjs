@@ -496,11 +496,15 @@ async function reglages(page) {
 async function budgetControles(page, ou, verifierAtteinte) {
   await nav.aller(page, 'mu-pas'); await attendre(page, 300); await sansNotifs(page);
   await auBudget(page, 'mu-pas', ou + ', Contrôles');
+  // Évolution 43 (b) : un point par constat ; chaque avis est dans un point (les objets d'un point groupé, dans son panneau).
   const c = await page.evaluate(() => ({ avis: Sim.unite.avisMontres.length, points: document.querySelectorAll('#mu-pas .ct-point').length,
+    montres: Sim.unite.pointsMontres.length, dansUnPoint: Sim.unite.pointsMontres.flatMap(p => p.avis).sort((x, y) => x - y).join(','),
+    tous: Sim.unite.avisMontres.map((_, i) => i).join(','),
     replis: document.querySelectorAll('#mu-pas details, #mu-pas .ct-plus').length,
     colonnes: [...document.querySelectorAll('#mu-pas .ct-liste')].map(l => [getComputedStyle(l).overflowY, l.clientHeight > 0, l.scrollHeight > l.clientHeight + 1]) }));
   assert.equal(c.replis, 0, ou + ' : plus rien ne se replie');
-  assert.equal(c.points, c.avis, ou + ' : tous les points se lisent');
+  assert.equal(c.points, c.montres, ou + ' : tous les points se lisent');
+  assert.equal(c.dansUnPoint, c.tous, ou + ' : chaque avis est dans un point');
   assert.deepEqual(c.colonnes.map(x => x.slice(0, 2)), [['auto', true], ['auto', true], ['auto', true]], ou + ' : chaque colonne défile dans sa zone');
   if (verifierAtteinte) {
     assert.ok(c.colonnes.some(x => x[2]), ou + ' : une colonne au moins dépasse sa zone, et défile');
@@ -517,10 +521,16 @@ async function controles(page) {
   const t = await aide(page);
   for (const x of ['Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle.',
     '« Rien de bloquant » : le calcul se fait, et chaque commande a une équipe pour la préparer.']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
-  // Les textes des points sont ceux du registre, inchangés (ils seront raccourcis au prompt suivant).
-  const r = await page.evaluate(() => ({ registre: Sim.unite.avisMontres.map(p => [p.titre, p.detail || '']),
-    page: [...document.querySelectorAll('#mu-pas .ct-point .ct-corps')].map(c => [c.querySelector('b').textContent, (c.querySelector('span') || {}).textContent || '']) }));
-  assert.deepEqual(r.page, r.registre, 'chaque point dit ce que dit le registre');
+  // Évolution 43 (b) : chaque point dit son constat (le texte du registre est dans son panneau, derrière son « ? »).
+  const r = await page.evaluate(() => [...document.querySelectorAll('#mu-pas .ct-point')].map(li => ({
+    page: li.querySelector('.ct-corps b').textContent, constat: Sim.unite.pointsMontres.find(p => p.cle === li.dataset.ctCle).constat,
+    ailleurs: li.querySelectorAll('.ct-corps span').length })));
+  assert.ok(r.length > 0, 'des points');
+  for (const x of r) {
+    assert.equal(x.page, x.constat, 'chaque point dit son constat');
+    assert.ok(nMots(x.page) < 12, 'un constat tient en moins de douze mots : ' + x.page);
+    assert.equal(x.ailleurs, 0, 'le détail est derrière le « ? » : ' + x.page);
+  }
   // Sans point bloquant : la colonne le dit en peu de mots, et la page tient le budget.
   await page.evaluate(() => { const u = Sim.unite, avis = u.a.avis; u.a.avis = () => avis().filter(p => p.niveau !== 'bloquant'); u.rendrePas(); u.a.avis = avis; });
   await attendre(page, 150);

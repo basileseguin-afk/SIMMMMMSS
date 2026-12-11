@@ -38,18 +38,24 @@ const VolsExemple=require('./vols-exemple.cjs');
   //    personne ne prépare (bloquant).
   const pas=await page.locator('#mu-pas').innerText();
   assert.match(await page.locator('#mu-pas .ct-niveau.information').innerText(),/vols d’exemple[\s\S]*Voir dans Programme des vols/);
-  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/Vos services et leurs équipes/);
+  // (Évolution 43 b : l'étape « Vos services et leurs équipes » se lit par son constat, « N services ont un point à corriger. ».)
+  const SERVICES=/\d+ services ont un point à corriger\./;
+  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),SERVICES);
   assert.match(await page.locator('#mu-pas .ct-niveau.bloquant').innerText(),/ne sont préparées par aucune équipe/);
   assert.match(pas,/vols d’exemple/);
-  assert.match(pas,/Vos services et leurs équipes/);
+  assert.match(pas,SERVICES);
   assert.match(pas,/ne sont préparées par aucune équipe/);
 
   // 3. « Vos services et leurs équipes » mène à « Services et équipes » ; on y ouvre un service.
   //    (Correction 23 c : le point porte sur plusieurs services — un bouton par service, à son nom, qui ouvre sa fiche ;
   //    avant : un seul bouton, « Régler dans Services et équipes ».)
-  const aRegler=page.locator('#mu-pas .ct-point',{hasText:'Vos services et leurs équipes'}).locator('[data-ct-aller]');
+  //    (Évolution 43 b : un bouton sur la rangée, vers le premier service ; dans son panneau, un lien par service.)
+  const lePoint=page.locator('#mu-pas .ct-point',{hasText:SERVICES});
   const sesServices=await page.evaluate(()=>{const p=Sim.problemes.liste.find(x=>x.etape==='services');return {ids:p.services.slice(),noms:p.nomsServices.slice()};});
   assert.ok(sesServices.ids.length>=2);
+  assert.deepEqual(await lePoint.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent)),['Régler dans Services et équipes →']);
+  await lePoint.locator('[data-ct-aide]').click();await attendre(150);
+  const aRegler=page.locator('#ct-panneau [data-ct-aller]');
   assert.deepEqual(await aRegler.evaluateAll(bs=>bs.map(b=>b.textContent)),sesServices.noms.map(n=>n+' →'));
   await aRegler.first().click();await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-services');

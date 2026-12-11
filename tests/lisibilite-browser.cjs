@@ -76,13 +76,15 @@ const VolsExemple=require('./vols-exemple.cjs');
   await nav.aller(page,'u-lecture');await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas');
   assert.ok(await page.locator('#mu-pas .ct-niveau.information .ct-point').count()>=1,'les postes trop courts sont des résultats : une information');
-  assert.match(await page.locator('#mu-pas .ct-niveau.information').evaluate(e=>e.textContent),/le poste se termine avant la fin|après leur départ|ne sont pas lavé/);
+  // (Évolution 43 b : le constat de chaque sorte ; le texte du calcul, dans son panneau.)
+  assert.match(await page.locator('#mu-pas .ct-niveau.information').evaluate(e=>e.textContent),/(finit|finissent) après la fin du poste|ne lave pas tous les vols à temps|charge des vols en retard/);
   assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/À corriger\s*\d+/i);
   // Une étape du chemin sans case : un point à corriger, compté dans le badge.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;const p=st.parcours.find(x=>x.id==='ch');
     p.noeuds.push('dotation');p.liens.push({de:'cuisine',vers:'dotation'});}));await attendre();
   await nav.aller(page,'u-lecture');await attendre();
-  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/Dotation[\s\S]*aucune équipe ne l’y prépare/i);
+  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/Aucune équipe ne prépare l’étape « Dotation »\.|\d+ étapes de chemin n’ont aucune équipe\./);
+  assert.match(await nav.pointsAnciens(page),/Dotation[\s\S]*aucune équipe ne l’y prépare/i,'le texte d’avant, dans le panneau');
   assert.ok(+(await page.locator('#menu [data-entree="mu-pas"] .so-badge').textContent())>=1,'la pastille de « Contrôles » le compte');
 
   assert.deepEqual(errors,[],'aucune erreur de page');

@@ -92,7 +92,8 @@ const mots = s => String(s).trim().split(/\s+/).filter(m => !/^[:;—–]$/.test
     assert.deepEqual(await points(), [['chaine-minimum', 'corriger', ID, 'Montage : chaîne manuelle sans minimum pour tourner : saisissez-le. D’ici là, aucun minimum ne l’arrête.']]);
     await nav.aller(page, 'mu-pas'); await attendre();
     await page.evaluate(() => { const d = document.querySelector('#mu-pas details.ct-plus'); if (d) d.open = true; });
-    const point = page.locator('#mu-pas .ct-point').filter({ hasText: 'sans minimum pour tourner' }).first();
+    // Évolution 43 (b) : le constat à l'écran (avant : « Montage : chaîne manuelle sans minimum pour tourner : saisissez-le… »).
+    const point = page.locator('#mu-pas .ct-point').filter({ hasText: 'La chaîne Montage n’a pas de minimum pour tourner.' }).first();
     assert.equal(await point.locator('[data-ct-aller]').innerText(), 'Régler dans Services et équipes →');
     await point.locator('[data-ct-aller]').click(); await attendre(500);
     assert.deepEqual(await page.evaluate(() => [document.body.dataset.sous, document.activeElement.dataset.atChamp, !!document.activeElement.closest('[data-at="mo"]')]),

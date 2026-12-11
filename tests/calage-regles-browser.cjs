@@ -81,9 +81,12 @@ function classeur(dossier){
     await nav.aller(page,'j-periode');
     const periode=await page.locator('#pv-periode [data-pv-calage]').getAttribute('data-pv-calage');
     await nav.aller(page,'mu-pas');await page.waitForTimeout(200);
-    const controles=await page.$$eval(C+' .ct-point',l=>l.filter(li=>li.querySelector('[data-ct-page="rg-calage"]'))
-      .map(li=>({niveau:li.closest('[data-ct-niveau]').dataset.ctNiveau,titre:li.querySelector('.ct-corps>b').textContent.trim(),
-        detail:(li.querySelector('.ct-corps>span')||{textContent:''}).textContent.trim()})).filter(p=>/à refaire/.test(p.titre)));
+    // Évolution 43 (b) : le constat à l'écran ; ce qui a changé, dans le panneau du point (son « ? »).
+    const controles=await page.evaluate(C=>[...document.querySelectorAll(C+' .ct-point')].filter(li=>li.querySelector('[data-ct-page="rg-calage"]'))
+      .map(li=>{Sim.unite.ouvrirPanneau(li.dataset.ctCle);
+        const detail=[...document.querySelectorAll('#ct-panneau .ct-objet-texte')].map(e=>e.textContent.trim()).join(' | ');Sim.unite.fermerPanneau(false);
+        return {niveau:li.closest('[data-ct-niveau]').dataset.ctNiveau,titre:li.querySelector('.ct-corps>b').textContent.trim(),detail};})
+      .filter(p=>/à refaire/.test(p.titre)),C);
     return {rangee,panneau,refaire,periode,controles};
   };
   const aJour=(e,quand)=>{
@@ -116,7 +119,8 @@ function classeur(dossier){
   assert.match(apres.rangee,/à refaire/);
   assert.equal(apres.panneau,'À refaire : les règles d’import ont changé.');
   assert.equal(apres.periode,'a-refaire');
-  assert.deepEqual(apres.controles,[{niveau:'corriger',titre:'Le calage utilisé, « '+calage.nom+' », est à refaire',detail:'Les règles d’import ont changé.'}]);
+  const aRefaire='Le calage utilisé, « '+calage.nom+' », est à refaire.';
+  assert.deepEqual(apres.controles,[{niveau:'corriger',titre:aRefaire,detail:aRefaire+' Les règles d’import ont changé.'}]);
   await changer('ZZT');
   assert.deepEqual(await lire('ory-import-winrest-v1'),regles,'la règle est remise : les règles d’avant');
   aJour(await etat(calage.id),'la règle remise');

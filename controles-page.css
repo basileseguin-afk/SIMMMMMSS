@@ -67,3 +67,28 @@ body[data-sous="mu-pas"] #view-ateliers>#mu-pas{flex:1 1 0;min-height:320px;disp
 .notif-aller{flex:none;min-height:var(--ds-h-compact);padding:0 10px;border:0;border-radius:var(--ds-r-2);background:none;
   font:inherit;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);text-decoration:underline;cursor:pointer}
 .notif-aller:hover{background:var(--ds-survol)}
+
+/* Évolution 43 (b) : un point dit son constat ; son « ? » ouvre, à côté (règle 7), le conseil et la liste de ses objets.
+   Le panneau est celui des autres pages (#workspace>.page-aide, visuel.css) : la page mère reste visible. */
+body.avec-panneau-controle #workspace.app{grid-template-columns:minmax(0,1fr) minmax(320px,34%)}
+body.avec-panneau-controle #workspace>.workbench{display:none}
+@media (max-width:860px){body.avec-panneau-controle #workspace.app{grid-template-columns:minmax(0,1fr)}}
+.ct-aide{min-width:28px;justify-content:center;font-weight:var(--ds-g-fort)}
+/* Le constat, et son « ? » au bout de la ligne. */
+.ct-corps.ct-constat{grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
+.ct-constat>.ct-aide{align-self:start;margin-top:-2px}
+.ct-aide[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
+/* Le point dont le panneau est ouvert : la rangée choisie, sur le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
+.ct-point:has(.ct-aide[aria-pressed="true"]){margin:0 -14px;padding-left:11px;padding-right:14px;border-left:3px solid var(--ds-accent);background:var(--ds-accent-pale)}
+.ct-panneau .vp-regles-tete h2{font-size:var(--ds-t-16)}
+.ct-niveau-dit{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.ct-conseil{margin:0;color:var(--ds-texte-1)}
+.ct-precision{margin:0}
+.ct-objets-titre{margin:4px 0 0;font-size:var(--ds-t-14);color:var(--ds-texte-1)}
+/* La liste des objets : une liste plate (règle 11), un seul cadre, une rangée par objet, son lien et ses gestes au bout. */
+.ct-objets{list-style:none;margin:0;padding:0;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);background:var(--ds-surface-1)}
+.ct-objets>.ct-objet{padding:8px 12px;font-size:var(--ds-t-13);line-height:1.4}
+.ct-objets>.ct-objet+.ct-objet{border-top:1px solid var(--ds-bordure)}
+.ct-objet-texte{display:block;color:var(--ds-texte-1);overflow-wrap:anywhere}
+.ct-objet .ct-gestes{margin-top:6px;align-items:center}
+.ct-objet .ct-lien{display:inline-flex;align-items:center;min-height:24px;padding-inline:0;text-align:left}

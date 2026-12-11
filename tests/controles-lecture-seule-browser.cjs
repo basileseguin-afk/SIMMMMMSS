@@ -41,11 +41,19 @@ const C='#mu-pas';
  const lire=()=>page.evaluate(sel=>{const box=document.querySelector(sel);
    return {etat:box.querySelector('.ct-calcul').textContent.trim(),colonnes:[...box.querySelectorAll('[data-ct-niveau]')].map(c=>[c.dataset.ctNiveau,c.querySelector('h3 .ct-n').textContent,c.querySelector('.ct-dit').textContent]),
      points:[...box.querySelectorAll('.ct-point')].map(p=>({niveau:p.closest('[data-ct-niveau]').dataset.ctNiveau,titre:p.querySelector('.ct-corps>b').textContent,detail:(p.querySelector('.ct-corps>span')||{textContent:''}).textContent,
-       boutons:[...p.querySelectorAll('button')].map(b=>b.textContent.trim())}))};},C);
- /** Les boutons des points : où ils mènent, s'ils sont grisés, leur raison. */
- const boutons=()=>page.evaluate(sel=>[...document.querySelectorAll(sel+' .ct-point button')].map(b=>{const r=b.getAttribute('aria-describedby'),n=r?document.getElementById(r):null;
-   return {texte:b.textContent.trim(),page:b.dataset.ctPage||null,voulu:b.dataset.ctVoulu||null,gris:b.disabled,raison:n?n.textContent:null,
-     raisonVue:!!n&&(n.getClientRects().length>0||!!n.closest('details:not([open])')),taille:n?parseFloat(getComputedStyle(n).fontSize):null,memePoint:!!n&&n.closest('.ct-point')===b.closest('.ct-point')};}),C);
+       boutons:[...p.querySelectorAll('button:not([data-ct-aide])')].map(b=>b.textContent.trim())}))};},C);
+ /** Les boutons des points : où ils mènent, s'ils sont grisés, leur raison. Évolution 43 (b) : ceux des rangées (sans le
+  *  « ? », qui ouvre le panneau et n'est jamais grisé), puis ceux du panneau de chaque point (la liste de ses objets, avec
+  *  « C'est voulu » d'un point groupé), le panneau ouvert le temps de les lire. */
+ const boutons=()=>page.evaluate(sel=>{
+   const lu=(b,ou,dans)=>{const r=b.getAttribute('aria-describedby'),n=r?document.getElementById(r):null;
+     return {ou,texte:b.textContent.trim(),page:b.dataset.ctPage||null,voulu:b.dataset.ctVoulu||null,gris:b.disabled,raison:n?n.textContent:null,
+       raisonVue:!!n&&(n.getClientRects().length>0||!!n.closest('details:not([open])')),taille:n?parseFloat(getComputedStyle(n).fontSize):null,memePoint:!!n&&n.closest(dans)===b.closest(dans)};};
+   const rangees=[...document.querySelectorAll(sel+' .ct-point button:not([data-ct-aide])')].map(b=>lu(b,'rangee','.ct-point'));
+   const panneaux=[...document.querySelectorAll(sel+' [data-ct-aide]')].flatMap(a=>{Sim.unite.ouvrirPanneau(a.dataset.ctAide);
+     return [...document.querySelectorAll('#ct-panneau .ct-objet button')].map(b=>lu(b,'panneau','.ct-objet'));});
+   Sim.unite.fermerPanneau(false);
+   return rangees.concat(panneaux);},C);
  const pastille=()=>page.evaluate(()=>{const b=document.querySelector('#menu [data-entree="mu-pas"] .so-badge');return b?[b.textContent,b.title,b.closest('[data-bloc]').dataset.bloc]:null;});
  const menu=()=>page.locator('#menu .menu-bloc').evaluateAll(bs=>bs.map(b=>[b.dataset.bloc,b.hasAttribute('data-ferme'),[...b.querySelectorAll('[data-sous-onglet]')].map(e=>e.querySelector('span').textContent)]));
  const tete=()=>page.evaluate(()=>{const a=document.getElementById('ariane-partie');return [document.getElementById('tete-partie').textContent,document.getElementById('tete-titre').textContent,a.textContent,a.dataset.page];});
@@ -75,6 +83,7 @@ const C='#mu-pas';
   for(const c of pageAvant.colonnes)assert.ok(+c[1]>=1,c[0]+' : au moins un point');
   const voulus=boutonsAvant.filter(b=>b.voulu).length;
   assert.ok(voulus>=2,'des « C’est voulu » : '+voulus);
+  assert.ok(boutonsAvant.filter(b=>b.voulu).every(b=>b.ou==='panneau'),'les compagnies sans handling font un point groupé : « C’est voulu » est dans son panneau');
   assert.ok(boutonsAvant.some(b=>b.page==='mu-services')&&boutonsAvant.some(b=>b.page==='mu-flux')&&boutonsAvant.some(b=>b.page==='j-chiffres'),'des boutons vers « Services et équipes », « Chemins » et la Synthèse');
   assert.deepEqual(boutonsAvant.filter(b=>b.gris||b.raison!==null),[],'hors lecture seule : aucun bouton grisé, aucune raison');
   assert.equal(await page.locator(C+' .ct-raison').count(),0);
@@ -88,7 +97,9 @@ const C='#mu-pas';
   assert.deepEqual(await menu(),[['accueil',false,[]],['lire',false,['Synthèse','En direct','Planning','Détails','Comparer','Contrôles']],['regler',true,[]]]);
   assert.equal((await page.locator('#menu [data-bloc=regler] .menu-ferme').innerText()).trim(),MOT);
   assert.deepEqual(await pastille(),[pastilleAvant[0],pastilleAvant[1],'lire'],'sa pastille : le même nombre, le même détail');
-  assert.ok(+pastilleAvant[0]>=9,'elle compte les points bloquants et à corriger : '+pastilleAvant[0]);
+  // (Évolution 43 b : un point par constat ; avant, ≥ 9 avis.)
+  assert.equal(+pastilleAvant[0],await page.evaluate(()=>OrlyAvis.compte(Sim.pointsDeControles())),'elle compte les points bloquants et à corriger : '+pastilleAvant[0]);
+  assert.ok(+pastilleAvant[0]>=5,'elle compte les points bloquants et à corriger : '+pastilleAvant[0]);
   assert.deepEqual(await page.locator('#menu [data-entree="mu-pas"]').evaluate(e=>[e.classList.contains('actif'),e.getAttribute('aria-selected'),e.disabled]),[true,'true',false],'son entrée est marquée');
   // Le fil d'Ariane et le surtitre suivent le menu : « Lire », qui mène à la Synthèse.
   assert.deepEqual(await tete(),['Lire','Contrôles','Lire','j-chiffres']);
@@ -136,7 +147,7 @@ const C='#mu-pas';
     assert.ok(b.memePoint&&b.raisonVue,b.texte+' : la raison est dans son point, à l’écran');
     assert.ok(b.taille>=13,b.texte+' : la raison fait 13 px au moins');
   }
-  assert.ok(etat.filter(b=>b.gris&&/^Régler dans /.test(b.texte)).length>=7,'les « Régler dans… »');
+  assert.ok(etat.filter(b=>b.gris&&/^Régler dans /.test(b.texte)).length>=4,'les « Régler dans… »');
   assert.equal(etat.filter(b=>b.gris&&b.voulu).length,voulus,'tous les « C’est voulu »');
   // (Évolution 26 e : avec la liste, les vols d'exemple des compagnies hors de la liste ne comptent plus — ni leur plonge,
   // ni ses points ; il en reste deux.)
@@ -162,7 +173,7 @@ const C='#mu-pas';
   await ouvrir();
   // Grisés de force rendus cliquables (ce qu'aucun geste de la page ne fait) : la page ne règle rien quand même.
   await page.evaluate(sel=>{const plus=document.querySelector(sel+' .ct-plus');if(plus)plus.open=true;},C);
-  const forces=await page.locator(C+' .ct-point button:disabled').count();
+  let forces=await page.locator(C+' .ct-point button:disabled').count();
   for(let i=0;i<forces;i++){
     await ouvrir();
     await page.evaluate(([sel,i])=>{const b=[...document.querySelectorAll(sel+' .ct-point button')].filter(x=>x.disabled||x.dataset.clForce)[i];if(!b)return;b.disabled=false;b.dataset.clForce='1';b.click();},[C,i]);
@@ -170,6 +181,21 @@ const C='#mu-pas';
     assert.equal(await sous(),'mu-pas','un bouton grisé, cliqué de force, n’ouvre pas de page de réglage');
     await page.evaluate(()=>Sim.unite.rendrePas());
   }
+  // Évolution 43 (b) : ceux du panneau de chaque point aussi, « C'est voulu » compris.
+  const cles=await page.locator(C+' [data-ct-aide]').evaluateAll(l=>l.map(a=>a.dataset.ctAide));
+  for(const cle of cles){
+    await ouvrir();
+    const n=await page.evaluate(c=>{Sim.unite.ouvrirPanneau(c);return document.querySelectorAll('#ct-panneau .ct-objet button:disabled').length;},cle);
+    for(let i=0;i<n;i++){
+      await ouvrir();
+      await page.evaluate(([c,i])=>{Sim.unite.ouvrirPanneau(c);const b=[...document.querySelectorAll('#ct-panneau .ct-objet button:disabled')][i];if(!b)return;b.disabled=false;b.click();},[cle,i]);
+      await attendre(60);
+      assert.equal(await sous(),'mu-pas','un bouton grisé du panneau, cliqué de force, n’ouvre pas de page de réglage');
+      forces++;
+    }
+  }
+  await page.evaluate(()=>Sim.unite.fermerPanneau(false));
+  assert.equal(forces,etat.filter(b=>b.gris).length,forces+' boutons grisés essayés de force : tous');
   assert.ok(forces>=9,forces+' boutons grisés essayés de force');
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.sansChargement||[]),[],'« C’est voulu » n’a rien retenu');
   assert.equal(await page.evaluate(()=>document.body.dataset.lecture),'seule');
@@ -200,8 +226,9 @@ const C='#mu-pas';
   await page.locator(C+' [data-ct-page="mu-flux"]').first().click();await attendre(400);
   assert.equal(await sous(),'mu-flux');
   await nav.aller(page,'mu-pas');await attendre(300);
-  const cie=await page.locator(C+' [data-ct-voulu]').first().getAttribute('data-ct-voulu');
-  await page.locator(C+' [data-ct-voulu]').first().click();
+  await page.locator(C+' .ct-point',{hasText:'Aucun handling ne charge'}).locator('[data-ct-aide]').click();await attendre(200);
+  const cie=await page.locator('#ct-panneau [data-ct-voulu]').first().getAttribute('data-ct-voulu');
+  await page.locator('#ct-panneau [data-ct-voulu]').first().click();
   await page.waitForFunction(c=>(Sim.ateliers.state.sansChargement||[]).includes(c),cie);
   assert.notEqual(await donnees(),avant);
 

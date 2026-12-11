@@ -57,7 +57,9 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   const lePoint=async()=>{
     await nav.aller(page,'mu-pas');await attendre(250);
     const p=page.locator(POINT,{hasText:'Votre liste des compagnies'});
-    return {n:await p.count(),titre:await p.count()?(await p.locator('b').first().textContent()).trim():'',
+    // Évolution 43 (b) : à l'écran, le constat ; le texte d'avant (le nombre de compagnies trouvées), dans son panneau.
+    const n=await p.count(),pan=n?await nav.panneauControle(page,p.first()):null;
+    return {n,constat:n?(await p.locator('b').first().textContent()).trim():'',titre:pan?pan.objets.join(' | '):'',
       aller:await p.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent.trim())),
       gestes:await p.locator('[data-ct-action]').evaluateAll(bs=>bs.map(b=>[b.dataset.ctAction,b.textContent.trim()])),locator:p};
   };
@@ -72,6 +74,7 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   assert.equal(REGLAGES.length,8);
   const point=await lePoint();
   assert.equal(point.n,1,'un point, en information');
+  assert.equal(point.constat,'Votre liste des compagnies n’est pas encore faite.');
   assert.equal(point.titre,'Votre liste des compagnies n’est pas encore faite : 8 compagnies trouvées dans vos réglages.');
   assert.deepEqual(point.gestes,[['faire-liste','En faire ma liste']],'le geste est là');
   assert.deepEqual(point.aller,[],'plus de bouton vers « Programme des vols »');

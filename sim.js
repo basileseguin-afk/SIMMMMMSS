@@ -1058,10 +1058,22 @@ function renderLectureLiens(){
 /* La pastille du menu (évolution 22 a) : une seule, sur l'entrée « Contrôles » — le nombre des problèmes (bloquants et à
  * corriger) de toute l'unité. Il dérive du registre (avis.js) : un seul compte, partout (refonte du 08/10) ; une
  * information n'y compte pas (évolution 19 d). Les autres entrées n'en portent plus. */
+/* Évolution 43 (b) : elle compte les points que « Contrôles » montre en « Bloquant » et « À corriger » — un point par
+ * constat (controles-constats.js) ; les autres pages comptent toujours le registre. */
 function badgeOnglet(cle){
   if(cle!=='mu-pas'||!Sim.problemes)return null;
-  const pb=Sim.problemes.liste.filter(OrlyAvis.estProbleme);
+  const pb=pointsDeControles().filter(OrlyAvis.estProbleme);
   return pb.length?{n:pb.length,ton:OrlyAvis.ton(pb),titre:OrlyAvis.resume(pb)}:null;
+}
+/** Les points que « Contrôles » montre (évolution 43 b) : le registre, un point par constat. */
+function pointsDeControles(){
+  const l=Sim.problemes?Sim.problemes.liste:[];
+  return window.OrlyConstats?OrlyConstats.points(l,nomsDesControles()):l;
+}
+/** De quoi nommer l'objet d'un point de « Contrôles » : une équipe, un service, une commande (évolution 43 b). */
+function nomsDesControles(){
+  const ats=(Sim.ateliers&&Sim.ateliers.state.ateliers)||[];
+  return {nomEquipe:id=>(ats.find(a=>a.id===id)||{}).nom||id,nomService:id=>nomDeService(id),libelle:id=>MoteurProduction.libelleClasse(id)};
 }
 /* Les sources du registre des problèmes : celles que le site montre déjà
  * ailleurs (contrôles du calcul, services supprimés encore cités, liens de
@@ -1116,7 +1128,9 @@ function sourcesProblemes(){
   // qui se lisait dans « Points à regarder ici » sur « Chemins » : des points, chacun avec son geste (ateliers.js).
   const anciens=Sim.ateliers&&Sim.ateliers.pointsAnciens?Sim.ateliers.pointsAnciens():[];
   // Évolution 38 (PROMPT 45f) : un décalage des vols qui n'est pas nul se lit dans « Contrôles » (une information).
-  const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift})].filter(Boolean):[];
+  // Évolution 43 (b) : « Repas prêts … avant le départ » qui ne vaut pas 45 min se lit aussi (une information).
+  const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift}),
+    OrlyHorairesVols.pointDelai?OrlyHorairesVols.pointDelai({delaiChargement:CFG.loadDelay}):null].filter(Boolean):[];
   return avecSitePret({points:pointsDesCompagnies().concat(anciens,horaires),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
@@ -1641,6 +1655,8 @@ function initUnite(){
     commande:(id,vise)=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirFiche(id,vise);},
     // En lecture seule (évolution 23 d), « Contrôles » se lit : ses boutons vers un réglage sont grisés, avec leur raison.
     verrou:()=>lectureSeule, ferme:id=>pageFermee(id), motFerme:window.OrlyLectureSeule?OrlyLectureSeule.MOT:undefined,
+    // Évolution 43 (b) : de quoi nommer l'objet d'un point ; son panneau à côté ferme le « ? » de la page (un seul panneau).
+    noms:nomsDesControles, fermerAutres:()=>ouvrirPageAide(false),
     notify:toast
   });
   // Le temps de travail d'un service se règle aussi dans sa fiche.
@@ -1795,6 +1811,8 @@ function ouvrirPageAide(oui){
   const etapes=document.getElementById('page-aide-etapes');
   if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
   if(o&&typeof ouvrirReglesImport==='function'){ouvrirReglesImport(false);ouvrirRapportImport(false);}
+  // Évolution 43 (b) : le panneau d'un point de « Contrôles » se ferme aussi.
+  if(o&&Sim.unite&&Sim.unite.panneauOuvert&&Sim.unite.fermerPanneau)Sim.unite.fermerPanneau(false);
   // Sur « En direct », l'aide prend la place de « En ce moment » et de « Disposer les zones » : un seul panneau à côté
   // (le bouton « En ce moment › » le dit, direct-panneau.js).
   if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
@@ -5590,6 +5608,8 @@ Sim.reponses = reponsesDuJour;
 Sim.essais = essaisRetenus;
 // Le plan rejoué (évolution 14 b) : les services dessinés, la boîte de chacun, les bornes du plan.
 Sim.planRejoue = { zones:zonesDessinees, boite:id => (zoneEls[id] ? { ...zoneEls[id].b } : null), bornes:bornesDuPlan, existe:id => !!zoneParId(id) };
+// Les points de « Contrôles » (évolution 43 b) : le registre, un point par constat ; la pastille du menu les compte.
+Sim.pointsDeControles = pointsDeControles;
 window.Sim = Sim;
 /* Un démarrage qui ne va pas au bout (des données enregistrées que le calcul
  * ne sait pas relire, une boucle sans fin) laisse sa marque : au chargement

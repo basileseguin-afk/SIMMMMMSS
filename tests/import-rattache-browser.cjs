@@ -17,7 +17,9 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
 const CSV_ECO=F.volsCsv().replace(/\n?$/,'\n')+'EC101,ECO,PETIT,DEP,09:40,,0,0,90,3,0\nEC100,ECO,PETIT,RET,,08:20,0,0,90,3,0\n';
-const TITRE='ECO : 2 vols de l’import ne sont dans aucune compagnie de votre liste';
+// Évolution 43 (b) : le constat du point (avant : « ECO : 2 vols de l’import ne sont dans aucune compagnie de votre liste »,
+// qui se lit maintenant dans son panneau).
+const TITRE='La compagnie ECO de l’import n’est pas dans votre liste.';
 const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
 
 (async()=>{
@@ -65,6 +67,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','le bouton de la notification mène à « Contrôles »');
   assert.equal(await point().count(),1,'un point à corriger : '+TITRE);
   assert.equal(await point().evaluate(e=>e.closest('[data-ct-niveau]').dataset.ctNiveau),'corriger');
+  assert.match((await nav.panneauControle(page,point())).objets.join(' | '),/^ECO : 2 vols de l’import ne sont dans aucune compagnie de votre liste/,'le texte d’avant, dans son panneau');
   assert.deepEqual(await point().locator('button[data-ct-action]').evaluateAll(l=>l.map(b=>b.textContent)),['L’ajouter','L’ignorer']);
   assert.equal(texte(await point().locator('label.ct-choix span').textContent()),'La rattacher à…');
   assert.deepEqual(await point().locator('select[data-ct-action="rattacher"] option').evaluateAll(l=>l.map(o=>o.textContent)),['choisir…','EST','NORD','OUEST','SUD','ZEN'],'les compagnies de la liste');
@@ -129,7 +132,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
   assert.deepEqual((await reglesImport()).compagnies,{NORD:'BOREAL'});
   assert.equal(await pax('BOREAL/YC'),nordAvant,'ses vols comptent pour BOREAL');
   await controles();
-  assert.equal(await page.locator('#mu-pas .ct-point',{hasText:'NORD :'}).count(),0,'aucun vol de NORD à rattacher');
+  assert.equal(await page.locator('#mu-pas .ct-point',{hasText:'La compagnie NORD de l’import'}).count(),0,'aucun vol de NORD à rattacher');
   await annulerLaNotif('s’appelle maintenant BOREAL');
   assert.equal(await reglesImport(),null,'« Annuler » : les règles d’avant');
   assert.deepEqual((await exporter('renomme-annule.json')).contenu,apresImport.contenu,'renommer puis « Annuler » : la sauvegarde d’avant');
@@ -143,7 +146,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
   assert.equal(await p2.locator('.notifs .notif',{hasText:'rattach'}).count(),0,'sans liste : pas de notification de rattachement');
   assert.doesNotMatch(texte(await p2.locator('#import-report').textContent()),/rattach/,'sans liste : le compte rendu d’avant');
   await nav.aller(p2,'mu-pas');await p2.waitForTimeout(300);
-  assert.equal(await p2.locator('#mu-pas .ct-point',{hasText:'de l’import ne'}).count(),0,'sans liste : aucun point');
+  assert.equal(await p2.locator('#mu-pas .ct-point',{hasText:'de l’import n'}).count(),0,'sans liste : aucun point');
   await sans.close();
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
