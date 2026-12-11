@@ -290,13 +290,19 @@
       chiffre('cale', 'Avec le calage', nombre(aa.cale, 1), 'ETP', 'd’après les heures réelles'),
       chiffre('ecart', 'Écart du calage', signe(aa.ecart), 'ETP', pct(aa.part, 1, true) + ' par rapport aux temps par vol')].join('')}</div>`;
   }
+  /**
+   * Le verdict d'un critère : sa marque (✓, ✗ : jamais la couleur seule) et ses mots, à la couleur d'état de la liste des
+   * calages de la page « Calage » (`.ca-etat`, calage-page.css : « tient » `ok`, « ne tient pas » `non` ; évolution 44 c),
+   * la même que dans l'en-tête de la page.
+   */
+  const verdictDuCritere = t => (t === null ? '—' : `<span class="pv-marque pv-m-${t ? 'tient' : 'tient-pas'}" aria-hidden="true"></span><span class="ca-etat ${t ? 'ok' : 'non'}">${t ? 'tient' : 'ne tient pas'}</span>`);
   /** « Ce calage, jugé sur vos mois passés » : ses trois critères en barres (la zone admise, un repère), « Voir ce calage → ». */
   function blocDuVerdict(d, criteres) {
     const rangee = c => `<li class="pv-rangee pv-critere" data-critere="${c.code}" data-tient="${c.tient === null ? '' : c.tient}">
         <span class="pv-c-nom">${esc(c.nom)}</span>
         <span class="pv-c-barre" role="img" aria-label="${esc(c.nom + ' : ' + valeurDuCritere(c) + ', admis ' + zoneDuCritere(c))}">${PG().barreDuCritere(c)}</span>
         <span class="pv-c-valeur">${esc(valeurDuCritere(c))}</span><span class="pv-c-zone">admis : ${esc(zoneDuCritere(c))}</span>
-        <span class="pv-c-verdict">${c.tient === null ? '—' : `<span class="pv-marque pv-m-${c.tient ? 'tient' : 'tient-pas'}" aria-hidden="true"></span>${c.tient ? 'tient' : 'ne tient pas'}`}</span></li>`;
+        <span class="pv-c-verdict">${verdictDuCritere(c.tient)}</span></li>`;
     return `<section class="pv-bloc pv-verdict" aria-labelledby="pv-t-verdict">
       <div class="pv-bloc-tete"><h3 class="pv-titre" id="pv-t-verdict">Ce calage, jugé sur vos mois passés</h3>
         <a href="#" class="lien-discret" data-pv="voir-calage" data-calage="${esc(d.id)}">Voir ce calage →</a></div>

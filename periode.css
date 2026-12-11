@@ -358,7 +358,7 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 /* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------------- */
 /* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le simulé des groupes, « aux temps par vol » (évolution 44 b), au bleu du
    calcul (--ds-d1, des tirets), le résultat calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue
-   d'ensemble ; ce que le calage ajoute en --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
+   d'ensemble ; ce que le calage ajoute en --ds-d4, ce qu'il retire en gris ; la marque « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
 .pv-chiffres-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-d1)}
 .pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d3)}
@@ -374,6 +374,8 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-c-barre{line-height:0}
 .pv-c-valeur{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-c-zone{color:var(--ds-texte-2)}
+/* Le verdict d'un critère : ses mots à la couleur d'état de la page « Calage » (.ca-etat, calage-page.css ; évolution 44 c) ;
+   la marque et le repère de la barre gardent les leurs. */
 .pv-c-verdict{display:inline-flex;align-items:center;gap:8px;color:var(--ds-texte-1);white-space:nowrap}
 .pvg-axe{stroke:var(--ds-bordure-forte);stroke-width:1}
 .pvg-zone{fill:color-mix(in srgb,var(--ds-ok) 26%,transparent);stroke:var(--ds-ok);stroke-width:1}
