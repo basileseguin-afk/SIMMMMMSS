@@ -1013,12 +1013,13 @@
 
     /**
      * Les deux bornes d'une chaîne manuelle (évolution 42), avec les mots du robot : « Minimum pour tourner » —
-     * obligatoire, vide et marqué « à saisir » tant qu'il ne l'est pas — et « Postes de travail », facultatifs.
+     * obligatoire, 1 au moins, vide et marqué « à saisir » tant qu'il ne l'est pas — et « Postes de travail », facultatifs.
+     * Un minimum de 0 venu d'une sauvegarde (évolution 45 a) se montre tel quel, marqué « à saisir » : il reste à compléter.
      */
     bornesDeLaChaine(a) {
       const min = Number.isInteger(a.personnesMin) ? a.personnesMin : null;
-      return `<label title="${AIDE_MIN_CHAINE}">Minimum pour tourner${avecUnite(`<input type="number" min="0" max="999" step="1" value="${min ?? ''}"
-            placeholder="à saisir" data-at-champ="personnesMin"${min === null ? ' class="at-a-saisir"' : ''}>`, 'pers.')}</label>
+      return `<label title="${AIDE_MIN_CHAINE}">Minimum pour tourner${avecUnite(`<input type="number" min="1" max="999" step="1" value="${min ?? ''}"
+            placeholder="à saisir" data-at-champ="personnesMin"${min === null || min < 1 ? ' class="at-a-saisir"' : ''}>`, 'pers.')}</label>
           <label title="${AIDE_POSTES_CHAINE}">Postes de travail${avecUnite(`<input type="number" min="1" max="999" step="1" value="${Number.isInteger(a.personnesMax) ? a.personnesMax : ''}" placeholder="sans limite" data-at-champ="personnesMax">`, 'pers.')}</label>`;
     }
 
@@ -1736,8 +1737,9 @@
             break;
           }
           case 'personnesMin': {
-            // Une chaîne manuelle (évolution 42) : son minimum est obligatoire, et saisi — ni vide, ni deviné.
-            if (estChaine(a) && !/^\s*\d{1,3}\s*$/.test(String(v))) throw new Error(String(v).trim() ? 'Minimum pour tourner : un nombre entier de personnes, 0 ou plus.' : 'Minimum pour tourner : à saisir, un nombre entier de personnes.');
+            // Une chaîne manuelle (évolution 42) : son minimum est obligatoire, et saisi — ni vide, ni deviné ; 1 au moins
+            // (évolution 45 a) : une chaîne qui tournerait à 0 personne n'a pas de sens.
+            if (estChaine(a) && !(/^\s*\d{1,3}\s*$/.test(String(v)) && parseInt(v, 10) >= 1)) throw new Error(String(v).trim() ? 'Minimum pour tourner : un nombre entier de personnes, 1 ou plus.' : 'Minimum pour tourner : à saisir, un nombre entier de personnes.');
             const n = Math.max(0, parseInt(v, 10) || 0);
             // Entre son minimum et ses postes de travail (évolution 21 b) : le minimum ne passe pas au-dessus.
             if (Number.isInteger(a.personnesMax) && n > a.personnesMax) throw new Error('Minimum pour tourner : au plus ses postes de travail (' + a.personnesMax + '). Augmentez-les d’abord, ou videz-les.');

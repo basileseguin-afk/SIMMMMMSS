@@ -200,9 +200,32 @@ test('sans minimum saisi : un avis à corriger, et le calcul de l’équipe qui 
 });
 
 test('un minimum qui n’est pas un entier positif est refusé, comme celui du robot', () => {
-  const r = jouer([chaine({ personnesMin: 1.5 })]);
-  assert.equal(r.ok, false);
-  assert.ok(codes(r).includes('personnesMin'));
+  for (const m of [1.5, 0.5]) {
+    const r = jouer([chaine({ personnesMin: m })]);
+    assert.equal(r.ok, false, String(m));
+    assert.ok(codes(r).includes('personnesMin'), String(m));
+  }
+});
+
+/* ---- évolution 45 (a) : le minimum vaut 1 au moins -------------------------------------------------------------------- */
+
+test('évolution 45 (a) : un minimum sous 1 n’est pas accepté — à compléter, comme sans minimum, et le calcul se fait', () => {
+  // Une sauvegarde peut porter 0 (la fiche le refuse depuis l'évolution 45) ; un fichier, un nombre négatif.
+  const { anomalies: a2, ...avant } = jouer([equipe({ personnes: 2 })]);
+  for (const m of [0, -2]) {
+    const r = jouer([chaine({ personnes: 2, personnesMin: m })]);
+    assert.equal(r.ok, true, m + ' : le calcul se fait');
+    assert.deepEqual(r.anomalies.filter(a => /^chaine-|^personnesMin$/.test(a.code)).map(a => [a.code, a.atelier, a.message]),
+      [['chaine-minimum', 'pr', 'Prépa : chaîne manuelle avec un minimum de ' + m + ' pour tourner : saisissez-en un, 1 au moins. D’ici là, aucun minimum ne l’arrête.']]);
+    const { anomalies: a1, ...sans } = r;
+    assert.equal(json(sans), json(avant), m + ' : la journée de l’équipe qui prépare, sans borne');
+    assert.deepEqual(a1.filter(a => a.code !== 'chaine-minimum'), a2);
+    assert.equal(P.minimumDeLaChaine(chaine({ personnesMin: m })), null, 'pas un minimum');
+  }
+  // Calculée, un minimum de 0 ne relève pas son effectif : 2 vols × 60 min ÷ 420 min, 1 personne.
+  assert.equal(jouer([chaine({ personnesMin: 0 })], { effectifCalcule: ['prepa'] }).effectifs.pr.personnes, 1);
+  // 1 est un minimum : la borne joue, sans avis.
+  assert.deepEqual(codes(jouer([chaine({ personnes: 2, personnesMin: 1 })])).filter(c => /^chaine-/.test(c)), []);
 });
 
 /* ---- l'équipe gardée : la marque et ses deux bornes passent la validation ------------------------------------------- */

@@ -637,12 +637,13 @@
    * équipe qui prépare (`type: 'manuel'`), marquée `tapis: true` : elle avance
    * au temps par vol, et chaque personne en plus la fait aller plus vite. Elle
    * a les deux bornes du robot :
-   *   personnesMin — le minimum pour tourner. Sous ce nombre (son effectif, pas
-   *                  les présents à chaque instant : une pause ne l'arrête pas),
-   *                  elle ne tourne pas ce jour-là et ses commandes ne se font
-   *                  pas ; calculée, son effectif est au moins ce nombre dès
-   *                  qu'elle a du travail. Il n'a pas de valeur par défaut :
-   *                  tant qu'il manque, un avis à corriger le dit, et cette
+   *   personnesMin — le minimum pour tourner, 1 au moins (évolution 45 a).
+   *                  Sous ce nombre (son effectif, pas les présents à chaque
+   *                  instant : une pause ne l'arrête pas), elle ne tourne pas
+   *                  ce jour-là et ses commandes ne se font pas ; calculée, son
+   *                  effectif est au moins ce nombre dès qu'elle a du travail.
+   *                  Il n'a pas de valeur par défaut : tant qu'il manque (ou
+   *                  qu'il est sous 1), un avis à corriger le dit, et cette
    *                  borne ne joue pas ;
    *   personnesMax — ses postes de travail, au plus : son effectif calculé s'y
    *                  arrête, ses renforts aussi. Vide : pas de limite.
@@ -650,8 +651,13 @@
    * même équipe sans la marque.
    */
   const chaineManuelle = a => !!a && (a.type === 'manuel' || !a.type) && a.tapis === true;
-  /** Le minimum pour tourner d'une chaîne manuelle, tel qu'il est saisi ; null s'il manque (ou pour une autre équipe). */
-  const minimumDeLaChaine = a => (chaineManuelle(a) && a.personnesMin !== undefined && a.personnesMin !== null ? a.personnesMin : null);
+  /**
+   * Le minimum pour tourner d'une chaîne manuelle, tel qu'il est saisi ; null s'il manque (ou pour une autre équipe). Un
+   * nombre entier sous 1 (évolution 45 a : une sauvegarde peut porter 0) n'en est pas un : null, la chaîne reste à
+   * compléter, comme sans minimum — rien n'est écrit à la place de l'utilisateur.
+   */
+  const minimumDeLaChaine = a => (chaineManuelle(a) && a.personnesMin !== undefined && a.personnesMin !== null
+    && !(Number.isInteger(a.personnesMin) && a.personnesMin < 1) ? a.personnesMin : null);
   /** Une chaîne manuelle dont l'effectif est sous son minimum : elle ne tourne pas. */
   const chaineArretee = a => { const m = minimumDeLaChaine(a); return m !== null && !(a.personnes >= m); };
 
@@ -1547,10 +1553,14 @@
       // Une chaîne manuelle (évolution 42) : son minimum pour tourner est obligatoire, et saisi par l'utilisateur. Tant
       // qu'il manque, elle est à compléter : le calcul se fait, sans cette borne. (Son arrêt sous le minimum se juge
       // sur l'effectif qu'elle a dans la journée, calculé ou saisi : plus bas, `chaine-arret`.)
+      // Un minimum sous 1 (évolution 45 a) n'est pas accepté : la chaîne reste à compléter, comme sans minimum, et le calcul
+      // se fait ; un minimum qui n'est pas un nombre entier bloque, comme celui du robot.
       if (chaineManuelle(a)) {
-        const mini = minimumDeLaChaine(a);
-        if (mini === null) dire('chaine-minimum', 'chaîne manuelle sans minimum pour tourner : saisissez-le. D’ici là, aucun minimum ne l’arrête.');
-        else if (!Number.isInteger(mini) || mini < 0) dire('personnesMin', 'effectif minimum entier attendu.');
+        const mini = minimumDeLaChaine(a), saisi = a.personnesMin;
+        if (mini === null) dire('chaine-minimum', saisi === undefined || saisi === null
+          ? 'chaîne manuelle sans minimum pour tourner : saisissez-le. D’ici là, aucun minimum ne l’arrête.'
+          : 'chaîne manuelle avec un minimum de ' + saisi + ' pour tourner : saisissez-en un, 1 au moins. D’ici là, aucun minimum ne l’arrête.');
+        else if (!Number.isInteger(mini) || mini < 1) dire('personnesMin', 'effectif minimum entier attendu.');
       }
 
       for (const p of (a.pauses || [])) {
