@@ -76,7 +76,8 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   assert.match(await page.locator('#pv-panneau .pv-p-bloc').filter({hasText:'Les jours incomplets'}).locator('.pv-p-texte').innerText(),/^Un jour incomplet manque des vols d’un jour voisin, hors de la période : il est montré, mais sort des totaux et des moyennes\.$/);
   await page.locator('#pv-panneau [data-pv="fermer"]').click();await attendre(150);
   // Sur la page Période, la bande du haut ne redit pas « Période simulée : … » (correction 18 c) : sa carte la donne, une fois.
-  assert.doesNotMatch(await page.locator('#periode-bandeau').innerText(),/Période simulée|jours complets/);
+  // Évolution 44 (a) : la barre n'est plus du tout sur « Période ».
+  assert.equal(await page.locator('#periode-bandeau').isVisible(),false,'« Période » : pas de barre « Journée de vols »');
 
   // 2. La rangée « Unité » de « Par service » (avant : la colonne « Unité ») : chaque jour, sa petite courbe le dit dans sa
   //    bulle (« Début », puis la flèche droite) ; c'est le total des services, celui du module, pour chaque mesure.

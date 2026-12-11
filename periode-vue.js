@@ -356,9 +356,9 @@
 
     /**
      * La ligne d'état : où en est la période, et d'où vient le sale de la veille de la journée affichée. Elle compte les jours
-     * incomplets sans les expliquer : la page Période le fait, une seule fois (correction 17 d). La phrase « Période
-     * simulée : … » porte la classe `pj-simulee` : sur la page Période, seule sa carte la montre — la bande du haut la
-     * garde pour les autres pages (correction 18 c, periode.css).
+     * incomplets sans les expliquer : la page Période le fait, une seule fois (correction 17 d). C'est la phrase entière de
+     * l'étiquette de la barre « Journée de vols », que la page Période ne porte plus (évolution 44 a) : son en-tête dit
+     * l'état de la période en peu de mots (`etatEtActions`).
      */
     texteEtat(d) {
       const e = this.etat(), jour = this.a.jour();
@@ -386,7 +386,8 @@
     /**
      * L'étiquette d'état de la barre « Journée de vols » (correction 24 e) : un mot court sur une ligne — « période
      * simulée », « période non simulée », « période à relancer », « simulation en cours, 12 sur 30 ». La phrase entière
-     * est son infobulle et son texte lu ; elle reste écrite dans la page « Période ».
+     * est son infobulle et son texte lu ; l'en-tête de la page « Période », qui n'a pas la barre (évolution 44 a), dit
+     * le même état.
      */
     etiquetteEtat(d) {
       const e = this.erreur ? 'erreur' : this.etat(), c = this.calcul;
@@ -468,7 +469,8 @@
 
     /**
      * L'état de la période, en peu de mots (évolution 39 b : la phrase de la page dit déjà la période ; la phrase entière,
-     * avec ce que la veille laisse à la journée affichée, reste l'infobulle de la barre « Journée de vols »), puis les gestes.
+     * avec ce que la veille laisse à la journée affichée, reste l'infobulle de la barre « Journée de vols », sur les autres
+     * pages : évolution 44 a), puis les gestes.
      */
     etatEtActions() {
       const e = this.erreur ? 'erreur' : this.etat(), r = this.resultat;

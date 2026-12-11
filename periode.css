@@ -1,8 +1,9 @@
 /* ==========================================================================
    LA PÉRIODE (banc d'essai de la version 1, évolution 10 — docs/BANC_ESSAI.md, § 9)
-   Le bandeau en tête de page (la journée de vols affichée, « Simuler la
-   période ») et la page Résultats › Période. Rien ne se montre sans
-   programme de vols daté : le bandeau reste `hidden`, la page hors du menu.
+   Le bandeau en tête de page (la journée de vols affichée, l'état de la
+   période), sur les pages où le jour compte, pas sur « Période » (évolution
+   44 a), et la page Lire › Période. Rien ne se montre sans programme de vols
+   daté : le bandeau reste `hidden`, la page hors du menu.
    ========================================================================== */
 
 /* ---- Le bandeau : une ligne sous le titre de la page, sur toute sa largeur -- */
@@ -28,12 +29,8 @@
 .pj-mot[data-etat="erreur"]{color:var(--ds-retard-texte)}
 .pj-mot[data-etat="erreur"]::before{background:var(--ds-retard)}
 .pj-lu{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body[data-sous="j-periode"] .periode-bandeau [data-pv="voir"]{display:none}
-/* Sur la page « Période », sa ligne d'état compte les jours (évolution 39 b : en peu de mots) : l'étiquette de la barre ne
-   la redit pas ; la phrase entière reste son infobulle. */
-body[data-sous="j-periode"] .periode-bandeau .pj-lu{display:none}
-/* Sur la page Période, la phrase « Période simulée : … » ne se lit qu'une fois, dans sa carte (correction 18 c). */
-body[data-sous="j-periode"] .periode-bandeau .pj-simulee{display:none}
+/* La barre ne s'affiche plus sur « Période » (évolution 44 a : la page lit toute la période, pas un jour ; onglets.js,
+   `jour: false`) : son état s'y lit dans l'en-tête de la page. Les règles qui l'y allégeaient sont parties. */
 .pj-relancer{color:var(--ds-attente-texte)}
 .pj-erreur{color:var(--ds-retard-texte)}
 .pj-progression{font-variant-numeric:tabular-nums;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);margin-right:8px}
