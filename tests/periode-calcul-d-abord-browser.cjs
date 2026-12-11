@@ -93,15 +93,21 @@ function attendu(calage, b) {
         assert.deepEqual(avec.calcul, sans.calcul, U + 'tout ce qui vient du calcul est le même avec un calage');
         assert.deepEqual(avec.jours.map(({ date, personnes, marque }) => ({ date, personnes, marque })), sans.jours.map(({ date, personnes, marque }) => ({ date, personnes, marque })),
           U + '« Personnes » de « Jour par jour » et ses marques : les mêmes');
-        assert.deepEqual(avec.bulles.map(t => t.replace(/ · d’après les heures réelles \d+( \(fourchette \d+ à \d+\))?/, '')), sans.bulles, U + 'la bulle de chaque jour : les personnes du calcul, les mêmes');
+        assert.deepEqual(avec.bulles.map(t => t.replace(/ · d’après les heures réelles \d+ ETP( \(fourchette \d+ à \d+\))?/, '')), sans.bulles, U + 'la bulle de chaque jour : les personnes du calcul, les mêmes');
         // 2. Le prévu calé, contre `prevuDesJours`.
-        const plage = A.min === A.max ? 'chaque jour' : 'de ' + A.min + ' à ' + A.max;
-        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' (' + plage + '), calage partiel', U + 'la seconde ligne : le prévu calé, sa plage, la couverture');
-        assert.match(avec.cale.titre || '', /^Le calage couvre 2 services sur \d+\.$/, U + 'le total au survol');
+        // Évolution 44 (b) 3 : en ETP, sous 12 mots, l'unité comprise (« de » quitte la plage).
+        const plage = A.min === A.max ? 'chaque jour' : A.min + ' à ' + A.max;
+        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' ETP (' + plage + '), calage partiel', U + 'la seconde ligne : le prévu calé en ETP, sa plage, la couverture');
+        // Évolution 44 (d) : au survol, le compte et les services qu'aucun groupe du calage ne relie, trois au plus.
+        const M = await page.evaluate(c => { const ids = new Set(c.correspondance.lignes.flatMap(l => l.services || []));
+          return OrlyPeriodeVue.servicesOrdonnes(Sim.periode.resultat.bilan, Sim.periode.a.ordre).filter(s => !ids.has(s.id)).map(s => s.nom); }, calage);
+        const enMots = l => (l.length <= 3 ? (l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]) : l.slice(0, 3).join(', ') + ' et ' + (l.length - 3) + (l.length - 3 > 1 ? ' autres' : ' autre'));
+        assert.ok(M.length >= 1, U + 'des services que le calage ne relie pas : ' + M.join(', '));
+        assert.equal(avec.cale.titre, 'Le calage couvre 2 services sur ' + (M.length + 2) + ' ; aucun de ses groupes ne relie ' + enMots(M) + '.', U + 'au survol, le compte et les services qui manquent');
         assert.ok(avec.cale.ligne.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu).length < 12, U + 'la seconde ligne, sous 12 mots');
         assert.ok(avec.cale.courbe === 1 && avec.cale.fourchette === 1, U + 'la seconde courbe et sa fourchette');
-        assert.deepEqual(avec.cale.legende.slice(0, 3), ['personnes de l’unité', 'd’après les heures réelles', 'fourchette (8 jours sur 10)'], U + 'la légende nomme la seconde ligne');
-        assert.deepEqual(avec.bulles.map(t => (t.match(/ · d’après les heures réelles (\d+) \(fourchette (\d+) à (\d+)\)/) || []).slice(1).map(Number)),
+        assert.deepEqual(avec.cale.legende.slice(0, 3), ['personnes de l’unité', 'd’après les heures réelles (ETP)', 'fourchette (8 jours sur 10)'], U + 'la légende nomme la seconde ligne');
+        assert.deepEqual(avec.bulles.map(t => (t.match(/ · d’après les heures réelles (\d+) ETP \(fourchette (\d+) à (\d+)\)/) || []).slice(1).map(Number)),
           A.jours.map(j => [j.cale, j.p10, j.p90]), U + 'la bulle de chaque jour : le prévu calé et sa fourchette');
         assert.deepEqual(avec.jours.map(j => j.cale), A.jours.map(j => j.cale + ' (' + j.p10 + ' à ' + j.p90 + ')'), U + '« D’après les heures réelles » : le prévu calé et sa fourchette, dans la même case');
         // 3. Derrière le « ? » : ce que le second nombre compte, et que le premier ne compte pas.
@@ -110,6 +116,9 @@ function attendu(calage, b) {
           .map(s => [...s.querySelectorAll('p')].map(p => p.textContent.replace(/\s+/g, ' ').trim())));
         assert.equal(aide.length, 1, U + 'le « ? » a son bloc « Les deux nombres de personnes »');
         assert.match(aide[0][0], /^« D’après les heures réelles » compte ce que « Personnes » ne compte pas : .*formule apprise sur les heures réelles.*hors simulation/, U + 'la phrase : ' + aide[0][0]);
+        assert.equal(aide[0][1], 'Il ne compte pas, lui, les services qu’aucun groupe ne relie (ici : ' + enMots(M) + '), ni ce que les personnes des équipes ajoutent à leur charge en ETP.',
+          U + 'le « ? » nomme les services qui manquent (évolution 44 d)');
+        bilan.push(U + 'calage partiel : « ' + avec.cale.titre + ' »');
         await page.locator('#pv-panneau [data-pv="fermer"]').click(); await page.waitForTimeout(100);
         bilan.push(U + 'avec un calage qui tient : le calcul identique (' + sans.bulles.length + ' bulles, ' + sans.calcul.calendrier.length + ' jours du calendrier, ' + sans.jours.length
           + ' rangées) ; la seconde ligne « ' + avec.cale.ligne + ' » ; la seconde courbe et la colonne = prevuDesJours');

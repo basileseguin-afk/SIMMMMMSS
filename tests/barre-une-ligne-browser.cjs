@@ -70,7 +70,7 @@ const ENTETE=()=>{const t=document.getElementById('tete-page'),T=t.getBoundingCl
     portees.push(id);const Q='« '+id+' » ('+court+')';
     assert.ok(b.hauteur<=44,Q+' : la barre fait 44 px de haut au plus — '+b.hauteur);
     assert.equal(b.lignes.length===1||Math.max(...b.lignes)-Math.min(...b.lignes)<=2,true,Q+' : tout est sur une ligne — '+JSON.stringify(b.lignes));
-    assert.deepEqual(b.ordre,['libellé','‹','liste','›','étiquette'].concat(id==='j-periode'?[]:['La période →']),Q+' : le libellé, ‹, la liste, ›, l’étiquette, « La période → »');
+    assert.deepEqual(b.ordre,['libellé','‹','liste','›','étiquette','La période →'],Q+' : le libellé, ‹, la liste, ›, l’étiquette, « La période → »');
     assert.deepEqual([b.mot.court,b.mot.cache,b.mot.etat,b.mot.statut],[court,'true',etat,'status'],Q+' : l’étiquette courte');
     assert.match(b.mot.titre,phrase,Q+' : la phrase entière est l’infobulle');
     assert.equal(b.mot.lu,b.mot.titre,Q+' : et le texte lu');
@@ -83,18 +83,20 @@ const ENTETE=()=>{const t=document.getElementById('tete-page'),T=t.getBoundingCl
 
   // 1. Période non simulée.
   const portees=await partout('période non simulée',PHRASE.jamais,'jamais');
-  assert.ok(portees.length>=8&&['j-chiffres','j-plan','at-planning','j-periode','v-programme'].every(p=>portees.includes(p)),'les pages qui portent la barre : '+portees.join(' '));
+  assert.ok(portees.length>=8&&['j-chiffres','j-plan','at-planning','v-programme'].every(p=>portees.includes(p)),'les pages qui portent la barre : '+portees.join(' '));
+  // Évolution 44 (a) : « Période » lit toute la période ; elle ne porte plus la barre.
+  assert.ok(!portees.includes('j-periode'),'« Période » ne porte pas la barre : '+portees.join(' '));
   assert.equal(await page.locator('#periode-bandeau button',{hasText:/la période$/}).count(),0,'plus de bouton « Simuler la période » dans la barre');
 
-  // 2. Simulée, puis à relancer. La phrase entière reste écrite dans « Période ».
+  // 2. Simulée, puis à relancer. Évolution 39 (b) : « Période » dit son état en peu de mots, dans son en-tête ; évolution
+  // 44 (a) : elle n'a pas la barre. La phrase entière reste l'infobulle de l'étiquette de la barre, sur les autres pages.
   await nav.aller(page,'j-periode');
-  // Évolution 39 (b) : la page dit son état en peu de mots ; la phrase entière reste l'infobulle de l'étiquette de la barre.
   assert.equal((await page.locator('#journee-periode .pv-etat').innerText()).trim(),'Pas encore simulée.','« Période » dit son état en peu de mots');
-  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),PHRASE.jamais,'la phrase entière, dans l’infobulle de la barre');
+  assert.equal(await page.evaluate(BARRE),null,'« Période » : pas de barre');
   await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:300000});
   assert.match((await page.locator('#journee-periode .pv-etat').innerText()).trim(),/^Simulée : \d+ jours? complets?/,'« Période » dit son état en peu de mots, simulée');
-  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),PHRASE.simulee,'la phrase entière, dans l’infobulle de la barre, simulée');
+  assert.equal(await page.evaluate(BARRE),null,'« Période » simulée : pas de barre');
   await partout('période simulée',PHRASE.simulee,'a-jour');
   await page.evaluate(()=>{const e=Sim.ateliers.state.ateliers.find(a=>a.id==='pr');Sim.ateliers.changer(()=>{e.personnes+=1;},'essai');});
   await page.waitForFunction(()=>Sim.periode.etat()==='a-relancer');

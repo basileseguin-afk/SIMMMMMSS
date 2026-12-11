@@ -41,21 +41,20 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
 
   // 0. Les comptes de la période : une seule fois sur la page Période (correction 18 c). Évolution 39 (b) : la page dit son
   // état en peu de mots (« Simulée : 5 jours complets, 2 incomplets. ») ; la phrase entière « Période simulée : … » reste
-  // l'infobulle de l'étiquette de la barre.
+  // l'infobulle de l'étiquette de la barre, sur les autres pages : évolution 44 (a), la barre n'est plus sur « Période ».
   const phrase18=/Période simulée : \d+ journées? de vols ; \d+ jours? complets?, \d+ incomplets?\./g;
   const lus=await page.evaluate(()=>({carte:document.querySelector('#journee-periode .pv-etat').innerText,page:document.getElementById('journee-periode').innerText,
-    bande:document.getElementById('periode-bandeau').innerText,bandeVisible:document.getElementById('periode-bandeau').getClientRects().length>0,
+    bandeVisible:document.getElementById('periode-bandeau').getClientRects().length>0,
     avis:[...document.querySelectorAll('.notifs .notif-texte')].map(n=>n.innerText).join('\n'),tout:document.body.innerText}));
   assert.match(lus.carte,/^Simulée : \d+ jours? complets?, \d+ incomplets?\.$/,'la page dit son état en peu de mots : « '+lus.carte+' »');
   assert.equal((lus.page.match(/jours? complets?, \d+ incomplets?/g)||[]).length,1,'les comptes, une seule fois dans la page');
-  assert.ok(lus.bandeVisible,'la bande du haut est là (le choix de la journée, « Relancer la période »)');
-  assert.doesNotMatch(lus.bande,/Période simulée|jours complets/,'la bande du haut ne la redit pas : « '+lus.bande.replace(/\n/g,' | ')+' »');
-  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),new RegExp(phrase18.source),'la phrase entière : l’infobulle de l’étiquette de la barre');
+  assert.equal(lus.bandeVisible,false,'la barre « Journée de vols » n’est pas sur « Période » (évolution 44 a)');
   assert.doesNotMatch(lus.avis,/Période simulée/,'pas de notification qui la redit');
   assert.equal((lus.tout.match(/Période simulée :/g)||[]).length,0,'elle n’est plus écrite à l’écran, seulement dans l’infobulle');
   // Sur une autre page (la Synthèse), la carte n'est pas là : la bande du haut la dit, une fois.
   await nav.aller(page,'j-chiffres');
   await page.waitForFunction(()=>/Période simulée :/.test(document.getElementById('periode-bandeau').innerText));
+  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),new RegExp(phrase18.source),'la phrase entière : l’infobulle de l’étiquette de la barre');
   assert.equal(((await page.evaluate(()=>document.body.innerText)).match(/Période simulée :/g)||[]).length,1,'ailleurs : une fois, dans la bande');
   await nav.aller(page,'j-periode');await page.waitForSelector('#journee-periode .pv-etat');
 
@@ -92,7 +91,8 @@ const semaine=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'date
   // phrase, avec comment les jours sont comptés ; le panneau reste ouvert d'un rendu à l'autre.
   const b=await page.evaluate(()=>({n:Sim.periode.resultat.bilan.joursTravail.filter(w=>!w.complet).length}));
   assert.ok(b.n>=1,'la semaine fictive a des jours incomplets');
-  const lire=()=>page.evaluate(()=>({page:document.getElementById('journee-periode').innerText,bandeau:document.getElementById('periode-bandeau').innerText}));
+  // La barre, si elle se voit (évolution 44 a : pas sur « Période ») ; son texte caché ne compte pas.
+  const lire=()=>page.evaluate(()=>{const b=document.getElementById('periode-bandeau');return {page:document.getElementById('journee-periode').innerText,bandeau:b.getClientRects().length?b.innerText:''};});
   let textes=await lire();
   const fois=(t,re)=>(t.match(re)||[]).length;
   assert.equal(fois(textes.page+'\n'+textes.bandeau,/manque des vols d’un jour voisin/g),0,'l’explication est derrière « ? »');

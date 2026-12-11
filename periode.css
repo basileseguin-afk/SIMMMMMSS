@@ -1,8 +1,9 @@
 /* ==========================================================================
    LA PÉRIODE (banc d'essai de la version 1, évolution 10 — docs/BANC_ESSAI.md, § 9)
-   Le bandeau en tête de page (la journée de vols affichée, « Simuler la
-   période ») et la page Résultats › Période. Rien ne se montre sans
-   programme de vols daté : le bandeau reste `hidden`, la page hors du menu.
+   Le bandeau en tête de page (la journée de vols affichée, l'état de la
+   période), sur les pages où le jour compte, pas sur « Période » (évolution
+   44 a), et la page Lire › Période. Rien ne se montre sans programme de vols
+   daté : le bandeau reste `hidden`, la page hors du menu.
    ========================================================================== */
 
 /* ---- Le bandeau : une ligne sous le titre de la page, sur toute sa largeur -- */
@@ -28,16 +29,14 @@
 .pj-mot[data-etat="erreur"]{color:var(--ds-retard-texte)}
 .pj-mot[data-etat="erreur"]::before{background:var(--ds-retard)}
 .pj-lu{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body[data-sous="j-periode"] .periode-bandeau [data-pv="voir"]{display:none}
-/* Sur la page « Période », sa ligne d'état compte les jours (évolution 39 b : en peu de mots) : l'étiquette de la barre ne
-   la redit pas ; la phrase entière reste son infobulle. */
-body[data-sous="j-periode"] .periode-bandeau .pj-lu{display:none}
-/* Sur la page Période, la phrase « Période simulée : … » ne se lit qu'une fois, dans sa carte (correction 18 c). */
-body[data-sous="j-periode"] .periode-bandeau .pj-simulee{display:none}
+/* La barre ne s'affiche plus sur « Période » (évolution 44 a : la page lit toute la période, pas un jour ; onglets.js,
+   `jour: false`) : son état s'y lit dans l'en-tête de la page. Les règles qui l'y allégeaient sont parties. */
 .pj-relancer{color:var(--ds-attente-texte)}
 .pj-erreur{color:var(--ds-retard-texte)}
 .pj-progression{font-variant-numeric:tabular-nums;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);margin-right:8px}
-.pj-etat progress,.pv-etat progress{width:min(180px,40vw);height:6px;vertical-align:middle;accent-color:var(--ds-accent)}
+/* Évolution 44 (h) : la barre de progression prend le jeton de l’état « au travail » (règle 16), comme celle de « Calage »
+   (évolution 43 c) ; plus l’accent, réservé à l’action et au choix (règle 13). */
+.pj-etat progress,.pv-etat progress{width:min(180px,40vw);height:6px;vertical-align:middle;accent-color:var(--ds-travail)}
 
 /* ---- La page Période ------------------------------------------------------- */
 body:not([data-vue="plan"]) .journee-periode{display:none}
@@ -111,6 +110,14 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-detail-corps caption{text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);padding:0 0 6px}
 .pv-detail-corps th,.pv-detail-corps td{padding:4px 8px;border-bottom:1px solid var(--ds-bordure);white-space:nowrap}
 .pv-detail-corps small{color:var(--ds-texte-3)}
+/* Évolution 44 (e) : le service, un groupe de rangées sur toute la largeur ; l'équipe ou la compagnie ouvre sa rangée. Les
+   en-têtes et les noms passent à la ligne : le tableau tient dans le panneau, sans défiler sur le côté. */
+.pv-detail-corps .pv-groupe th{padding-top:10px;text-align:left;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);background:var(--ds-surface-2)}
+.pv-detail-corps tbody th[scope="row"]{text-align:left;font-weight:var(--ds-g-normal);white-space:normal;vertical-align:top;color:var(--ds-texte-1);background:transparent}
+.pv-detail-corps tr:last-child th[scope="row"]{border-bottom:0}
+.pv-detail-corps thead th{white-space:normal;vertical-align:bottom}
+.pv-detail-corps td.pv-retard{white-space:normal}
+.pv-detail-corps .pv-insecable{white-space:nowrap}
 
 /* « En direct », panneau « En ce moment » ouvert, sur un écran de 1 366 px : la barre n'a que 736 px. Elle y tient sur
    sa ligne en serrant ses blancs et en quittant son cadre, sans rien couper ; plus étroit encore, elle va à la ligne. */
@@ -359,9 +366,9 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-mini .pvg-curseur{stroke:var(--ds-texte-2);stroke-width:1}
 
 /* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------------- */
-/* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le calcul tel quel au bleu du calcul (--ds-d1, des tirets), le résultat
-   calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue d'ensemble ; ce que le calage ajoute en
-   --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
+/* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le simulé des groupes, « aux temps par vol » (évolution 44 b), au bleu du
+   calcul (--ds-d1, des tirets), le résultat calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue
+   d'ensemble ; ce que le calage ajoute en --ds-d4, ce qu'il retire en gris ; la marque « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
 .pv-chiffres-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-d1)}
 .pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d3)}
@@ -377,6 +384,8 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-c-barre{line-height:0}
 .pv-c-valeur{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-c-zone{color:var(--ds-texte-2)}
+/* Le verdict d'un critère : ses mots à la couleur d'état de la page « Calage » (.ca-etat, calage-page.css ; évolution 44 c) ;
+   la marque et le repère de la barre gardent les leurs. */
 .pv-c-verdict{display:inline-flex;align-items:center;gap:8px;color:var(--ds-texte-1);white-space:nowrap}
 .pvg-axe{stroke:var(--ds-bordure-forte);stroke-width:1}
 .pvg-zone{fill:color-mix(in srgb,var(--ds-ok) 26%,transparent);stroke:var(--ds-ok);stroke-width:1}
@@ -396,7 +405,7 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-l-ajoute::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
 .pvg-l-retire::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
 .pvg-l-reel::before{width:8px;height:8px;background:var(--ds-texte-1)}
-/* Les groupes : deux points reliés sur une même échelle ; le calcul tel quel creux et gris, le résultat calé plein. */
+/* Les groupes : deux points reliés sur une même échelle ; le simulé, aux temps par vol, creux, le résultat calé plein. */
 .pv-groupes{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13)}
 .pv-groupes th,.pv-groupes td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle;text-align:left}
 .pv-groupes .pv-n{text-align:right}

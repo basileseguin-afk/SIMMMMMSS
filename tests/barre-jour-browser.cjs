@@ -3,8 +3,9 @@
  *   1. Sans programme daté : aucune barre, nulle part (comme avant).
  *   2. Avec un programme daté : la barre (le sélecteur du jour, l'état de la période — correction 24 e : une étiquette
  *      courte, plus de bouton « Simuler la période », qui est dans « Période ») est présente sur les pages du
- *      bloc « Lire », sur « Programme », « Retours » et « Contrôles » ; absente sur « Services et équipes », « Chemins »,
- *      « Liens entre services », « Réglages », « Fichiers » et le plan.
+ *      bloc « Lire », sauf « Période » (évolution 44 a : elle lit toute la période), sur « Programme », « Retours » et
+ *      « Contrôles » ; absente sur « Période », « Services et équipes », « Chemins », « Liens entre services »,
+ *      « Réglages », « Fichiers » et le plan.
  *   3. Là où elle est absente, elle ne prend pas de place : le contenu commence plus haut.
  *   4. Le jour choisi se garde d'une page à l'autre, y compris après un passage par une page sans barre ; la journée
  *      calculée reste celle du jour choisi.
@@ -15,8 +16,9 @@ const F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
-const AVEC=['j-chiffres','j-plan','at-planning','j-periode','at-repas','v-departs','j-stocks','j-details','j-comparer','v-programme','v-planche','mu-pas'];
-const SANS=['mu-services','mu-flux','u-liens','rg-simulation','u-sauvegarde'];
+const AVEC=['j-chiffres','j-plan','at-planning','at-repas','v-departs','j-stocks','j-details','j-comparer','v-programme','v-planche','mu-pas'];
+// Évolution 44 (a) : « Période » lit toute la période ; elle ne porte plus la barre.
+const SANS=['j-periode','mu-services','mu-flux','u-liens','rg-simulation','u-sauvegarde'];
 
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
@@ -81,7 +83,7 @@ const SANS=['mu-services','mu-flux','u-liens','rg-simulation','u-sauvegarde'];
   await page.locator('#periode-jour').selectOption('2031-03-04');await attendre(400);
   assert.equal(await page.evaluate(()=>Sim.jourVols),'2031-03-04');
   // Un passage par des pages sans barre : le jour choisi tient, et se retrouve sur la page suivante qui la porte.
-  for(const id of ['mu-services','mu-flux','rg-simulation','u-sauvegarde']){
+  for(const id of ['mu-services','j-periode','mu-flux','rg-simulation','u-sauvegarde']){
     await nav.aller(page,id);await attendre(150);
     assert.equal((await barre()).visible,false);
     assert.equal(await page.evaluate(()=>Sim.jourVols),'2031-03-04',id+' : le jour choisi reste');
@@ -102,6 +104,6 @@ const SANS=['mu-services','mu-flux','u-liens','rg-simulation','u-sauvegarde'];
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');
   await site.effacer();
-  console.log('barre-jour-browser : ok — sans programme daté, aucune barre ; avec un programme daté, la barre « Journée de vols » est présente sur les douze pages où le jour compte (le bloc « Lire », « Programme », « Retours », « Contrôles ») et absente sur « Services et équipes », « Chemins », « Liens entre services », « Réglages », « Fichiers » et le plan, où elle ne prend plus de place ; le jour choisi tient après un passage par une page sans barre.');
+  console.log('barre-jour-browser : ok — sans programme daté, aucune barre ; avec un programme daté, la barre « Journée de vols » est présente sur les onze pages où le jour compte (le bloc « Lire » sauf « Période », « Programme », « Retours », « Contrôles ») et absente sur « Période », « Services et équipes », « Chemins », « Liens entre services », « Réglages », « Fichiers » et le plan, où elle ne prend plus de place ; le jour choisi tient après un passage par une page sans barre, « Période » comprise.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

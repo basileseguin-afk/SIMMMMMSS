@@ -165,9 +165,20 @@ test('RETOUCHE 51.1 (a) : avec un calage, les personnes restent le calcul ; le p
 
 test('RETOUCHE 51.1 (a) 6 : un calage qui ne couvre qu’une partie des services', () => {
   const services = PV.servicesOrdonnes(B);
-  assert.deepEqual(L.couverture(['cuisine', 'plonge', 'inconnu'], services), { couverts: 2, total: services.length, partiel: true });
-  assert.deepEqual(L.couverture(services.map(s => s.id), services), { couverts: services.length, total: services.length, partiel: false });
+  // Évolution 44 (d) : `manquent`, les noms des services qu'aucun groupe ne relie, dans l'ordre de la page.
+  const manquent = services.filter(s => s.id !== 'cuisine' && s.id !== 'plonge').map(s => s.nom);
+  assert.deepEqual(L.couverture(['cuisine', 'plonge', 'inconnu'], services), { couverts: 2, total: services.length, partiel: true, manquent });
+  assert.deepEqual(L.couverture(services.map(s => s.id), services), { couverts: services.length, total: services.length, partiel: false, manquent: [] });
   assert.equal(L.couverture(null, services), null, 'rien à dire sans calage');
+});
+
+test('évolution 44 (d) : les services qui manquent, en mots : trois au plus, puis « et N autres »', () => {
+  assert.equal(L.manquentEnMots([]), '');
+  assert.equal(L.manquentEnMots(['Plonge']), 'Plonge');
+  assert.equal(L.manquentEnMots(['Plonge', 'Froid']), 'Plonge et Froid');
+  assert.equal(L.manquentEnMots(['Plonge', 'Froid', 'Montage']), 'Plonge, Froid et Montage');
+  assert.equal(L.manquentEnMots(['Plonge', 'Froid', 'Montage', 'Armement']), 'Plonge, Froid, Montage et 1 autre');
+  assert.equal(L.manquentEnMots(['Plonge', 'Froid', 'Montage', 'Armement', 'Dotation', 'Quai']), 'Plonge, Froid, Montage et 3 autres');
 });
 
 

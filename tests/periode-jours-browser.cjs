@@ -3,7 +3,7 @@
  *
  * Sur l'unité fictive, un programme daté fictif d'un mois (tests/periode-vues-fictif.cjs), puis sur la grande unité fictive,
  * à 1 366 × 768, dans les deux thèmes, sans calage puis avec un calage utilisé :
- *   1. un tableau de six colonnes (sept avec un calage) : Jour, Vols, Personnes, (D'après les heures réelles), Heures
+ *   1. un tableau de six colonnes (sept avec un calage) : Jour, Vols, Personnes, (D'après les heures réelles (ETP)), Heures
  *      sup, Commandes, « Ouvrir → » ; une rangée par jour de travail ; chaque nombre est celui du bilan (les vols du jour
  *      sans les départs des commandes fixes ; « Personnes », toujours le calcul ; avec un calage, une colonne de plus, le
  *      prévu calé et sa fourchette de `prevuDesJours`, en personnes entières, dans la même case — RETOUCHE 51.1 a 3) ;
@@ -58,7 +58,7 @@ const NOMS = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moy
 async function contre(page, U, o) {
   const A = await page.evaluate(ATTENDU, o), L = await page.evaluate(LU), garde = o.montrer === 'retards' ? j => j.retards > 0 : o.montrer === 'heures-sup' ? j => j.heuresSup > 0 : () => true;
   const cale = !!o.calage && !o.service, quoi = U + (o.service || 'unité') + ', ' + (o.montrer || 'tous') + ' : ';
-  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles'] : []), 'Heures sup', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
+  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles (ETP)'] : []), 'Heures sup', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
   assert.ok(L.colonnes.length <= 7, quoi + 'sept colonnes au plus');
   assert.equal(L.cale, cale, quoi + 'le prévu calé, avec un calage et pour l’unité seulement');
   const jours = A.jours.filter(garde);
