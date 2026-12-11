@@ -544,7 +544,7 @@
       return { ps, m, mesures: MESURES.filter(x => !x.office || avecOffice(b)), mois, choisi };
     }
     /**
-     * « Avant et après calage » (évolution 39 f) : le calcul tel quel et le prévu du calage utilisé sur les jours complets,
+     * « Avant et après calage » (évolution 39 f) : le simulé des groupes (aux temps par vol) et le prévu du calage utilisé sur les jours complets,
      * par groupe, jour par jour avec le réel des mois passés ; son verdict (les seuils lus dans moteur/apprendre.js).
      */
     avantApres() {
@@ -557,6 +557,17 @@
       const cr = !d && L ? PL().calculEtReel(L.jours, reel) : null;
       this.calageEnLecture = aa; this.reelEnLecture = cr;
       return { aa, detail: d, criteres: PL().criteres(d && d.verdict), complets: b.joursTravail.filter(w => w.complet).length, reel: cr };
+    }
+    /**
+     * Sans calage utilisé, le réel des mois passés couvre-t-il des jours de la période ? Alors « Avant et après calage »
+     * montre la courbe du calcul et du réel (RETOUCHE 51.1 c), et le « ? » dit ce qui les sépare (évolution 44 b 4).
+     */
+    reelSansCalage() {
+      const L = this.lecture(); if (!L) return false;
+      try {
+        if (this.a.detailDuCalage && this.a.detailDuCalage()) return false;
+        return !!PL().calculEtReel(L.jours, this.a.reel ? this.a.reel(this.resultat.bilan) : null);
+      } catch (e) { return false; }
     }
     /** Le focus, après un nouveau dessin, sur ce qui l'avait (un choix de la vue). */
     focaliser(sel) {
@@ -737,6 +748,7 @@
               m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.`)
             + p('« Avant et après calage » : ce que le calage utilisé change, jour par jour et par groupe, et son verdict sur vos mois passés.'))
           + (L && L.calage ? bloc('Les deux nombres de personnes', DEUX_NOMBRES.map(t => p(esc(t))).join('')) : '')
+          + (L && !L.calage && this.reelSansCalage() ? bloc('Le calcul et le réel des mois passés', p(esc(CALCUL_ET_REEL))) : '')
           + bloc('Les courbes', p('Les flèches gauche et droite lisent un jour ; la bulle dit ses valeurs.'))
           + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : p('Le choix « Mesure » de « Par service » change la petite courbe, la moyenne et le jour le plus chargé.')) : '') };
     }
@@ -779,6 +791,15 @@
   const DEUX_NOMBRES = [
     '« D’après les heures réelles » compte ce que « Personnes » ne compte pas : pour chaque groupe de rôles du calage, la formule apprise sur les heures réelles de vos mois passés, appliquée au travail calculé de ses services, en ETP ; l’encadrement et les chauffeurs quand un groupe les relie ; les groupes hors simulation, comme les mois passés.',
     'Il ne compte pas, lui, les services qu’aucun groupe ne relie, ni ce que les personnes des équipes ajoutent à leur charge en ETP.'];
+
+  /**
+   * Derrière le « ? », sans calage utilisé, quand la courbe du calcul et du réel des mois passés est là (évolution 44 b 4) :
+   * les deux courbes partagent un seul axe, mais ne comptent pas la même chose. D'après moteur/reel.js (`comparer` : le
+   * réel de l'unité est la somme de toutes les lignes de la correspondance, hors simulation comprise ; l'encadrement et
+   * les chauffeurs y ont leurs lignes, `simuleDe`) ; « Personnes » : les personnes des équipes de tous les services
+   * (moteur/periode.js), sans l'encadrement ni les chauffeurs.
+   */
+  const CALCUL_ET_REEL = 'Le réel des mois passés, en ETP, compte aussi l’encadrement, les chauffeurs et les rôles hors simulation, que « Personnes » ne compte pas ; une part de l’écart entre les deux courbes vient de là.';
 
   /**
    * Ce que vaut le calage utilisé, dans l'en-tête (RETOUCHE 51.1 b) : les mots et la classe de son état dans la liste des

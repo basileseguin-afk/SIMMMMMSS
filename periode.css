@@ -356,9 +356,9 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-mini .pvg-curseur{stroke:var(--ds-texte-2);stroke-width:1}
 
 /* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------------- */
-/* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le calcul tel quel au bleu du calcul (--ds-d1, des tirets), le résultat
-   calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue d'ensemble ; ce que le calage ajoute en
-   --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
+/* Une couleur pour un sens (RETOUCHE 51.1 a 4) : le simulé des groupes, « aux temps par vol » (évolution 44 b), au bleu du
+   calcul (--ds-d1, des tirets), le résultat calé au jeton du prévu calé (--ds-d3, un trait plein), le même que dans la vue
+   d'ensemble ; ce que le calage ajoute en --ds-d4, ce qu'il retire en gris ; « tient » en --ds-ok. Jamais la couleur seule : un mot, une forme. */
 .pv-chiffres-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pv-m-tel-quel{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--ds-d1)}
 .pv-m-cale{width:14px;height:3px;border-radius:2px;background:var(--ds-d3)}
@@ -393,7 +393,7 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pvg-l-ajoute::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-d4) 24%,transparent)}
 .pvg-l-retire::before{width:14px;height:10px;background:color-mix(in srgb,var(--ds-texte-2) 20%,transparent)}
 .pvg-l-reel::before{width:8px;height:8px;background:var(--ds-texte-1)}
-/* Les groupes : deux points reliés sur une même échelle ; le calcul tel quel creux et gris, le résultat calé plein. */
+/* Les groupes : deux points reliés sur une même échelle ; le simulé, aux temps par vol, creux, le résultat calé plein. */
 .pv-groupes{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--ds-t-13)}
 .pv-groupes th,.pv-groupes td{padding:6px 12px;border-bottom:1px solid var(--ds-bordure);vertical-align:middle;text-align:left}
 .pv-groupes .pv-n{text-align:right}

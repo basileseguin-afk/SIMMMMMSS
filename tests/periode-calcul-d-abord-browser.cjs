@@ -93,15 +93,16 @@ function attendu(calage, b) {
         assert.deepEqual(avec.calcul, sans.calcul, U + 'tout ce qui vient du calcul est le même avec un calage');
         assert.deepEqual(avec.jours.map(({ date, personnes, marque }) => ({ date, personnes, marque })), sans.jours.map(({ date, personnes, marque }) => ({ date, personnes, marque })),
           U + '« Personnes » de « Jour par jour » et ses marques : les mêmes');
-        assert.deepEqual(avec.bulles.map(t => t.replace(/ · d’après les heures réelles \d+( \(fourchette \d+ à \d+\))?/, '')), sans.bulles, U + 'la bulle de chaque jour : les personnes du calcul, les mêmes');
+        assert.deepEqual(avec.bulles.map(t => t.replace(/ · d’après les heures réelles \d+ ETP( \(fourchette \d+ à \d+\))?/, '')), sans.bulles, U + 'la bulle de chaque jour : les personnes du calcul, les mêmes');
         // 2. Le prévu calé, contre `prevuDesJours`.
-        const plage = A.min === A.max ? 'chaque jour' : 'de ' + A.min + ' à ' + A.max;
-        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' (' + plage + '), calage partiel', U + 'la seconde ligne : le prévu calé, sa plage, la couverture');
+        // Évolution 44 (b) 3 : en ETP, sous 12 mots, l'unité comprise (« de » quitte la plage).
+        const plage = A.min === A.max ? 'chaque jour' : A.min + ' à ' + A.max;
+        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' ETP (' + plage + '), calage partiel', U + 'la seconde ligne : le prévu calé en ETP, sa plage, la couverture');
         assert.match(avec.cale.titre || '', /^Le calage couvre 2 services sur \d+\.$/, U + 'le total au survol');
         assert.ok(avec.cale.ligne.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu).length < 12, U + 'la seconde ligne, sous 12 mots');
         assert.ok(avec.cale.courbe === 1 && avec.cale.fourchette === 1, U + 'la seconde courbe et sa fourchette');
-        assert.deepEqual(avec.cale.legende.slice(0, 3), ['personnes de l’unité', 'd’après les heures réelles', 'fourchette (8 jours sur 10)'], U + 'la légende nomme la seconde ligne');
-        assert.deepEqual(avec.bulles.map(t => (t.match(/ · d’après les heures réelles (\d+) \(fourchette (\d+) à (\d+)\)/) || []).slice(1).map(Number)),
+        assert.deepEqual(avec.cale.legende.slice(0, 3), ['personnes de l’unité', 'd’après les heures réelles (ETP)', 'fourchette (8 jours sur 10)'], U + 'la légende nomme la seconde ligne');
+        assert.deepEqual(avec.bulles.map(t => (t.match(/ · d’après les heures réelles (\d+) ETP \(fourchette (\d+) à (\d+)\)/) || []).slice(1).map(Number)),
           A.jours.map(j => [j.cale, j.p10, j.p90]), U + 'la bulle de chaque jour : le prévu calé et sa fourchette');
         assert.deepEqual(avec.jours.map(j => j.cale), A.jours.map(j => j.cale + ' (' + j.p10 + ' à ' + j.p90 + ')'), U + '« D’après les heures réelles » : le prévu calé et sa fourchette, dans la même case');
         // 3. Derrière le « ? » : ce que le second nombre compte, et que le premier ne compte pas.

@@ -2,8 +2,9 @@
  *  LES GRAPHIQUES DE LA PAGE « PÉRIODE » (version 1, évolution 39)
  *  ------------------------------------------------------------------------
  *  Des dessins en SVG, un sens par couleur, la même dans les quatre vues
- *  (periode.css, jetons du visuel) : le calcul, les personnes et le calcul
- *  tel quel du calage (--ds-d1) ; le prévu calé et sa fourchette (--ds-d3,
+ *  (periode.css, jetons du visuel) : le calcul, les personnes et le simulé
+ *  des groupes du calage, « aux temps par vol » (--ds-d1, évolution 44 b) ;
+ *  le prévu calé et sa fourchette (--ds-d3,
  *  RETOUCHE 51.1) ; le jour le plus chargé et ce que le calage ajoute
  *  (--ds-d4) ; les heures sup (--ds-d6) ; les retards (jeton du retard) ; le
  *  réel des mois passés (couleur de texte). Jamais deux échelles sur un même
@@ -105,7 +106,7 @@
     return 'Personnes de l’unité, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date)
       + (v.length ? ' : ' + nombre(o.moyenne, 0) + ' en moyenne, de ' + Math.min(...v) + ' à ' + Math.max(...v) + ' selon le jour' : '')
       + (o.pic ? ' ; jour le plus chargé ' + etiquette(o.pic.date) + ' (' + o.pic.personnes + ')' : '')
-      + (o.calage ? ' ; d’après les heures réelles, ' + (fini(o.cale) ? nombre(o.cale, 0) + ' en moyenne, ' : '') + 'fourchette (8 jours sur 10) autour de chaque jour' : '')
+      + (o.calage ? ' ; d’après les heures réelles, ' + (fini(o.cale) ? nombre(o.cale, 0) + ' ETP en moyenne, ' : '') + 'fourchette (8 jours sur 10) autour de chaque jour' : '')
       + (r ? ' ; des retards ' + (r > 1 ? r + ' jours' : 'un jour') : '') + (inc ? ' ; ' + inc + (inc > 1 ? ' jours incomplets' : ' jour incomplet') : '') + '.';
   }
 
@@ -185,14 +186,14 @@
 
   /* ---- « Avant et après calage » (évolution 39 f) ------------------------------------------------------- */
 
-  /** Le nom de la courbe « Avant et après ». `o` : { tel, cale }. */
+  /** Le nom de la courbe « Avant et après », en ETP (évolution 44 b). `o` : { tel, cale }. */
   function decrireAvantApres(jours, o) {
     const r = jours.filter(j => fini(j.reel)).length;
-    return 'Avant et après, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date) + ' : le calcul tel quel, '
-      + nombre(o.tel, 1) + ' en moyenne, et le résultat calé, ' + nombre(o.cale, 1) + ' en moyenne' + (r ? ' ; le réel des mois passés sur ' + r + (r > 1 ? ' jours' : ' jour') : '') + '.';
+    return 'Avant et après, jour par jour, en ETP, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date) + ' : aux temps par vol, '
+      + nombre(o.tel, 1) + ' ETP en moyenne, et le résultat calé, ' + nombre(o.cale, 1) + ' ETP en moyenne' + (r ? ' ; le réel des mois passés sur ' + r + (r > 1 ? ' jours' : ' jour') : '') + '.';
   }
   /**
-   * La courbe « Avant et après, jour par jour » : le calcul tel quel en tirets gris, le résultat calé en trait plein,
+   * La courbe « Avant et après, jour par jour » : le simulé des groupes (« aux temps par vol ») en tirets, le résultat calé en trait plein,
    * l'espace entre les deux teinté (ce que le calage ajoute, ou ce qu'il retire) ; le réel des mois passés en carrés et en
    * tirets quand la période en a. `jours` : PL.avantApres(…).jours ; `o` : { largeur, tel, cale }.
    */
@@ -217,13 +218,13 @@
       + '<path class="pvg-cale" d="' + trait(jours, garde, g.x, j => y(j.prevu)) + '"/>' + reel + joursSousLAxe(jours, g, bas + AXE - 6) + curseur(haut, bas) + '</svg>';
   }
 
-  /** Le nom de la courbe du calcul et du réel des mois passés, pour qui ne la voit pas. */
+  /** Le nom de la courbe du calcul et du réel des mois passés, pour qui ne la voit pas ; le réel en ETP (évolution 44 b). */
   function decrireCalculEtReel(jours) {
     const moy = l => l.reduce((a, x) => a + x, 0) / l.length;
     const c = jours.filter(j => j.complet && fini(j.personnes)).map(j => j.personnes), r = jours.filter(j => fini(j.reel)).map(j => j.reel);
     return 'Le calcul et le réel des mois passés, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date)
       + ' : personnes de l’unité' + (c.length ? ', ' + nombre(moy(c), 0) + ' en moyenne' : '')
-      + ' ; le réel des mois passés sur ' + r.length + (r.length > 1 ? ' jours' : ' jour') + (r.length ? ', ' + nombre(moy(r), 1) + ' en moyenne' : '') + '.';
+      + ' ; le réel des mois passés sur ' + r.length + (r.length > 1 ? ' jours' : ' jour') + (r.length ? ', ' + nombre(moy(r), 1) + ' ETP en moyenne' : '') + '.';
   }
   /**
    * « Avant et après calage » sans calage utilisé (RETOUCHE 51.1 c) : la courbe d'avant, le calcul (les personnes de
@@ -245,7 +246,7 @@
       + joursSousLAxe(jours, g, bas + AXE - 6) + curseur(haut, bas) + '</svg>';
   }
 
-  /** Deux points reliés sur une même échelle (`max`) : le calcul tel quel (creux, au bleu du calcul) et le résultat calé (plein). */
+  /** Deux points reliés sur une même échelle (`max`) : le simulé, aux temps par vol (creux, au bleu du calcul), et le résultat calé (plein). */
   function haltere(tel, cale, max) {
     const L = 150, H = 20, M = 7, x = v => M + (L - 2 * M) * Math.max(0, Math.min(1, (v || 0) / (max || 1)));
     if (!fini(tel) || !fini(cale)) return '';

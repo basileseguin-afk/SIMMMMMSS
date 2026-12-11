@@ -260,8 +260,8 @@
   }
 
   /**
-   * Avant et après le calage (évolution 39 f), sur les jours complets : la moyenne du calcul tel quel (`unite[i].simule`),
-   * celle du prévu calé (`unite[i].prevu`), leur écart (en personnes et en part du calcul) ; par groupe du calage, les
+   * Avant et après le calage (évolution 39 f), sur les jours complets : la moyenne du simulé des groupes, aux temps par vol
+   * (`unite[i].simule`), celle du prévu calé (`unite[i].prevu`), leur écart (en ETP et en part du simulé) ; par groupe du calage, les
    * mêmes moyennes ; jour par jour, le calcul, le prévu, sa fourchette et le réel des mois passés s'il y en a.
    * `reel` : [{ date, reel }] ou null. null sans prévu.
    */

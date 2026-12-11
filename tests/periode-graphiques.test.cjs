@@ -37,7 +37,7 @@ test('la courbe des personnes : un rond par jour, les incomplets creux, les reta
   const ligne = x => x.match(/class="pvc-unite pvg-ligne" d="([^"]*)"/)[1];
   assert.equal(ligne(cale), ligne(svg), 'la ligne des personnes : la même avec ou sans calage');
   assert.equal(compte(cale, /class="pvc-point pvg-point[^"]*"/g), JOURS.length, 'un rond par jour, ceux du calcul');
-  assert.match(cale, /aria-label="Personnes de l’unité[^"]*; d’après les heures réelles, 3 en moyenne, fourchette \(8 jours sur 10\) autour de chaque jour/);
+  assert.match(cale, /aria-label="Personnes de l’unité[^"]*; d’après les heures réelles, 3 ETP en moyenne, fourchette \(8 jours sur 10\) autour de chaque jour/);
   assert.doesNotMatch(svg, /pvg-cale-ligne/, 'sans calage, pas de seconde ligne');
 });
 
@@ -86,6 +86,6 @@ test('RETOUCHE 51.1 (c) : la courbe du calcul et du réel des mois passés', () 
   assert.equal(compte(svg, /class="pvc-reel-point"/g), 6, 'et un carré par jour qui en a');
   assert.match(svg, /class="ds-graphique pvg-svg pvg-reel"/);
   assert.match(svg, new RegExp('data-n="' + JOURS.length + '"'), 'un jour par bande, comme les autres courbes');
-  assert.match(svg, /role="img" aria-label="Le calcul et le réel des mois passés, jour par jour, du [^"]+ : personnes de l’unité, \d+ en moyenne ; le réel des mois passés sur 6 jours, 3,4 en moyenne\."/);
+  assert.match(svg, /role="img" aria-label="Le calcul et le réel des mois passés, jour par jour, du [^"]+ : personnes de l’unité, \d+ en moyenne ; le réel des mois passés sur 6 jours, 3,4 ETP en moyenne\."/);
   assert.equal(PG.courbeCalculEtReel([], { largeur: 1000 }), '');
 });
