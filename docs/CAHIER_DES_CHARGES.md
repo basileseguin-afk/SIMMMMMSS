@@ -2872,6 +2872,101 @@ Contrôlé par `tests/vols-mots.test.cjs`, `tests/controles-constats.test.cjs`
 `tests/commande-retirer-browser.cjs`, et les tests qui lisaient les anciens
 mots.
 
+### La page « Période » après l'usage (version 1, évolution 44)
+
+Cinq retouches de la page « Période » (évolution 39), après l'avoir utilisée.
+Aucun calcul ne change ; la sauvegarde et le classeur de la période non plus.
+
+**(a) La barre « Journée de vols » quitte « Période ».** La page lit tout le
+programme daté, pas un jour : elle ne porte plus la barre (`onglets.js`,
+`jour: false` ; `avecJour` lit ce drapeau dans le bloc « Lire »). Les autres
+pages qui la portaient la portent encore ; le jour choisi reste choisi en
+passant par « Période ». Ce que la barre y disait de la période se lit dans
+l'en-tête de la page :
+
+| La barre, sur « Période » | Maintenant |
+|---|---|
+| « période non simulée » (la phrase entière : « Période de N jours : pas encore simulée. ») | L'en-tête : « Pas encore simulée. » et « Simuler la période » |
+| « période simulée » (« Période simulée : N journées de vols ; n jours complets, n incomplets. ») | La phrase de la page (« Mars 2031 : 31 journées de vols, du 01/03 au 31/03. ») et l'en-tête : « Simulée : n jours complets, n incomplets. » |
+| « période à relancer » (« À relancer : un réglage ou les vols ont changé depuis le calcul. ») | L'en-tête : « À relancer : un réglage ou les vols ont changé. » et « Relancer la période » |
+| « simulation en cours, 12 sur 30 » | L'en-tête : la progression et « Annuler » |
+| « période non simulée » après une erreur (« Période non simulée : … ») | L'en-tête : la même phrase |
+| La journée affichée et son sale de la veille (« Cette journée part du sale laissé la veille dans la période (N u). ») | Elle parle du jour choisi : l'infobulle de la barre, sur les pages qui le montrent |
+| Le choix du jour (‹, la liste, ›) | Les autres pages de « Lire », « Programme », « Retours », « Contrôles » ; les liens de « Période » vers une journée |
+
+Les liens de « Période » vers une journée (un jour du calendrier, « Ouvrir la
+journée → », « Ouvrir → », « Ouvrir sa journée de vols → », « Ouvrir sa
+journée dans le Planning → ») mènent au jour, la barre le montrant.
+
+**(b) Un mot pour une chose : les nombres du calage en ETP.** Tout nombre tiré
+du calage s'écrit en ETP dans la page ; ceux du calcul restent en personnes.
+Le simulé des groupes du calage s'appelle « aux temps par vol », le mot de la
+page « Calage » (« Aux temps par vol (ETP) », « travail aux temps par vol ») ;
+« le calcul tel quel » ne dit plus que le calcul sans calage.
+
+| Où | Avant | Maintenant |
+|---|---|---|
+| L'en-tête, sans calage | « Aucun calage : le calcul tel quel → » | Le même |
+| Vue d'ensemble, seconde ligne du premier chiffre | « d'après les heures réelles : 3 (de 3 à 5), calage partiel » | « d'après les heures réelles : 3 ETP (3 à 5), calage partiel » (11 mots, l'unité comprise) |
+| Vue d'ensemble, légende, nom et bulle de la courbe | « d'après les heures réelles », « 3 (fourchette 3 à 5) » | « d'après les heures réelles (ETP) », « 3 ETP (fourchette 3 à 5) » |
+| « Jour par jour », la colonne du prévu calé | « D'après les heures réelles » | « D'après les heures réelles (ETP) » |
+| « Avant et après calage », le premier chiffre | « Calcul tel quel », en personnes | « Aux temps par vol », en ETP |
+| Les deux autres chiffres | En personnes ; « +x % du calcul tel quel » | En ETP ; « +x % par rapport aux temps par vol » |
+| La courbe : titre, légende, nom, bulle | « Avant et après, jour par jour » ; « calcul tel quel » ; « calcul tel quel 3,2 · avec le calage 3,5 · réel 3,4 » | « Avant et après, jour par jour, en ETP » ; « aux temps par vol » ; « aux temps par vol 3,2 ETP · avec le calage 3,5 ETP · réel 3,4 ETP » |
+| Les groupes | « Avant → après », « Écart » | « Avant → après (ETP) », « Écart (ETP) » |
+| Les groupes, « Ce que fait le calage » | Les mots de la page « Calage » (« le calcul tel quel », « le calcul, réduit de 8 % ») | Les mêmes (choix du chef de projet, 2026-12-11) |
+| Sans calage, la courbe du calcul et du réel | « réel des mois passés », « réel 3,4 » | « réel des mois passés (ETP) », « réel 3,4 ETP » |
+
+Sans calage, cette courbe garde un seul axe pour les personnes du calcul et le
+réel des mois passés. Le « ? » dit pourquoi elles ne se rejoignent pas, en une
+phrase écrite d'après `moteur/reel.js` (`comparer` : le réel de l'unité est la
+somme de toutes les lignes de la correspondance, hors simulation comprise) :
+« Le réel des mois passés, en ETP, compte aussi l'encadrement, les chauffeurs
+et les rôles hors simulation, que « Personnes » ne compte pas ; une part de
+l'écart entre les deux courbes vient de là. »
+
+**(c) Un état, une couleur : les verdicts.** « tient » et « ne tient pas », dans
+les critères de « Ce calage, jugé sur vos mois passés », prennent la couleur
+d'état de la liste des calages de la page « Calage » (`.ca-etat` : `ok`,
+`non`), dans les deux thèmes, comme le verdict de l'en-tête ; « à refaire »
+l'avait déjà. La marque (✓, ✗) reste ; le repère des barres et les marques
+gardent leurs couleurs.
+
+**(d) « calage partiel » dit ce qui manque.** Au survol de la seconde ligne :
+« Le calage couvre 2 services sur 10 ; aucun de ses groupes ne relie
+Légumerie, Prépa, Dotation et 5 autres. » (trois au plus, dans l'ordre des chemins,
+puis « et N autres »). Le bloc « Les deux nombres de personnes » du « ? » les
+nomme aussi (« … les services qu'aucun groupe ne relie (ici : …) … »).
+
+**(e) Le détail d'un jour, en six colonnes.** « Par équipe » avait dix
+colonnes et se coupait à droite. Le service devient un groupe de rangées (son
+nom sur toute la largeur, `th scope="rowgroup"`), comme dans « Commandes » ;
+« Besoin exact » et « Charge (ETP) » quittent ce tableau (ils se lisent dans
+la feuille « Équipes » du classeur de la période, et dans la liste « Mesure »
+de « Par service ») ; « Lots en retard » et « Retard max » tiennent dans une
+case, « Retard » (« 2 lots, jusqu'à 1 h 10 » ; « — » sans retard). Restent :
+Équipe, Vols du, Personnes, Homme-heures, Heures sup, Retard. « Par
+compagnie » prend la même forme. Les deux tableaux tiennent dans le panneau,
+sans défiler sur le côté, à 1 366 px, sur la grande unité fictive aussi.
+
+**(h) La barre de progression, au jeton du travail.** Demandé par le chef de
+projet le 11/12, après le rapport. Pendant la simulation, la barre de
+progression de l'en-tête (`.pj-etat progress`, `.pv-etat progress`) prenait
+la couleur de l'accent, qui est pour l'action et le choix (règle 13). Elle
+prend `--ds-travail`, le jeton de l'état « au travail » (règle 16), dans les
+deux thèmes, comme la barre de « Calage » (évolution 43 c). Rien d'autre ne
+change de couleur.
+
+Code : `onglets.js`, `periode-vue.js`, `periode-vues.js`, `periode-lecture.js`,
+`periode-graphiques.js`, `periode.css`, `index.html`. Contrôlé par
+`tests/periode-barre-browser.cjs`, `tests/periode-etp-browser.cjs`,
+`tests/periode-detail-browser.cjs`, `tests/periode-progression-browser.cjs`
+(nouveaux), `tests/periode-verdict-browser.cjs`,
+`tests/periode-lecture.test.cjs`, et les tests d'avant aux nouveaux mots
+(`onglets.test`, `barre-jour`, `barre-une-ligne`, `periode-page`,
+`periode-lisible`, `periode-charte`, `periode-browser`, `periode-jours`,
+`periode-avant-apres`, `periode-calcul-d-abord`, `periode-graphiques.test`).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

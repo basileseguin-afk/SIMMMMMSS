@@ -5,17 +5,19 @@
  *   1. sans calage utilisé : une ligne, « Aucun calage utilisé. », et un lien vers « Calage » ; sans mois passés, la
  *      phrase seule ; quand des mois passés couvrent la période, la courbe d'avant dessous, le calcul et le réel des mois
  *      passés, jour par jour, avec leur légende (RETOUCHE 51.1 c) ;
- *   2. un calage utilisé : trois chiffres, la moyenne du calcul tel quel (`unite[i].simule`) et du résultat calé
- *      (`unite[i].prevu`) sur les jours complets, leur écart en personnes et en part du calcul, ceux de `prevuDesJours` ;
+ *   2. un calage utilisé : trois chiffres, en ETP (évolution 44 b), la moyenne du simulé des groupes, « Aux temps par
+ *      vol » (`unite[i].simule`), et du résultat calé (`unite[i].prevu`) sur les jours complets, leur écart en ETP et en
+ *      part du simulé, ceux de `prevuDesJours` ;
  *   3. « Ce calage, jugé sur vos mois passés » : ses trois critères, chacun avec sa zone admise (les seuils lus dans
  *      moteur/apprendre.js), sa valeur et « tient » ou « ne tient pas », ceux de son verdict ; « Voir ce calage → » ouvre
  *      ce calage dans la page « Calage » ; un calage à refaire le dit ici ;
- *   4. la courbe « Avant et après, jour par jour » : le calcul tel quel, le résultat calé, l'espace entre les deux ; le
+ *   4. la courbe « Avant et après, jour par jour, en ETP » : aux temps par vol, le résultat calé, l'espace entre les deux ; le
  *      réel des mois passés, un point par jour qui en a ; la bulle d'un jour, au clavier et à la souris ;
- *   5. le tableau des groupes du calage : avant → après, l'écart et son sens, « Ce que fait le calage » avec les mots de la
- *      page « Calage » ;
+ *   5. le tableau des groupes du calage : avant → après et l'écart en ETP, le sens de l'écart, « Ce que fait le calage »
+ *      avec les mots de la page « Calage » ;
  *   6. la vue d'ensemble avec un calage : le premier chiffre reste le calcul ; sa seconde ligne, le prévu calé de l'unité,
- *      arrondi, et sa plage ; la fourchette, « d'après les heures réelles » dans la légende (RETOUCHE 51.1 a) ;
+ *      arrondi, en ETP, et sa plage ; la fourchette, « d'après les heures réelles (ETP) » dans la légende (RETOUCHE 51.1 a ;
+ *      évolution 44 b) ;
  *   7. les vues tiennent le budget de la règle 8.
  * Unité, vols, compagnies, équipes, rôles et heures fictifs. */
 const assert = require('node:assert/strict');
@@ -52,9 +54,10 @@ async function contre(page, U, calage, bilan, o = {}) {
   const prevu = C.prevuDesJours(calage.politique, calage.correspondance, w, R.simuleDe), ici = w.map((x, i) => (x.complet ? i : -1)).filter(i => i >= 0);
   const tel = moyenne(ici.map(i => prevu.unite[i].simule)), cale = moyenne(ici.map(i => prevu.unite[i].prevu));
   // 1. Les trois chiffres.
-  assert.deepEqual(L.chiffres.tel, ['Calcul tel quel', fr(tel, 1) + ' personnes', 'moyenne de ' + ici.length + ' jours complets'], U + 'le calcul tel quel');
-  assert.deepEqual(L.chiffres.cale, ['Avec le calage', fr(cale, 1) + ' personnes', 'd’après les heures réelles'], U + 'avec le calage');
-  assert.deepEqual(L.chiffres.ecart, ['Écart du calage', signe(cale - tel) + ' personnes', pct((cale - tel) / tel, 1, true) + ' du calcul tel quel'], U + 'l’écart du calage');
+  // Évolution 44 (b) : en ETP ; le simulé des groupes s'appelle « Aux temps par vol » (« Calcul tel quel » avant).
+  assert.deepEqual(L.chiffres.tel, ['Aux temps par vol', fr(tel, 1) + ' ETP', 'moyenne de ' + ici.length + ' jours complets'], U + 'aux temps par vol');
+  assert.deepEqual(L.chiffres.cale, ['Avec le calage', fr(cale, 1) + ' ETP', 'd’après les heures réelles'], U + 'avec le calage');
+  assert.deepEqual(L.chiffres.ecart, ['Écart du calage', signe(cale - tel) + ' ETP', pct((cale - tel) / tel, 1, true) + ' par rapport aux temps par vol'], U + 'l’écart du calage');
   // 2. Le verdict : les seuils lus, les valeurs et l'état du verdict gardé.
   assert.equal(L.titre, 'Ce calage, jugé sur vos mois passés');
   const S = AP.SEUILS, k = c => calage.verdict.criteres.find(x => x.code === c);
@@ -67,14 +70,15 @@ async function contre(page, U, calage, bilan, o = {}) {
   assert.equal(L.refaire, o.refaire || null, U + 'à refaire ou non');
   // 3. La courbe et le réel des mois passés.
   const reel = o.reel || [];
-  assert.ok(L.courbe && L.courbe.tel === 1 && L.courbe.cale === 1 && L.courbe.n === w.length, U + 'la courbe : le calcul tel quel, le résultat calé, ' + w.length + ' jours : ' + JSON.stringify(L.courbe));
+  assert.ok(L.courbe && L.courbe.tel === 1 && L.courbe.cale === 1 && L.courbe.n === w.length, U + 'la courbe : aux temps par vol, le résultat calé, ' + w.length + ' jours : ' + JSON.stringify(L.courbe));
   assert.equal(L.courbe.reel, reel.length ? 1 : 0, U + 'le trait du réel');
   assert.equal(L.courbe.points, reel.length, U + 'un point par jour qui a des heures dans les mois passés');
-  assert.ok(L.courbe.nom.startsWith('Avant et après, jour par jour, du ' + w[0].date.slice(8, 10) + '/' + w[0].date.slice(5, 7) + ' au '), U + 'la courbe a un nom : ' + L.courbe.nom);
-  assert.deepEqual(L.legende.slice(0, 2), ['calcul tel quel', 'avec le calage'], U + 'la légende');
+  assert.ok(L.courbe.nom.startsWith('Avant et après, jour par jour, en ETP, du ' + w[0].date.slice(8, 10) + '/' + w[0].date.slice(5, 7) + ' au '), U + 'la courbe a un nom : ' + L.courbe.nom);
+  assert.match(L.courbe.nom, / : aux temps par vol, [\d,]+ ETP en moyenne, et le résultat calé, [\d,]+ ETP en moyenne/, U + 'son nom dit les ETP');
+  assert.deepEqual(L.legende.slice(0, 2), ['aux temps par vol', 'avec le calage'], U + 'la légende');
   assert.equal(L.legende.includes('réel des mois passés'), reel.length > 0, U + 'la légende dit le réel quand il y en a');
   // 4. Les groupes, avec les mots de la page « Calage ».
-  assert.deepEqual(L.colonnes, ['Groupe', 'Avant et après', 'Avant → après', 'Écart', 'Ce que fait le calage'], U + 'cinq colonnes');
+  assert.deepEqual(L.colonnes, ['Groupe', 'Avant et après', 'Avant → après (ETP)', 'Écart (ETP)', 'Ce que fait le calage'], U + 'cinq colonnes');
   const mots = new Map(CP.groupesDuCalage(calage).map(g => [g.nom, g.prevu]));
   assert.deepEqual(L.groupes, prevu.lignes.map(l => {
     const t = moyenne(ici.map(i => l.jours[i].simule)), c = moyenne(ici.map(i => l.jours[i].prevu));
@@ -120,10 +124,10 @@ async function contre(page, U, calage, bilan, o = {}) {
             couleurs: svg ? [getComputedStyle(svg.querySelector('.pvc-unite')).stroke, getComputedStyle(svg.querySelector('.pvc-reel-point')).fill] : [] }; });
         assert.equal(C.aucun, 'Aucun calage utilisé. Calage →', U + 'la phrase, puis la courbe');
         assert.equal(C.titre, 'Le calcul et le réel des mois passés, jour par jour', U + 'son titre');
-        assert.deepEqual(C.legende.filter(t => t !== 'jour incomplet'), ['personnes de l’unité', 'réel des mois passés'], U + 'sa légende');
+        assert.deepEqual(C.legende.filter(t => t !== 'jour incomplet'), ['personnes de l’unité', 'réel des mois passés (ETP)'], U + 'sa légende');
         assert.equal(C.legende.includes('jour incomplet'), b.joursTravail.some(w => !w.complet), U + 'la légende dit les jours incomplets');
         assert.deepEqual([C.calcul, C.ronds, C.reel, C.carres, C.n], [1, b.joursTravail.length, 1, dans.length, b.joursTravail.length], U + 'le calcul, un rond par jour ; le réel, un carré par jour qui en a');
-        assert.match(C.nom, /^Le calcul et le réel des mois passés, jour par jour, du /, U + 'la courbe a un nom');
+        assert.match(C.nom, /^Le calcul et le réel des mois passés, jour par jour, du .* ; le réel des mois passés sur \d+ jours, [\d,]+ ETP en moyenne\.$/, U + 'la courbe a un nom ; le réel en ETP');
         const J = await page.evaluate(() => { const p = document.createElement('span'); document.body.appendChild(p); const r = {};
           for (const k of ['d1', 'texte-1']) { p.style.color = 'var(--ds-' + k + ')'; r[k] = getComputedStyle(p).color; } p.remove(); return r; });
         assert.deepEqual(C.couleurs, [J.d1, J['texte-1']], U + 'le calcul au bleu du calcul, le réel en couleur de texte');
@@ -131,7 +135,7 @@ async function contre(page, U, calage, bilan, o = {}) {
         const cadre = page.locator('#pv-periode .pvg-cadre[data-graphique="calcul-reel"]'), i = b.joursTravail.findIndex(w => w.date === dans[0].date), w = b.joursTravail[i];
         await cadre.focus(); await page.keyboard.press('Home'); for (let k = 0; k < i; k++) await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60);
         const texte = net(await cadre.locator('.pvg-bulle').textContent());
-        assert.equal(texte.replace(/ \(jour incomplet, hors des totaux\)$/, ''), jourCourt(w.date) + ' : ' + fr(w.total.personnes) + ' personne' + (w.total.personnes >= 2 ? 's' : '') + ' · réel ' + fr(dans[0].reel, 1),
+        assert.equal(texte.replace(/ \(jour incomplet, hors des totaux\)$/, ''), jourCourt(w.date) + ' : ' + fr(w.total.personnes) + ' personne' + (w.total.personnes >= 2 ? 's' : '') + ' · réel ' + fr(dans[0].reel, 1) + ' ETP',
           U + 'la bulle d’un jour : ' + texte);
         for (const v of ['ensemble', 'services', 'jours', 'calage']) { await vue(page, v); await budget(page, U, v, bilan); }
         bilan.push(U + 'la phrase, puis le calcul (' + C.ronds + ' jours) et le réel (' + C.carres + ' jours), leur légende');
@@ -150,7 +154,8 @@ async function contre(page, U, calage, bilan, o = {}) {
         const cadre = page.locator('#pv-periode .pvg-cadre[data-graphique="avant-apres"]');
         await cadre.focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(60);
         const j = prevu.unite[1], texte = net(await cadre.locator('.pvg-bulle').textContent());
-        assert.ok(!(await cadre.locator('.pvg-bulle').isHidden()) && texte.startsWith(jourCourt(j.date) + ' : calcul tel quel ' + fr(j.simule, 1) + ' · avec le calage ' + fr(j.prevu, 1)), U + 'la bulle d’un jour : ' + texte);
+        assert.ok(!(await cadre.locator('.pvg-bulle').isHidden()) && texte.startsWith(jourCourt(j.date) + ' : aux temps par vol ' + fr(j.simule, 1) + ' ETP · avec le calage ' + fr(j.prevu, 1) + ' ETP'), U + 'la bulle d’un jour : ' + texte);
+        assert.match(texte, / · réel [\d,]+ ETP$/, U + 'le réel de la bulle, en ETP : ' + texte);
         const box = await cadre.locator('svg').boundingBox();
         await page.mouse.move(box.x + box.width / 2, box.y + 40); await page.waitForTimeout(60);
         assert.ok(!(await cadre.locator('.pvg-bulle').isHidden()), U + 'la bulle à la souris');
@@ -167,8 +172,8 @@ async function contre(page, U, calage, bilan, o = {}) {
             legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)),
             fourchette: document.querySelectorAll('#pv-periode svg.pvg-personnes .pvg-fourchette').length }; });
         assert.deepEqual([E.nom, E.valeur], ['Personnes par jour', fr(moyenne(ici.map(i => b.joursTravail[i].total.personnes)))], U + 'le premier chiffre : le calcul');
-        assert.ok(E.cale.startsWith('d’après les heures réelles : ' + fr(moyenne(arrondi)) + ' (de ' + Math.min(...arrondi) + ' à ' + Math.max(...arrondi) + ')'), U + 'sa seconde ligne : le prévu calé, arrondi comme la Synthèse : ' + E.cale);
-        assert.ok(E.legende.includes('d’après les heures réelles') && E.legende.includes('fourchette (8 jours sur 10)') && E.fourchette === 1, U + 'la seconde ligne et sa fourchette, dites dans la légende');
+        assert.ok(E.cale.startsWith('d’après les heures réelles : ' + fr(moyenne(arrondi)) + ' ETP (' + Math.min(...arrondi) + ' à ' + Math.max(...arrondi) + ')'), U + 'sa seconde ligne : le prévu calé, arrondi comme la Synthèse, en ETP : ' + E.cale);
+        assert.ok(E.legende.includes('d’après les heures réelles (ETP)') && E.legende.includes('fourchette (8 jours sur 10)') && E.fourchette === 1, U + 'la seconde ligne et sa fourchette, dites dans la légende');
         await budget(page, U, 'ensemble, un calage', bilan);
         // Les trois moyennes de (c) 3, pour le rapport.
         bilan.push(U + 'moyennes sur ' + ici.length + ' jours complets : Personnes ' + fr(b.periode.moyenne.personnes, 2) + ', simulé du calage ' + fr(tel, 2) + ', prévu calé ' + fr(cale, 2)

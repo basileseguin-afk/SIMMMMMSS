@@ -236,13 +236,24 @@
   }
 
   /**
-   * Ce que couvre le calage utilisé (RETOUCHE 51.1 a 6) : parmi les services de la page (`services` : [{ id }]), ceux que
-   * ses groupes de rôles relient (`ids` : les services de sa correspondance). { couverts, total, partiel } ; null sans calage.
+   * Ce que couvre le calage utilisé (RETOUCHE 51.1 a 6) : parmi les services de la page (`services` : [{ id, nom }], dans
+   * l'ordre des chemins), ceux que ses groupes de rôles relient (`ids` : les services de sa correspondance).
+   * { couverts, total, partiel, manquent } ; `manquent` : les noms des services qu'aucun groupe ne relie, dans le même
+   * ordre (évolution 44 d) ; null sans calage.
    */
   function couverture(ids, services) {
     if (!Array.isArray(ids)) return null;
     const dans = new Set(ids), couverts = services.filter(s => dans.has(s.id)).length;
-    return { couverts, total: services.length, partiel: couverts < services.length };
+    return { couverts, total: services.length, partiel: couverts < services.length, manquent: services.filter(s => !dans.has(s.id)).map(s => s.nom || s.id) };
+  }
+  /** Les services qui manquent, en mots (évolution 44 d) : trois au plus, puis « et N autres » — « A, B, C et 2 autres ». */
+  const PLUS = 3;
+  function manquentEnMots(noms) {
+    const l = noms || [];
+    if (!l.length) return '';
+    if (l.length <= PLUS) return l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+    const reste = l.length - PLUS;
+    return l.slice(0, PLUS).join(', ') + ' et ' + reste + (reste > 1 ? ' autres' : ' autre');
   }
 
   /* ---- « Avant et après calage » ----------------------------------------------- */
@@ -260,8 +271,8 @@
   }
 
   /**
-   * Avant et après le calage (évolution 39 f), sur les jours complets : la moyenne du calcul tel quel (`unite[i].simule`),
-   * celle du prévu calé (`unite[i].prevu`), leur écart (en personnes et en part du calcul) ; par groupe du calage, les
+   * Avant et après le calage (évolution 39 f), sur les jours complets : la moyenne du simulé des groupes, aux temps par vol
+   * (`unite[i].simule`), celle du prévu calé (`unite[i].prevu`), leur écart (en ETP et en part du simulé) ; par groupe du calage, les
    * mêmes moyennes ; jour par jour, le calcul, le prévu, sa fourchette et le réel des mois passés s'il y en a.
    * `reel` : [{ date, reel }] ou null. null sans prévu.
    */
@@ -302,7 +313,7 @@
 
   const api = { MOIS, JOURS, SEMAINE, MONTRER, NB_A_REGARDER, jourDeSemaine, rangDansLaSemaine, estWeekEnd, nomDuMois, moisEnMots, phraseDeLaPeriode,
     entier, etatDuJour, joursDe, plusHaut, chiffres, joursARegarder, moisDeLaPeriode, calendrier, blocDe, moisAuChoix, parService, jourParJour,
-    avantApres, criteres, couverture, calculEtReel };
+    avantApres, criteres, couverture, manquentEnMots, calculEtReel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyPeriodeLecture = api;
 })(typeof window !== 'undefined' ? window : globalThis);

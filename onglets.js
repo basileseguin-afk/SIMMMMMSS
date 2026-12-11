@@ -105,7 +105,9 @@
         { id: 'j-plan', intro: 'La journée en direct : qui travaille, qui attend, ce qui circule, où ça coince.' },
         // Le planning occupe sa page (correction 18 b) : sa phrase n'est pas affichée (`sansIntro`).
         { id: 'at-planning', court: 'Planning', sansIntro: true, intro: 'Qui travaille quand : toute l’unité sur un écran, une ligne par service, de l’amont vers l’aval ; un clic déplie ses équipes ; un jour à la fois, trois zooms, l’axe des heures toujours visible.' },
-        { id: 'j-periode', intro: 'La période jour après jour : les personnes, le besoin exact, les heures sup et les retards de chaque service.' },
+        // Évolution 44 (a) : « Période » lit tout le programme daté, pas un jour ; elle ne porte pas la barre « Journée de
+        // vols » (`jour: false`). Le jour choisi reste choisi : on le retrouve sur les autres pages de « Lire ».
+        { id: 'j-periode', jour: false, intro: 'La période jour après jour : les personnes, le besoin exact, les heures sup et les retards de chaque service.' },
         // « Détails » (évolution 15 c) : quatre pages en onglets internes, une seule entrée au menu (GROUPES).
         { id: 'at-repas', groupe: 'details', intro: 'Chaque commande, les exceptions d’abord.' },
         { id: 'v-departs', groupe: 'details', intro: 'Chaque vol, les exceptions d’abord.' },
@@ -259,10 +261,11 @@
   }
   /**
    * La barre « Journée de vols » d'un programme daté s'affiche-t-elle sur cette page (évolution 23 b) ? Sur les pages du
-   * bloc « Lire », où l'on lit la journée d'un jour, et sur celles qui le demandent (`jour`) ; pas là où l'on règle
-   * l'unité ou la simulation, ni dans « Fichiers ».
+   * bloc « Lire », où l'on lit la journée d'un jour, sauf celles qui disent `jour: false` (« Période », évolution 44 a :
+   * elle lit toute la période) ; et sur celles qui le demandent (`jour`) ; pas là où l'on règle l'unité ou la simulation,
+   * ni dans « Fichiers ».
    */
-  const avecJour = id => { const o = page(id), p = o && PARTIES.find(x => x.id === o.partie); return !!o && (p.bloc === 'lire' || !!o.jour); };
+  const avecJour = id => { const o = page(id), p = o && PARTIES.find(x => x.id === o.partie); return !!o && (p.bloc === 'lire' ? o.jour !== false : !!o.jour); };
   /** Les pages qui portent la barre du jour, dans l'ordre du menu. */
   const pagesDuJour = () => PARTIES.flatMap(p => p.pages.map(x => x.id)).filter(avecJour);
   /** Le nom d'une entrée au menu : son nom court, sinon celui de sa page ou de son groupe. */

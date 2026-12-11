@@ -362,17 +362,20 @@ test('la vue à plat de « En direct » ne s’ouvre que par son nom, et mène �
 });
 
 /* Évolution 23 (b) : la barre « Journée de vols » d'un programme daté ne s'affiche que là où le jour compte — les pages
- * du bloc « Lire », « Programme », « Retours » et « Contrôles » ; pas là où l'on règle l'unité, ni dans « Fichiers ». */
-test('la barre du jour : sur les pages où le jour compte, et elles seules (évolution 23 b)', () => {
-  assert.deepEqual(O.pagesDuJour(), ['j-chiffres', 'j-plan', 'at-planning', 'j-periode', 'at-repas', 'v-departs', 'j-stocks', 'j-details', 'j-comparer',
+ * du bloc « Lire », « Programme », « Retours » et « Contrôles » ; pas là où l'on règle l'unité, ni dans « Fichiers ».
+ * Évolution 44 (a) : ni sur « Période », qui lit toute la période, pas un jour. */
+test('la barre du jour : sur les pages où le jour compte, et elles seules (évolution 23 b ; « Période » sans elle, évolution 44 a)', () => {
+  assert.deepEqual(O.pagesDuJour(), ['j-chiffres', 'j-plan', 'at-planning', 'at-repas', 'v-departs', 'j-stocks', 'j-details', 'j-comparer',
     'v-programme', 'v-planche', 'mu-pas']);
-  for (const id of ['mu-services', 'mu-flux', 'u-liens', 'u-plan', 'rg-simulation', 'rg-calage', 'u-sauvegarde']) assert.equal(O.avecJour(id), false, id + ' : pas de barre du jour');
+  for (const id of ['j-periode', 'mu-services', 'mu-flux', 'u-liens', 'u-plan', 'rg-simulation', 'rg-calage', 'u-sauvegarde']) assert.equal(O.avecJour(id), false, id + ' : pas de barre du jour');
   for (const id of O.pagesDuJour()) assert.equal(O.avecJour(id), true, id);
   // Une page d'avant vaut la page qui l'a reprise ; la vue à plat, « En direct ».
   assert.deepEqual([O.avecJour('at-recap'), O.avecJour('u-lecture'), O.avecJour('j-plan:plat'), O.avecJour('rien')], [false, true, true, false]);
-  // Toutes les pages du bloc « Lire » y sont : ce qu'on y lit est la journée d'un jour.
+  // Toutes les pages du bloc « Lire » y sont, sauf « Période » : ce qu'on y lit est la journée d'un jour.
   const lire = O.PARTIES.filter(p => p.bloc === 'lire').flatMap(p => p.pages.map(x => x.id));
-  assert.deepEqual(lire.filter(id => !O.avecJour(id)), []);
+  assert.deepEqual(lire.filter(id => !O.avecJour(id)), ['j-periode']);
+  // « Période » le dit dans le menu : `jour: false`.
+  assert.equal(O.page('j-periode').jour, false);
 });
 
 test('le menu, quand des pages sont fermées : une entrée qui se lit encore passe sous « Lire » (évolution 23 d)', () => {
