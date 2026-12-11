@@ -23,8 +23,11 @@ const fichiers=fs.mkdtempSync(path.join(os.tmpdir(),'ory-e26-fichiers-'));
 const THEMES={clair:{fond:'rgb(251, 248, 246)',menu:'rgb(46, 15, 26)'},sombre:{fond:'rgb(22, 17, 19)',menu:'rgb(30, 23, 25)'}};
 const TAILLES=[[1366,768],[1920,1080]];
 const VUES=10;
-const PRET='Le site est prêt : il ne manque que les vols';
-const ECO='ECO : 2 vols de l’import ne sont dans aucune compagnie de votre liste';
+// Évolution 43 (b) : le constat d'un point est une phrase finie, son point compris.
+const PRET='Le site est prêt : il ne manque que les vols.';
+// Évolution 43 (b) : le point de la compagnie non rattachée dit son constat ; son nombre de vols, derrière son « ? ».
+const ECO='La compagnie ECO de l’import n’est pas dans votre liste.';
+const ECO_OBJET='ECO : 2 vols de l’import ne sont dans aucune compagnie de votre liste';
 const A_COMPLETER='NEUVE · Premium est à compléter';
 /** Les vols fictifs d'une journée sans retard, plus une compagnie qu'aucune de la liste n'est (ECO, un départ, un retour). */
 const CSV_ECO=F.volsSansRetardCsv().replace(/\n?$/,'\n')+'EC101,ECO,PETIT,DEP,09:40,,0,0,90,3,0\nEC100,ECO,PETIT,RET,,08:20,0,0,90,3,0\n';
@@ -163,6 +166,7 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
       assert.equal(await point(t).evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;}),true,V+t+' : se voit');
     }
     await capturer('controles-non-rattachee-a-completer');
+    assert.ok((await nav.panneauControle(page,point(ECO))).objets.some(o=>o.includes(ECO_OBJET)),V+'le nombre de vols d’ECO, dans son panneau');
 
     assert.equal(rang,VUES,V+rang+' captures');
     assert.deepEqual(erreurs,[],V+'aucune erreur de page : '+erreurs.join(' | '));

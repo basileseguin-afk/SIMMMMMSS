@@ -56,6 +56,9 @@ const EC = require('../echanges-charge.js');
 const V = require('../vols-enregistres.js');
 // Les horaires des vols (évolution 41) : les mots de la page.
 const HV = require('../horaires-vols.js');
+// Les fichiers de vols aux mots du métier (évolution 43 a) : la lecture de la page, que tous les outils partagent par ce module.
+const VM = require('../vols-mots.js');
+VM.installer();
 
 const USAGE = 'Usage : node outils/simuler-journee.cjs [--arguments] [--reponses] [--sans-enchainer] [--xlsx charge.xlsx] sauvegarde.json [vols.csv|vols.xlsx] [options.json] > resultat.json\n'
   + '  Sans fichier de vols : les vols que la sauvegarde porte.';
@@ -100,7 +103,7 @@ function fichiersDeLOutil(fichiers) {
  */
 async function volsDeLOutil(sauvegarde, cheminVols) {
   if (cheminVols) {
-    try { return { vols: await J.volsDuFichier(new File([fs.readFileSync(cheminVols)], path.basename(cheminVols))), nom: path.basename(cheminVols), jour: null }; }
+    try { return { vols: await J.volsDuFichier(new File([fs.readFileSync(cheminVols)], path.basename(cheminVols)), VM.lireTexte), nom: path.basename(cheminVols), jour: null }; }
     catch (e) { throw new Error('vols : ' + e.message); }
   }
   let portes;

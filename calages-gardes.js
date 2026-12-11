@@ -220,7 +220,7 @@
     const p = r.politique;
     if (!p) return null;
     if (p.periode && !(jourValide(p.periode.debut) && jourValide(p.periode.fin) && p.periode.debut <= p.periode.fin))
-      throw refus('reprise : la période apprise (du ' + p.periode.debut + ' au ' + p.periode.fin + ') n’est pas une période.');
+      throw refus('reprise : la période calculée (du ' + p.periode.debut + ' au ' + p.periode.fin + ') n’est pas une période.');
     const t = p.date ? Date.parse(p.date) : NaN;
     const date = Number.isFinite(t) ? new Date(t).toISOString() : o.date || new Date().toISOString();
     const nom = p.periode ? 'Calage du ' + jourLong(p.periode.debut) + ' au ' + jourLong(p.periode.fin) : 'Calage repris';

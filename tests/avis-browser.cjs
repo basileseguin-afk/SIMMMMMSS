@@ -76,12 +76,16 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.deepEqual([...new Set(r.map(p=>p.niveau))],['bloquant','corriger','information']);
 
   // 2. Le compteur ne compte que les deux premiers niveaux : la commande sans vol n'est pas comptée.
-  const nB=de(r,'bloquant').length,nC=de(r,'corriger').length,nI=de(r,'information').length;
+  //    Évolution 43 (b) : il compte les points que « Contrôles » montre (un point par constat), plus les avis du registre.
+  const nI=de(r,'information').length;
+  const pts=await page.evaluate(()=>Sim.pointsDeControles().map(p=>({niveau:p.niveau,constat:p.constat,n:p.n,avis:p.avis.slice()})));
+  const pB=de(pts,'bloquant').length,pC=de(pts,'corriger').length,pI=de(pts,'information').length;
+  assert.deepEqual(pts.flatMap(p=>p.avis).sort((a,b)=>a-b),r.map((_,i)=>i),'aucun avis ne disparaît : chacun est dans un point');
   let c=await compteur();
-  assert.equal(c.n,nB+nC,'le compteur : bloquants et à corriger');
-  assert.ok(nI>=1&&c.n===r.length-nI,'les informations ne sont pas comptées');
+  assert.equal(c.n,pB+pC,'le compteur : les points bloquants et à corriger');
+  assert.ok(nI>=1&&pI>=1,'les informations ne sont pas comptées');
   assert.deepEqual(c.tons,['retard'],'un bloquant : le nombre est rouge');
-  assert.match(c.bulle,new RegExp('^1 bloquant · '+nC+' à corriger$'),c.bulle);
+  assert.match(c.bulle,new RegExp('^1 bloquant · '+pC+' à corriger$'),c.bulle);
   assert.equal(await page.locator('#btn-problemes, #problemes').count(),0,'plus de bouton ni de panneau « Problèmes »');
 
   // 3. « Contrôles » : la ligne d'état, puis trois colonnes — les avis du registre, au même niveau.
@@ -90,26 +94,32 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.deepEqual(await page.locator(`${C} .ct-niveau`).evaluateAll(s=>s.map(x=>x.dataset.ctNiveau)),['bloquant','corriger','information'],'bloquant, à corriger, information');
   assert.match(await page.locator(`${C} .ct-etat`).innerText(),/^Le calcul est à jour[\s\S]*Voir la Synthèse →$/);
   assert.match(await page.locator(`${C} .ct-niveau.bloquant h3`).innerText(),/^Bloquant\s*1$/i);
-  assert.match(await page.locator(`${C} .ct-niveau.corriger h3`).innerText(),new RegExp('^À corriger\\s*'+nC+'$','i'));
-  assert.match(await page.locator(`${C} .ct-niveau.information h3`).innerText(),new RegExp('^Information\\s*'+nI+'$','i'));
+  assert.match(await page.locator(`${C} .ct-niveau.corriger h3`).innerText(),new RegExp('^À corriger\\s*'+pC+'$','i'));
+  assert.match(await page.locator(`${C} .ct-niveau.information h3`).innerText(),new RegExp('^Information\\s*'+pI+'$','i'));
   assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-dit`).innerText(),/^Le calcul ne se fait pas, ou une commande n’est préparée par personne\.$/);
   assert.match(await page.locator(`${C} .ct-niveau.corriger .ct-dit`).innerText(),/^Le calcul se fait, mais il est faux pour une part\.$/);
-  // Les mêmes avis, au même niveau : colonne par colonne, les titres du registre, dans l'ordre.
+  // Les mêmes avis, au même niveau : colonne par colonne, le constat de chaque point, dans l'ordre (évolution 43 b ; avant :
+  // les titres du registre, un par avis).
   for(const n of ['bloquant','corriger','information'])
-    assert.deepEqual(await page.locator(`${C} .ct-niveau.${n} .ct-point .ct-corps>b`).evaluateAll(bs=>bs.map(b=>b.textContent)),de(r,n).map(p=>p.titre),n+' : les avis du registre');
+    assert.deepEqual(await page.locator(`${C} .ct-niveau.${n} .ct-point .ct-corps>b`).evaluateAll(bs=>bs.map(b=>b.textContent)),de(pts,n).map(p=>p.constat),n+' : un point par constat');
   // Toutes les informations se lisent, sans repli (PROMPT 45c f ; avant : trois d'emblée, les suivantes repliées).
   const infos=page.locator(`${C} .ct-niveau.information`);
-  assert.equal(await infos.locator('.ct-point').count(),nI,'chaque information est un point de la colonne');
+  assert.equal(await infos.locator('.ct-point').count(),pI,'chaque point d’information est une rangée de la colonne');
   assert.equal(await infos.locator('details').count(),0,'plus rien ne se replie');
-  assert.match(await infos.innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
+  assert.match(await infos.innerText(),/(\d+ commandes n’ont|· .+ n’a) aucun vol ce jour-là\./);
   // Chaque avis a un bouton nommé par sa destination ; celui d'une information se lit (« Voir dans… »).
   // Correction 23 (c) : le point bloquant porte sur les services où la commande est attendue — un bouton par service, à
   // son nom (avant : un seul bouton, « Régler dans Services et équipes »).
   const services=await page.evaluate(()=>{const p=Sim.problemes.liste.find(x=>x.etape==='commandes');return (p.nomsServices||[]).slice();});
   assert.ok(services.length>=2,'la commande est attendue dans plusieurs services : '+services);
   // Évolution 26 (b) : le point de la liste porte un geste (« En faire ma liste »), pas une destination.
-  assert.equal(await page.locator(`${C} .ct-point [data-ct-aller], ${C} .ct-point [data-ct-action]`).count(),r.length+services.length-1,'un bouton par avis ; pour le point bloquant, un par service');
-  assert.deepEqual(await page.locator(`${C} .ct-niveau.bloquant [data-ct-aller]`).evaluateAll(bs=>bs.map(b=>b.textContent)),services.map(n=>n+' →'));
+  // Évolution 43 (b) : chaque point a son bouton ; le point bloquant, groupé (un objet par service), mène au premier, et
+  // son « ? » ouvre la liste, un lien par service.
+  assert.deepEqual(await page.locator(`${C} .ct-point`).evaluateAll(ls=>ls.filter(l=>!l.querySelector('[data-ct-aller], [data-ct-action]')).map(l=>l.textContent)),[],'chaque point a son bouton');
+  assert.deepEqual(await page.locator(`${C} .ct-niveau.bloquant [data-ct-aller]`).evaluateAll(bs=>bs.map(b=>b.textContent)),['Régler dans Services et équipes →']);
+  await page.locator(`${C} .ct-niveau.bloquant [data-ct-aide]`).click();
+  assert.deepEqual(await page.locator('#ct-panneau [data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent)),services.map(n=>n+' →'),'un lien par service, dans le panneau');
+  await page.keyboard.press('Escape');
   // Une information mène aussi quelque part : ici, à la fiche de l'équipe qui porte la commande sans vol.
   const sansVolIci=infos.locator('.ct-point',{hasText:'aucun vol ce jour-là'});
   assert.match(await sansVolIci.locator('[data-ct-aller]').innerText(),/^Voir dans Services et équipes →$/);
@@ -123,9 +133,9 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
     await nav.aller(page,id);
     const pastilles=await page.evaluate(()=>[...document.querySelectorAll('#menu [data-sous-onglet]')].filter(b=>b.querySelector('.so-badge')).map(b=>{
       const n=b.querySelector('.so-badge');return [b.dataset.entree,+n.textContent,n.title];}));
-    const attendu=await page.evaluate(()=>OrlyAvis.compte(Sim.problemes.liste));
+    const attendu=await page.evaluate(()=>OrlyAvis.compte(Sim.pointsDeControles()));
     assert.ok(attendu>0,'l’unité a des problèmes');
-    assert.deepEqual(pastilles.map(x=>x.slice(0,2)),[['mu-pas',attendu]],id+' : une seule pastille, sur « Contrôles », dérivée du registre');
+    assert.deepEqual(pastilles.map(x=>x.slice(0,2)),[['mu-pas',attendu]],id+' : une seule pastille, sur « Contrôles », ses points bloquants et à corriger');
     assert.match(pastilles[0][2],/(bloquants?|à corriger)$/,'sa bulle dit quoi : '+pastilles[0][2]);
     assert.doesNotMatch(pastilles[0][2],/information/,'jamais les informations');
   }
@@ -144,9 +154,9 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.equal(await ligne.evaluate(e=>e.classList.contains('at-informations')),false,'un point à corriger : le ton d’un problème');
   await ligne.locator('[data-page="mu-pas"]').click();await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','son lien mène à « Contrôles »');
-  assert.match(await page.locator('#mu-pas [data-ct-niveau="corriger"]').innerText(),/1 vol EST : aucun handling ne charge cette compagnie/);
+  assert.match(await page.locator('#mu-pas [data-ct-niveau="corriger"]').innerText(),/Aucun handling ne charge la compagnie EST\./);
   await page.locator('#mu-pas details').evaluateAll(ds=>ds.forEach(d=>{d.open=true;}));
-  assert.match(await page.locator('#mu-pas [data-ct-niveau="information"]').innerText(),/Montage : .* n’ont aucun vol ce jour-là/);
+  assert.match(await page.locator('#mu-pas [data-ct-niveau="information"]').innerText(),/aucun vol ce jour-là\./);
   //    « Contrôles » : ce que le calcul dit, aux mêmes niveaux. « Contrôles détaillés » y mène (évolution 22 d).
   await nav.aller(page,'u-lecture');await attendre();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','« Contrôles détaillés » mène à « Contrôles »');
@@ -182,7 +192,11 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas');
   assert.match(await page.locator(`${C} .ct-etat`).innerText(),/^Le calcul est arrêté par un point bloquant/);
   assert.equal(await page.locator(`${C} .ct-etat`).getAttribute('data-ct-etat'),'arret');
-  assert.match(await page.locator(`${C} .ct-niveau.bloquant`).innerText(),/NORD\/CRWE/);
+  // Évolution 43 (b) : le constat nomme l'équipe et le champ ; le texte du calcul (la commande mal écrite) est derrière « ? ».
+  assert.match(await page.locator(`${C} .ct-niveau.bloquant`).innerText(),/Le calcul s’arrête sur les commandes cochées de Montage\./);
+  await page.locator(`${C} .ct-niveau.bloquant [data-ct-aide]`).click();
+  assert.match(await page.locator('#ct-panneau').innerText(),/NORD\/CRWE/);
+  await page.keyboard.press('Escape');
   assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-dit`).innerText(),/Le calcul ne se fait pas/);
 
   // 7. Tout corrigé : SUD/YC est préparée, le handling charge toutes les compagnies. Il ne reste que l'information.
@@ -201,7 +215,7 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
     await ouvrirControles();
     assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-vide`).innerText(),/^Rien de bloquant\.$/);
     assert.match(await page.locator(`${C} .ct-niveau.corriger .ct-vide`).innerText(),/^Rien à corriger\.$/);
-    assert.deepEqual(await page.locator(`${C} .ct-niveau .ct-n`).allInnerTexts(),['0','0',String(de(r,'information').length)]);
+    assert.deepEqual(await page.locator(`${C} .ct-niveau .ct-n`).allInnerTexts(),['0','0',String(await page.evaluate(()=>Sim.pointsDeControles().length))],'les colonnes comptent les points');
     assert.equal(await page.locator(`${C} .ct-niveau.bloquant .ct-point, ${C} .ct-niveau.corriger .ct-point`).count(),0);
     assert.match(await page.locator(`${C} .ct-niveau.information`).innerText(),/aucun vol ce jour-là/);
     // Les chemins : rien que des informations ; la ligne (PROMPT 45c e ; avant, la boîte, leur repli) en prend le ton.

@@ -83,7 +83,8 @@ tr:is(:hover,:focus-within) .ca-discret,.ca-discret:focus-visible{opacity:1}
 .ca-actions.ca-gauche{justify-content:flex-start}
 .ca-actions.ca-bas{margin-top:auto;padding-top:10px;border-top:1px solid var(--ds-bordure)}
 .ca-progression{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
-.ca-progression progress{flex:1 1 160px;min-width:120px;accent-color:var(--ds-accent)}
+/* Évolution 43 (c) : la barre de progression prend le jeton de l’état « au travail » (règle 16), plus l’accent, réservé à l’action et au choix (règle 13). */
+.ca-progression progress{flex:1 1 160px;min-width:120px;accent-color:var(--ds-travail)}
 .ca-progression span{font-variant-numeric:tabular-nums;color:var(--ds-texte-2)}
 
 /* Les champs : le fond du saisi, en gras (règle 14). */

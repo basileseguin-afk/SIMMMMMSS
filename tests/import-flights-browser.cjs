@@ -74,7 +74,9 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   assert.match(r1,/export-fictif\.xlsx/);
   assert.match(r1,/Période couverte\s*du 02\/03\/2026 au 03\/03\/2026 \(2 jours\)/);
   assert.match(r1,/Lignes lues\s*12/);assert.match(r1,/Livraisons\s*9/);
-  assert.match(r1,/Vols gardés \(acceptés\)\s*5/);assert.match(r1,/Livraisons écartées \(rejetées\)\s*3/);
+  assert.match(r1,/Vols gardés\s*5/);assert.match(r1,/Livraisons écartées\s*3/);
+  // Évolution 43 (a) : les mots du métier ; une colonne de l'export se nomme entre guillemets.
+  assert.doesNotMatch(r1,/acceptés|rejetées|ambigus|vol_id|Guest types/);assert.match(r1,/Types ignorés \(1\)« Guest type »/);assert.match(r1,/Vols renommés \(1\)Date« Flight No »Vol/);
   assert.match(r1,/statut « Cancelled »\s*2/);assert.match(r1,/sans repas\s*1/);
   // Les listes, chacune sous son titre, sans repli ; le texte du fichier reste du texte.
   assert.equal(await page.locator('#winrest-rapport section.wr-bloc > h3').count(),7);
@@ -93,7 +95,7 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   assert.match(telecharge.suggestedFilename(),/^ory-import-winrest-2026-03-02-au-2026-03-03\.xlsx$/);
   assert.ok(Z.entrees(octets).some(e=>e.methode===8),'compressé (deflate)');
   const feuilles=await T.lireClasseur(octets);
-  assert.deepEqual(feuilles.map(f=>f.nom),['Lisez-moi','Par jour','Écartées','À vérifier','Types ignorés','Réserves fondues','vol_id suffixés','Vols fictifs']);
+  assert.deepEqual(feuilles.map(f=>f.nom),['Lisez-moi','Par jour','Écartées','À vérifier','Types ignorés','Réserves fondues','Vols renommés','Vols fictifs']);
   assert.equal(feuilles.find(f=>f.nom==='Écartées').lignes.length,4);
   assert.ok(!/987|4321/.test(JSON.stringify(feuilles)),'aucun prix dans le classeur');
 
@@ -150,7 +152,7 @@ const classeur=async lignes=>Buffer.from(await Z.compresser(T.ecrireClasseur([{n
   await page.locator('#winrest-regles [data-wr-fictif-nouveau] [data-wr-action=fictif-ajouter]').click();await page.waitForTimeout(150);
   assert.equal((await garde()).regles.fictifs.length,2);
   await changer('#winrest-regles [data-wr-fictif="1"] [data-wr-fictif-champ=types]','');
-  assert.match(await page.locator('#winrest-regles [data-wr-fictif="1"] .champ-erreur').textContent(),/Vol fictif 2 : au moins un Guest type/);
+  assert.match(await page.locator('#winrest-regles [data-wr-fictif="1"] .champ-erreur').textContent(),/Vol fictif 2 : au moins un type à additionner/);
   assert.equal(await page.locator('#winrest-regles [data-wr-fictif="0"] .champ-erreur').count(),0);
   assert.equal(await page.inputValue('#winrest-regles [data-wr-fictif="1"] [data-wr-fictif-champ=types]'),'CREW');
   // Une virgule dans la compagnie : le refus sous la compagnie, pas sous le vol_id.

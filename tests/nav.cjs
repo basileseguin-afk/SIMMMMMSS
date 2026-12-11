@@ -258,11 +258,39 @@ async function ajouterChemin(page) {
 async function pointsAnciens(page) {
   await aller(page, 'mu-pas'); await page.waitForTimeout(250);
   await page.locator('#mu-pas details').evaluateAll(ds => ds.forEach(d => { d.open = true; }));
-  return (await page.locator('#mu-pas .ct-cadre').innerText()).replace(/\s+/g, ' ');
+  const texte = await page.locator('#mu-pas .ct-cadre').innerText();
+  // Évolution 43 (b) : le conseil d'un point, et le texte d'avant de chacun de ses objets, se lisent derrière son « ? »,
+  // dans le panneau à côté : le texte rendu suit celui de la page, panneau par panneau (refermé au bout).
+  const panneaux = await page.evaluate(() => {
+    const u = window.Sim && Sim.unite, cles = [...document.querySelectorAll('#mu-pas [data-ct-aide]')].map(b => b.dataset.ctAide);
+    if (!u || !u.ouvrirPanneau || !cles.length) return [];
+    const out = cles.map(c => { u.ouvrirPanneau(c); const p = document.getElementById('ct-panneau'); return p ? p.innerText : ''; });
+    u.fermerPanneau(false);
+    return out;
+  });
+  return [texte, ...panneaux].join(' ').replace(/\s+/g, ' ');
 }
+/* Le panneau d'un point de « Contrôles » (évolution 43 b), ouvert par son « ? » puis refermé par Échap : son conseil, et
+ * le texte d'avant de chacun de ses objets (titre et détail). `point` : le locator de la rangée du point. */
+async function panneauControle(page, point) {
+  await point.locator('[data-ct-aide]').click(); await page.waitForTimeout(100);
+  const p = page.locator('#ct-panneau');
+  const lu = { conseil: (await p.locator('.ct-conseil').innerText()).trim(),
+    objets: await p.locator('.ct-objet-texte').evaluateAll(l => l.map(e => e.textContent.replace(/\s+/g, ' ').trim())) };
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+  return lu;
+}
+/* Le geste d'un point : sur sa rangée ; sinon (un point groupé, évolution 43 b), dans la liste de son panneau. */
 async function gesteAncien(page, action, valeur) {
   await pointsAnciens(page);
-  await page.locator(`#mu-pas [data-ct-action="${action}"]${valeur ? `[data-ct-valeur="${valeur}"]` : ''}`).first().click();
+  const sel = `[data-ct-action="${action}"]${valeur ? `[data-ct-valeur="${valeur}"]` : ''}`;
+  if (!(await page.locator('#mu-pas ' + sel).count())) {
+    await page.evaluate(s => {
+      const u = Sim.unite;
+      for (const b of document.querySelectorAll('#mu-pas [data-ct-aide]')) { u.ouvrirPanneau(b.dataset.ctAide); if (document.querySelector('#ct-panneau ' + s)) return; }
+    }, sel);
+    await page.locator('#ct-panneau ' + sel).first().click();
+  } else await page.locator('#mu-pas ' + sel).first().click();
   await page.waitForTimeout(400);
 }
 /* « Ajouter un service » : en version 1 (PROMPT 45c c), un bouton en tête de la liste ouvre ses champs à la place de la fiche
@@ -448,4 +476,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

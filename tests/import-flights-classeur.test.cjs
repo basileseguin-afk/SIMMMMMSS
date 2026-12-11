@@ -19,18 +19,20 @@ const { rapport } = W.convertir([TETE,
 
 test('les totaux : ceux de la page et du Lisez-moi', () => {
   const t = Object.fromEntries(EW.totaux(rapport).map(([k, v]) => [k.trim(), v]));
-  assert.deepEqual([t.Fichier, t['Période couverte'], t['Lignes lues'], t.Livraisons, t['Vols gardés (acceptés)'], t['Livraisons écartées (rejetées)']],
+  assert.deepEqual([t.Fichier, t['Période couverte'], t['Lignes lues'], t.Livraisons, t['Vols gardés'], t['Livraisons écartées']],
     ['export-fictif.xlsx', 'du 02/03/2026 au 03/03/2026 (2 jours)', 8, 7, 4, 2]);
   assert.deepEqual([t['au statut « Delivered »'], t['au statut « Cancelled »'], t['statut « Cancelled »'], t['sans repas']], [5, 2, 1, 1]);
-  assert.deepEqual([t['Points à vérifier (ambigus)'], t['Guest types ignorés'], t['Réserves fondues'], t['vol_id suffixés'], t['Vols fictifs créés'], t['à 0, hors du programme']],
+  assert.deepEqual([t['Points à vérifier'], t['Types ignorés'], t['Réserves fondues'], t['Vols renommés'], t['Vols fictifs créés'], t['à 0, hors du programme']],
     [1, 1, 1, 1, 2, 1]);
 });
 
 test('les feuilles : le Lisez-moi, puis une feuille par liste, de vraies dates, sans prix', async () => {
   const feuilles = await T.lireClasseur(EW.classeurDuRapport(rapport));
-  assert.deepEqual(feuilles.map(f => f.nom), ['Lisez-moi', 'Par jour', 'Écartées', 'À vérifier', 'Types ignorés', 'Réserves fondues', 'vol_id suffixés', 'Vols fictifs']);
+  assert.deepEqual(feuilles.map(f => f.nom), ['Lisez-moi', 'Par jour', 'Écartées', 'À vérifier', 'Types ignorés', 'Réserves fondues', 'Vols renommés', 'Vols fictifs']);
   const f = nom => feuilles.find(x => x.nom === nom).lignes;
-  assert.match(JSON.stringify(f('Lisez-moi')), /Acceptées.*Ambiguës.*Rejetées/);
+  // Évolution 43 (a) : « Vols gardés », « À vérifier », « Écartées » (« Acceptées », « Ambiguës », « Rejetées » avant).
+  assert.deepEqual(f('Lisez-moi').slice(-4, -1).map(l => l[0]), ['Vols gardés', 'À vérifier', 'Écartées']);
+  assert.doesNotMatch(JSON.stringify(f('Lisez-moi')), /accept|rejet|ambig|vol_id|Guest types/i, 'les mots de l’outil ne se lisent plus');
   // Une vraie date Excel (le 02/03/2026 = 46083), puis les colonnes de repas.
   assert.deepEqual(f('Par jour'), [['Date', 'Compagnie', 'Vols', 'BC', 'PC', 'YC', 'CREW', 'SPML BC', 'SPML PC', 'SPML YC'],
     [46083, 'NRD', 2, 3, 0, 12, 0, 0, 0, 0], [46084, 'PROD', 1, 0, 0, 7, 0, 0, 0, 0], [46084, 'SDX', 1, 0, 0, 5, 0, 0, 0, 0]]);
@@ -38,7 +40,7 @@ test('les feuilles : le Lisez-moi, puis une feuille par liste, de vraies dates, 
   assert.deepEqual(f('À vérifier').slice(1).map(l => l.slice(1)), [['NR 101', 'L1', 'Guest qty différente pour ECONOMY : 10, 9']]);
   assert.deepEqual(f('Types ignorés'), [['Guest type', 'Quantité', 'Livraisons'], ['BÉBÉ', 1, 1]]);
   assert.deepEqual(f('Réserves fondues')[1].slice(1, 6), ['NRD RESERVE', 'L3', 'NR 101', 0, 0]);
-  assert.deepEqual(f('vol_id suffixés')[1].slice(1), ['NR 101', 'L2', 'NR 101-2']);
+  assert.deepEqual(f('Vols renommés')[1].slice(1), ['NR 101', 'L2', 'NR 101-2']);
   // Un jour sans ligne de production : le vol fictif à 0, au rapport, hors du programme.
   assert.deepEqual(f('Vols fictifs').slice(1).map(l => l.slice(1)), [['PROD1', 'PROD JOUR', 0, 'YC', 'non, à 0'], ['PROD1', 'PROD JOUR', 7, 'YC', 'oui']]);
   assert.ok(!/987|4321|Unit price|Amount/.test(JSON.stringify(feuilles)), 'aucun prix, aucune colonne de prix');

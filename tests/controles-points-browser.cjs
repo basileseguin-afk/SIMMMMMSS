@@ -43,8 +43,15 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
      controles:async()=>{await nav.aller(page,'mu-pas');await attendre();await page.evaluate(()=>{const d=document.querySelector('#mu-pas details.ct-plus');if(d)d.open=true;});},
      registre:()=>page.evaluate(()=>Sim.problemes.liste.map(p=>({niveau:p.niveau,titre:p.titre,detail:p.detail,code:p.code||null,service:p.service||null,equipe:p.equipe||null,
        classes:p.classes||null,etape:p.etape||null,services:p.services||null,noms:p.nomsServices||null,etapes:p.etapes||null,groupe:!!p.groupe,fournisseur:!!p.fournisseur,vu:p.vu||null}))),
-     /** Le point dont le titre commence ainsi. */
-     point:debut=>page.locator(`${C} .ct-point`).filter({has:page.locator('.ct-corps>b',{hasText:debut})}).first(),
+     /** L'avis dont le texte d'avant contient ceci : ses rangées dans la liste du panneau de son point, ouvert (évolution
+      *  43 b ; avant, le point de la page qui portait ce titre). Chaque rangée a son lien et ses gestes ; une étape qui
+      *  nomme plusieurs services en a une par service. */
+     point:async debut=>{
+       const i=await page.evaluate(d=>{const n=t=>String(t).replace(/[\u00a0\u202f]/g,' ');return (Sim.unite.avisMontres||[]).findIndex(p=>n(p.titre).includes(n(d)));},debut);
+       assert.ok(i>=0,'un avis dit « '+debut+' »');
+       await page.evaluate(i=>{const pt=Sim.unite.pointsMontres.find(p=>p.avis.includes(i));if(Sim.unite.panneauOuvert!==pt.cle)Sim.unite.ouvrirPanneau(pt.cle);},i);
+       return page.locator(`#ct-panneau .ct-objet[data-ct-avis="${i}"]`);
+     },
      /** Ce qui a le clavier : sa balise, ce qui le désigne, s'il se voit, et s'il est encore dans « Contrôles ». */
      clavier:()=>page.evaluate(()=>{const a=document.activeElement,d=a.dataset||{};
        return {balise:a.tagName.toLowerCase(),id:a.id||'',classe:a.className||'',donnees:{...d},texte:(a.textContent||'').trim().replace(/\s+/g,' ').slice(0,80),
@@ -69,13 +76,13 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.equal(bloquant.detail,'NEUF · Business, NEUF · Équipage, NEUF · Économie et ZEN · Économie ne sont préparées par aucune équipe. NEUF n’a personne à « Armement ». Cochez-les dans l’équipe qui les prépare.',
     'le point nomme les commandes, puis les compagnies sans personne à un service par compagnie');
   assert.ok(bloquant.services.length>=3&&bloquant.services.includes('armement'),'ses services : '+bloquant.services);
-  const pb=s.point('Chaque commande');
+  const pb=(await s.point('Chaque commande'));
   assert.deepEqual(await pb.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent)),bloquant.noms.map(n=>n+' →'),'un bouton par service, au nom du service');
-  assert.equal(await pb.locator('.ct-corps>span').innerText(),bloquant.detail);
+  assert.equal(await page.locator('#ct-panneau .ct-precision').innerText(),bloquant.detail,'le détail d’avant, dans le panneau');
   // Chacun ouvre la fiche de ce service ; le clavier va sur la première ligne de son encart « à compléter ».
   for(let k=0;k<bloquant.services.length;k++){
     await s.controles();
-    await s.point('Chaque commande').locator('[data-ct-aller]').nth(k).click();await attendre();
+    await (await s.point('Chaque commande')).locator('[data-ct-aller]').nth(k).click();await attendre();
     assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.choisi),await page.evaluate(()=>Sim.unite.equipeOuverte||null)],['mu-services',bloquant.services[k],null],bloquant.noms[k]+' : sa fiche');
     const c=await s.clavier();
     assert.deepEqual([c.balise,c.dans.includes('#mu-services .se-afaire'),c.visible,c.controles],['button',true,true,false],bloquant.noms[k]+' : le clavier sur la première ligne de l’encart : '+JSON.stringify(c));
@@ -87,7 +94,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   /* ---- 2. l'encart « à compléter » : chaque ligne nomme, se clique, et mène à l'endroit exact --------------------- */
   // a. Un service par compagnie : « NEUF : à cocher dans « Armement » » ouvre la fiche de l'équipe, sur la case de NEUF.
   await s.controles();
-  await s.point('Chaque commande').locator('[data-ct-aller]',{hasText:'Armement'}).click();await attendre();
+  await (await s.point('Chaque commande')).locator('[data-ct-aller]',{hasText:'Armement'}).click();await attendre();
   const encart=page.locator('#mu-services .se-fiche .se-afaire');
   assert.deepEqual(await encart.locator('li').evaluateAll(ls=>ls.map(l=>l.innerText.replace(/\s+/g,' ').trim())),['À cocher dans « Armement » : NEUF → ZEN →'],
     'la ligne nomme l’équipe et les compagnies à y cocher');
@@ -185,7 +192,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   r=await s.registre();
   const bareme=r.find(p=>/^bareme/.test(p.code||'')&&p.service==='cuisine');
   assert.ok(bareme,'un point « sans temps par vol » pour la cuisine : '+r.filter(p=>p.niveau!=='information').map(p=>p.code||p.etape));
-  await s.point(bareme.titre.slice(0,40)).locator('[data-ct-aller]').click();await attendre();
+  await (await s.point(bareme.titre.slice(0,40))).locator('[data-ct-aller]').click();await attendre();
   c=await s.clavier();
   assert.deepEqual([await s.sous(),c.balise,c.donnees.rgChamp,c.donnees.service,c.controles],['mu-services','input','heures','cuisine',false],'« Régler dans Services et équipes » : le champ du temps par vol : '+JSON.stringify(c));
   await page.evaluate(g=>{const e=Sim.reglages.etat;Sim.reglages.changer(()=>{const b={...e.bareme};const v=JSON.parse(g);if(v)b.cuisine=v;else delete b.cuisine;e.bareme=b;},'');},gardes);
@@ -199,7 +206,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.ok(trous.length>=2);
   for(const p of trous){
     await s.controles();
-    const b=s.point(p.titre.slice(0,40)).locator('[data-ct-aller]');
+    const b=(await s.point(p.titre.slice(0,40))).locator('[data-ct-aller]');
     assert.equal(await b.innerText(),'Régler dans Chemins →');
     await b.click();await attendre(450);
     c=await s.clavier();
@@ -210,7 +217,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   //    avant, le tableau « Qui se fournit où »). Les clients réglés « en partie » ne sont plus un point.
   await s.controles();
   const fournisseur=r.find(p=>p.fournisseur&&p.code==='parcours-trou');
-  await s.point(fournisseur.titre.slice(0,40)).locator('[data-ct-aller]').click();await attendre(450);
+  await (await s.point(fournisseur.titre.slice(0,40))).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),c.balise,c.dans.includes('#mu-commandes .co-fiche'),c.donnees.cfFournisseur,c.visible,c.ecran,c.controles],
     ['mu-commandes','input',true,fournisseur.service,true,true,false],'un lien de fournisseur : le clavier sur sa case, dans la fiche : '+JSON.stringify(c));
@@ -219,7 +226,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   // c. Un point d'une équipe (une commande cochée hors de son chemin) : la case de cette commande, dans la fiche de l'équipe.
   await s.controles();
   const hors=r.find(p=>p.code==='hors-parcours');
-  await s.point(hors.titre.slice(0,30)).locator('[data-ct-aller]').click();await attendre(450);
+  await (await s.point(hors.titre.slice(0,30))).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.equipeOuverte),c.balise,c.donnees.muCocher,c.vise,c.controles],['mu-services',hors.equipe,'input',hors.classes[0],true,false],
     'une commande cochée hors de son chemin : sa case, dans la fiche de l’équipe : '+JSON.stringify(c));
@@ -232,7 +239,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   r=await s.registre();
   const montre=r.find(p=>p.niveau==='information'&&p.vu);
   assert.ok(montre,'une information qui parle d’un service');
-  await s.point(montre.titre.slice(0,40)).locator('[data-ct-aller]').click();await attendre(450);
+  await (await s.point(montre.titre.slice(0,40))).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),c.dans.includes('#bilan-journee'),c.ligne,c.visible,c.controles],['j-chiffres',true,montre.vu,true,false],'le clavier sur la ligne du service, dans la Synthèse : '+JSON.stringify(c));
   // … sans service : le clavier va à la page (il ne reste pas sur le bouton quitté).
@@ -258,7 +265,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   r=await s.registre();
   const fantome=r.find(p=>/n’existe plus dans l’unité$/.test(p.titre));
   assert.ok(fantome,'un service supprimé encore cité');
-  await s.point(fantome.titre.slice(0,30)).locator('[data-ct-aller]').click();await attendre(450);
+  await (await s.point(fantome.titre.slice(0,30))).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),c.dans.includes('#mu-services .se-supprimes'),c.visible,c.controles],['mu-services',true,true,false],'un service supprimé : le clavier sur le premier geste du panneau : '+JSON.stringify(c));
   await page.evaluate(()=>Sim.ateliers.histoire(false));await attendre(700);
@@ -313,7 +320,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.equal(r.some(p=>p.etape==='services'),false,'« Vos services et leurs équipes » ne s’affiche pas');
   assert.equal(await page.locator(`${C} .ct-point`).filter({hasText:'Vos services et leurs équipes'}).count(),0);
   // Ses deux boutons.
-  const pg=s.point('NEUF · Équipage n’a pas');
+  const pg=(await s.point('NEUF · Équipage n’a pas'));
   assert.deepEqual(await pg.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent)),['Choisir ses équipes →','Lui donner un autre chemin →']);
   // « Choisir ses équipes » : la première étape en cause, la ligne de la commande, le clavier sur le choix de son équipe.
   await pg.locator('[data-ct-aller]').nth(0).click();await attendre(450);
@@ -323,7 +330,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   // « Lui donner un autre chemin » : la vue « Qui le suit » (PROMPT 45c e ; avant, une section dépliée), le clavier sur le
   // chemin de cette commande.
   await s.controles();
-  await s.point('NEUF · Équipage n’a pas').locator('[data-ct-aller]').nth(1).click();await attendre(450);
+  await (await s.point('NEUF · Équipage n’a pas')).locator('[data-ct-aller]').nth(1).click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.fluxChoisi),await page.locator('#mu-flux [data-ch-onglet="suivi"]').getAttribute('aria-pressed')],['mu-flux',chemin.id,'true'],'son chemin, sur la vue « Qui le suit »');
   assert.deepEqual([c.balise,c.donnees.muCmdChemin,c.dans.includes('#mu-flux [data-ch-corps="suivi"]'),c.vise,c.ecran],['select','NEUF/CREW',true,true,true],'le clavier sur le chemin que suit cette commande : '+JSON.stringify(c));
@@ -341,12 +348,12 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   const bascule=page.locator('#btn-lecture-seule');
   await bascule.click();await attendre(500);
   assert.equal(await page.evaluate(()=>document.body.dataset.lecture),'seule');
-  const lu=s.point('NEUF · Équipage n’a pas');
+  const lu=(await s.point('NEUF · Équipage n’a pas'));
   assert.deepEqual(await lu.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.disabled)),[true,true],'en lecture seule, ses deux boutons sont grisés');
   assert.equal(await lu.locator('.ct-raison').count(),1,'leur raison, dite une fois');
   // Un bouton qui mène à un résultat marche toujours : la Synthèse, sur la ligne du service.
   const vu=(await s.registre()).find(p=>p.niveau==='information'&&p.vu);
-  await s.point(vu.titre.slice(0,40)).locator('[data-ct-aller]').click();await attendre(450);
+  await (await s.point(vu.titre.slice(0,40))).locator('[data-ct-aller]').click();await attendre(450);
   c=await s.clavier();
   assert.deepEqual([await s.sous(),c.ligne,c.controles],['j-chiffres',vu.vu,false],'en lecture seule, « Voir dans Synthèse » ouvre la ligne du service');
   await s.controles();
@@ -366,13 +373,13 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   const trois=r.find(p=>p.etape==='commandes');
   assert.equal(trois.detail,'ZEN · Économie n’est préparée par aucune équipe. Cochez-la dans l’équipe qui la prépare.');
   assert.equal(trois.services.length,3,'elle est attendue dans trois services : '+trois.noms);
-  const b3=s.point('Chaque commande').locator('[data-ct-aller]');
+  const b3=(await s.point('Chaque commande')).locator('[data-ct-aller]');
   assert.deepEqual(await b3.evaluateAll(bs=>bs.map(b=>b.textContent)),trois.noms.map(x=>x+' →'),'trois services, trois boutons');
   assert.equal(await b3.count(),3);
   let cases=0;
   for(let k=0;k<3;k++){
     await s.controles();
-    await s.point('Chaque commande').locator('[data-ct-aller]').nth(k).click();await attendre();
+    await (await s.point('Chaque commande')).locator('[data-ct-aller]').nth(k).click();await attendre();
     assert.deepEqual([await s.sous(),await page.evaluate(()=>Sim.unite.choisi)],['mu-services',trois.services[k]],'le bouton « '+trois.noms[k]+' » ouvre sa fiche');
     // Une équipe d'ici prépare des commandes : la ligne nomme les commandes à cocher et mène à leur case, le clavier dessus.
     // (PROMPT 45c c : la ligne tient en moins de douze mots — les premiers noms, puis « et n autres » ; la liste entière,

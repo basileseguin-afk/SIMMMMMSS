@@ -21,9 +21,13 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
  const panneau=async()=>{
    if(await page.evaluate(()=>document.body.dataset.sous)!=='mu-pas')await nav.aller(page,'mu-pas');
    await page.waitForFunction(()=>!!document.querySelector('#mu-pas .ct-cadre'));
-   return page.evaluate(()=>[...document.querySelectorAll('#mu-pas .ct-point')].filter(li=>/aucun handling ne charge cette compagnie/.test(li.textContent))
-     .map(li=>({groupe:li.closest('.ct-niveau').className,titre:li.querySelector('.ct-corps b').textContent,
-       boutons:[...li.querySelectorAll('[data-ct-voulu]')].map(b=>[b.dataset.ctVoulu,b.textContent,b.getAttribute('aria-label')]),aller:(li.querySelector('[data-ct-aller]')||{}).textContent||''})));};
+   // Évolution 43 (b) : les compagnies sans handling font un point, « Aucun handling ne charge … » ; chacune, son texte et
+   // son « C'est voulu », est dans la liste de son panneau, qui reste ouvert.
+   return page.evaluate(()=>{const li=document.querySelector('#mu-pas .ct-point[data-ct-cle="corriger|handling-sans"]');if(!li)return [];
+     if(Sim.unite.panneauOuvert!==li.dataset.ctCle)Sim.unite.ouvrirPanneau(li.dataset.ctCle);
+     return [...document.querySelectorAll('#ct-panneau .ct-objet')].map(o=>({groupe:li.closest('.ct-niveau').className,constat:li.querySelector('.ct-corps b').textContent,
+       titre:o.querySelector('.ct-objet-texte').textContent,
+       boutons:[...o.querySelectorAll('[data-ct-voulu]')].map(b=>[b.dataset.ctVoulu,b.textContent,b.getAttribute('aria-label')]),aller:(o.querySelector('[data-ct-aller]')||{}).textContent||''}));});};
  try{
   const ch=await F.charger(page,nav,site.url('index.html'),{pageId:'mu-services'});
   await page.waitForFunction(()=>window.Sim&&Sim.ateliers&&Sim.ateliers.resultat&&Sim.problemes);
@@ -39,6 +43,7 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   // 1. L'avis garde son texte, à corriger, et gagne son bouton.
   const p1=await panneau(),a1=p1.find(x=>x.boutons.some(b=>b[0]===voulue));
   assert.equal(p1.length,cies.length-1,'un avis par compagnie sans handling');
+  assert.equal(p1[0].constat,'Aucun handling ne charge '+(cies.length-1)+' compagnies.','un point, avec leur nombre');
   assert.match(a1.titre,new RegExp('vols? '+voulue+' : aucun handling ne charge cette compagnie\\. Ajoutez-la à un handling, ou videz sa liste de compagnies\\.$'));
   assert.match(a1.groupe,/corriger/);
   // Le bouton dit « C'est voulu » ; sa phrase entière est son nom accessible. À côté, le bouton qui mène à l'équipe du handling.
@@ -46,16 +51,17 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
   assert.equal(a1.aller,'Régler dans Services et équipes →');
 
   // 2. Le choix : l'avis de cette compagnie disparaît, les autres restent ; le résultat est le même, à l'avis près.
-  await page.locator(`#mu-pas [data-ct-voulu="${voulue}"]`).click();
+  await page.locator(`#ct-panneau [data-ct-voulu="${voulue}"]`).click();
   await page.waitForFunction(c=>(Sim.ateliers.state.sansChargement||[]).includes(c)&&!(Sim.ateliers.resultat.anomalies||[]).some(a=>a.code==='handling-sans'&&a.compagnie===c),voulue);
   assert.deepEqual(await liste(),[voulue]);
   assert.deepEqual(await avis(),cies.filter(c=>c!==chargee&&c!==voulue));
   assert.equal(await journee(),avant,'le calcul ne change pas d’un champ');
-  await page.waitForFunction(c=>!document.querySelector(`#mu-pas [data-ct-voulu="${c}"]`),voulue);
-  assert.equal((await panneau()).length,cies.length-2);
+  await page.waitForFunction(c=>!document.querySelector(`#mu-pas [data-ct-voulu="${c}"], #ct-panneau [data-ct-voulu="${c}"]`),voulue);
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas','on reste sur « Contrôles » après le choix');
-  await page.waitForFunction(()=>document.getElementById('mu-pas').contains(document.activeElement));
-  assert.ok(await page.evaluate(()=>document.getElementById('mu-pas').contains(document.activeElement)),'le clavier reste dans la page');
+  const dedans=()=>{const a=document.activeElement;return document.getElementById('mu-pas').contains(a)||document.getElementById('ct-panneau').contains(a);};
+  await page.waitForFunction(dedans);
+  assert.ok(await page.evaluate(dedans),'le clavier reste dans la page, ou dans son panneau');
+  assert.equal((await panneau()).length,cies.length-2);
 
   // 3. La liste se voit dans la fiche du handling, et s'y défait : l'avis revient.
   //    (Sa fiche, dans « Services et équipes » — évolution 22 b.)

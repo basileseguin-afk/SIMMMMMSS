@@ -39,12 +39,14 @@
   const R = () => dep('OrlyReel', './moteur/reel.js');
   const V = () => dep('OrlyVolsEnregistres', './vols-enregistres.js');
   const W = () => dep('OrlyWinrest', './moteur/import-flights.js');
-  const UI = () => dep('OrlyUI', './ui-model.js');
 
   /** Les colonnes lues des vols : celles du programme daté, avec l'arrivée estimée et les repas spéciaux par cabine. */
   const COLONNES_LUES = { eta: true, spmlParCabine: true, date: true };
-  /** Les en-têtes de la feuille « Vols » du modèle : le CSV daté de « Programme des vols ». */
-  const COLONNES_VOLS = ['date', 'vol_id', 'compagnie', 'type_avion', 'sens', 'heure_std', 'heure_sta', 'nb_BC', 'nb_PC', 'nb_YC', 'nb_CREW', 'nb_SPML'];
+  const VM = () => dep('OrlyVolsMots', './vols-mots.js');
+  /** Les en-têtes de la feuille « Vols » du modèle : le CSV daté de « Programme des vols », aux mots du métier (évolution 43 a). */
+  const COLONNES_VOLS = VM().ENTETES_DATES.slice();
+  /** Un en-tête de la feuille « Heures » du modèle : celui de moteur/reel.js, une majuscule en tête (évolution 43 a). */
+  const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
   const MAX_TEXTE = 200;
   const texte = v => (v === null || v === undefined ? '' : String(v)).trim();
   const moisDe = date => date.slice(0, 7);
@@ -56,26 +58,28 @@
   /** La feuille « Lisez-moi » du modèle : ce que dit chaque colonne, un exemple inventé, la règle de la case vide. */
   const LISEZ_MOI = [
     'Classeur standard d’apprentissage : des mois passés, pour le calage',
-    'Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
+    'Il donne au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
     '',
     'Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.',
-    '   date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.',
-    '   vol_id, compagnie, type_avion, sens (DEP ou RET), heure_std (départ), heure_sta (arrivée), nb_BC, nb_PC, nb_YC, nb_CREW, nb_SPML : comme dans « Programme des vols ».',
+    '   Date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.',
+    '   Vol, Compagnie, Avion, Départ ou retour (départ ou retour), Heure de départ, Heure d’arrivée, Business, Premium, Économie, Équipage, Repas spéciaux :',
+    '   comme dans « Programme des vols ». Les anciens en-têtes (vol_id, compagnie, type_avion, sens, heure_std, heure_sta, nb_BC…) se lisent encore.',
     '   Les vols peuvent aussi venir de l’export de l’ERP, en fichier à part, lu avec vos règles d’import : laissez alors cette feuille vide.',
     '',
     'Feuille « Heures » : une ligne par jour et par rôle.',
-    '   date : le jour de travail.',
-    '   secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.',
-    '   rôle : le rôle dans ce secteur.',
-    '   heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.',
-    '   heures réalisées intérim : de même pour l’intérim.',
-    '   heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.',
-    '   heures supp intérim : de même pour l’intérim.',
+    '   Date : le jour de travail.',
+    '   Secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.',
+    '   Rôle : le rôle dans ce secteur.',
+    '   Heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.',
+    '   Heures réalisées intérim : de même pour l’intérim.',
+    '   Heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.',
+    '   Heures supp intérim : de même pour l’intérim.',
+    '   Les en-têtes écrits en minuscules, comme avant, se lisent encore.',
     '   Les heures s’écrivent en nombre (7,5) ou en heures et minutes (7:30).',
     '',
     'Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.',
     '   Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.',
-    'Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.',
+    'Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage se calcule sur elles ; les heures supp se gardent à part.',
     '',
     'Écartée, sans refuser le fichier : une case incohérente, c’est-à-dire les heures réalisées et les heures supp des titulaires, ou celles de l’intérim,',
     '   quand les heures supp sont plus grandes que les heures réalisées, qu’une heure est négative, ou que des heures supp sont écrites sans heures réalisées.',
@@ -84,19 +88,19 @@
     '   ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).',
     '',
     'Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :',
-    '   date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim',
+    '   Date | Secteur | Rôle | Heures réalisées titulaires | Heures réalisées intérim | Heures supp titulaires | Heures supp intérim',
     '   2031-03-04 | Secteur froid | Préparateur | 56 | 14 | 2,5 | 0',
     '   2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0',
     '   Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.',
     '',
-    'Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois apprend quand il a ses vols et ses heures.'
+    'Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois entre dans le calcul quand il a ses vols et ses heures.'
   ];
 
   /** Le modèle vide : la feuille « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls en-têtes (tableur.js l'écrit). */
   function modele() {
     return [{ nom: 'Lisez-moi', largeurs: [150], lignes: LISEZ_MOI.map(l => [l]) },
       { nom: 'Vols', lignes: [COLONNES_VOLS.slice()] },
-      { nom: 'Heures', lignes: [R().COLONNES_HEURES.slice()] }];
+      { nom: 'Heures', lignes: [R().COLONNES_HEURES.map(majuscule)] }];
   }
 
   /* ---- les heures d'un mois : une ligne par jour et par rôle -------------------- */
@@ -182,8 +186,8 @@
   /** Les vols de la feuille « Vols » : le programme daté de « Programme des vols » ; aucun vol si elle n'a que ses en-têtes. */
   function volsDeLaFeuille(lignes) {
     if (!T().enObjets(lignes).objets.length) return [];
-    const vols = UI().parseFlightRows(lignes, COLONNES_LUES);
-    if (vols.some(v => !v.date)) throw new Error('le programme n’est pas daté : chaque vol a sa date (colonne date).');
+    const vols = VM().parseFlightRows(lignes, COLONNES_LUES);
+    if (vols.some(v => !v.date)) throw new Error('le programme n’est pas daté : chaque vol a sa date (colonne « Date »).');
     return vols;
   }
 
@@ -206,7 +210,7 @@
     if ((feuilles || []).length === 1) {
       const e = new Set(T().enObjets(feuilles[0].lignes).entetes);
       if (e.has('flight_no')) throw new Error('c’est un export de l’ERP : ajoutez-le comme export, pour les vols.');
-      return e.has('vol_id') ? { fv: feuilles[0], fh: null } : { fv: null, fh: feuilles[0] };
+      return e.has('vol_id') || e.has('vol') ? { fv: feuilles[0], fh: null } : { fv: null, fh: feuilles[0] };
     }
     throw new Error('ni feuille « Vols », ni feuille « Heures » (feuilles : ' + (feuilles || []).map(f => f.nom).join(', ') + ').');
   }
@@ -275,7 +279,8 @@
 
   const SCHEMA = 'ory-apprentissage', VERSION = 1;
   const CLE = 'ory-apprentissage-v1';
-  const NOM = 'mois appris';
+  // Évolution 43 (c) : « mois passés », le mot de la page (avant, « mois appris »).
+  const NOM = 'mois passés';
   const LIMITE = { mois: 60, roles: 500, lignes: 20000 };
   /** Une ligne d'heures gardée : le jour, le rang du rôle, puis les nombres lus (quatre au classeur standard, trois au format d'aujourd'hui). */
   const NOMBRES = { standard: 4, ancien: 3 };
@@ -381,7 +386,7 @@
    * chacun une fois. Un autre schéma, une autre version, un champ inconnu, une valeur fausse : refusée, en disant quoi.
    */
   function valider(x) {
-    if (!objet(x) || x.schema !== SCHEMA) throw refus('ce ne sont pas des mois appris (« ' + SCHEMA + ' »).');
+    if (!objet(x) || x.schema !== SCHEMA) throw refus('ce ne sont pas des mois passés (« ' + SCHEMA + ' »).');
     if (x.version !== VERSION) throw refus('version ' + x.version + ' inconnue (' + VERSION + ' attendue).');
     for (const k of Object.keys(x)) if (!['schema', 'version', 'mois'].includes(k)) throw refus('champ inconnu « ' + k + ' ».');
     if (!Array.isArray(x.mois) || x.mois.length > LIMITE.mois) throw refus('la liste des mois est invalide (' + LIMITE.mois + ' au plus).');
@@ -430,7 +435,7 @@
   /** Retire un mois : l'entrée sans lui, et de quoi le remettre. */
   function retirerDe(entree, mois) {
     const m = entree.mois.find(x => x.mois === mois);
-    if (!m) throw refus('aucun mois appris ' + mois + '.');
+    if (!m) throw refus('aucun mois passé ' + mois + '.');
     return { entree: valider({ ...entree, mois: entree.mois.filter(x => x !== m) }), defaire: { mois: [{ mois, avant: copie(m) }] } };
   }
 
@@ -470,7 +475,7 @@
         ecartees: m.heures && m.heures.ecartees ? m.heures.ecartees.length : 0,
         ...(m.heures && m.heures.ecartees ? { raisonsEcartees: m.heures.ecartees.reduce((o, e) => ({ ...o, [e[3]]: (o[e[3]] || 0) + 1 }), {}) } : {}),
         jours: [...jh].filter(j => jv.has(j)).length, place: JSON.stringify(m).length, apprend: !!(m.vols && m.heures),
-        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’apprend pas' : 'ce mois a ses heures, pas ses vols : il n’apprend pas' };
+        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’entre pas dans le calcul' : 'ce mois a ses heures, pas ses vols : il n’entre pas dans le calcul' };
     });
   }
 
@@ -520,7 +525,7 @@
     } catch (err) {
       const autres = place(stockage).entrees.filter(e => e.cle !== CLE).slice(0, 2).map(e => '« ' + e.cle + ' » (' + enMo(e.caracteres) + ')');
       return { ok: false, raison: NOM + ' : le navigateur n’a plus de place pour ces ' + entree.mois.length + ' mois (' + enMo(texteEntree.length)
-        + '). Retirez des mois appris' + (autres.length ? ', ou ce qui prend le plus de place : ' + autres.join(', ') : '')
+        + '). Retirez des mois passés' + (autres.length ? ', ou ce qui prend le plus de place : ' + autres.join(', ') : '')
         + ', puis recommencez. Rien n’a changé.' };
     }
   }

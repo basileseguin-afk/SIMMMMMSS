@@ -158,6 +158,11 @@
     return phrases.concat(n > 1 ? 'Cochez-les dans l’équipe qui les prépare.' : 'Cochez-la dans l’équipe qui la prépare.').join(' ');
   }
 
+  /** Les commandes et les compagnies que personne ne prépare, une par nom : « ZX · Économie », « ZX · Armement ». */
+  function nomsAbsentes(ab) {
+    return (ab.commandes || []).map(String).concat((ab.parService || []).flatMap(x => (x.compagnies || []).map(c => c + ' · ' + x.nom)));
+  }
+
   /* Les étapes de « Prêt à simuler ? » qui bloquent : sans vol, rien ne se
    * calcule ; une commande que personne ne prépare n'est pas dans la journée. */
   const ETAPES_BLOQUANTES = new Set(['vols', 'commandes']);
@@ -224,13 +229,18 @@
         // Un fournisseur sans équipe sur le chemin de ses clients (évolution 24 a) : il se règle dans la fiche d'une commande.
         ...(!resultat && a.fournisseur ? { fournisseur: true } : {}),
         // Ce que la journée montre dans un service : la Synthèse s'ouvre sur sa ligne (correction 23 c).
-        ...(resultat && a.service ? { vu: a.service } : {}) });
+        ...(resultat && a.service ? { vu: a.service } : {}),
+        // Évolution 43 (b) : la sorte de ce que la journée montre, pour « Contrôles » (controles-constats.js), qui en fait un
+        // point par sorte. Son code reste à part : ce n'est pas un réglage.
+        ...(resultat && a.code ? { journee: String(a.code) } : {}) });
       out.push(...groupes);
     }
     // Les liens de l'unité : ce qui est grave est « à corriger » ; un service en bout de chaîne ne demande rien.
     // (Une boucle qui arrête le calcul, c'est le calcul qui la dit : bloquant.) Ils se règlent dans « Liens entre services ».
+    // Évolution 43 (b) : les noms des services qu'une alerte nomme (`noms`), pour le nombre de son point dans « Contrôles ».
     for (const a of s.liens || [])
-      out.push({ niveau: a.grave ? 'corriger' : 'information', titre: a.texte, detail: '', page: 'u-liens', aussi: ['mu-pas'], lien: true });
+      out.push({ niveau: a.grave ? 'corriger' : 'information', titre: a.texte, detail: '', page: 'u-liens', aussi: ['mu-pas'], lien: true,
+        ...(Array.isArray(a.services) && a.services.length ? { noms: a.services.map(x => String(x.nom)) } : {}) });
     // Les étapes à faire.
     for (const e of s.etapes || []) {
       const noms = (e.services || []).map(x => x.nom);
@@ -240,7 +250,9 @@
       out.push({ niveau: e.information ? 'information' : ETAPES_BLOQUANTES.has(e.id) ? 'bloquant' : 'corriger', titre: e.titre,
         detail: nomme || (noms.length ? (noms.length > 4 ? noms.slice(0, 4).join(', ') + ' et ' + pl(noms.length - 4, 'autre') : noms.join(', ')) + ' : à corriger.' : (e.texte || '')),
         page: e.page || 'mu-pas', aussi: ['mu-pas'], etape: e.id,
-        ...(e.services && e.services.length ? { services: e.services.map(x => x.id), nomsServices: noms } : {}) });
+        ...(e.services && e.services.length ? { services: e.services.map(x => x.id), nomsServices: noms } : {}),
+        // Évolution 43 (b) : les commandes que personne ne prépare, chacune nommée, pour le nombre de son point.
+        ...(e.id === 'commandes' && e.absentes ? { absentes: nomsAbsentes(e.absentes) } : {}) });
     }
     // « Vos services et leurs équipes » ne se répète pas : quand un autre point à régler cite déjà chacun de ses
     // services (son étape, son équipe, le point bloquant, un groupe de commandes), il ne s'affiche pas (correction 23 c).

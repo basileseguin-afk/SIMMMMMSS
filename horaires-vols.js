@@ -116,7 +116,20 @@
       page: 'rg-simulation', lieu: 'horaires', bouton: 'Voir dans Réglages › Horaires des vols' };
   }
 
-  const api = { CLE, SCHEMA, VERSION, NOM, DEFAUTS, DECALAGE, DELAI, valider, estDefaut, enveloppe, lireEnveloppe, lire, ecrire, direDecalage, point };
+  /**
+   * Évolution 43 (b) : le point de « Contrôles » de « Repas prêts combien de minutes avant le départ ? » qui ne vaut pas
+   * 45 min (`DEFAUTS`) : une information, avec les mots du champ, et un bouton vers « Réglages › Horaires des vols », sur
+   * ce champ (`champ`). À 45 min : rien.
+   * @returns {{niveau:string, cle:string, titre:string, page:string, lieu:string, champ:string, bouton:string}|null}
+   */
+  function pointDelai(h) {
+    const d = h && Number.isInteger(h.delaiChargement) ? h.delaiChargement : DEFAUTS.delaiChargement;
+    if (d === DEFAUTS.delaiChargement) return null;
+    return { niveau: 'information', cle: 'delai', titre: 'Repas prêts ' + d + ' min avant le départ, au lieu de ' + DEFAUTS.delaiChargement + '.',
+      page: 'rg-simulation', lieu: 'horaires', champ: 'delai', bouton: 'Voir dans Réglages › Horaires des vols' };
+  }
+
+  const api = { CLE, SCHEMA, VERSION, NOM, DEFAUTS, DECALAGE, DELAI, valider, estDefaut, enveloppe, lireEnveloppe, lire, ecrire, direDecalage, point, pointDelai };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyHorairesVols = api;
 })(typeof window !== 'undefined' ? window : globalThis);

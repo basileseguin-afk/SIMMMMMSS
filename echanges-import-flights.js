@@ -32,13 +32,13 @@
       ['Lignes lues', r.lignes],
       ['Livraisons', r.livraisons],
       ...Object.entries(r.parStatut).map(([s, n]) => ['  au statut « ' + s + ' »', n]),
-      ['Vols gardés (acceptés)', r.vols],
-      ['Livraisons écartées (rejetées)', ecartees],
+      ['Vols gardés', r.vols],
+      ['Livraisons écartées', ecartees],
       ...Object.entries(r.parMotif).map(([m, n]) => ['  ' + m, n]),
-      ['Points à vérifier (ambigus)', r.aVerifier.length],
-      ['Guest types ignorés', r.typesIgnores.length],
+      ['Points à vérifier', r.aVerifier.length],
+      ['Types ignorés', r.typesIgnores.length],
       ['Réserves fondues', r.reservesFondues.length],
-      ['vol_id suffixés', r.suffixes.length],
+      ['Vols renommés', r.suffixes.length],
       ['Vols fictifs créés', r.fictifs.length],
       ...(r.fictifs.some(x => !x.auProgramme) ? [['  à 0, hors du programme', r.fictifs.filter(x => !x.auProgramme).length]] : [])
     ];
@@ -47,9 +47,9 @@
   /** Les feuilles du classeur : le Lisez-moi, puis une feuille par liste. */
   function feuillesDuRapport(r) {
     const lisez = [['Rapport d’import de l’export Winrest (Flights)', ''], ...totaux(r), ['', ''],
-      ['Acceptées', 'les vols gardés : feuille « Par jour », par jour et par compagnie, avec leurs repas par classe.'],
-      ['Ambiguës', 'les points à vérifier (une valeur qui change d’une ligne à l’autre d’une livraison : la première ligne compte), et à côté les Guest types ignorés, les réserves fondues, les vol_id suffixés.'],
-      ['Rejetées', 'les livraisons écartées, avec leur motif : statut exclu, ICAO exclu, Flight No exclu, sans repas, réserve sans vol.'],
+      ['Vols gardés', 'feuille « Par jour », par jour et par compagnie, avec leurs repas par classe.'],
+      ['À vérifier', 'les points à vérifier (une valeur qui change d’une ligne à l’autre d’une livraison : la première ligne compte), et à côté les types ignorés (colonne « Guest type »), les réserves fondues, les vols renommés (un même vol livré deux fois le même jour : « X », puis « X-2 »).'],
+      ['Écartées', 'les livraisons écartées, avec leur motif : statut exclu, ICAO exclu, Flight No exclu, sans repas, réserve sans vol.'],
       ['Prix', 'aucun : les prix et montants de l’export ne sont ni lus, ni gardés.']];
     return [
       feuille('Lisez-moi', lisez),
@@ -59,8 +59,8 @@
       feuille('Types ignorés', [['Guest type', 'Quantité', 'Livraisons'], ...r.typesIgnores.map(x => [x.guestType, x.quantite, x.livraisons])], 1),
       feuille('Réserves fondues', [['Date', 'Flight No', 'Delivery No', 'Fondue dans', ...TETE_REPAS],
         ...r.reservesFondues.map(x => [date(x.date), x.flightNo, x.deliveryNo, x.vers, ...REPAS.map(c => x.repas[c])])], 2),
-      feuille('vol_id suffixés', [['Date', 'Flight No', 'Delivery No', 'vol_id'], ...r.suffixes.map(x => [date(x.date), x.flightNo, x.deliveryNo, x.volId])], 2),
-      feuille('Vols fictifs', [['Date', 'vol_id', 'Flight No', 'Quantité', 'Classe', 'Au programme'],
+      feuille('Vols renommés', [['Date', 'Flight No', 'Delivery No', 'Vol'], ...r.suffixes.map(x => [date(x.date), x.flightNo, x.deliveryNo, x.volId])], 2),
+      feuille('Vols fictifs', [['Date', 'Vol', 'Flight No', 'Quantité', 'Classe', 'Au programme'],
         ...r.fictifs.map(x => [date(x.date), x.volId, x.flightNo, x.quantite, x.classe, x.auProgramme ? 'oui' : 'non, à 0'])], 2)
     ];
   }

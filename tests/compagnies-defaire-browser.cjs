@@ -47,7 +47,7 @@ const changees=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter
     await page.locator(`#mu-commandes [data-co-ouvrir="${nom}"]`).click();await attendre(250);
   };
   const ajout=page.locator('#mu-commandes .co-panneau[data-co-panneau="ajout"]');
-  const pointImport=()=>page.locator('#mu-pas .ct-point',{hasText:'NEUVE : '});
+  const pointImport=()=>page.locator('#mu-pas .ct-point',{hasText:'La compagnie NEUVE de l’import'});   // évolution 43 (b) : son constat
   /** Un geste, puis ↶, ↷, et Ctrl Z pour revenir avant le geste suivant. */
   const pas=async(nom,ici,geste,o={})=>{
     await nav.aller(page,ici);await attendre(300);

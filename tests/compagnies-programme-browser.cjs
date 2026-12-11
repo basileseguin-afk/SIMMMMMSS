@@ -24,7 +24,9 @@ const lePoint=async page=>{
   await nav.aller(page,'mu-pas');await page.waitForTimeout(250);
   const p=page.locator(POINT,{hasText:'Votre liste des compagnies'});
   assert.equal(await p.count(),1,'un point, en information');
-  return {titre:(await p.locator('b').textContent()).trim(),detail:await p.locator('.ct-corps span').count()?(await p.locator('.ct-corps span').textContent()).trim():'',
+  // Évolution 43 (b) : à l'écran, le constat ; le texte d'avant (le nombre de compagnies trouvées), dans son panneau.
+  const pan=await nav.panneauControle(page,p);
+  return {constat:(await p.locator('b').textContent()).trim(),titre:pan.objets.join(' | '),detail:await p.locator('.ct-corps span').count()?(await p.locator('.ct-corps span').textContent()).trim():'',
     aller:await p.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(b=>b.textContent.trim())),
     gestes:await p.locator('[data-ct-action]').evaluateAll(bs=>bs.map(b=>[b.dataset.ctAction,b.textContent.trim()])),locator:p};
 };
@@ -51,6 +53,7 @@ const compagniesDeCommandes=async page=>{
   assert.match(await page.locator('#source-label').textContent(),/^Vols d’exemple/,'le programme d’exemple');
   const exemple=await lePoint(page);
   const TITRE=n=>'Votre liste des compagnies n’est pas encore faite : '+n+' compagnies trouvées dans vos réglages.';
+  assert.equal(exemple.constat,'Votre liste des compagnies n’est pas encore faite.');
   assert.equal(exemple.titre,TITRE(5));
   assert.equal(exemple.detail,'','il ne parle plus des vols');
   assert.deepEqual(exemple.gestes,[['faire-liste','En faire ma liste']],'le geste, sur le programme d’exemple aussi');

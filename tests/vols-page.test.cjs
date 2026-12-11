@@ -77,7 +77,7 @@ test('un format inconnu est refusé, et le refus dit ce qui a été lu', () => {
   const vu = V.reconnaitre({ nom: 'inventaire.csv', texte: 'article;quantite;date\nplateau;40;2031-03-03\n' });
   assert.equal(vu.format, null);
   assert.equal(V.refus('inventaire.csv', vu), 'Format non reconnu : « inventaire.csv » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP. '
-    + 'Colonnes lues : article, quantite, date. Aucune donnée remplacée.');
+    + 'Colonnes lues : « article », « quantite », « date ». Aucune donnée remplacée.');
   // Un fichier vide, un classeur sans table.
   assert.equal(V.refus('vide.csv', V.reconnaitre({ nom: 'vide.csv', texte: '\n\n' })),
     'Format non reconnu : « vide.csv » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP. Le fichier est vide. Aucune donnée remplacée.');
@@ -85,7 +85,7 @@ test('un format inconnu est refusé, et le refus dit ce qui a été lu', () => {
   assert.equal(V.reconnaitre({ nom: 'x.xlsx', feuilles: [{ nom: 'A', lignes: [['article', 'quantite']] }] }).format, null);
   // Beaucoup de colonnes : le refus n'en cite que les premières.
   const large = V.reconnaitre({ nom: 'large.csv', texte: Array.from({ length: 30 }, (_, i) => 'c' + i).join(',') + '\n' });
-  assert.match(V.refus('large.csv', large), /Colonnes lues : c0, c1, c2, c3, c4, c5, c6, c7… \(30 colonnes\)\. Aucune donnée remplacée\.$/);
+  assert.match(V.refus('large.csv', large), /Colonnes lues : « c0 », « c1 », « c2 », « c3 », « c4 », « c5 », « c6 », « c7 »… \(30 colonnes\)\. Aucune donnée remplacée\.$/);
 });
 
 const vols = () => UI.parseFlights(MODELE, { eta: true, spmlParCabine: true, date: true });

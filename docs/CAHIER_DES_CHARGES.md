@@ -2802,6 +2802,76 @@ boucle de l'effectif calculé, `travailDuLot`, les renforts), `avis.js`,
 `tests/chaine-manuelle-sauvegarde.test.cjs` et
 `tests/chaine-manuelle-browser.cjs` (nouveaux).
 
+### Les mots du métier : classeurs, « Contrôles », « Calage », notifications (version 1, évolution 43)
+
+Décidé par le chef de projet les 7, 9 et 10 décembre (PROMPT 46a). Aucun
+calcul ne change ; le format de la sauvegarde ne change pas ; `moteur/`, `v2/`
+et les jumeaux non plus : un mot qui vient d'eux se corrige là où il s'affiche
+ou s'écrit (`vols-mots.js`, `mots-moteur.js`).
+
+**(a) Les classeurs écrivent les mots du métier.** Le programme des vols
+(Excel, modèle CSV, CSV daté, celui de l'outil d'import) s'écrit avec « Date »,
+« Vol », « Compagnie », « Avion », « Départ ou retour » (« départ »,
+« retour »), « Heure de départ », « Heure d'arrivée », « Business »,
+« Premium », « Économie », « Équipage », « Repas spéciaux », « Repas spéciaux
+Business »… ; la feuille « Heures » des mois passés, avec une majuscule en
+tête. Les anciens en-têtes et les anciennes valeurs (`vol_id`, `sens`, `DEP`,
+`RET`…) se lisent toujours, sans avertissement, sans tenir compte de la casse,
+des accents ni des espaces en trop ; un CSV se lit en UTF-8, sinon en
+Windows-1252. `heure_eta` reste tel quel (décision du 11/12 : son mot est une
+question). À l'écran, « Programme des vols » et le rapport de l'import disent
+des mots du métier ; le nom d'une colonne du fichier de l'utilisateur reste
+le sien, entre guillemets. « Jeu de démonstration » devient « Vols
+d'exemple ». Code : `vols-mots.js` (nouveau), `vols-page.js`,
+`import-flights-vue.js`, `echanges-import-flights.js`, `mois-appris.js`,
+`outils/importer-flights.cjs`.
+
+**(b) « Contrôles » : le constat à l'écran, le conseil derrière « ? ».** Un
+point dit son constat en une phrase de moins de douze mots, sans conseil
+(« 3 étapes de chemin n'ont aucune équipe. »). Un point par constat : les avis
+de même sorte et de même niveau, qui ne diffèrent que par leur objet, font un
+seul point, compté ; seul, son objet est nommé. Son « ? » ouvre un panneau à
+côté de la page (règle 7) : le constat, le niveau, le conseil (ce qu'il faut
+faire, et pourquoi), et la liste de ses objets, chacun avec son lien, ses
+gestes et « C'est voulu ». Un panneau à la fois, le « ? » de la page compris ;
+Échap le ferme et rend le clavier au « ? ». Le bouton d'un point mène là où il
+se règle ; groupé, au premier objet, les autres par la liste du panneau. Un
+point ne compte que ses objets qui ne sont pas voulus. La pastille du menu
+compte les points montrés de « Bloquant » et « À corriger » ; les onglets et
+les autres pages gardent leurs nombres. Les trois colonnes, les niveaux et
+leur ordre ne changent pas ; aucun avis ne disparaît : chacun est dans un
+point. « Repas prêts N min avant le départ, au lieu de 45. » est une
+information, avec un bouton vers le champ de « Réglages › Horaires des vols ».
+Code : `controles-constats.js` (nouveau), `controles-page.js`,
+`controles-page.css`, `avis.js`, `horaires-vols.js`, `sim.js`, `index.html`.
+
+**(c) « Calage » : calculer, pas apprendre.** « Nouveau calage » devient
+« Calculer un calage », le titre de son panneau aussi ; après « Arrêter »,
+« Recommencer » ; « Calcule sur … », « Calculé sur N jours … » ; la barre de
+progression, « Le calcul du calage », prend le jeton de l'état « au travail »
+(`--ds-travail`, règle 16) ; « mois passés » dans les messages ; un mois sans
+vols ou sans heures « n'entre pas dans le calcul ». Le nuage d'un groupe dit
+« la semaine du 03/03 » (son lundi) et « le mois d'octobre ». Les messages du
+moteur qui disaient « appris » sont réécrits à l'affichage (`mots-moteur.js`).
+La barre de progression de « Période » n'est pas touchée. Code :
+`calage-page.js`, `calage-page.css`, `calage-nuage.js`, `calage-vue.js`,
+`calages-gardes.js`, `mois-appris.js`, `mots-moteur.js`, `sim.js`.
+
+**(d) Les notifications.** « Mettre en place le handling » dit une phrase juste
+dans chaque cas, en moins de douze mots (« Équipe Handling créée, ajoutée à 2
+chemins. » ; « Le handling est déjà sur chaque chemin. ») ; le retrait d'une
+commande dit « ZEN · Économie retirée du programme. » ; « Annuler », ↶ et
+Ctrl+Z le défont toujours. Les autres notifications de douze mots ou plus sont
+relevées au rapport, sans changer. Code : `sim.js` (`phraseDuHandling`),
+`ateliers.js` (`supprimerClasse`).
+
+Contrôlé par `tests/vols-mots.test.cjs`, `tests/controles-constats.test.cjs`
+(nouveaux), `tests/controles-page-browser.cjs`,
+`tests/calage-page-browser.cjs`, `tests/calage-sorties.test.cjs`,
+`tests/vocabulaire.test.cjs`, `tests/handling-defaire-browser.cjs`,
+`tests/commande-retirer-browser.cjs`, et les tests qui lisaient les anciens
+mots.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
