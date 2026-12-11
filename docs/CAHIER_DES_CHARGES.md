@@ -2570,6 +2570,12 @@ bandeau en haut, en plus de la pastille. Le retour sale ne change pas : son
 corps entier à sa couleur, sans compagnie, loin de l'inox (72 en clair, 39,6
 en sombre, en CIEDE2000). En thème sombre, l'inox fonce un peu pour que chaque
 pastille tienne 3 pour 1 au moins contre la face la plus claire d'un chariot.
+En thème clair, les pastilles sont plus foncées que l'inox (retouche 52.3) :
+ses quatre faces s'éclaircissent, aussi peu qu'il le faut — leurs ombres à
+37 % de celles d'une boîte (`--dv-chariot-relief`) —, pour que chacune des
+douze pastilles et le ton neutre tiennent 3 pour 1 au moins contre chacune
+(3,01 au plus bas, contre 1,63 avant) ; son dessus ne change pas. En thème
+sombre, c'est déjà le cas sur chaque face (3,15 au plus bas) : rien ne change.
 
 **Les personnes** se dessinent 1,2 fois plus grandes que le décor, de près
 comme de loin (le pion aussi) : à la taille du décor, elles se perdaient entre

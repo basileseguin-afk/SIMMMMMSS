@@ -7,7 +7,9 @@
  *  - chaque jeton de la palette est déclaré dans direct.css, et chaque déclaration `--dv-…` (thème clair et thème sombre)
  *    n'est faite que de jetons (`var(--ds-…)`, `var(--dv-…)`, et depuis la RETOUCHE 52.2 les couleurs des compagnies
  *    `var(--pa-…)`), de `color-mix(in srgb, …)` et de `transparent` ; chaque jeton `--ds-…` ou `--pa-…` qu'elle lit est
- *    déclaré dans les deux thèmes du visuel ;
+ *    déclaré dans les deux thèmes du visuel ; un jeton de relief (`RELIEF`, direct-dessin.js : la part des ombres d'une
+ *    boîte que prennent les faces du chariot d'inox, RETOUCHE 52.3 c) n'est pas une couleur : un nombre de 0 à 1, déclaré
+ *    dans les deux thèmes ;
  *  - aucun code hexadécimal ni fonction de couleur à valeurs dans `direct-*.js` (la règle 12 tient déjà par
  *    tests/charte-couleurs.test.cjs pour tous les scripts ; ce test le redit pour la vue en relief). */
 const test = require('node:test');
@@ -22,6 +24,8 @@ const lire = f => fs.readFileSync(path.join(RACINE, f), 'utf8');
 const SCRIPTS = fs.readdirSync(RACINE).filter(f => /^direct-.*\.js$/.test(f)).sort();
 const sansCommentaires = t => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([;{}(,])\s*\/\/[^\n'"`]*$/gm, '$1');
 const JETONS = new Set(G.JETONS);
+/** Les jetons de relief : des nombres, pas des couleurs (RETOUCHE 52.3 c). */
+const RELIEFS = new Set(Object.values(G.RELIEF).map(j => '--dv-' + j));
 
 /** Les déclarations `--dv-…` d'un bloc de direct.css, par son sélecteur. */
 function bloc(css, selecteur) {
@@ -61,8 +65,10 @@ test('jetons : chaque jeton est déclaré dans direct.css, fait des jetons du vi
     const re = new RegExp((sombre ? ':root\\[data-theme="sombre"\\]' : ':root') + '\\{[^}]*' + jeton + '\\s*:');
     return re.test(visuel);
   };
+  for (const j of RELIEFS) assert.ok(CLAIR.has(j) && SOMBRE.has(j), j + ' est déclaré dans les deux thèmes');
   for (const [theme, decl] of [['clair', CLAIR], ['sombre', SOMBRE]]) for (const [nom, valeur] of decl) {
     const V2 = theme + ', ' + nom + ' : ' + valeur;
+    if (RELIEFS.has(nom)) { assert.match(valeur, /^(?:0(?:\.\d+)?|1(?:\.0+)?)$/, V2 + ' : un nombre de 0 à 1'); continue; }
     assert.doesNotMatch(valeur, /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey)\b/, V2 + ' : aucune couleur en dur');
     const reste = valeur.replace(/var\(--(?:ds|dv|pa)-[\w-]+\)/g, '').replace(/color-mix\(in srgb\s*,/g, '').replace(/transparent|\d+(?:\.\d+)?%|[\s,()]/g, '');
     assert.equal(reste, '', V2 + ' : rien que des jetons, color-mix et transparent');

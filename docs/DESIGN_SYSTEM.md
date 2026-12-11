@@ -774,6 +774,7 @@ la page (rouge, vert, bleu) :
 | `--dv-plateau`, `--dv-table` | le plateau d'une table ; de loin, la table | `--ds-d1` 7 % → 240,244,249 | `--ds-d1` 20 % dans `--ds-texte-4` → 125,122,133 |
 | `--dv-pied` | les pieds d'une table, les niveaux d'un rayonnage | `--ds-d1` 16 % dans `--ds-texte-4` → 135,135,150 | `--ds-d1` 12 % dans `--ds-surface-3` → 59,54,62 |
 | `--dv-chariot` | le corps d'inox d'un chariot, le même pour tous | `--ds-d1` 9 % → 235,241,247 | `--ds-d1` 12 % dans (`--ds-texte-4` 60 %) → 91,86,94 |
+| `--dv-chariot-relief` (retouche 52.3) | un nombre : la part des ombres d'une boîte (`OMBRES`) que prennent les quatre faces d'un chariot d'inox, son dessus à part | 0,37 → faces 221,227,232 (y1), 216,221,227 (x0), 209,214,220 (x1), 204,209,214 (y0) | 1 → 76,72,79 ; 71,67,73 ; 64,60,66 ; 58,55,60 (comme une boîte) |
 | `--dv-cie-1` à `--dv-cie-12` (retouche 52.2) | la couleur de la compagnie d'un chariot : sa pastille, de loin son dessus | `--pa-1` à `--pa-12` (`visuel.css`), ceux des pastilles | les mêmes jetons, leurs valeurs du thème sombre |
 | `--dv-cie-neutre` (retouche 52.2) | un chariot sans compagnie (un lot de plusieurs) | `--ds-texte-3` → 110,97,102 | `--ds-texte-3` → 163,150,155 |
 | `--dv-coiffe` | la coiffe d'une personne | `--ds-surface-1` → 255,255,255 | `--ds-texte-1` → 242,234,236 |
@@ -784,7 +785,10 @@ des étiquettes, des véhicules et des avions ne changent pas ; `--dv-repas` ne
 peint plus de chariot ; `--dv-equipement` peint le bandeau d'un chariot
 d'équipement, de près ; `--dv-sale`, le corps entier d'un retour sale.
 
-Un chariot (retouche 52.2) : un corps d'inox (`pal.boite('chariot')`) et, de
+Un chariot (retouche 52.2) : un corps d'inox (`pal.boite('chariot')`, ses
+faces à `--dv-chariot-relief` des ombres d'une boîte, retouche 52.3 : chaque
+pastille et le ton neutre tiennent 3 pour 1 au moins contre chacune, dans les
+deux thèmes ; en thème clair, 0,37, le plus fort qui le tient) et, de
 près, une pastille carrée à la couleur de sa compagnie
 (`--dv-cie-<rang>`, le rang de sa pastille dans `pastilles.js`, choix de
 l'utilisateur compris) sur chaque face vue où elle fait au moins 3 pixels ;

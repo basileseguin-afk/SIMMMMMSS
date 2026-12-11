@@ -229,6 +229,18 @@ plus ; `moteur/`, `v2/` et les jumeaux ne changent pas. Le tableau
     disaient déjà. Le budget de la page ne bouge pas (mesuré avant et après,
     sur les deux unités fictives : 73 mots, 1 phrase, 12 boutons, rien à
     déplier ; le titre de la légende n'est pas compté).
+  - **(c) Chaque pastille à 3 pour 1, en thème clair aussi.** En thème clair,
+    les pastilles sont plus foncées que l'inox : foncer ses faces les aurait
+    rapprochées. Ses quatre faces s'éclaircissent donc, aussi peu qu'il le
+    faut : leurs ombres à 37 % de celles d'une boîte (`--dv-chariot-relief`,
+    `direct.css` ; `RELIEF`, `pal.relief`, `direct-dessin.js`). Les douze
+    pastilles et le ton neutre tiennent 3 pour 1 au moins contre chaque face
+    (3,01 au plus bas, contre 1,63 avant) ; le dessus d'inox ne change pas,
+    son trait non plus. En thème sombre, c'était déjà le cas (3,15 au plus
+    bas) : `--dv-chariot-relief` y vaut 1, rien ne change. Test :
+    `tests/direct-couleurs-browser.cjs` lit dans la page les treize couleurs
+    contre les quatre faces, dans les deux thèmes, et refuse tout ce qui est
+    sous 3 pour 1. Le cahier, `docs/DESIGN_SYSTEM.md` et le README le disent.
   - **(d) Les bulles montent avec les personnes** : 2,2 m × 1,2 (2,64 m), la
     bulle « II » comprise (`HAUT_BULLE`, `direct-scene.js`) ; rien d'autre ne
     bouge. La tête d'une personne debout sous une bulle touche son pied à

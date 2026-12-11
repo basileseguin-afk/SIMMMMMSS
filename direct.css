@@ -40,6 +40,10 @@
   --dv-pied:color-mix(in srgb,var(--ds-d1) 16%,var(--ds-texte-4));
   --dv-table:var(--dv-plateau);
   --dv-chariot:color-mix(in srgb,var(--ds-d1) 9%,var(--ds-surface-1));
+  /* La part des ombres d'une boîte que prennent les faces d'un chariot d'inox (RETOUCHE 52.3 c) : en thème clair, ses faces
+   * s'éclaircissent aussi peu qu'il le faut pour que chaque pastille de compagnie (et le ton neutre) tienne 3 pour 1 contre
+   * chacune ; 0,37, le plus grand qui le tient (au centième). Son dessus ne change pas. En thème sombre, 1 : rien ne change. */
+  --dv-chariot-relief:0.37;
   --dv-peau:color-mix(in srgb,var(--ds-d4) 34%,var(--ds-surface-1));
   --dv-coiffe:var(--ds-surface-1);
   --dv-travail:var(--ds-travail);
@@ -83,6 +87,7 @@
   --dv-plateau:color-mix(in srgb,var(--ds-d1) 20%,var(--ds-texte-4));
   --dv-pied:color-mix(in srgb,var(--ds-d1) 12%,var(--ds-surface-3));
   --dv-chariot:color-mix(in srgb,var(--ds-d1) 12%,color-mix(in srgb,var(--ds-texte-4) 60%,var(--ds-surface-1)));
+  --dv-chariot-relief:1;
   --dv-coiffe:var(--ds-texte-1);
   --dv-peau:color-mix(in srgb,var(--ds-d4) 42%,var(--ds-texte-1));
   --dv-vehicule:color-mix(in srgb,var(--ds-texte-1) 72%,var(--ds-surface-1));

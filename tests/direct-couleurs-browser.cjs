@@ -10,7 +10,10 @@
  *  (b 2) un chariot d'inox, le même pour tous : loin de la couleur du travail et du retour sale, dans les deux thèmes ; en
  *        thème sombre, plus clair que le sol d'une zone sans être l'objet le plus clair de la scène ;
  *  (c)   le dessus coloré d'un chariot prend la couleur de sa compagnie (les douze rangs, le ton neutre), sans trait ; le
- *        contraste de chaque pastille contre l'inox, et contre la face la plus claire d'un chariot, est affiché.
+ *        contraste de chaque pastille contre l'inox est affiché ;
+ *  RETOUCHE 52.3 (c) : chacune des douze pastilles et le ton neutre tiennent 3 pour 1 au moins contre chacune des quatre
+ *        faces d'un chariot d'inox, dans les deux thèmes ; en thème clair, ses faces s'éclaircissent pour cela (leurs
+ *        ombres à `--dv-chariot-relief` de celles d'une boîte), le dessus ne change pas ; en thème sombre, rien ne change.
  * Les teintes se peignent comme dans la scène : le sol de la zone, puis le voile de sa teinte (TEINTE, direct-vue.js), lus
  * dans un canvas. Aucune couleur n'est écrite ici : les jetons calculés par le navigateur ; le test les affiche. */
 const assert=require('node:assert/strict'),path=require('node:path');
@@ -57,8 +60,17 @@ const MESURE=`((arg) => {
   // sur l'inox — chacune des douze couleurs et le ton neutre, mesurés contre l'inox.
   const CIES = [...Array.from({ length: 12 }, (_, i) => 'cie-' + (i + 1)), 'cie-neutre'];
   const dessus = Object.fromEntries(CIES.map(j => { const t = pal.boite('chariot', j); return [j, rv(t.dessus).join(',') === b[j].join(',') && !t.arete]; }));
-  const claire = rv(pal.boite('chariot')[['x0', 'x1', 'y0', 'y1'].sort((f, g) => OrlyDirectDessin.OMBRES[f] - OrlyDirectDessin.OMBRES[g])[0]]);
-  const pastilles = { inox: Object.fromEntries(CIES.map(j => [j, r2(ratio(b[j], b.chariot))])), face: Object.fromEntries(CIES.map(j => [j, r2(ratio(b[j], claire))])) };
+  // RETOUCHE 52.3 (c) : chaque pastille contre chacune des quatre faces d'un chariot d'inox ; ces faces, leur ombre (la part
+  // de celle d'une boîte, « relief »), et ce que serait chaque face à l'ombre d'une boîte (la base : sans relief à part).
+  const FACES = ['y1', 'x0', 'x1', 'y0'], O = OrlyDirectDessin.OMBRES, inox = pal.boite('chariot');
+  const faces = Object.fromEntries(FACES.map(f => [f, rv(inox[f])]));
+  const parBoite = Object.fromEntries(FACES.map(f => [f, OrlyDirectDessin.melange(b.chariot, [0, 0, 0], O[f])]));
+  const pire = k => Math.min(...CIES.flatMap(j => FACES.map(f => ratio(b[j], OrlyDirectDessin.melange(b.chariot, [0, 0, 0], O[f] * k)))));
+  let kMax = 0; for (let k = 100; k >= 0; k--) if (pire(k / 100) >= 3) { kMax = k / 100; break; }
+  const pastilles = { inox: Object.fromEntries(CIES.map(j => [j, r2(ratio(b[j], b.chariot))])),
+    faces: Object.fromEntries(CIES.map(j => [j, Object.fromEntries(FACES.map(f => [f, r2(ratio(b[j], faces[f]))]))])),
+    tons: Object.fromEntries(FACES.map(f => [f, faces[f].join(',')])), parBoite: Object.fromEntries(FACES.map(f => [f, parBoite[f].join(',')])),
+    relief: pal.relief.chariot, kMax, dessus: rv(inox.dessus).join(',') === b.chariot.join(',') };
   const plusClair = Object.keys(b).filter(k => !(pal.alpha[k] < 1) && L(b[k]) > L(b.chariot));
   return { lum: { chariot: L2('chariot'), sale: L2('sale'), zone: L2('zone') }, plusClair, pastilles, inoxArete: !!pal.boite('chariot').arete, chariotTravail: r2(de00(b.chariot, b.travail)), chariotTexte: r2(de00(b.chariot, b.texte)), chariotSale: r2(de00(b.chariot, b.sale)),
     flancs: { zone: contreSol('zone'), couloir: contreSol('couloir') }, dessus, zone, chroma: r2(Math.hypot(lab(zone)[1], lab(zone)[2])), sol: { neutre: N, attend: A, coince: R }, ecarts: { neutreAttend: r2(de00(N, A)), neutreCoince: r2(de00(N, R)), attendCoince: r2(de00(A, R)) }, meubles,
@@ -96,7 +108,13 @@ const MESURE=`((arg) => {
    // (c) Le dessus coloré d'un chariot : la couleur de la compagnie, sans trait ; le dessus d'inox, avec son trait.
    assert.ok(Object.values(r.dessus).every(Boolean)&&Object.keys(r.dessus).length===13,V+'le dessus d’un chariot à la couleur de sa compagnie, sans trait : '+JSON.stringify(r.dessus));
    assert.ok(r.inoxArete,V+'le dessus d’inox a son trait');
-   lignes.push(theme+' — sol '+r.zone+' ; chariot '+r.jetons.chariot+' (luminance '+r.lum.chariot+', sol '+r.lum.zone+') : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles)+' ; pastilles contre l’inox '+JSON.stringify(r.pastilles.inox)+', contre sa face la plus claire '+JSON.stringify(r.pastilles.face));
+   // RETOUCHE 52.3 (c) : les douze pastilles et le ton neutre, 3 pour 1 au moins contre chaque face d'un chariot d'inox ;
+   // le dessus ne change pas ; en thème sombre, les faces gardent l'ombre d'une boîte (rien ne change).
+   assert.equal(Object.keys(r.pastilles.faces).length,13);
+   for(const [j,f] of Object.entries(r.pastilles.faces))for(const [k,x] of Object.entries(f))assert.ok(x>=3,V+'la pastille '+j+' contre la face '+k+' d’un chariot : '+x+' pour 1');
+   assert.ok(r.pastilles.dessus,V+'le dessus d’inox ne change pas');
+   if(theme==='sombre')assert.deepEqual(r.pastilles.tons,r.pastilles.parBoite,V+'les faces d’un chariot ne changent pas');
+   lignes.push(theme+' — sol '+r.zone+' ; chariot '+r.jetons.chariot+' (luminance '+r.lum.chariot+', sol '+r.lum.zone+') : flancs contre le sol d’une zone '+JSON.stringify(r.flancs.zone)+', contre le couloir '+JSON.stringify(r.flancs.couloir)+' ; chariot/travail '+r.chariotTravail+', chariot/texte '+r.chariotTexte+', chariot/sale '+r.chariotSale+' ; écarts '+JSON.stringify(r.ecarts)+' ; contrastes '+JSON.stringify(r.contrastes)+' ; meubles '+JSON.stringify(r.meubles)+' ; pastilles contre l’inox '+JSON.stringify(r.pastilles.inox)+' ; faces d’un chariot (relief '+r.pastilles.relief+', le plus grand qui tient 3 pour 1 : '+r.pastilles.kMax+') '+JSON.stringify(r.pastilles.tons)+' (à l’ombre d’une boîte : '+JSON.stringify(r.pastilles.parBoite)+') ; pastilles contre chaque face '+JSON.stringify(r.pastilles.faces));
   }
   assert.deepEqual(erreurs,[]);
   console.log('direct-couleurs-browser : ok — les écarts entre une zone neutre, qui attend, qui coince pas sous la base ; personnes, bulles et retour sale à 3 pour 1 au moins contre le sol d’une zone ; les meubles sous les personnes ; l’inox loin du travail, du texte et du sale, dans les deux thèmes\n  '+lignes.join('\n  '));

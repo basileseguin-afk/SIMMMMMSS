@@ -35,6 +35,12 @@
   /** L'ombre de chaque face d'une boîte, selon le côté qu'elle regarde : la lumière ne tourne pas avec la caméra. */
   const OMBRES = { x1: 0.30, y1: 0.16, x0: 0.22, y0: 0.36 };
   /**
+   * Les boîtes dont les faces prennent une part de ces ombres (RETOUCHE 52.3 c), et le jeton qui la donne, un nombre de 0
+   * à 1 (1 sans lui) : le chariot d'inox, dont chaque face doit porter la pastille de sa compagnie à 3 pour 1 au moins ;
+   * en thème clair, ses faces s'éclaircissent aussi peu qu'il le faut (direct.css) ; son dessus ne change pas.
+   */
+  const RELIEF = { chariot: 'chariot-relief' };
+  /**
    * La lumière, dans le repère du site : elle ne tourne pas avec la caméra. Elle vient du côté des faces les plus claires
    * (y1, puis x0, `OMBRES`) ; l'ombre d'un point à z mètres du sol y tombe à (z·x, z·y) de lui : une boîte haute de h porte
    * une ombre longue d'environ 0,75 h.
@@ -69,24 +75,28 @@
    * (f > 0) ou éclaircie (f < 0) ; `pal.boite(nom, dessus)` : les tons des faces d'une boîte — son dessus du ton `dessus`
    * s'il est donné (le dessus d'un chariot, de loin, à la couleur de sa compagnie), et le trait de son dessus (`arete`, RETOUCHE 52.2) —
    * sauf sur un dessus coloré : il ne se perd pas sur le sol, et de loin, sur un dessus de deux pixels, le trait le mangerait ;
+   * ses faces à l'ombre `OMBRES`, ou à leur part `pal.relief[nom]` (RELIEF, RETOUCHE 52.3 c) ;
    * `pal.voile(nom, a)` : la couleur, transparente.
    */
   function palette(hote) {
-    const base = {}, alpha = {}, tons = new Map(), boites = new Map();
+    const base = {}, alpha = {}, tons = new Map(), boites = new Map(), relief = {};
     const sonde = hote.ownerDocument.createElement('span');
     sonde.style.display = 'none'; hote.appendChild(sonde);
     for (const nom of JETONS) { sonde.style.color = 'var(--dv-' + nom + ')'; const c = root.getComputedStyle(sonde).color; base[nom] = rvb(c); alpha[nom] = alphaDe(c); }
+    const calcule = root.getComputedStyle(sonde);
+    for (const [nom, jeton] of Object.entries(RELIEF)) { const k = parseFloat(calcule.getPropertyValue('--dv-' + jeton)); relief[nom] = Number.isFinite(k) ? Math.max(0, Math.min(1, k)) : 1; }
     sonde.remove();
     const NOIR = [0, 0, 0], BLANC = [255, 255, 255];
     const brut = (nom, f) => (f ? melange(base[nom] || NOIR, f > 0 ? NOIR : BLANC, Math.abs(f)) : base[nom] || NOIR);
     const pal = {
-      base, alpha,
+      base, alpha, relief,
       c: nom => (alpha[nom] < 1 ? pal.voile(nom, alpha[nom]) : pal.ton(nom, 0)),
       ton(nom, f) { const k = nom + '|' + f; let v = tons.get(k); if (!v) { v = css(brut(nom, f)); tons.set(k, v); } return v; },
       boite(nom, dessus) {
         const k = dessus ? nom + '|' + dessus : nom;
         let v = boites.get(k);
-        if (!v) { v = { dessus: pal.ton(dessus || nom, 0), x0: pal.ton(nom, OMBRES.x0), x1: pal.ton(nom, OMBRES.x1), y0: pal.ton(nom, OMBRES.y0), y1: pal.ton(nom, OMBRES.y1), arete: dessus ? null : pal.c('arete') }; boites.set(k, v); }
+        const r = relief[nom] != null ? relief[nom] : 1, face = f => pal.ton(nom, OMBRES[f] * r);
+        if (!v) { v = { dessus: pal.ton(dessus || nom, 0), x0: face('x0'), x1: face('x1'), y0: face('y0'), y1: face('y1'), arete: dessus ? null : pal.c('arete') }; boites.set(k, v); }
         return v;
       },
       voile: (nom, a) => { const c = base[nom] || NOIR; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; },
@@ -412,7 +422,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
-  const api = { JETONS, OMBRES, SOLEIL, ARETE, PERSONNE, facesPastille, taillePastille, pastillesCachees, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
+  const api = { JETONS, OMBRES, RELIEF, SOLEIL, ARETE, PERSONNE, facesPastille, taillePastille, pastillesCachees, TABLE, CARTONS, CHARIOT, MARQUE, rvb, alphaDe, css, melange, palette, poly, sol, boite, facesVues, faceVue, bord, morceau, surFace, socle, dalles,
     ombre, ombres, auSol, table, rayonnage, voyant, bandeLongue, personne, chariot, chariotBoite, vehicule, vehiculeBoites, avion, avionBoites, police, etiquette, bulle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyDirectDessin = api;
