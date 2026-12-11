@@ -50,7 +50,10 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   assert.deepEqual(exportee.contenu,avant.contenu,'sans liste : la sauvegarde, restaurée puis exportée sans geste, est rendue à l’identique');
   await nav.aller(page,'mu-pas');await page.waitForTimeout(200);
   const info=await pointsInfo(page);
-  assert.equal(info[0],'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.','le point d’information, en tête des informations');
+  // Évolution 43 (b) : à l'écran, le constat ; le nombre de compagnies trouvées, dans son panneau (le texte d'avant).
+  assert.equal(info[0],'Votre liste des compagnies n’est pas encore faite.','le point d’information, en tête des informations');
+  assert.deepEqual((await nav.panneauControle(page,page.locator('#mu-pas [data-ct-niveau=information] .ct-point').first())).objets,
+    ['Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.']);
   const bouton=page.locator('#mu-pas [data-ct-action=faire-liste]');
   assert.equal(await bouton.count(),1);assert.equal((await bouton.textContent()).trim(),'En faire ma liste');
 
@@ -66,7 +69,7 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   await notif.getByRole('button',{name:'Annuler'}).click();await page.waitForTimeout(500);
   assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,'« Annuler » défait la liste');
   assert.equal(await page.evaluate(RESULTAT),resultatAvant);
-  assert.equal((await pointsInfo(page))[0],'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.','le point revient');
+  assert.equal((await pointsInfo(page))[0],'Votre liste des compagnies n’est pas encore faite.','le point revient');
   await site.effacer();
 
   /* 3. L'unité d'exemple, avec sa liste : une compagnie sans vol est proposée partout. */

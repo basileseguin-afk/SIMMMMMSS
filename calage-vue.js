@@ -158,7 +158,7 @@
       this.nuage = d;
       const choix = [{ id: N().AUCUNE, nom: 'aucun jour' }].concat(d.parts);
       return `<figure class="pcn ca-nuage" data-cg-nuage>
-        <figcaption class="pcn-tete"><span class="pcn-titre">Les jours appris</span>
+        <figcaption class="pcn-tete"><span class="pcn-titre">Les jours du calcul</span>
           <label class="pcn-part">Laissé de côté <select data-cg-champ="part">${choix.map(x => `<option value="${esc(x.id)}"${(d.part ? d.part.id : N().AUCUNE) === x.id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label></figcaption>
         ${N().legende(d)}${N().svg(d)}<p class="pcn-bulle" data-cg-bulle role="status"></p></figure>`;
     }
@@ -228,7 +228,7 @@
         return `<div class="ca-p-liste"><table class="ca-table ca-petite" data-cg-formules><thead><tr><th scope="col">Formule</th><th scope="col">Par semaine (ETP)</th><th scope="col">Par mois (ETP)</th><th scope="col">Choix</th></tr></thead>
           <tbody>${modeles.map(m => `<tr data-cg-modele="${esc(m.modele)}"><th scope="row">${esc(m.modele === 'moteur' ? MOTEUR : m.nom)}<br><small>${esc(m.formule || '')}</small></th><td class="ca-n">${nombreFr(m.erreurs.semaines)}</td>
             <td class="ca-n">${m.erreurs.mois === null ? '—' : nombreFr(m.erreurs.mois)}</td><td>${esc(choix(m))}</td></tr>`).join('')}</tbody></table></div>
-          <p class="ca-note">${l.essayes ? l.essayes + ' formules essayées ; ' : ''}l’écart sur des jours non appris.</p>`;
+          <p class="ca-note">${l.essayes ? l.essayes + ' formules essayées ; ' : ''}l’écart sur des jours laissés hors du calcul.</p>`;
       })();
       return pg.tete('Formules essayées', ['groupe', g.nom]) + `<div class="ca-p-corps" data-cg-zone>${corps}</div>`;
     }

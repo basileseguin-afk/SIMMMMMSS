@@ -105,9 +105,12 @@ const PRET='Le site est prêt : il ne manque que les vols';
   // « Contrôles » : le point, en tête des informations, à la place de l'étape des vols d'exemple ; son bouton mène au programme.
   await nav.aller(page,'mu-pas');await attendre(300);
   const infos=await page.locator('[data-ct-niveau="information"] .ct-point').evaluateAll(ps=>ps.map(p=>p.querySelector('.ct-corps b').textContent));
-  assert.equal(infos[0],PRET,'en tête des informations : '+infos.join(' | '));
-  assert.ok(!infos.includes('Les vols de la journée'),'l’étape des vols d’exemple ne se répète pas');
-  assert.match(await page.locator('[data-ct-niveau="information"] .ct-point').first().innerText(),/Chaque commande a son chemin, ses équipes et ses temps\./);
+  // Évolution 43 (b) : le constat, une phrase finie ; le conseil (« Chaque commande a son chemin… ») derrière son « ? ».
+  assert.equal(infos[0],PRET+'.','en tête des informations : '+infos.join(' | '));
+  assert.equal(await page.locator('[data-ct-niveau="information"] .ct-point[data-ct-cle="information|etape-vols"]').count(),0,'l’étape des vols d’exemple ne se répète pas');
+  await page.locator('[data-ct-niveau="information"] .ct-point').first().locator('[data-ct-aide]').click();
+  assert.match(await page.locator('#ct-panneau .ct-conseil').innerText(),/Chaque commande a son chemin, ses équipes et ses temps\./);
+  await page.keyboard.press('Escape');
   assert.equal(await page.locator('#menu [data-entree="mu-pas"] .so-badge').count(),0,'aucune pastille');
   const bouton=page.locator('[data-ct-niveau="information"] .ct-point').first().locator('[data-ct-aller]');
   assert.equal((await bouton.innerText()).trim(),'Voir dans Programme des vols →');

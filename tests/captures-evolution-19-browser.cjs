@@ -140,9 +140,10 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
     await nav.aller(page,'mu-pas');
     await poserTheme();
     await page.waitForFunction(()=>!!document.querySelector('#mu-pas .ct-cadre'));
-    const pb=await page.evaluate(()=>{const l=Sim.problemes.liste,c=document.querySelector('#menu [data-entree="mu-pas"] .so-badge'),p=document.getElementById('mu-pas');
+    // Évolution 43 (b) : la pastille et les colonnes comptent les points (un par constat), plus les avis du registre.
+    const pb=await page.evaluate(()=>{const l=Sim.problemes.liste,pts=Sim.pointsDeControles(),c=document.querySelector('#menu [data-entree="mu-pas"] .so-badge'),p=document.getElementById('mu-pas');
       return {groupes:[...p.querySelectorAll('.ct-niveau')].map(g=>g.dataset.ctNiveau),compte:+c.textContent,
-        problemes:l.filter(a=>a.niveau!=='information').length,infos:l.filter(a=>a.niveau==='information').length,
+        problemes:pts.filter(a=>a.niveau!=='information').length,infos:pts.filter(a=>a.niveau==='information').length,
         vues:p.querySelectorAll('.ct-niveau.information .ct-points > .ct-point').length,total:c.title,
         handling:l.some(a=>a.niveau==='corriger'&&/aucun handling ne charge cette compagnie/.test(a.titre)),
         sansVol:l.some(a=>a.niveau==='information'&&/aucun vol ce jour-là/.test(a.titre)),

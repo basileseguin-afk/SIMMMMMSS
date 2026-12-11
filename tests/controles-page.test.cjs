@@ -115,20 +115,23 @@ test('évolution 37 : la ligne du dernier réglage tient en moins de douze mots,
   assert.equal(C.direDernier({ a, domaine: 'horaires' }, plusTard), 'Dernier réglage changé à 09:05 : les horaires des vols');
 });
 
-test('la page : la ligne d’état, puis trois colonnes — les mêmes avis, au même niveau', () => {
+test('la page : la ligne d’état, puis trois colonnes — un point par constat, au même niveau que ses avis', () => {
   const l = A.lister(sources());
   const html = C.html(l, { etat: 'ok', dernier: null, maintenant: 0, nomPage });
   assert.match(html, /<div class="ct-etat ok" data-ct-etat="ok"[^>]*>[^]*?Le calcul est à jour[^]*?Aucun réglage changé[^]*?data-page="j-chiffres">Voir la Synthèse →<\/button>/);
   const iB = html.indexOf('data-ct-niveau="bloquant"'), iC = html.indexOf('data-ct-niveau="corriger"'), iI = html.indexOf('data-ct-niveau="information"');
   assert.ok(iB > 0 && iB < iC && iC < iI, 'bloquant, à corriger, puis information');
-  // Chaque colonne compte ses avis : ceux du registre, au même niveau.
-  const n = A.parNiveau(l);
+  // Chaque colonne compte ses points (évolution 43 b : un point par constat) ; ici, chaque avis est d'une sorte à lui : un
+  // point par avis, au même niveau. Le point dit son constat, plus le texte d'avant (il est dans son panneau).
+  const n = A.parNiveau(l), pts = C.pointsDe(l);
   assert.deepEqual(n, { bloquant: 3, corriger: 8, information: 4 });
+  assert.deepEqual(A.parNiveau(pts), n);
   for (const [id, nom] of [['bloquant', 'Bloquant'], ['corriger', 'À corriger'], ['information', 'Information']]) {
     const col = html.slice(html.indexOf(`data-ct-niveau="${id}"`), id === 'information' ? undefined : html.indexOf('<section', html.indexOf(`data-ct-niveau="${id}"`)));
     assert.match(col, new RegExp('<span>' + nom + '</span><span class="ct-n">' + n[id] + '</span>'));
-    assert.equal((col.match(/class="ct-point"/g) || []).length, n[id], nom + ' : un point par avis');
-    for (const p of l.filter(x => x.niveau === id)) assert.ok(col.includes(p.titre.replace(/’/g, '’')), p.titre);
+    assert.equal((col.match(/class="ct-point"/g) || []).length, n[id], nom + ' : un point par constat');
+    for (const pt of pts.filter(x => x.niveau === id)) assert.ok(col.includes('<b>' + pt.constat + '</b>'), pt.constat);
+    assert.equal((col.match(/data-ct-aide=/g) || []).length, n[id], nom + ' : un « ? » par point');
   }
   assert.deepEqual(C.colonnes(l).map(c => [c.niveau.id, c.avis.length]), [['bloquant', 3], ['corriger', 8], ['information', 4]]);
   // Les informations : toutes se lisent, sans repli (PROMPT 45c f ; avant : trois d'emblée, les suivantes repliées).
@@ -136,9 +139,10 @@ test('la page : la ligne d’état, puis trois colonnes — les mêmes avis, au 
   assert.equal(C.INFOS_VISIBLES, undefined);
   assert.equal((infos.match(/class="ct-point"/g) || []).length, 4);
   assert.doesNotMatch(html, /<details|ct-plus/);
-  // Chaque avis a son bouton, nommé par sa destination ; « C'est voulu » quand il en a un. « Vos services et leurs
-  // équipes » porte ici sur deux services : un bouton par service, soit un de plus (correction 23 c).
-  assert.equal((html.match(/data-ct-aller=/g) || []).length, l.length + 1);
+  // Chaque point a son bouton, nommé par sa destination ; « C'est voulu » quand il en a un. « Vos services et leurs
+  // équipes » porte ici sur deux services : un point groupé, qui mène au premier (évolution 43 b ; avant, un bouton par
+  // service — correction 23 c —, qui sont maintenant dans la liste de son panneau).
+  assert.equal((html.match(/data-ct-aller=/g) || []).length, l.length);
   assert.equal((html.match(/data-ct-aller="\d+" data-ct-page=/g) || []).length, l.length, 'le premier bouton de chaque avis');
   assert.match(html, /data-ct-page="mu-flux">Régler dans Chemins →<\/button>/);
   assert.match(html, /data-ct-page="j-chiffres">Voir dans Synthèse →<\/button>/);
@@ -165,11 +169,17 @@ test('une colonne vide le dit en peu de mots', () => {
 test('le texte venu d’un fichier est échappé avant d’entrer dans la page', () => {
   const l = A.lister({ anomalies: [{ code: 'bareme', message: '<img src=x onerror=alert(1)> : aucun temps par vol', service: 'a"b' },
     { code: 'handling-sans', message: '2 vols : aucun handling', compagnie: '"><b>X' }], fantomes: [{ id: 'f', nom: '<b>Faux</b>', cases: 1, chemins: 0 }] });
-  const html = C.html(l, { etat: 'ok', dernier: { a: 0, texte: '<script>alert(2)</script>' }, maintenant: 0, nomPage: id => '<i>' + id + '</i>' });
+  const o = { etat: 'ok', dernier: { a: 0, texte: '<script>alert(2)</script>' }, maintenant: 0, nomPage: id => '<i>' + id + '</i>' };
+  const html = C.html(l, o);
   assert.doesNotMatch(html, /<img|<b>Faux|<i>|<script|"><b>X/);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.match(html, /« a&quot;b » n’a pas de temps par vol\./);
+  assert.match(html, /« &lt;b&gt;Faux&lt;\/b&gt; » n’existe plus/);
   assert.match(html, /data-ct-voulu="&quot;&gt;&lt;b&gt;X"/);
   assert.match(html, /&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
+  // Évolution 43 (b) : le texte d'avant se lit dans le panneau du point, échappé lui aussi.
+  const panneaux = C.pointsDe(l).map(pt => C.panneau(pt, l, o)).join('');
+  assert.doesNotMatch(panneaux, /<img|<b>Faux|<i>|"><b>X/);
+  assert.match(panneaux, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
 test('en lecture seule (évolution 23 d) : la page se lit en entier ; « Régler dans… » et « C’est voulu » sont grisés, avec leur raison', () => {
@@ -248,9 +258,16 @@ test('correction 23 (c) : un point qui porte sur plusieurs services a un bouton 
     { page: 'mu-services', service: 'cuisine', texte: 'Cuisine' },
     { page: 'mu-services', service: 'prepa', texte: 'Prépa' },
     { page: 'mu-services', service: 'armement', texte: 'Armement <b>' }]);
+  // Évolution 43 (b) : à l'écran, un point groupé (« 3 services ont un point à corriger. ») et un bouton, vers le premier ;
+  // dans son panneau, un lien par service, chacun à son nom (échappé).
   const html = C.html([p], { etat: 'ok', nomPage });
+  assert.match(html, /<b>3 services ont un point à corriger\.<\/b>/);
   assert.deepEqual([...html.matchAll(/data-ct-aller="0"( data-ct-geste="(\d)")? data-ct-page="mu-services">([^<]*) →<\/button>/g)].map(m => [m[2] || '0', m[3]]),
-    [['0', 'Cuisine'], ['1', 'Prépa'], ['2', 'Armement &lt;b&gt;']], 'trois boutons, chacun au nom de son service (échappé)');
+    [['0', 'Régler dans Services et équipes']], 'un bouton, vers le premier service');
+  const [pt] = C.pointsDe([p]);
+  const pan = C.panneau(pt, [p], { nomPage });
+  assert.deepEqual([...pan.matchAll(/data-ct-aller="0"( data-ct-geste="(\d)")? data-ct-page="mu-services">([^<]*) →<\/button>/g)].map(m => [m[2] || '0', m[3]]),
+    [['0', 'Cuisine'], ['1', 'Prépa'], ['2', 'Armement &lt;b&gt;']], 'trois liens, chacun au nom de son service (échappé)');
   // Le point bloquant, de même, quand il sait ses services.
   const [b] = A.lister({ etapes: [{ id: 'commandes', titre: 'Chaque commande a quelqu’un pour la préparer', texte: '…', page: 'mu-services', services: trois.slice(0, 2) }] });
   assert.deepEqual(C.boutons(b, nomPage).map(x => [x.service, x.texte]), [['cuisine', 'Cuisine'], ['prepa', 'Prépa']]);

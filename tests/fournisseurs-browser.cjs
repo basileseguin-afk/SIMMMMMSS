@@ -114,7 +114,12 @@ const MODULE=/\/fournisseurs\.js(\?|$)/;
   const point=await page.evaluate(()=>{const p=Sim.problemes.liste.find(x=>x.fournisseur&&x.code==='parcours-trou');return p?{titre:p.titre,service:p.service,classes:p.classes}:null;});
   assert.ok(point&&point.service==='appros','la réception, fournisseur sans équipe, a son point : '+JSON.stringify(point));
   await nav.aller(page,'mu-pas');await attendre(page);
-  const b=page.locator('#mu-pas .ct-point').filter({has:page.locator('.ct-corps>b',{hasText:point.titre.slice(0,40)})}).first().locator('[data-ct-aller]');
+  // Évolution 43 (b) : le point se lit par son constat (« Le fournisseur « … » n’a aucune équipe pour certaines commandes. ») ;
+  // le texte d'avant, dans son panneau.
+  const pf=page.locator('#mu-pas .ct-point[data-ct-cle="corriger|parcours-fournisseur"]');
+  assert.match(await pf.locator('.ct-corps>b').innerText(),/^Le fournisseur « .+ » n’a aucune équipe pour certaines commandes\.$/);
+  assert.ok((await nav.panneauControle(page,pf)).objets.some(t=>t.startsWith(point.titre.slice(0,40))),'le texte d’avant, dans son panneau');
+  const b=pf.locator('[data-ct-aller]');
   assert.equal(await b.innerText(),'Régler dans Commandes →');
   await b.click();await attendre(page,400);
   assert.deepEqual(await ici(page),['mu-commandes',point.classes[0],'appros'],'la fiche de la première commande qu’il nomme, le clavier sur sa case');

@@ -36,48 +36,50 @@
   const cle = v => String(v ?? '').replace(/^﻿/, '').trim().replace(/^"(.*)"$/, '$1').trim()
     .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 
-  /** Les en-têtes d'un CSV : sa première ligne non vide, découpée au séparateur que la page lit (« ; » s'il domine, sinon « , »). */
-  function entetesDuCsv(texte) {
+  /** Un en-tête tel qu'il est écrit dans le fichier : sans ses espaces autour ni ses guillemets de CSV. */
+  const tel = v => String(v ?? '').replace(/^﻿/, '').trim().replace(/^"(.*)"$/, '$1').trim();
+  /** Les en-têtes d'un CSV, tels qu'ils sont écrits : sa première ligne non vide, découpée au séparateur que la page lit
+   *  (« ; » s'il domine, sinon « , »). */
+  function nomsDuCsv(texte) {
     const ligne = String(texte ?? '').replace(/^﻿/, '').split(/\r?\n/).find(l => l.trim()) || '';
     const separateur = (ligne.match(/;/g) || []).length > (ligne.match(/,/g) || []).length ? ';' : ',';
-    return ligne.split(separateur).map(cle).filter(Boolean);
+    return ligne.split(separateur).map(tel).filter(Boolean);
   }
-  /** Les en-têtes d'une feuille : sa première ligne non vide. */
-  function entetesDeLaFeuille(f) {
+  /** Les en-têtes d'une feuille, tels qu'ils sont écrits : sa première ligne non vide. */
+  function nomsDeLaFeuille(f) {
     const ligne = ((f && f.lignes) || []).find(l => (l || []).some(c => String(c ?? '').trim())) || [];
-    return ligne.map(cle).filter(Boolean);
+    return ligne.map(tel).filter(Boolean);
   }
-  /** Le format d'une table d'après ses en-têtes : « Flight No » signe l'export de l'ERP ; « vol_id », le programme — daté s'il a une date. */
+  /** Le format d'une table d'après ses en-têtes : « Flight No » signe l'export de l'ERP ; « Vol » (ou vol_id, l'ancien
+   *  mot, évolution 43 a), le programme — daté s'il a une date. */
   function formatDesEntetes(entetes) {
     const e = new Set(entetes);
     if (e.has('flight no')) return 'erp';
-    if (e.has('vol_id')) return e.has('date') ? 'date' : 'modele';
+    if (e.has('vol') || e.has('vol_id')) return e.has('date') ? 'date' : 'modele';
     return null;
   }
+  /** Ce qui a été lu d'une table : son format, ses en-têtes comparables (`entetes`) et tels qu'ils sont écrits (`noms`). */
+  const vuDe = (noms, excel) => { const entetes = noms.map(cle); return { format: formatDesEntetes(entetes), entetes, noms, excel }; };
 
   /**
    * Le format d'un fichier de vols.
    * @param {{nom:string, texte?:string, feuilles?:Array<{nom:string, lignes:Array}>}} fichier
    *   `texte` pour un CSV, `feuilles` pour un classeur (telles que tableur.js les lit).
-   * @returns {{format:string|null, entetes:string[], excel:boolean}}
-   *   format : `modele`, `date`, `erp`, `classeur`, ou null s'il n'est pas reconnu ; entetes : ce qui a été lu.
+   * @returns {{format:string|null, entetes:string[], noms:string[], excel:boolean}}
+   *   format : `modele`, `date`, `erp`, `classeur`, ou null s'il n'est pas reconnu ; entetes : ce qui a été lu, comparable
+   *   (sans accent ni casse) ; noms : les mêmes, tels qu'ils sont écrits dans le fichier.
    */
   function reconnaitre(fichier) {
     const f = fichier || {};
-    if (!Array.isArray(f.feuilles)) {
-      const entetes = entetesDuCsv(f.texte);
-      return { format: formatDesEntetes(entetes), entetes, excel: false };
-    }
+    if (!Array.isArray(f.feuilles)) return vuDe(nomsDuCsv(f.texte), false);
     const nom = x => cle(x && x.nom);
     // L'export de l'ERP : son onglet « Flights ». Le classeur des vols : ses feuilles « Départs » et « Retours ».
     const flights = f.feuilles.find(x => nom(x) === 'flights');
-    if (flights) return { format: 'erp', entetes: entetesDeLaFeuille(flights), excel: true };
+    if (flights) return { ...vuDe(nomsDeLaFeuille(flights), true), format: 'erp' };
     const programme = f.feuilles.find(x => ['departs', 'retours'].includes(nom(x)));
-    if (programme) return { format: 'classeur', entetes: entetesDeLaFeuille(programme), excel: true };
+    if (programme) return { ...vuDe(nomsDeLaFeuille(programme), true), format: 'classeur' };
     // Sinon une seule table, lue comme un CSV : la feuille « Vols », ou la première.
-    const table = f.feuilles.find(x => nom(x) === 'vols') || f.feuilles[0];
-    const entetes = entetesDeLaFeuille(table);
-    return { format: formatDesEntetes(entetes), entetes, excel: true };
+    return vuDe(nomsDeLaFeuille(f.feuilles.find(x => nom(x) === 'vols') || f.feuilles[0]), true);
   }
 
   /** Le format reconnu, en une phrase. */
@@ -86,11 +88,12 @@
     return f ? 'Format reconnu : ' + (vu.excel ? f.excel : f.dit) + '.' : '';
   }
   const MAX_CITES = 8;
-  /** Le refus d'un format inconnu : ce que le fichier n'est pas, et ce qu'on y a lu. */
+  /** Le refus d'un format inconnu : ce que le fichier n'est pas, et ce qu'on y a lu ; une colonne se nomme telle qu'elle est
+   *  dans le fichier, entre guillemets (évolution 43 a). */
   function refus(nom, vu) {
-    const e = (vu && vu.entetes) || [];
+    const e = (vu && (vu.noms || vu.entetes)) || [];
     const lu = !e.length ? 'Le fichier est vide.'
-      : 'Colonnes lues : ' + e.slice(0, MAX_CITES).join(', ') + (e.length > MAX_CITES ? '… (' + e.length + ' colonnes)' : '') + '.';
+      : 'Colonnes lues : ' + e.slice(0, MAX_CITES).map(c => '« ' + c + ' »').join(', ') + (e.length > MAX_CITES ? '… (' + e.length + ' colonnes)' : '') + '.';
     return 'Format non reconnu : « ' + nom + ' » n’est ni le ' + FORMATS.modele.nom + ', ni le ' + FORMATS.date.nom + ', ni l’' + FORMATS.erp.nom
       + '. ' + lu + ' Aucune donnée remplacée.';
   }

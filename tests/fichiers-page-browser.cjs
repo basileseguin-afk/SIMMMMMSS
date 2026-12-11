@@ -17,7 +17,7 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
 const F=require('./plan-rejoue-fictif.cjs');
-const T=require('../tableur.js');
+const VM=require('../vols-mots.js'),T=require('../tableur.js');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const URL_V1=pathToFileURL(path.resolve(__dirname,'../index.html')).href,URL_V2=pathToFileURL(path.resolve(__dirname,'../v2/index.html')).href;
@@ -128,7 +128,12 @@ const TABLE='#fi-classeurs';
   const clic=id=>v2.page.evaluate(id=>document.getElementById(id).click(),id);
   const volsV2=await telecharger(v2.page,()=>clic('exp-vols'));
   assert.equal(volsV2.nom,exports.vols.nom,'le même nom de fichier');
-  assert.deepEqual(await feuilles(volsV2.f),exports.vols.feuilles,'les vols exportés d’ici sont ceux du bouton d’avant');
+  // Évolution 43 (a) : les mêmes vols, ligne pour ligne ; seuls les en-têtes (les mots du métier) et le « Lisez-moi » changent.
+  const enV2=await feuilles(volsV2.f),metier=new Map(VM.COLONNES.map(c=>[c[1],c[2]]));
+  assert.deepEqual(exports.vols.feuilles.map(x=>x.nom),enV2.map(x=>x.nom),'les mêmes feuilles');
+  enV2.filter(x=>x.nom!=='Lisez-moi').forEach(x=>{const ici=exports.vols.feuilles.find(y=>y.nom===x.nom).lignes;
+    assert.deepEqual(ici.slice(1),x.lignes.slice(1),'les vols exportés d’ici sont ceux du bouton d’avant');
+    assert.deepEqual(ici[0],x.lignes[0].map(h=>metier.get(h)||h),'leurs en-têtes, aux mots du métier');});
   const liensV2=await telecharger(v2.page,()=>clic('fc-export'));
   assert.deepEqual(JSON.parse(fs.readFileSync(exports.liens.f,'utf8')),JSON.parse(fs.readFileSync(liensV2.f,'utf8')),'les liens exportés d’ici sont ceux du bouton d’avant');
 
@@ -199,7 +204,7 @@ const TABLE='#fi-classeurs';
   const m1=await telecharger(page,()=>page.locator(`${cellule('vols','vide')} #csv-template`).click());
   const m2=await telecharger(page,()=>page.locator(`${cellule('vols','vide')} #csv-template-date`).click());
   assert.deepEqual([m1.nom,m2.nom],['modele-vols-demo.csv','modele-vols-dates.csv']);
-  assert.match(fs.readFileSync(m2.f,'utf8'),/^date,vol_id,compagnie/);
+  assert.match(fs.readFileSync(m2.f,'utf8'),/^\uFEFFDate,Vol,Compagnie/,'les mots du métier (évolution 43 a ; date,vol_id,compagnie avant)');
 
   /* ---- 6. plus de bouton d'import ou d'export en tête des autres pages : un seul lien discret vers « Fichiers » -- */
   const IMPORT_EXPORT=/importer|exporter|excel|horaires$|modèle|classeur/i;

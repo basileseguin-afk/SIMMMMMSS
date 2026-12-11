@@ -161,7 +161,9 @@ const texte=s=>String(s||'').replace(/\s+/g,' ').trim();
     assert.match(await page.evaluate(()=>document.getElementById('source-label').textContent),/^Vols d’exemple/,V+'le programme d’exemple');
     assert.equal(await page.evaluate(()=>Sim.ateliers.compagnies),null,V+'une unité sans liste');
     const point=page.locator('#mu-pas .ct-point',{hasText:'Votre liste des compagnies'});
-    assert.equal(texte(await point.locator('b').first().innerText()),'Votre liste des compagnies n’est pas encore faite : 5 compagnies trouvées dans vos réglages.',V+'le point');
+    // Évolution 43 (b) : le point dit son constat ; le nombre de compagnies trouvées se lit derrière son « ? ».
+    assert.equal(texte(await point.locator('b').first().innerText()),'Votre liste des compagnies n’est pas encore faite.',V+'le point');
+    assert.ok((await nav.panneauControle(page,point)).objets.some(o=>o.includes('5 compagnies trouvées dans vos réglages')),V+'le nombre, dans son panneau');
     assert.equal(texte(await point.locator('[data-ct-action="faire-liste"]').innerText()),'En faire ma liste',V+'le geste');
     assert.equal(await page.evaluate(A_L_ECRAN,'#mu-pas [data-ct-action="faire-liste"]'),true,V+'le geste se voit en entier');
     assert.equal((await page.locator('#mu-pas').innerText()).includes('Importez d’abord'),false,V+'plus de message qui attend l’import');

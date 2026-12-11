@@ -94,14 +94,19 @@ function classeur(dossier){
   const gardes=await page.evaluate(()=>JSON.parse(localStorage.getItem('ory-calages-v1')));
   const calage=gardes.calages[0];assert.equal(gardes.utilise,calage.id);
 
-  /** « Contrôles », ses informations dépliées ; les points de la page « Calage » : niveau, titre, détail, boutons. */
+  /** « Contrôles », ses informations dépliées ; les points de la page « Calage » : niveau, constat, détail, boutons.
+   *  Évolution 43 (b) : à l'écran, le constat ; le texte d'avant (titre et détail) se lit dans le panneau du point, derrière
+   *  son « ? » (le « ? » n'est pas compté parmi ses boutons). */
   const controles=async()=>{
     await nav.aller(page,'mu-pas');await page.waitForTimeout(300);
     await page.evaluate(()=>{const d=document.querySelector('#mu-pas details.ct-plus');if(d)d.open=true;});
-    return page.$$eval(C+' .ct-point',l=>l.filter(li=>li.querySelector('[data-ct-page="rg-calage"]')).map(li=>({
-      niveau:li.closest('[data-ct-niveau]')?li.closest('[data-ct-niveau]').dataset.ctNiveau:null,
-      titre:li.querySelector('.ct-corps>b').textContent.trim(),detail:(li.querySelector('.ct-corps>span')||{textContent:''}).textContent.trim(),
-      boutons:[...li.querySelectorAll('button')].map(b=>b.textContent.replace(/\s+/g,' ').trim())})));
+    return page.evaluate(C=>[...document.querySelectorAll(C+' .ct-point')].filter(li=>li.querySelector('[data-ct-page="rg-calage"]')).map(li=>{
+      Sim.unite.ouvrirPanneau(li.dataset.ctCle);
+      const detail=[...document.querySelectorAll('#ct-panneau .ct-objet-texte')].map(e=>e.textContent.trim()).join(' | ');
+      Sim.unite.fermerPanneau(false);
+      return {niveau:li.closest('[data-ct-niveau]')?li.closest('[data-ct-niveau]').dataset.ctNiveau:null,
+        titre:li.querySelector('.ct-corps>b').textContent.trim(),detail,
+        boutons:[...li.querySelectorAll('button:not([data-ct-aide])')].map(b=>b.textContent.replace(/\s+/g,' ').trim())};}),C);
   };
   const point=debut=>page.locator(C+' .ct-point').filter({has:page.locator('.ct-corps>b',{hasText:debut})}).first();
   /** Le bouton d'un point : la page « Calage », le panneau qu'il ouvre (son titre). */
@@ -114,10 +119,10 @@ function classeur(dossier){
 
   let pts=await controles();
   const infos=[
-    {titre:'Octobre 2026 : 2 cases écartées du relevé d’heures',
-      detail:'Heures supp titulaires plus grandes que les heures réalisées ; une heure négative (titulaires). Corrigez le classeur et réimportez-le pour les garder.'},
-    {titre:'Un rôle du relevé n’est dans aucun groupe de rôles',detail:'Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
-    {titre:'Décembre 2026 a ses heures réelles, pas ses vols',detail:'Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».'}];
+    {titre:'Octobre 2026 : 2 cases écartées du relevé d’heures.',
+      detail:'Octobre 2026 : 2 cases écartées du relevé d’heures. Heures supp titulaires plus grandes que les heures réalisées ; une heure négative (titulaires). Corrigez le classeur et réimportez-le pour les garder.'},
+    {titre:'Un rôle du relevé n’est dans aucun groupe de rôles.',detail:'Un rôle du relevé n’est dans aucun groupe de rôles. Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
+    {titre:'Décembre 2026 a ses heures réelles, pas ses vols.',detail:'Décembre 2026 a ses heures réelles, pas ses vols. Il n’entre pas dans le calcul : ajoutez ses vols avec « Ajouter des mois ».'}];
   assert.deepEqual(pts.map(p=>({titre:p.titre,detail:p.detail})),infos,'trois informations, rien à corriger');
   assert.ok(pts.every(p=>p.boutons.length===1&&p.boutons[0]==='Voir dans Calage →'),JSON.stringify(pts.map(p=>p.boutons)));
   // Chaque bouton ouvre le bon panneau.
@@ -132,10 +137,10 @@ function classeur(dossier){
   const noms=await page.evaluate(id=>Sim.calagePage.refaire(Sim.calagePage.calages().entree.calages.find(c=>c.id===id)).noms,calage.id);
   assert.ok(noms.length>0,'ce qui a changé');
   pts=await controles();
-  const refaire=pts.find(p=>p.titre==='Le calage utilisé, « '+calage.nom+' », est à refaire');
+  const refaire=pts.find(p=>p.titre==='Le calage utilisé, « '+calage.nom+' », est à refaire.');
   assert.ok(refaire,JSON.stringify(pts.map(p=>p.titre)));
   assert.equal(refaire.niveau,'corriger');
-  assert.equal(refaire.detail,noms.join(', ').replace(/^./,x=>x.toUpperCase())+' ont changé.');
+  assert.equal(refaire.detail,'Le calage utilisé, « '+calage.nom+' », est à refaire. '+noms.join(', ').replace(/^./,x=>x.toUpperCase())+' ont changé.');
   assert.deepEqual(refaire.boutons,['Régler dans Calage →']);
   assert.equal(pts.length,4,'les trois informations restent');
   // Retouche 50b.1 : le budget de « Contrôles » avec ces points (la règle 8), dans les deux thèmes, informations repliées.

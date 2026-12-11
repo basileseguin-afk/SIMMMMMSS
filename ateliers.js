@@ -1994,15 +1994,9 @@
     supprimerClasse(id) {
       const ajoutee = (this.state.ajoutees || []).some(c => P.idClasse(c.cie, c.cabine) === id);
       const duProgramme = new Set(this.idsDuProgramme() || []).has(id);
-      // Le message se construit AVANT le changement : les arguments d'un appel
-      // sont évalués d'abord, compter pendant la modification ne dirait rien.
-      const touches = this.state.ateliers.filter(a => a.lots.some(l => l.includes(id)));
-      const lots = touches.reduce((n, a) => n + a.lots.filter(l => l.includes(id)).length, 0);
-      const vides = touches.reduce((n, a) => n + a.lots.filter(l => l.length === 1 && l[0] === id).length, 0);
-      const message = lots
-        ? id + ' retirée — ' + lots + (lots > 1 ? ' préparations chez ' : ' préparation chez ') + touches.map(a => a.nom).join(', ')
-            + (vides ? ', dont ' + vides + (vides > 1 ? ' vidées et supprimées' : ' vidée et supprimée') : '') + '.'
-        : id + ' retirée : aucune équipe ne la préparait.';
+      // Évolution 43 (PROMPT 46a d 2) : la notification dit ce qui vient d'être fait, en moins de 12 mots, par le nom de
+      // la commande ; ses équipes se lisent sur la page. Avant : « ZEN/YC retirée — 3 préparations chez … ».
+      const message = P.libelleClasse(id) + ' retirée du programme.';
       this.changer(() => {
         for (const a of this.state.ateliers) {
           const restants = [];

@@ -188,7 +188,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await nLignes(),avantLignes-1,'la ligne dispara\u00eet');
   assert.deepEqual((await etat()).ateliers.find(a=>a.id===cui2).lots,[['CRL/BC','CRL/YC']],
     'le lien est coup\u00e9 dans le lot, les autres classes restent');
-  assert.match(await page.locator('#at-status').textContent(),/CRL\/PC retir\u00e9e/);
+  // Évolution 43 (PROMPT 46a d 2) : la notification nomme la commande, en moins de douze mots (avant : « CRL/PC retirée — … »).
+  assert.equal(await page.locator('#at-status').textContent(),'CRL \u00b7 Premium retir\u00e9e du programme.');
   assert.equal((await resultat()).ok,true,'le mod\u00e8le tourne encore : aucun lot ne d\u00e9signe un inconnu');
 
   // 13. Un lot vidé de sa dernière classe disparaît avec elle.

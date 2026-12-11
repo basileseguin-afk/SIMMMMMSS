@@ -127,7 +127,10 @@ async function principal() {
     assert.deepEqual(ct.autres.filter(t => /décalés/.test(t)), [], 'ni bloquant, ni à corriger');
     const m = await L.mesurer(page, 'mu-pas');
     assert.deepEqual(m.ecart, {}, L.dire('mu-pas', m));
-    const b = page.locator('#mu-pas .ct-niveau.information button[data-ct-page="rg-simulation"]');
+    // Évolution 43 (b) 9 : « Repas prêts … avant le départ » réglé à autre chose que 45 min est un point d'information, lui aussi,
+    // avec les mots du champ ; son bouton mène au champ.
+    assert.equal(ct.titres[1], 'Repas prêts 50 min avant le départ, au lieu de 45.', 'le délai, après le décalage : ' + JSON.stringify(ct.titres));
+    const b = page.locator('#mu-pas .ct-niveau.information .ct-point', { hasText: 'décalés' }).locator('button[data-ct-page="rg-simulation"]');
     assert.equal(net(await b.innerText()), 'Voir dans Réglages › Horaires des vols →');
     assert.equal(await b.evaluate(e => e.classList.contains('btn-play')), false, 'pas un bouton plein');
     await b.click(); await attendre(page, 400);
@@ -135,6 +138,11 @@ async function principal() {
     assert.equal(await page.locator('#view-reglages [data-rs-choisir="horaires"]').getAttribute('aria-current'), 'true', 'sur « Horaires des vols »');
     assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'shift', 'le clavier sur le curseur');
     assert.ok(await page.locator('#rg-modele #shift').isVisible());
+    await controles(page);
+    const bd = page.locator('#mu-pas .ct-niveau.information .ct-point', { hasText: 'Repas prêts' }).locator('button[data-ct-page="rg-simulation"]');
+    assert.equal(net(await bd.innerText()), 'Voir dans Réglages › Horaires des vols →');
+    await bd.click(); await attendre(page, 400);
+    assert.deepEqual(await page.evaluate(() => [document.body.dataset.sous, document.activeElement && document.activeElement.id]), ['rg-simulation', 'loadDelay'], 'le clavier sur « Repas prêts … avant le départ »');
 
     /* ==== 5. les deux fichiers portent l'entrée ==== */
     await nav.aller(page, 'u-sauvegarde');

@@ -85,3 +85,14 @@ test('le point de « Contrôles » : un décalage qui n’est pas nul se dit, un
     page: 'rg-simulation', lieu: 'horaires', bouton: 'Voir dans Réglages › Horaires des vols' });
   assert.equal(H.point({ decalage: -20 }).titre, 'Les vols sont décalés de −20 min.');
 });
+
+test('évolution 43 (b) 9 : « Repas prêts … avant le départ » autre que 45 min se dit, une information, avec les mots du champ et un bouton vers lui', () => {
+  assert.equal(H.pointDelai({ decalage: 15, delaiChargement: 45 }), null, 'à 45 min : rien');
+  assert.equal(H.pointDelai(null), null);
+  assert.equal(H.pointDelai({ decalage: 0 }), null, 'sans délai : le défaut');
+  assert.deepEqual(H.pointDelai({ decalage: 0, delaiChargement: 60 }), { niveau: 'information', cle: 'delai',
+    titre: 'Repas prêts 60 min avant le départ, au lieu de 45.', page: 'rg-simulation', lieu: 'horaires', champ: 'delai',
+    bouton: 'Voir dans Réglages › Horaires des vols' });
+  const mots = t => (String(t).match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu) || []).length;
+  assert.ok(mots(H.pointDelai({ delaiChargement: 30 }).titre) < 12, 'moins de douze mots');
+});

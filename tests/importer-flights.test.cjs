@@ -13,6 +13,7 @@ const T = require('../tableur.js');
 const Z = require('../classeur-compresse.js');
 const UI = require('../ui-model.js');
 const W = require('../moteur/import-flights.js');
+const VM = require('../vols-mots.js');
 const REF = require('./non-regression.attendu.json');
 
 const S = REF.scenarios.find(s => s.nom === 'unite-vol');
@@ -55,14 +56,17 @@ test('l’export et la sauvegarde → le CSV daté, celui du module avec les rè
   const r = lancer(OUTIL, f('export.xlsx'), f('sauvegarde.json'));
   assert.equal(r.status, 0, r.stderr);
   const attendu = W.convertir(lignesExport().map(l => l.map(c => (c && c.excel !== undefined ? c.excel : c))), REGLES, { fichier: 'export.xlsx' });
-  assert.equal(r.stdout, W.versCsv(attendu.vols));
-  const vols = UI.parseFlights(r.stdout, { eta: true, spmlParCabine: true, date: true });
+  // Évolution 43 (a) : le programme s'écrit aux mots du métier ; il se relit comme celui du module, aux anciens mots.
+  assert.equal(r.stdout, VM.csvDuMetier(W.versCsv(attendu.vols)));
+  assert.match(r.stdout, /^Date,Vol,Compagnie,Avion,Départ ou retour,Heure de départ,Heure d’arrivée,Business,Premium,Économie,Équipage,Repas spéciaux,/);
+  const vols = VM.parseFlights(r.stdout, { eta: true, spmlParCabine: true, date: true });
+  assert.deepEqual(vols, UI.parseFlights(W.versCsv(attendu.vols), { eta: true, spmlParCabine: true, date: true }));
   assert.equal(vols.length, 2 * DEPARTS.length);
   assert.deepEqual([...new Set(vols.map(v => v.cie))].sort(), ['EST', 'NORD', 'OUEST', 'SUD']);
   // Les repas de chaque départ, comptés une fois malgré les deux prestations.
   const v0 = vols.find(v => v.date === '2026-11-02' && v.id === DEPARTS[0].id);
   assert.deepEqual([v0.bc, v0.pc, v0.yc, v0.crew, v0.spml, v0.std], [DEPARTS[0].bc, DEPARTS[0].pc, DEPARTS[0].yc, DEPARTS[0].crew, DEPARTS[0].spml, DEPARTS[0].std]);
-  assert.match(r.stderr, /Vols gardés \(acceptés\) : 32/);
+  assert.match(r.stderr, /Vols gardés : 32/);
   assert.match(r.stderr, /statut « Cancelled » : 2/);
   assert.ok(!/987|4321/.test(r.stdout + r.stderr), 'aucun prix');
 });
@@ -81,7 +85,7 @@ test('sans sauvegarde, ou une sauvegarde d’avant sans la clé : les règles pa
   assert.equal(sans.status, 0, sans.stderr);
   assert.equal(avant.stdout, sans.stdout);
   // Les ICAO tels quels, sans table des codes compagnie.
-  assert.deepEqual([...new Set(UI.parseFlights(sans.stdout, { date: true }).map(v => v.cie))].sort(), ['ESX', 'NRX', 'OUX', 'SUX']);
+  assert.deepEqual([...new Set(VM.parseFlights(sans.stdout, { date: true }).map(v => v.cie))].sort(), ['ESX', 'NRX', 'OUX', 'SUX']);
 });
 
 test('--rapport écrit le rapport (JSON), --xlsx le classeur compressé de la page', async () => {
@@ -92,7 +96,7 @@ test('--rapport écrit le rapport (JSON), --xlsx le classeur compressé de la pa
   const octets = new Uint8Array(fs.readFileSync(f('rapport.xlsx')));
   assert.ok(Z.entrees(octets).some(e => e.methode === 8), 'compressé');
   const feuilles = await T.lireClasseur(octets);
-  assert.deepEqual(feuilles.map(x => x.nom), ['Lisez-moi', 'Par jour', 'Écartées', 'À vérifier', 'Types ignorés', 'Réserves fondues', 'vol_id suffixés', 'Vols fictifs']);
+  assert.deepEqual(feuilles.map(x => x.nom), ['Lisez-moi', 'Par jour', 'Écartées', 'À vérifier', 'Types ignorés', 'Réserves fondues', 'Vols renommés', 'Vols fictifs']);
   assert.equal(feuilles.find(x => x.nom === 'Par jour').lignes.length, 1 + 2 * 4);
   assert.ok(!/987|4321/.test(fs.readFileSync(f('rapport.json'), 'utf8') + JSON.stringify(feuilles)), 'aucun prix');
 });

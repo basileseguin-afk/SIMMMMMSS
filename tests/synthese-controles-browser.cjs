@@ -46,14 +46,19 @@ const BANDEAU='#bilan-journee .bilan-probleme';
   await page.locator(BANDEAU+' button').click();await attendre();
   assert.equal(await s.sous(),'mu-pas','le bouton ouvre « Contrôles »');
   assert.equal(await page.locator('#view-title').textContent(),'Contrôles');
-  // Le point bloquant est en tête, avec ses boutons : un par service, au nom du service.
+  // Le point bloquant est en tête. Évolution 43 (b) : son constat (avant : « Chaque commande a quelqu’un pour la préparer ») ;
+  // un bouton, vers le premier service ; dans son panneau, un lien par service, au nom du service.
+  const CONSTAT=/^(.+ n’est préparée|\d+ commandes ne sont préparées) par aucune équipe\.$/;
   const tete=page.locator('#mu-pas .ct-niveau').first();
   assert.equal(await tete.getAttribute('data-ct-niveau'),'bloquant');
   const point=tete.locator('.ct-point').first();
-  assert.equal(await point.locator('.ct-corps>b').innerText(),'Chaque commande a quelqu’un pour la préparer');
+  assert.match(await point.locator('.ct-corps>b').innerText(),CONSTAT);
   const services=await page.evaluate(()=>Sim.problemes.liste.find(p=>p.etape==='commandes').nomsServices.slice());
   assert.ok(services.length>=2);
-  assert.deepEqual(await point.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(x=>x.textContent)),services.map(n=>n+' →'),'ses boutons : un par service');
+  assert.deepEqual(await point.locator('[data-ct-aller]').evaluateAll(bs=>bs.map(x=>x.textContent)),['Régler dans Services et équipes →'],'un bouton, vers le premier service');
+  await point.locator('[data-ct-aide]').click();
+  assert.deepEqual(await page.locator('#ct-panneau [data-ct-aller]').evaluateAll(bs=>bs.map(x=>x.textContent)),services.map(n=>n+' →'),'dans son panneau : un lien par service');
+  await page.keyboard.press('Escape');
   assert.equal(await point.evaluate(li=>{const r=li.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true,'à l’écran, sans défiler');
 
   /* ---- 2. en lecture seule, il s'ouvre aussi ---------------------------------------------------------------------- */
@@ -64,7 +69,7 @@ const BANDEAU='#bilan-journee .bilan-probleme';
   assert.deepEqual([b.bouton,b.page,b.grise],['Voir dans Contrôles','mu-pas',false],'en lecture seule, le bouton n’est pas grisé');
   await page.locator(BANDEAU+' button').click();await attendre();
   assert.equal(await s.sous(),'mu-pas','en lecture seule, le bouton ouvre « Contrôles »');
-  assert.equal(await page.locator('#mu-pas .ct-niveau.bloquant .ct-point .ct-corps>b').first().innerText(),'Chaque commande a quelqu’un pour la préparer');
+  assert.match(await page.locator('#mu-pas .ct-niveau.bloquant .ct-point .ct-corps>b').first().innerText(),CONSTAT);
   // « Contrôles » se lit : ses boutons vers un réglage sont grisés, avec leur raison.
   assert.equal(await page.locator('#mu-pas .ct-niveau.bloquant [data-ct-aller]').first().isDisabled(),true);
   assert.ok(await page.locator('#mu-pas .ct-niveau.bloquant .ct-raison').count()>=1);

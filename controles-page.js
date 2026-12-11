@@ -22,6 +22,8 @@
   'use strict';
   const NODE = typeof module !== 'undefined' && module.exports;
   const AV = NODE ? require('./avis.js') : root.OrlyAvis;
+  // Évolution 43 (b) : le registre se lit en points, un par constat ; le conseil et les objets derrière « ? ».
+  const CS = NODE ? require('./controles-constats.js') : root.OrlyConstats;
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pic = (nom, classe) => (root.OrlyIcones ? root.OrlyIcones.ico(nom, classe) : '');
@@ -74,7 +76,8 @@
     // Un point de la page « Calage » (évolution 32, seconde moitié) : le panneau qui le règle (un calage, un mois, les rôles).
     if (p.page === 'rg-calage') return { page: 'rg-calage', ...(p.lieu ? { lieu: p.lieu } : {}) };
     // Un point d'une section de « Réglages » (évolution 38 : le décalage des vols) : la page, sur cette section.
-    if (p.page === 'rg-simulation') return { page: 'rg-simulation', ...(p.lieu ? { lieu: p.lieu } : {}) };
+    // Évolution 43 (b) : « Repas prêts … avant le départ » y mène sur son champ (`champ`).
+    if (p.page === 'rg-simulation') return { page: 'rg-simulation', ...(p.lieu ? { lieu: p.lieu } : {}), ...(p.champ ? { champ: p.champ } : {}) };
     // « Vos services et leurs équipes », et le point bloquant quand il sait ses services : le premier service à compléter.
     if (p.etape && (p.services || []).length && p.services[0] != null) return { page: 'mu-services', service: p.services[0] };
     if (!p.page || p.page === 'mu-pas') return null;
@@ -188,60 +191,116 @@
     'v-programme': ['#imp-vols', '.vp-importer'],
     'mu-flux': ['#mu-flux .ch-liste .mu-svc.actif', '#mu-flux .ch-liste .mu-svc'],
     // « Réglages › Horaires des vols » (évolution 38) : le curseur du décalage.
-    horaires: ['#view-reglages #shift']
+    horaires: ['#view-reglages #shift'],
+    // Évolution 43 (b) : « Repas prêts combien de minutes avant le départ ? », un champ de la même section.
+    delai: ['#view-reglages #loadDelay']
   };
 
   /** La raison d'un bouton grisé, en lecture seule, quand la page n'en donne pas. */
   const MOT_FERME = 'Paramétrage verrouillé';
 
+  /** Le texte du bouton d'un point groupé qui n'a pas d'endroit où mener : ses objets se règlent ici, dans la liste du
+   *  panneau (évolution 43 b). */
+  const UN_PAR_UN = 'Régler un par un';
+  /** Le nom du « ? » d'un point, pour qui ne voit pas la page. */
+  const nomDeLAide = pt => 'Pourquoi, et quoi faire : ' + pt.constat;
+
+  /** Les contrôles d'un avis — un bouton qui mène, un geste fait ici, « C'est voulu » —, en HTML, et s'il en grise un. */
+  function controlesDeLAvis(p, i, bs, o) {
+    const verrou = !!o.verrou, ferme = pg => verrou && typeof o.ferme === 'function' && !!o.ferme(pg);
+    const gris = ` disabled aria-describedby="${o.raison}"`;
+    const plein = k => o.plein && !k;
+    const aller = ({ b, k }) => `<button type="button" class="${o.liens ? 'lien-discret ct-lien' : 'btn btn-sm' + (plein(k) ? ' btn-play' : '')}" data-ct-aller="${i}"${k ? ` data-ct-geste="${k}"` : ''} data-ct-page="${esc(b.page)}"${ferme(b.page) ? gris : ''}>${esc(b.texte)} →</button>`;
+    // Un geste qui se fait ici (évolution 26) : il écrit un réglage, grisé en lecture seule. Le premier d'un point bloquant
+    // est plein, comme un bouton qui mène ailleurs.
+    const gestes = o.gestes ? p.gestes || [] : [];
+    const geste = (g, k) => g.choix
+      ? `<label class="ct-choix"><span>${esc(g.texte)}</span><select data-ct-action="${esc(g.action)}" data-ct-point="${i}"${verrou ? gris : ''}><option value="">choisir…</option>${
+        g.choix.map(c => `<option value="${esc(c.valeur)}">${esc(c.texte)}</option>`).join('')}</select></label>`
+      : `<button type="button" class="btn btn-sm${o.plein && !k && !bs.length ? ' btn-play' : ''}" data-ct-action="${esc(g.action)}" data-ct-point="${i}"${g.valeur != null ? ` data-ct-valeur="${esc(g.valeur)}"` : ''}${verrou ? gris : ''}>${esc(g.texte)}</button>`;
+    const voulu = o.voulu && p.voulu;
+    const html = bs.map(aller).join('') + gestes.map(geste).join('') + (voulu
+      ? `<button type="button" class="btn btn-sm" data-ct-voulu="${esc(p.voulu)}"${verrou ? gris : ''} aria-label="${esc(AV.VOULU + ' (' + p.voulu + ')')}" title="${esc(AV.VOULU)}">C’est voulu</button>` : '');
+    return { html, grise: bs.some(x => ferme(x.b.page)) || (verrou && (gestes.length > 0 || !!voulu)) };
+  }
+
+  /** Les points de la page (`OrlyConstats.points`), un par constat. */
+  function pointsDe(liste, o = {}) { return CS.points(liste || [], o.noms || {}); }
+
   /**
    * La page.
    * @param {Array} liste  le registre (`OrlyAvis.lister`)
-   * @param {{etat:string, dernier:object|null, maintenant:number, nomPage:Function, verrou?:boolean, ferme?:Function, motFerme?:string}} o
+   * @param {{etat:string, dernier:object|null, maintenant:number, nomPage:Function, verrou?:boolean, ferme?:Function, motFerme?:string,
+   *   noms?:object, ouvert?:string}} o
    *   verrou   — la lecture seule (évolution 23 d) : la page se lit en entier, mais rien ne s'y règle. Un bouton qui mène
    *              à une page fermée (`ferme(page)`) et « C'est voulu » sont grisés ; leur raison (`motFerme`) les suit,
    *              une fois par point. Un bouton qui mène à un résultat marche. Sans `verrou`, la page d'avant.
+   *   noms     — de quoi nommer l'objet d'un point (`OrlyConstats.points`) ; ouvert — la clé du point dont le panneau est
+   *              ouvert (son « ? » le dit).
+   *   Évolution 43 (b) : un point par constat (controles-constats.js). À l'écran, son constat, son bouton (le premier objet,
+   *   pour un point groupé), et son « ? » ; ses gestes et « C'est voulu » quand il n'a qu'un objet — sinon, dans la liste
+   *   du panneau (`panneau`).
    */
   function html(liste, o = {}) {
     const etat = ETATS[o.etat] ? o.etat : 'vide';
-    const verrou = !!o.verrou, ferme = pg => verrou && typeof o.ferme === 'function' && !!o.ferme(pg);
-    const point = ({ p, i }) => {
-      const bs = boutons(p, o.nomPage);
-      const allerGris = bs.some(b => ferme(b.page)), vouluGris = verrou && !!p.voulu;
-      const gris = ` disabled aria-describedby="ct-raison-${i}"`;
+    const pts = pointsDe(liste, o);
+    const point = (pt, j) => {
+      const i = pt.avis[0], p = liste[i], groupe = CS.estGroupe(pt);
       // Le premier bouton d'un point bloquant est plein ; ceux d'un point à corriger ou d'une information, et les suivants
-      // (un autre service, un autre geste), sont des boutons de carte (correction 24 d).
-      const bloquant = (AV.NIVEAUX.some(n => n.id === p.niveau) ? p.niveau : AV.NIVEAUX[0].id) === 'bloquant';
-      const aller = (b, k) => `<button type="button" class="btn btn-sm${bloquant && !k ? ' btn-play' : ''}" data-ct-aller="${i}"${k ? ` data-ct-geste="${k}"` : ''} data-ct-page="${esc(b.page)}"${ferme(b.page) ? gris : ''}>${esc(b.texte)} →</button>`;
-      // Un geste qui se fait ici (évolution 26) : il écrit un réglage, grisé en lecture seule. Le premier d'un point
-      // bloquant est plein, comme un bouton qui mène ailleurs.
-      const gestes = p.gestes || [], gesteGris = verrou && gestes.length > 0;
-      const geste = (g, k) => g.choix
-        ? `<label class="ct-choix"><span>${esc(g.texte)}</span><select data-ct-action="${esc(g.action)}" data-ct-point="${i}"${verrou ? gris : ''}><option value="">choisir…</option>${
-          g.choix.map(c => `<option value="${esc(c.valeur)}">${esc(c.texte)}</option>`).join('')}</select></label>`
-        : `<button type="button" class="btn btn-sm${bloquant && !k && !bs.length ? ' btn-play' : ''}" data-ct-action="${esc(g.action)}" data-ct-point="${i}"${g.valeur != null ? ` data-ct-valeur="${esc(g.valeur)}"` : ''}${verrou ? gris : ''}>${esc(g.texte)}</button>`;
-      return `<li class="ct-point" data-ct-point="${i}"><div class="ct-corps"><b>${esc(p.titre)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}</div>
-        <div class="ct-gestes">${bs.map(aller).join('')}${gestes.map(geste).join('')}${
-          p.voulu ? `<button type="button" class="btn btn-sm" data-ct-voulu="${esc(p.voulu)}"${vouluGris ? gris : ''} aria-label="${esc(AV.VOULU + ' (' + p.voulu + ')')}" title="${esc(AV.VOULU)}">C’est voulu</button>` : ''}${
-          allerGris || vouluGris || gesteGris ? `<small class="ct-raison" id="ct-raison-${i}">${esc(o.motFerme || MOT_FERME)}</small>` : ''}</div></li>`;
+      // (un autre service, un autre geste), sont des boutons de carte (correction 24 d). Un point groupé mène à son premier
+      // objet (évolution 43 b) ; sans endroit où mener, ses objets se règlent dans la liste du panneau.
+      const bloquant = (AV.NIVEAUX.some(n => n.id === pt.niveau) ? pt.niveau : AV.NIVEAUX[0].id) === 'bloquant';
+      const premier = groupe ? bouton(p, o.nomPage) : null;
+      const bs = groupe ? (premier ? [{ b: premier, k: 0 }] : []) : boutons(p, o.nomPage).map((b, k) => ({ b, k }));
+      const c = controlesDeLAvis(p, i, bs, { ...o, raison: 'ct-raison-' + i, plein: bloquant, gestes: !groupe, voulu: !groupe });
+      const ici = groupe && !bs.length && pt.rangees.some(r => { const x = liste[r.i]; return (x.gestes || []).length || x.voulu; });
+      const ouvert = o.ouvert === pt.cle;
+      // Le « ? » suit le constat, sur sa ligne : il ouvre le panneau du point.
+      return `<li class="ct-point" data-ct-point="${i}" data-ct-cle="${esc(pt.cle)}"${groupe ? ` data-ct-objets="${pt.n}"` : ''}><div class="ct-corps ct-constat"><b>${esc(pt.constat)}</b><button type="button" class="btn btn-sm ct-aide" data-ct-aide="${esc(pt.cle)}" aria-pressed="${ouvert}" aria-controls="ct-panneau" aria-label="${esc(nomDeLAide(pt))}" title="Pourquoi, et quoi faire">?</button></div>
+        <div class="ct-gestes">${c.html}${ici ? `<button type="button" class="btn btn-sm${bloquant ? ' btn-play' : ''}" data-ct-ouvrir="${esc(pt.cle)}">${UN_PAR_UN} →</button>` : ''}${
+          c.grise ? `<small class="ct-raison" id="ct-raison-${i}">${esc(o.motFerme || MOT_FERME)}</small>` : ''}</div></li>`;
     };
     // Tous les points se lisent, sans repli (PROMPT 45c f) : la colonne défile dans sa zone (controles-page.css).
-    const colonne = c => {
-      const nv = c.niveau;
-      return `<section class="ct-niveau ${nv.id}${c.avis.length ? '' : ' vide'}" data-ct-niveau="${nv.id}" aria-labelledby="ct-t-${nv.id}">
-        <h3 id="ct-t-${nv.id}">${pic(nv.ico)}<span>${esc(nv.nom)}</span><span class="ct-n">${c.avis.length}</span></h3>
+    const colonne = nv => {
+      const l = pts.filter(pt => pt.niveau === nv.id);
+      return `<section class="ct-niveau ${nv.id}${l.length ? '' : ' vide'}" data-ct-niveau="${nv.id}" aria-labelledby="ct-t-${nv.id}">
+        <h3 id="ct-t-${nv.id}">${pic(nv.ico)}<span>${esc(nv.nom)}</span><span class="ct-n">${l.length}</span></h3>
         <p class="ct-dit">${esc(nv.dit)}</p>
-        <div class="ct-liste">${c.avis.length ? `<ul class="ct-points">${c.avis.map(point).join('')}</ul>` : `<p class="ct-vide">${pic('check', 'ico-texte')}${esc(VIDES[nv.id])}</p>`}</div>
+        <div class="ct-liste">${l.length ? `<ul class="ct-points">${l.map(point).join('')}</ul>` : `<p class="ct-vide">${pic('check', 'ico-texte')}${esc(VIDES[nv.id])}</p>`}</div>
       </section>`;
     };
     // La ligne d'état : trois choses côte à côte (pas un paragraphe).
     return `<div class="ct-etat ${etat}" data-ct-etat="${etat}" role="group" aria-label="État du calcul"><span class="ct-calcul"><span class="ct-voyant" aria-hidden="true"></span>${esc(ETATS[etat])}</span>
         <span class="ct-dernier">${esc(direDernier(o.dernier, o.maintenant))}</span>
         <button type="button" class="lien-discret ct-synthese" data-page="j-chiffres">Voir la Synthèse →</button></div>
-      <div class="ct-cadre">${colonnes(liste).map(colonne).join('')}</div>`;
+      <div class="ct-cadre">${AV.NIVEAUX.map(colonne).join('')}</div>`;
   }
 
-  const api = { destination, bouton, boutons, etatDuCalcul, direDernier, couperMots, colonnes, html };
+  /**
+   * Le panneau d'un point (évolution 43 b ; charte, règle 7) : son constat, son conseil (quoi faire et pourquoi), et la
+   * liste de ses objets, chacun avec le texte d'avant, son lien vers l'endroit qui le règle, ses gestes et « C'est voulu ».
+   * @param {object} pt  un point (`OrlyConstats.points`)
+   * @param {Array} liste  le registre
+   * @param {object} o  comme `html`
+   */
+  function panneau(pt, liste, o = {}) {
+    const rangee = (r, j) => {
+      const p = liste[r.i], tous = boutons(p, o.nomPage);
+      const bs = r.k === null ? tous.map((b, k) => ({ b, k })) : (tous[r.k] ? [{ b: tous[r.k], k: r.k }] : []);
+      const c = controlesDeLAvis(p, r.i, bs, { ...o, raison: 'ct-pr-' + j, liens: true, gestes: r.k === null, voulu: r.k === null });
+      const texte = r.k === null ? `<span class="ct-objet-texte">${esc(r.texte)}</span>` : `<span class="ct-objet-texte"><b>${esc(r.nom)}</b></span>`;
+      return `<li class="ct-objet" data-ct-objet="${j}" data-ct-avis="${r.i}">${texte}<div class="ct-gestes">${c.html}${
+        c.grise ? `<small class="ct-raison" id="ct-pr-${j}">${esc(o.motFerme || MOT_FERME)}</small>` : ''}</div></li>`;
+    };
+    const nv = AV.NIVEAUX.find(n => n.id === pt.niveau) || AV.NIVEAUX[0];
+    return `<div class="vp-regles-tete"><h2 id="ct-panneau-titre" tabindex="-1">${esc(pt.constat)}</h2><button type="button" class="btn btn-sm page-aide-fermer" id="ct-panneau-fermer" data-ct-fermer title="Fermer (Échap)">Fermer</button></div>
+      <p class="ct-niveau-dit">${pic(nv.ico)}<span>${esc(nv.nom)}</span></p>
+      <p class="ct-conseil">${esc(pt.conseil)}</p>${pt.precisions.map(x => `<p class="ct-precision">${esc(x)}</p>`).join('')}
+      <h3 class="ct-objets-titre">${pt.rangees.length > 1 ? esc('Un par un (' + pt.rangees.length + ')') : 'Le détail'}</h3>
+      <ul class="ct-objets">${pt.rangees.map(rangee).join('')}</ul>`;
+  }
+
+  const api = { destination, bouton, boutons, etatDuCalcul, direDernier, couperMots, colonnes, pointsDe, html, panneau, UN_PAR_UN };
   if (NODE) { module.exports = api; return; }
   const Base = (root.OrlyCheminsPage && root.OrlyCheminsPage.PageChemins) || (root.OrlyServicesPage && root.OrlyServicesPage.PageServices) || (root.OrlyUnite && root.OrlyUnite.MonUnite);
   if (!Base) { root.OrlyControlesPage = api; return; }
@@ -256,20 +315,91 @@
    *   compagnie(nom)    — « Commandes », le panneau de cette compagnie ouvert (évolution 26 d) ;
    *   verrou()          — facultatif : vrai en lecture seule (évolution 23 d) — la page se lit, ses gestes sont grisés ;
    *   ferme(page)       — facultatif : la page ne s'ouvre pas ; motFerme : la raison dite sous un bouton grisé.
+   *   Évolution 43 (b), facultatifs :
+   *   noms()            — de quoi nommer l'objet d'un point ({nomEquipe, nomService, libelle}) ;
+   *   fermerAutres()    — fermer les autres panneaux à côté (le « ? » de la page) : un seul panneau à la fois.
    */
   class PageControles extends Base {
     constructor(a) {
       super(a);
       this.lierControles();
+      this.lierPanneau();
     }
 
-    /** « Contrôles », à la place du pas à pas (`#mu-pas`). */
+    /** Les options du rendu : les mêmes pour la page et pour son panneau. */
+    optionsDuRendu() {
+      return { etat: etatDuCalcul(this.at.resultat), dernier: this.a.dernierReglage ? this.a.dernierReglage() : null,
+        maintenant: Date.now(), nomPage: this.a.nomPage, verrou: this.verrouille(), ferme: this.a.ferme, motFerme: this.a.motFerme,
+        noms: this.a.noms ? this.a.noms() : {}, ouvert: this.panneauOuvert || null };
+    }
+
+    /** « Contrôles », à la place du pas à pas (`#mu-pas`). Le panneau ouvert suit : il se refait, ou se ferme quand son
+     *  point n'est plus là (évolution 43 b). */
     rendrePas() {
       const box = root.document.getElementById('mu-pas'); if (!box) return;
-      const liste = this.a.avis ? this.a.avis() : [];
+      const liste = this.a.avis ? this.a.avis() : [], o = this.optionsDuRendu();
       this.avisMontres = liste;
-      this.poser(box, html(liste, { etat: etatDuCalcul(this.at.resultat), dernier: this.a.dernierReglage ? this.a.dernierReglage() : null,
-        maintenant: Date.now(), nomPage: this.a.nomPage, verrou: this.verrouille(), ferme: this.a.ferme, motFerme: this.a.motFerme }));
+      this.pointsMontres = pointsDe(liste, o);
+      if (this.panneauOuvert && !this.pointsMontres.some(pt => pt.cle === this.panneauOuvert)) { this.fermerPanneau(false); o.ouvert = null; }
+      this.poser(box, html(liste, o));
+      if (this.panneauOuvert) this.rendrePanneau();
+    }
+
+    /* ---- le panneau d'un point (évolution 43 b ; charte, règle 7) -------------------------------------------------- */
+
+    /** Le panneau à côté, dans la page (#ct-panneau, index.html). */
+    elPanneau() { return root.document.getElementById('ct-panneau'); }
+
+    /** Le point dont le panneau est ouvert, dans les points montrés. */
+    pointOuvert() { return (this.pointsMontres || []).find(pt => pt.cle === this.panneauOuvert) || null; }
+
+    /** Refait le contenu du panneau ouvert ; le clavier, s'il y était, revient sur son titre. */
+    rendrePanneau() {
+      const el = this.elPanneau(), pt = this.pointOuvert(); if (!el || !pt) return;
+      const avant = root.document.activeElement, dedans = !!(avant && el.contains(avant) && avant !== el);
+      el.innerHTML = panneau(pt, this.avisMontres || [], this.optionsDuRendu());
+      if (dedans && !el.contains(root.document.activeElement)) { const t = el.querySelector('#ct-panneau-titre'); if (t) t.focus({ preventScroll: true }); }
+    }
+
+    /** Ouvre le panneau d'un point (sa clé) : les autres panneaux à côté se ferment, le clavier va sur son titre. */
+    ouvrirPanneau(cle) {
+      const el = this.elPanneau(); if (!el || !(this.pointsMontres || []).some(pt => pt.cle === cle)) return;
+      if (this.a.fermerAutres) this.a.fermerAutres();
+      this.panneauOuvert = cle;
+      el.hidden = false; root.document.body.classList.add('avec-panneau-controle');
+      this.rendrePanneau();
+      this.majAides();
+      const t = el.querySelector('#ct-panneau-titre'); if (t) t.focus({ preventScroll: true });
+    }
+
+    /** Ferme le panneau ; avec `rendre`, le clavier revient au « ? » de son point. */
+    fermerPanneau(rendre) {
+      const el = this.elPanneau(), cle = this.panneauOuvert;
+      this.panneauOuvert = null;
+      if (el) { el.hidden = true; el.innerHTML = ''; }
+      root.document.body.classList.remove('avec-panneau-controle');
+      this.majAides();
+      if (rendre && cle) { const b = this.aideDe(cle); if (b) b.focus({ preventScroll: true }); }
+    }
+
+    /** Le « ? » d'un point, par sa clé. */
+    aideDe(cle) { return [...root.document.querySelectorAll('#mu-pas [data-ct-aide]')].find(b => b.dataset.ctAide === cle) || null; }
+
+    /** Chaque « ? » dit si son panneau est ouvert. */
+    majAides() { for (const b of root.document.querySelectorAll('#mu-pas [data-ct-aide]')) b.setAttribute('aria-pressed', String(b.dataset.ctAide === this.panneauOuvert)); }
+
+    /** Échap ferme le panneau, depuis le panneau ou depuis un « ? » ; il se ferme aussi quand la page change. */
+    lierPanneau() {
+      const d = root.document;
+      d.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !this.panneauOuvert || !e.target.closest) return;
+        if (!e.target.closest('#ct-panneau, #mu-pas [data-ct-aide]')) return;
+        if (e.target.closest('input, textarea')) return;
+        e.stopPropagation(); this.fermerPanneau(true);
+      });
+      if (typeof root.MutationObserver === 'function')
+        new root.MutationObserver(() => { if (this.panneauOuvert && d.body.dataset.sous !== 'mu-pas') this.fermerPanneau(false); })
+          .observe(d.body, { attributes: true, attributeFilter: ['data-sous'] });
     }
 
     /** Le dernier réglage changé, son texte entier : le « ? » de la page le montre (évolution 37), la ligne d'état le
@@ -295,6 +425,8 @@
     allerAvis(p, k = 0) {
       const d = boutons(p, this.a.nomPage)[k] || destination(p); if (!d) return;
       if (this.verrouille() && this.a.ferme && this.a.ferme(d.page)) return;
+      // Le panneau d'un point se ferme avant le saut : le clavier ne reste pas sur un lien qu'on ne voit plus.
+      if (this.panneauOuvert) this.fermerPanneau(false);
       this.menerA(d);
       this.clavierDansLaPage(d);
     }
@@ -321,8 +453,10 @@
      */
     clavierDansLaPage(d) {
       const doc = root.document, a = doc.activeElement;
-      if (!IMPOSES.has(d.lieu) && a && a !== doc.body && a.getClientRects().length && !a.closest('#mu-pas')) return;
-      const cible = (PREMIERS[d.lieu] || PREMIERS[d.page] || []).map(sel => doc.querySelector(sel)).find(e => e && e.getClientRects().length) || doc.getElementById('workspace');
+      // Un champ nommé (évolution 43 b : « Repas prêts … avant le départ ») prend le clavier, où que la page l'ait mis.
+      const champ = d.champ && PREMIERS[d.champ] ? d.champ : null;
+      if (!champ && !IMPOSES.has(d.lieu) && a && a !== doc.body && a.getClientRects().length && !a.closest('#mu-pas')) return;
+      const cible = (PREMIERS[champ] || PREMIERS[d.lieu] || PREMIERS[d.page] || []).map(sel => doc.querySelector(sel)).find(e => e && e.getClientRects().length) || doc.getElementById('workspace');
       if (!cible) return;
       if (!cible.matches('button, a[href], input, select, textarea, summary, [tabindex]')) cible.tabIndex = -1;
       cible.focus({ preventScroll: true });
@@ -339,13 +473,24 @@
     lierControles() {
       const d = root.document;
       d.addEventListener('click', e => {
-        const box = e.target.closest && e.target.closest('#mu-pas'); if (!box) return;
+        const box = e.target.closest && e.target.closest('#mu-pas, #ct-panneau'); if (!box) return;
+        // Le « ? » d'un point ouvre son panneau, ou le ferme ; « Régler un par un » l'ouvre ; « Fermer » le ferme (évolution 43 b).
+        const aide = e.target.closest('[data-ct-aide]');
+        if (aide) return void (this.panneauOuvert === aide.dataset.ctAide ? this.fermerPanneau(true) : this.ouvrirPanneau(aide.dataset.ctAide));
+        const ouvrir = e.target.closest('[data-ct-ouvrir]');
+        if (ouvrir) return void this.ouvrirPanneau(ouvrir.dataset.ctOuvrir);
+        if (e.target.closest('[data-ct-fermer]')) return void this.fermerPanneau(true);
         const v = e.target.closest('[data-ct-voulu]');
         if (v) {
           // En lecture seule, le bouton est grisé ; appelé quand même, il ne retient rien.
           if (this.verrouille()) return;
-          // « C'est voulu » : le choix se retient, l'avis part ; le clavier reste dans la page.
-          if (this.a.voulu && this.a.voulu(v.dataset.ctVoulu) === true) setTimeout(() => { const b = box.querySelector('.ct-point button, .ct-synthese'); if (b) b.focus(); }, 0);
+          // « C'est voulu » : le choix se retient, l'avis part ; le clavier reste dans la page (dans le panneau, s'il y était :
+          // `rendrePanneau` le met sur son titre).
+          const panneau = box.id === 'ct-panneau';
+          if (this.a.voulu && this.a.voulu(v.dataset.ctVoulu) === true) setTimeout(() => {
+            if (panneau && this.panneauOuvert) { const t = d.getElementById('ct-panneau-titre'); if (t && !d.getElementById('ct-panneau').contains(d.activeElement)) t.focus(); return; }
+            const b = d.querySelector('#mu-pas .ct-point button, #mu-pas .ct-synthese'); if (b) b.focus();
+          }, 0);
           return;
         }
         const b = e.target.closest('[data-ct-aller]');
@@ -356,7 +501,7 @@
       });
       // Un geste à choisir dans une liste (« La rattacher à… ») : il se fait au choix.
       d.addEventListener('change', e => {
-        const s = e.target.closest && e.target.closest('#mu-pas select[data-ct-action]');
+        const s = e.target.closest && e.target.closest('#mu-pas select[data-ct-action], #ct-panneau select[data-ct-action]');
         if (s && s.value) this.faireGeste(s, s.value);
       });
     }

@@ -311,8 +311,9 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
     assert.ok(m.bas<=m.haut,T+'toutes les entrées tiennent dans l’écran ('+m.bas+' / '+m.haut+')');
     assert.ok(m.tailles.every(t=>t>=13),T+'des entrées en 13 px au moins : '+m.tailles);
     // La pastille des problèmes est sur « Contrôles », et nulle part ailleurs : les bloquants plus les « à corriger ».
+    // (Évolution 43 b : les points que « Contrôles » montre, un par constat ; avant : les avis du registre.)
     const pastilles=await p.evaluate(()=>({menu:[...document.querySelectorAll('#menu [data-sous-onglet]')].filter(b=>b.querySelector('.so-badge')).map(b=>[b.dataset.entree,+b.querySelector('.so-badge').textContent]),
-      compte:OrlyAvis.compte(Sim.problemes.liste),infos:Sim.problemes.liste.length-OrlyAvis.compte(Sim.problemes.liste)}));
+      compte:OrlyAvis.compte(Sim.pointsDeControles()),infos:Sim.problemes.liste.length-OrlyAvis.compte(Sim.problemes.liste)}));
     assert.ok(pastilles.compte>0,T+'l’unité fictive a des problèmes : '+JSON.stringify(pastilles));
     assert.deepEqual(pastilles.menu,[['mu-pas',pastilles.compte]],T+'une seule pastille, sur « Contrôles »');
     assert.equal(await p.locator('#btn-problemes').count(),0,T+'plus de bouton « Problèmes » au bas du menu (évolution 22 d)');

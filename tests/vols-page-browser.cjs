@@ -161,20 +161,21 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
   const avant=await page.evaluate(()=>JSON.stringify(Sim.dataCourante));
   r=await importer('inventaire.csv','article;quantite;emplacement\nplateau;40;A1\n');
   assert.equal(r.erreur,true,'le refus est une erreur');
-  assert.equal(r.texte,'Format non reconnu : « inventaire.csv » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP. Colonnes lues : article, quantite, emplacement. Aucune donnée remplacée.');
+  assert.equal(r.texte,'Format non reconnu : « inventaire.csv » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP. Colonnes lues : « article », « quantite », « emplacement ». Aucune donnée remplacée.');
   assert.equal(await page.evaluate(()=>JSON.stringify(Sim.dataCourante)),avant,'les vols n’ont pas changé');
   assert.equal(await source(),'vols.xlsx');
   assert.deepEqual(await lignes(),[['10:20','ES9','EST','0','0','60','3']]);
   //    Un classeur d'un autre format aussi.
   r=await importer('inventaire.xlsx',await classeur([{nom:'Stock',lignes:[['article','quantite'],['plateau',40]]}]),XLSX);
   assert.equal(r.erreur,true);
-  assert.match(r.texte,/^Format non reconnu : « inventaire\.xlsx » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP\. Colonnes lues : article, quantite\. Aucune donnée remplacée\.$/);
+  assert.match(r.texte,/^Format non reconnu : « inventaire\.xlsx » n’est ni le modèle CSV, ni le CSV daté, ni l’export de l’ERP\. Colonnes lues : « article », « quantite »\. Aucune donnée remplacée\.$/);
   assert.equal(await page.evaluate(()=>JSON.stringify(Sim.dataCourante)),avant);
   //    Reconnu mais incomplet : c'est le lecteur du format qui dit la colonne qui manque, comme avant.
   r=await importer('incomplet.csv','vol_id,compagnie,sens\nX1,NORD,DEP\n');
   assert.equal(r.erreur,true);
   assert.doesNotMatch(r.texte,/Format non reconnu/);
-  assert.match(r.texte,/heure_std/);
+  // Évolution 43 (a) : la colonne qui manque se dit par son mot du métier, entre guillemets (heure_std avant).
+  assert.match(r.texte,/Colonnes manquantes : « Heure de départ », « Heure d’arrivée »/);
   assert.equal(await page.evaluate(()=>JSON.stringify(Sim.dataCourante)),avant);
 
   // 6. Les modèles téléchargés se réimportent : chacun est reconnu.
@@ -184,6 +185,28 @@ const classeur=async feuilles=>Buffer.from(await Z.compresser(T.ecrireClasseur(f
   r=await importer('modele-vols-dates.csv',fs.readFileSync(fDate));
   assert.match(r.texte,/^« [^»]+ »\. Format reconnu : le CSV daté/);
   assert.equal(r.erreur,false,r.texte);
+  // Évolution 43 (a) : les modèles parlent le métier, avec la marque d'ordre des octets pour les accents d'Excel.
+  assert.ok(fs.readFileSync(fModele,'utf8').startsWith('\uFEFFVol,Compagnie,Avion,Départ ou retour,Heure de départ,Heure d’arrivée,Business,Premium,Économie,Équipage,Repas spéciaux\nDEMO001,DEMO,A320,départ,'));
+  assert.ok(fs.readFileSync(fDate,'utf8').startsWith('\uFEFFDate,Vol,Compagnie,'));
+  //    Un CSV aux mots du métier, la casse et les accents mêlés, enregistré par Excel en Windows-1252 : il se lit.
+  const metier='VOL;compagnie; Avion ;depart ou RETOUR;Heure de depart;heure d\'arrivée;business;Premium;ECONOMIE;Équipage\nNO1;NORD;MOYEN;Départ;06:15;;0;12;100;4\nNO-R1;NORD;MOYEN;RETOUR;;08:00;0;0;100;4\n';
+  r=await importer('excel.csv',Buffer.from(metier,'latin1'));
+  assert.equal(r.erreur,false,r.texte);
+  assert.match(r.texte,/Format reconnu : le modèle CSV/);
+  assert.deepEqual(await page.evaluate(()=>Sim.dataCourante.map(v=>[v.id,v.sens,v.yc])),[['NO1','DEP',100],['NO-R1','RET',100]]);
+  //    Une valeur illisible : le refus nomme la colonne telle qu'elle est dans le fichier.
+  r=await importer('faux.csv','Vol,Compagnie,Avion,Sens,Heure de départ,Heure d’arrivée,Business,Premium,Économie\nX1,NORD,MOYEN,ALLER,06:15,,0,0,1\n');
+  assert.equal(r.erreur,true);
+  assert.match(r.brut,/Ligne 2 : « Sens » attendu : départ ou retour/);
+  //    L'export du programme : les mots du métier ; il se réimporte.
+  const fVols=await telecharger('#exp-vols');
+  const lu=await T.lireClasseur(fs.readFileSync(fVols));
+  assert.deepEqual(lu.find(f=>f.nom==='Départs').lignes[0],['Vol','Compagnie','Avion','Heure de départ','Business','Premium','Économie','Équipage','Repas spéciaux']);
+  assert.match(lu.find(f=>f.nom==='Lisez-moi').lignes.map(l=>l[0]).join('\n'),/Les anciens en-têtes se lisent encore : vol_id/);
+  await nav.aller(page,'v-programme');
+  r=await importer('vols.xlsx',fs.readFileSync(fVols),XLSX);
+  assert.equal(r.erreur,false,r.texte);
+  assert.deepEqual(await page.evaluate(()=>Sim.dataCourante.map(v=>[v.id,v.sens,v.yc])),[['NO1','DEP',100],['NO-R1','RET',100]]);
 
   assert.deepEqual(errors,[],errors.join(' | '));
   console.log('vols-page-browser : ok — un seul import, le menu des modèles, le tableau (tri, recherche, largeur), les formats reconnus, le refus');

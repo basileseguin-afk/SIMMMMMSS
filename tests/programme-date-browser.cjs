@@ -29,7 +29,7 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   //    Les modèles sont dans « Fichiers », colonne « Classeur vide à remplir » (évolution 22 e).
   const modele=fs.readFileSync(await telecharger('#csv-template-date'),'utf8');
   await nav.aller(page,'v-programme');
-  assert.match(modele,/^date,vol_id,/);
+  assert.match(modele,/^\uFEFFDate,Vol,/,'les mots du métier (évolution 43 a ; date,vol_id avant)');
   assert.deepEqual([...new Set(modele.trim().split('\n').slice(1).map(l=>l.split(',')[0]))],['2026-11-02','2026-11-03']);
 
   // 2. L'import : la période, les vols par jour, le jour sans vol signalé, sans bloquer.
@@ -59,7 +59,7 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   const xlsx=await telecharger('#exp-vols');
   const f=await T.lireClasseur(fs.readFileSync(xlsx));
   const dep=f.find(x=>x.nom==='Départs').lignes;
-  assert.equal(dep[0][0],'date');
+  assert.equal(dep[0][0],'Date','le mot du métier (évolution 43 a ; date avant)');
   assert.deepEqual(dep.slice(1).map(l=>l[0]),[46328,46330]);
 
   assert.deepEqual(errors,[]);

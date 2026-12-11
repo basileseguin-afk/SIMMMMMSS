@@ -236,7 +236,8 @@ function ouvrirVols() {
   try { Sim.jourVols = localStorage.getItem(CLE_JOUR_VOLS) || null; } catch (e) { Sim.jourVols = null; }
 }
 /** Le nom des vols chargés, tel que les exports le disent : les vols d'exemple y gardent leur nom d'avant. */
-function nomDesVols(entree) { return !entree ? 'Aucun vol' : entree.source === 'exemple' ? 'Jeu de démonstration' : entree.fichier; }
+// Les vols d'exemple se nomment ainsi dans les exports aussi (évolution 43 a : « Jeu de démonstration » avant).
+function nomDesVols(entree) { return !entree ? 'Aucun vol' : entree.source === 'exemple' ? 'Vols d’exemple' : entree.fichier; }
 /** Le même, tel que la page le dit : « Vols d'exemple » (évolution 30 b). */
 function titreDesVols() { return programmeDExemple() ? 'Vols d’exemple' : dataSource; }
 /** Le jour affiché se garde : à l'ouverture suivante, la page le reprend s'il est encore dans le programme. */
@@ -1057,10 +1058,22 @@ function renderLectureLiens(){
 /* La pastille du menu (évolution 22 a) : une seule, sur l'entrée « Contrôles » — le nombre des problèmes (bloquants et à
  * corriger) de toute l'unité. Il dérive du registre (avis.js) : un seul compte, partout (refonte du 08/10) ; une
  * information n'y compte pas (évolution 19 d). Les autres entrées n'en portent plus. */
+/* Évolution 43 (b) : elle compte les points que « Contrôles » montre en « Bloquant » et « À corriger » — un point par
+ * constat (controles-constats.js) ; les autres pages comptent toujours le registre. */
 function badgeOnglet(cle){
   if(cle!=='mu-pas'||!Sim.problemes)return null;
-  const pb=Sim.problemes.liste.filter(OrlyAvis.estProbleme);
+  const pb=pointsDeControles().filter(OrlyAvis.estProbleme);
   return pb.length?{n:pb.length,ton:OrlyAvis.ton(pb),titre:OrlyAvis.resume(pb)}:null;
+}
+/** Les points que « Contrôles » montre (évolution 43 b) : le registre, un point par constat. */
+function pointsDeControles(){
+  const l=Sim.problemes?Sim.problemes.liste:[];
+  return window.OrlyConstats?OrlyConstats.points(l,nomsDesControles()):l;
+}
+/** De quoi nommer l'objet d'un point de « Contrôles » : une équipe, un service, une commande (évolution 43 b). */
+function nomsDesControles(){
+  const ats=(Sim.ateliers&&Sim.ateliers.state.ateliers)||[];
+  return {nomEquipe:id=>(ats.find(a=>a.id===id)||{}).nom||id,nomService:id=>nomDeService(id),libelle:id=>MoteurProduction.libelleClasse(id)};
 }
 /* Les sources du registre des problèmes : celles que le site montre déjà
  * ailleurs (contrôles du calcul, services supprimés encore cités, liens de
@@ -1115,7 +1128,9 @@ function sourcesProblemes(){
   // qui se lisait dans « Points à regarder ici » sur « Chemins » : des points, chacun avec son geste (ateliers.js).
   const anciens=Sim.ateliers&&Sim.ateliers.pointsAnciens?Sim.ateliers.pointsAnciens():[];
   // Évolution 38 (PROMPT 45f) : un décalage des vols qui n'est pas nul se lit dans « Contrôles » (une information).
-  const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift})].filter(Boolean):[];
+  // Évolution 43 (b) : « Repas prêts … avant le départ » qui ne vaut pas 45 min se lit aussi (une information).
+  const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift}),
+    OrlyHorairesVols.pointDelai?OrlyHorairesVols.pointDelai({delaiChargement:CFG.loadDelay}):null].filter(Boolean):[];
   return avecSitePret({points:pointsDesCompagnies().concat(anciens,horaires),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
@@ -1640,6 +1655,8 @@ function initUnite(){
     commande:(id,vise)=>{if(Sim.onglets)Sim.onglets.choisir('mu-commandes');if(Sim.commandes)Sim.commandes.ouvrirFiche(id,vise);},
     // En lecture seule (évolution 23 d), « Contrôles » se lit : ses boutons vers un réglage sont grisés, avec leur raison.
     verrou:()=>lectureSeule, ferme:id=>pageFermee(id), motFerme:window.OrlyLectureSeule?OrlyLectureSeule.MOT:undefined,
+    // Évolution 43 (b) : de quoi nommer l'objet d'un point ; son panneau à côté ferme le « ? » de la page (un seul panneau).
+    noms:nomsDesControles, fermerAutres:()=>ouvrirPageAide(false),
     notify:toast
   });
   // Le temps de travail d'un service se règle aussi dans sa fiche.
@@ -1794,6 +1811,8 @@ function ouvrirPageAide(oui){
   const etapes=document.getElementById('page-aide-etapes');
   if(o&&etapes&&!etapes.innerHTML&&Sim.ateliers&&Sim.ateliers.aideEtapes)etapes.innerHTML=Sim.ateliers.aideEtapes();
   if(o&&typeof ouvrirReglesImport==='function'){ouvrirReglesImport(false);ouvrirRapportImport(false);}
+  // Évolution 43 (b) : le panneau d'un point de « Contrôles » se ferme aussi.
+  if(o&&Sim.unite&&Sim.unite.panneauOuvert&&Sim.unite.fermerPanneau)Sim.unite.fermerPanneau(false);
   // Sur « En direct », l'aide prend la place de « En ce moment » et de « Disposer les zones » : un seul panneau à côté
   // (le bouton « En ce moment › » le dit, direct-panneau.js).
   if(o&&document.body.classList.contains('direct-dispose')&&typeof disposerLesZones==='function')disposerLesZones(false);
@@ -4299,7 +4318,7 @@ const PARTIES = [
   // Les mois appris (évolution 32 c) : les vols et les heures de mois passés, des données d'activité, comme les vols. Écrits
   // à la fin du fichier, un mois par ligne ; « Exporter sans les vols » les laisse de côté ; absents d'une sauvegarde, ceux
   // du navigateur sont gardés, comme les vols.
-  { cle:'ory-apprentissage-v1', nom:'mois appris',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
+  { cle:'ory-apprentissage-v1', nom:'mois passés',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
 ];
 const CLE_CALAGES = 'ory-calages-v1', CLE_MOIS = 'ory-apprentissage-v1', CLE_HORAIRES = 'ory-horaires-vols-v1';
 /** Les mois appris gardés dans ce navigateur (mois-appris.js) : l'entrée, ou null s'il n'y en a pas (ou si elle ne se lit pas). */
@@ -4421,7 +4440,7 @@ async function restaurerSauvegarde(e) {
       // Des horaires des vols réglés ici, et aucun dans la sauvegarde (évolution 38) : les défauts reviennent, et la question le dit.
       + (aRetirer.includes(CLE_HORAIRES) && localStorage.getItem(CLE_HORAIRES) ? ' Elle n’a pas d’horaires des vols : les vols reprennent leur heure, repas prêts 45 min avant le départ.' : '')
       // Des calages gardés ici, et aucun dans la sauvegarde : ils ont été appris sur une autre unité, ils s'en vont.
-      + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
+      + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, calculés sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
       + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.') : '')
       + (moisPortes ? (moisIci ? ' Les mois passés seront remplacés par ceux de la sauvegarde.' : ' Les mois passés de la sauvegarde seront chargés.') : '')
@@ -4595,8 +4614,12 @@ function renderReglageSeuils(force){
  * (vols-page.js) : le modèle CSV, le CSV daté, le classeur des vols, ou l'export de l'ERP ; le compte rendu dit
  * lequel, et un format inconnu est refusé en le disant. La lecture reste celle d'avant : moteur/journee.js pour
  * le programme, moteur/import-flights.js pour l'export. */
-const lireTexteDuFichier=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);
-  rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f);});
+// Le texte d'un CSV : en UTF-8, sinon (un caractère illisible) en Windows-1252, ce qu'Excel écrit d'un CSV ; comme
+// OrlyVolsMots.lireTexte pour les outils (évolution 43 a : les en-têtes du métier ont des accents).
+const lireTexteDuFichier=f=>new Promise((ok,ko)=>{
+  const lire=(codage,suite)=>{const rd=new FileReader();rd.onload=()=>suite(rd.result);
+    rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f,codage);};
+  lire('utf-8',t=>(t.includes('\uFFFD')?lire('windows-1252',ok):ok(t)));});
 async function importVols(e) {
   const file=e.target.files[0];if(!file)return;
   const report=document.getElementById('import-report');
@@ -4762,7 +4785,7 @@ async function importWinrest(file,feuilles,reconnu){
     }
     reglesDeLaLecture=reglesImportBrutes();
     direImport(report,reconnu,entree,data);
-  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+err.message);}
+  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+(window.OrlyWinrestVue?OrlyWinrestVue.motsDuMetier(err.message):err.message));}
 }
 async function telechargerRapportWinrest(){
   if(!rapportWinrest)return;
@@ -5435,18 +5458,30 @@ function allerAuHandling() {
   box.scrollIntoView({ block: 'start' });
   box.focus({ preventScroll: true });
 }
+/**
+ * La notification du handling mis en place (« Mettre en place le handling », « Passer au handling par vol », « L’ajouter
+ * aux N chemins… ») : une phrase juste dans chaque cas, en moins de 12 mots (évolution 43, PROMPT 46a d 1). Avant, une
+ * équipe créée dans un service qui existait disait « Équipe Handling créée ajouté à 2 chemins. ».
+ * @param {{converties?:number, serviceCree?:boolean, cree?:boolean, chemins?:number}} r ce que rend
+ *   `Sim.ateliers.brancherHandling()`
+ */
+function phraseDuHandling(r) {
+  const n = r.chemins || 0, aux = ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
+  if (r.converties) return r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient')
+    + ' une équipe Handling' + (n ? ', ajoutée' + aux : ' par vol.');
+  if (r.serviceCree) return 'Service et équipe Handling créés' + (n ? ', ajoutés' + aux : '.');
+  if (r.cree) return 'Équipe Handling créée' + (n ? ', ajoutée' + aux : '.');
+  return n ? 'Handling ajouté' + aux : 'Le handling est déjà sur chaque chemin.';
+}
 function initHandlingVols() {
   const box = document.getElementById('vols-handling'); if (!box) return;
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-vh-action]'); if (!b) return;
     if (b.dataset.vhAction === 'brancher') {
       // Évolution 41 (PROMPT 45g b) : un seul geste, un seul pas, le service créé compris (`unGeste`) ; la notification dit
-      // que le service a été créé, quand il l'a été (règle 23 : moins de 12 mots).
-      const r = unGeste(() => Sim.ateliers.brancherHandling()), aux = n => ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
-      if (r) toast(r.converties ? r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient') + ' une équipe Handling par vol'
-          + (r.chemins ? ', ajoutée à ' + r.chemins + (r.chemins > 1 ? ' autres chemins.' : ' autre chemin.') : '.')
-        : r.serviceCree ? 'Service et équipe Handling créés' + (r.chemins ? ', ajoutés' + aux(r.chemins) : '.')
-        : (r.cree ? 'Équipe Handling créée' : 'Handling') + ' ajouté' + (r.chemins ? aux(r.chemins) : '.'));
+      // que le service a été créé, quand il l'a été (`phraseDuHandling`).
+      const r = unGeste(() => Sim.ateliers.brancherHandling());
+      if (r) toast(phraseDuHandling(r));
       renderFlights();
     } else if (b.dataset.vhAction === 'regler') {
       // La fiche de l'équipe, dans « Services et équipes » (évolution 22 b) : elle ne se règle que là.
@@ -5549,14 +5584,13 @@ function initWorkbench() {
     Sim.volsGroupe=b.dataset.vfFiltre;document.getElementById('flight-search').value='';renderFlights();
     const n=document.querySelector('#vols-frise [data-vf-filtre="'+Sim.volsGroupe+'"]');if(n)n.focus({preventScroll:true});});
   document.getElementById('csv-template').addEventListener('click',()=>{
-    const content='vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\nDEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\nDEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
+    // Les modèles CSV s'écrivent aux mots du métier (évolution 43 a, vols-mots.js).
+    const content=OrlyVolsMots.modeleCsv(false);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   // Le modèle daté (évolution 10) : deux jours fictifs, la date en première colonne.
   document.getElementById('csv-template-date').addEventListener('click',()=>{
-    const content='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\n'
-      +'2026-11-02,DEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\n2026-11-02,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n'
-      +'2026-11-03,DEMO001,DEMO,A320,DEP,12:00,,0,0,90,4,2\n2026-11-03,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
+    const content=OrlyVolsMots.modeleCsv(true);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-dates.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   document.getElementById('vols-exemple').addEventListener('click',chargerLesVolsDExemple);
@@ -5581,11 +5615,15 @@ Sim.cfg = CFG;
 Sim.winrest = { regles:reglesWinrest, enregistrer:enregistrerReglesWinrest };
 // Les seuils d'alerte et les réponses de la journée (évolution 15 a) : lus validés, enregistrés validés.
 Sim.seuils = { lire:seuilsAlerte, enregistrer:enregistrerSeuils };
+// La notification du handling mis en place (évolution 43 d) : les tests en lisent chaque cas.
+Sim.phraseDuHandling = phraseDuHandling;
 Sim.reponses = reponsesDuJour;
 // Les réponses des deux essais retenus dans « Comparer deux essais » ({ A, B }), ou null : pour la feuille « Réponses » (évolution 15 e).
 Sim.essais = essaisRetenus;
 // Le plan rejoué (évolution 14 b) : les services dessinés, la boîte de chacun, les bornes du plan.
 Sim.planRejoue = { zones:zonesDessinees, boite:id => (zoneEls[id] ? { ...zoneEls[id].b } : null), bornes:bornesDuPlan, existe:id => !!zoneParId(id) };
+// Les points de « Contrôles » (évolution 43 b) : le registre, un point par constat ; la pastille du menu les compte.
+Sim.pointsDeControles = pointsDeControles;
 window.Sim = Sim;
 /* Un démarrage qui ne va pas au bout (des données enregistrées que le calcul
  * ne sait pas relire, une boucle sans fin) laisse sa marque : au chargement

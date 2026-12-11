@@ -379,6 +379,12 @@ test('les phrases du moteur qui portent un ancien mot sont toutes connues de mot
   assert.equal(MM.dire('les heures réelles ne suivent pas le travail au barème (corrélation de rang 0,1, sous 0,3)'), 'les heures réelles ne suivent pas le travail compté aux temps par vol (corrélation de rang 0,1, sous 0,3)');
   assert.equal(MM.dire('Plonge ne suit pas le barème (effectif saisi, lavage, handling)'), 'Plonge ne suit pas les temps par vol (effectif saisi, lavage, handling)');
   assert.equal(MM.dire('une constante (12 ETP au barème)'), 'une constante (12 ETP aux temps par vol)');
+  // Évolution 43 (c) : le calage se calcule, il n'apprend pas ; ses refus et ses bornes le disent sur la page et dans son classeur.
+  assert.equal(MM.dire('refusé : non appris sur 2 parts (aucun simulé sur les jours appris)'), 'refusé : non calculé sur 2 parts (aucun simulé sur les jours du calcul)');
+  assert.equal(MM.dire('le plus grand travail au barème des jours appris, hors de ses deux bouts'), 'le plus grand travail compté aux temps par vol des jours du calcul, hors de ses deux bouts');
+  assert.equal(MM.dire('Calcul arrêté : aucun mois appris n’a ses vols et ses heures : rien à apprendre.'), 'Calcul arrêté : aucun mois passé n’a ses vols et ses heures : rien à calculer.');
+  for (const f of ['calage-formes.js', 'calage-periode.js', 'apprendre.js'])
+    for (const m of chaines(lireSource('moteur/' + f))) assert.doesNotMatch(MM.dire(m.texte), /(?<![\wÀ-ÿ])(des|les) jours appris|non appris sur|mois appris n’a/, f + ' : ' + m.texte);
   // La page charge ce module avant celui des équipes, qui s'en sert à chaque calcul ; l'export rend le message du moteur.
   const page = lireSource('index.html');
   assert.ok(page.indexOf('<script src="mots-moteur.js') > 0 && page.indexOf('<script src="mots-moteur.js') < page.indexOf('<script src="ateliers.js'));

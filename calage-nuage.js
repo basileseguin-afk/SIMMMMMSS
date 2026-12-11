@@ -28,12 +28,21 @@
   const nombre = (x, d = 1) => String(Math.round(x * 10 ** d) / 10 ** d + 0).replace('.', ',');
   const dateFr = d => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  /** « le mois de mars 2031 », « le mois d’octobre 2031 » : l'élision devant une voyelle (évolution 43 c). */
+  const leMois = m => { const n = MOIS[+m.slice(5, 7) - 1]; return 'le mois ' + (/^[aeiouyéèêâàôû]/i.test(n) ? 'd’' : 'de ') + n + ' ' + m.slice(0, 4); };
+  /** Le lundi d'une semaine ISO (« 2031-W10 ») : « 03/03 » (évolution 43 c ; avant, la semaine se disait par son code). */
+  function lundiDe(s) {
+    const m = /^(\d{4})-W(\d{2})$/.exec(String(s)); if (!m) return String(s);
+    const jan4 = Date.UTC(+m[1], 0, 4), dow = (new Date(jan4).getUTCDay() + 6) % 7;
+    const d = new Date(jan4 + ((+m[2] - 1) * 7 - dow) * 864e5).toISOString().slice(0, 10);
+    return d.slice(8, 10) + '/' + d.slice(5, 7);
+  }
 
   /** Les parts qu'on peut laisser de côté : les mois (s'il y en a deux de 14 jours), puis les semaines ISO — celles de la validation. */
   function parts(jours) {
     const d = C().decoupages(jours);
-    return d.mois.map(m => ({ id: 'mois:' + m, nom: 'le mois de ' + MOIS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4), dans: j => j.date.startsWith(m) }))
-      .concat(d.semaines.map(s => ({ id: 'semaine:' + s, nom: 'la semaine ' + s, dans: j => C().semaineIso(j.date) === s })));
+    return d.mois.map(m => ({ id: 'mois:' + m, nom: leMois(m), dans: j => j.date.startsWith(m) }))
+      .concat(d.semaines.map(s => ({ id: 'semaine:' + s, nom: 'la semaine du ' + lundiDe(s), dans: j => C().semaineIso(j.date) === s })));
   }
 
   /** Un maximum d'axe rond, et son pas : 1, 2 ou 5 × 10^k, six graduations au plus. */
@@ -72,10 +81,10 @@
   /** La phrase qui décrit le nuage, pour qui ne le voit pas. */
   function decrire(d) {
     const n = d.points.length, autre = d.courbes.some(c => c.id === 'x-a');
-    return n + ' jours appris : le travail compté aux temps par vol va de ' + nombre(d.etendue.x[0]) + ' à ' + nombre(d.etendue.x[1]) + ' ETP, les heures réelles de '
+    return n + ' jours dans le calcul : le travail compté aux temps par vol va de ' + nombre(d.etendue.x[0]) + ' à ' + nombre(d.etendue.x[1]) + ' ETP, les heures réelles de '
       + nombre(d.etendue.y[0]) + ' à ' + nombre(d.etendue.y[1]) + ' ETP. La courbe retenue (« ' + d.modele + ' »)' + (autre ? ' et celle de « × a »' : '')
-      + (d.part ? ', apprise' + (autre ? 's' : '') + ' sans ' + d.part.nom + ' : ses ' + d.part.jours + ' jours, laissés de côté, sont marqués d’un cercle vide.'
-        : ', apprise' + (autre ? 's' : '') + ' sur tous les jours.');
+      + (d.part ? ', calculée' + (autre ? 's' : '') + ' sans ' + d.part.nom + ' : ses ' + d.part.jours + ' jours, laissés de côté, sont marqués d’un cercle vide.'
+        : ', calculée' + (autre ? 's' : '') + ' sur tous les jours.');
   }
 
   /** Ce que dit un point : son jour, son travail au barème, ses heures réelles, ce qu'en prévoient les deux courbes ; s'il est laissé de côté. */
@@ -83,7 +92,7 @@
     const p = d.points[i];
     return dateFr(p.date) + ' : ' + nombre(p.x) + ' ETP aux temps par vol, ' + nombre(p.y) + ' ETP réels'
       + (p.retenue === null ? '' : ' ; la formule retenue en prévoit ' + nombre(p.retenue)) + (p.xa === null ? '' : ', « × a » ' + nombre(p.xa))
-      + (p.cote ? ' — laissé de côté (' + d.part.nom + ') : les courbes sont apprises sans lui' : '') + '.';
+      + (p.cote ? ' — laissé de côté (' + d.part.nom + ') : les courbes sont calculées sans lui' : '') + '.';
   }
 
   /** Le point le plus proche d'un endroit du dessin (en unités du viewBox), à 24 px au plus ; -1 sinon. */
@@ -129,12 +138,12 @@
 
   /** La légende : toujours là, les mêmes signes que le dessin. */
   function legende(d) {
-    return '<div class="pcn-legende" aria-hidden="true"><span class="pcn-l-point">jour appris</span>'
+    return '<div class="pcn-legende" aria-hidden="true"><span class="pcn-l-point">jour du calcul</span>'
       + (d.part ? '<span class="pcn-l-cote">jour laissé de côté (' + d.part.jours + ')</span>' : '')
       + '<span class="pcn-l-retenue">la courbe retenue (' + esc(d.modele) + ')</span>' + (d.courbes.some(c => c.id === 'x-a') ? '<span class="pcn-l-xa">« × a »</span>' : '') + '</div>';
   }
 
-  const api = { AUCUNE, L, H, parts, echelle, donnees, decrire, bulle, plusProche, svg, legende, px, py };
+  const api = { AUCUNE, L, H, parts, leMois, lundiDe, echelle, donnees, decrire, bulle, plusProche, svg, legende, px, py };
   if (enNode) module.exports = api;
   else root.OrlyCalageNuage = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
