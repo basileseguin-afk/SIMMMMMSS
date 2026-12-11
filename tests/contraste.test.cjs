@@ -124,6 +124,16 @@ for (const version of VERSIONS) for (const nom of ['clair', 'sombre']) {
     // lien, le point d'une classe, un état) tient 3:1 sur chacune des trois surfaces où elle se pose.
     for (const [s, fond] of surfaces) for (const forme of ['ds-d1', 'ds-d2', 'ds-d3', 'ds-d4', 'ds-d5', 'ds-d6', 'ds-chaine', 'ds-accent',
       'ds-ok', 'ds-attente', 'ds-retard', 'ds-texte-3', 'ds-trait-plan', 'ds-trait-lien']) verifier(forme, fond, s, 3);
+    // Évolution 39 (g, h). Le calendrier de « Période » : le texte d'un jour (texte 1 à 3) sur chacune des trois teintes
+    // pâles des états ; les trois teintes se distinguent deux à deux et de la carte (un état, une teinte). Le trait du
+    // nombre de personnes (--ds-d1), une forme, tient 3:1 sur chacune.
+    const teintes = ['ds-jour-sans-souci', 'ds-jour-heures-sup', 'ds-jour-retards'];
+    for (const teinte of teintes) {
+      for (const texte of ['ds-texte-1', 'ds-texte-2', 'ds-texte-3']) verifier(texte, couleur(t, teinte), teinte);
+      verifier('ds-d1', couleur(t, teinte), teinte, 3);
+    }
+    assert.equal(new Set(teintes.map(k => t[k].toUpperCase())).size, 3, nom + ' : trois teintes distinctes');
+    assert.ok(teintes.every(k => t[k].toUpperCase() !== t['ds-surface-1'].toUpperCase()), nom + ' : aucune teinte n’est la carte');
     // Un compteur du menu, et la lettre de la marque : à la couleur du menu, sur la pastille au repère.
     assert.ok(ratio(couleur(t, 'ds-nav-fond'), couleur(t, 'ds-nav-repere')) >= 4.5,
       nom + ' : le chiffre d’un compteur sur le repère = ' + ratio(couleur(t, 'ds-nav-fond'), couleur(t, 'ds-nav-repere')).toFixed(2) + ':1');

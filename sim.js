@@ -2089,7 +2089,9 @@ function afficherTitre(){
     lien.hidden=!premiere||redit;if(sep)sep.hidden=!premiere||redit;
     if(premiere){lien.textContent=partie.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+partie.nom+' : '+premiere.nom;}
   }
-  const intro=document.getElementById('view-intro');if(intro)intro.textContent=pg&&!pg.sansIntro?pg.intro:'';
+  // « Période » (évolution 39 b) : sa phrase dit la période — « Mars 2031 : 31 journées de vols, du 01/03 au 31/03. »
+  const phrase=pg&&pg.id==='j-periode'&&Sim.periode?Sim.periode.phrase():null;
+  const intro=document.getElementById('view-intro');if(intro)intro.textContent=pg&&!pg.sansIntro?phrase||pg.intro:'';
   // « Fichiers », en bas du menu : son bouton dit qu'on y est. L'accueil, c'est son entrée en tête du menu qui le dit
   // (évolution 26 f, onglets.js) : la marque y mène toujours, sans le dire une seconde fois.
   const sv=document.getElementById('btn-sauvegarde');
@@ -3252,6 +3254,12 @@ function initPeriode(){
     reel:bilan=>(Sim.calagePage?Sim.calagePage.reelDeLUnite(bilan):null),
     // La ligne du calage utilisé, sous le résumé (évolution 32, seconde moitié) : son nom, « à refaire » ; ou aucun.
     calage:()=>(Sim.calagePage?Sim.calagePage.ligneDuCalage():null),
+    // Évolution 39 : l'effectif prévu de la période par le calage utilisé, comme le classeur de la période (prevuDesJours).
+    prevu:jours=>(Sim.calagePage?Sim.calagePage.prevuDesJours(jours):null),
+    // Évolution 39 (d) : « Par service », le nom d'un service mène à sa fiche.
+    ouvrirService:id=>{if(Sim.unite)Sim.unite.ouvrir(id);},
+    // Évolution 39 (f) : « Avant et après calage », le calage utilisé, son verdict et ses groupes en mots.
+    detailDuCalage:()=>(Sim.calagePage?Sim.calagePage.detailDuCalage():null),
     // Les colonnes des services dans l'ordre des chemins (correction 17 b), comme la Synthèse et le planning ; sans chemin, l'ordre du bilan.
     ordre:ids=>{const p=((Sim.ateliers&&Sim.ateliers.args)||{}).parcours;
       return window.OrlyOrdreServices&&OrlyOrdreServices.avecCases(p)?OrlyOrdreServices.ordreDesServices(p,ids):ids;}

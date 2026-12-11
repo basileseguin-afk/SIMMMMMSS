@@ -1,5 +1,5 @@
 /* Évolution 15 (d) — la page Période, sans navigateur (periode-vue.js,
- * periode-courbe.js, moteur/periode.js chargeDeLUnite), sur l'unité fictive de
+ * moteur/periode.js chargeDeLUnite), sur l'unité fictive de
  * la référence de non-régression et deux programmes datés fictifs :
  *   — la colonne « Unité » : chaque jour, la somme des services ; le pic au
  *     travail de l'unité (ses services réunis, créneau par créneau) et son
@@ -8,15 +8,14 @@
  *     pour les heures, le total et la moyenne ; un seul bloc quand la période
  *     tient dans un mois ;
  *   — les jours complets se comptent d'abord ;
- *   — une seule écriture du temps : « 45 min », « 2 h 05 », « 525 h » ;
- *   — la courbe : un point par jour, la valeur de la colonne Unité ; le réel
- *     s'il est importé, pour une mesure en personnes.
+ *   — une seule écriture du temps : « 45 min », « 2 h 05 », « 525 h ».
+ * (La courbe d'avant, periode-courbe.js, est partie avec l'évolution 39 :
+ * tests/periode-graphiques.test.cjs teste les dessins de la page refaite.)
  * Vols, compagnies et équipes fictifs. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const PE = require('../moteur/periode.js');
 const PV = require('../periode-vue.js');
-const PC = require('../periode-courbe.js');
 const REF = require('./non-regression.attendu.json');
 
 const S = REF.scenarios.find(s => s.nom === 'unite-vol');
@@ -116,29 +115,3 @@ test('une seule écriture du temps : « 45 min », « 2 h 05 », un total d’he
   }
 });
 
-test('la courbe : un point par jour de travail, la valeur de la colonne Unité ; le réel, pour une mesure comparable', () => {
-  // Le réel (des ETP par jour) se compare aux personnes, au besoin, à la charge, aux personnes du service ; pas à un surplus
-  // d'arrondi ni à un pic de 15 minutes.
-  assert.deepEqual(PV.MESURES.filter(m => m.reel).map(m => m.id), ['personnes', 'besoin', 'charge', 'personnesService']);
-  const p = mesure('personnes'), complets = DEUX_MOIS.joursTravail.filter(w => w.complet);
-  const reel = complets.slice(0, 3).map((w, i) => ({ date: w.date, reel: 10 + i, simule: 0, ecart: 0 }));
-  const pts = PC.points(DEUX_MOIS, w => PV.valeurUnite(p, [w]), p.reel ? reel : null);
-  assert.deepEqual(pts.map(x => x.date), DEUX_MOIS.joursTravail.map(w => w.date));
-  assert.deepEqual(pts.map(x => x.v), DEUX_MOIS.joursTravail.map(w => PV.valeurUnite(p, [w])));
-  assert.deepEqual(pts.filter(x => x.reel != null).map(x => [x.date, x.reel]), reel.map(x => [x.date, x.reel]));
-  const svg = PC.courbe(pts, { largeur: 960, ecrire: p.ecrire, nom: 'Personnes' });
-  assert.equal((svg.match(/class="pvc-point"/g) || []).length, complets.length, 'un point plein par jour complet');
-  assert.equal((svg.match(/class="pvc-point pvc-incomplet"/g) || []).length, DEUX_MOIS.joursTravail.length - complets.length, 'un point creux par jour incomplet');
-  assert.match(svg, /class="pvc-reel"/);
-  assert.match(svg, /role="img" aria-label="[^"]+"/);
-  // Sans réel, pas de trait du réel.
-  assert.doesNotMatch(PC.courbe(PC.points(DEUX_MOIS, w => PV.valeurUnite(p, [w]), null), { largeur: 960, ecrire: p.ecrire, nom: 'Personnes' }), /pvc-reel/);
-  // La bulle d'un jour : sa date, la valeur, le réel s'il y en a.
-  assert.match(PC.bulle(pts.find(x => x.reel != null), { ecrire: p.ecrire, nom: 'Personnes' }), /^\S+ \d\d\/\d\d : Unité \d+ · réel 1\d(,\d+)? ETP$/);
-  assert.match(PC.bulle(pts.find(x => !x.complet), { ecrire: p.ecrire, nom: 'Personnes' }), /incomplet/);
-  // L'échelle : chaque étiquette une fois ; toutes les valeurs à 0, un seul trait.
-  const echelle = svg => [...svg.matchAll(/class="pvc-echelle"[^>]*>([^<]*)</g)].map(m => m[1]);
-  const petits = DEUX_MOIS.joursTravail.map(w => ({ date: w.date, complet: w.complet, v: 1, reel: null }));
-  assert.deepEqual(echelle(PC.courbe(petits, { largeur: 960, ecrire: p.ecrire, nom: 'Personnes' })), ['0', '1']);
-  assert.deepEqual(echelle(PC.courbe(petits.map(x => ({ ...x, v: 0 })), { largeur: 960, ecrire: p.ecrire, nom: 'Personnes' })), ['0']);
-});

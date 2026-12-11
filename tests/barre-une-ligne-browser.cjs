@@ -88,10 +88,13 @@ const ENTETE=()=>{const t=document.getElementById('tete-page'),T=t.getBoundingCl
 
   // 2. Simulée, puis à relancer. La phrase entière reste écrite dans « Période ».
   await nav.aller(page,'j-periode');
-  assert.match((await page.locator('#journee-periode .pv-etat').innerText()).trim(),PHRASE.jamais,'« Période » écrit la phrase entière');
+  // Évolution 39 (b) : la page dit son état en peu de mots ; la phrase entière reste l'infobulle de l'étiquette de la barre.
+  assert.equal((await page.locator('#journee-periode .pv-etat').innerText()).trim(),'Pas encore simulée.','« Période » dit son état en peu de mots');
+  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),PHRASE.jamais,'la phrase entière, dans l’infobulle de la barre');
   await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:300000});
-  assert.match((await page.locator('#journee-periode .pv-etat').innerText()).trim(),PHRASE.simulee,'« Période » écrit la phrase entière, simulée');
+  assert.match((await page.locator('#journee-periode .pv-etat').innerText()).trim(),/^Simulée : \d+ jours? complets?/,'« Période » dit son état en peu de mots, simulée');
+  assert.match(await page.locator('#periode-bandeau .pj-mot').getAttribute('title'),PHRASE.simulee,'la phrase entière, dans l’infobulle de la barre, simulée');
   await partout('période simulée',PHRASE.simulee,'a-jour');
   await page.evaluate(()=>{const e=Sim.ateliers.state.ateliers.find(a=>a.id==='pr');Sim.ateliers.changer(()=>{e.personnes+=1;},'essai');});
   await page.waitForFunction(()=>Sim.periode.etat()==='a-relancer');

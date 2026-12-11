@@ -2,9 +2,10 @@
  * de l'évolution 17 et un classeur standard d'apprentissage fictif de trois mois (tests/calage-17-fictif.cjs,
  * tests/apprentissage-fictif.cjs), à 1 366 × 768 :
  *   1. sans calage gardé : plus de « Réel et calage » ; sous le résumé, « Aucun calage : le calcul tel quel → », qui mène
- *      à la page Calage ; pas de réel sur la courbe, rien de calé dans la Synthèse ;
+ *      à la page Calage ; pas de réel (évolution 39 f : « Avant et après calage » dit « Aucun calage utilisé. »), rien de
+ *      calé dans la Synthèse ;
  *   2. des mois passés et un calage appris, gardé et utilisé (la page Calage) : « Calage utilisé : <nom> → » ; la courbe
- *      montre le réel des jours simulés qui ont des heures dans les mois passés, ceux du module ; l'effectif prévu de
+ *      « Avant et après » (évolution 39 f) montre le réel des jours simulés qui ont des heures dans les mois passés, ceux du module ; l'effectif prévu de
  *      « Période » (et de son classeur) et celui de la Synthèse sont ceux du module, avec la politique et les rôles et
  *      services du calage ;
  *   3. un temps par vol changé : la ligne dit « à refaire » ;
@@ -17,7 +18,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const nav=require('./nav.cjs'),L=require('./lire-charte.cjs');
 const T=require('../tableur.js'),PE=require('../moteur/periode.js'),CO=require('../compagnies.js'),R=require('../moteur/reel.js'),C=require('../moteur/calage-periode.js');
-const MA=require('../mois-appris.js');
+const MA=require('../mois-appris.js'),CP=require('../calage-page.js');
 const F=require('./calage-17-fictif.cjs'),AF=require('./apprentissage-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
@@ -69,9 +70,12 @@ function classeur(dossier){
   await simuler();
   assert.equal(await page.locator('#journee-periode [data-genre="reel"],#pv-reel').count(),0,'plus de « Réel et calage »');
   assert.deepEqual(await ligne(),{etat:'aucun',texte:'Aucun calage : le calcul tel quel →'});
-  assert.equal(await page.locator('#journee-periode .pvc-reel').count(),0,'sans mois passés, pas de réel sur la courbe');
+  const vueCalage=async()=>{await page.locator('#pv-periode .pv-vues [data-pv="vue"][data-vue="calage"]').click();await page.waitForTimeout(150);};
+  await vueCalage();
+  assert.equal(net(await page.locator('#pv-periode [data-pv-aucun]').innerText()),'Aucun calage utilisé. Calage →','« Avant et après calage » : aucun calage utilisé');
+  assert.equal(await page.locator('#journee-periode .pvc-reel').count(),0,'sans mois passés, pas de réel');
   await budget('Période, aucun calage');
-  await page.locator('#pv-periode [data-pv="calage"]').click();
+  await page.locator('#pv-periode [data-pv-calage] [data-pv="calage"]').click();
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'rg-calage','le lien mène à la page Calage');
   await nav.aller(page,'j-chiffres');
   assert.equal(net(await page.locator('#bilan-cale').innerText()),'','la Synthèse : rien de calé');
@@ -87,7 +91,8 @@ function classeur(dossier){
   const garde=await lire(CLE_CALAGES),calage=garde.calages[0];
   assert.equal(garde.utilise,calage.id,'gardé, utilisé');
   await nav.aller(page,'j-periode');
-  assert.deepEqual(await ligne(),{etat:'utilise',texte:'Calage utilisé : '+calage.nom+' →'});
+  // RETOUCHE 51.1 (b) : l'en-tête dit aussi ce que vaut le calage, avec les mots de la liste des calages de « Calage ».
+  assert.deepEqual(await ligne(),{etat:'utilise',texte:'Calage utilisé : '+calage.nom+' → '+(CP.tientLesSeuils(calage.verdict)?'tient les seuils':'ne tient pas les seuils')});
   await budget('Période, un calage utilisé');
   // La courbe : le réel des jours simulés qui ont des heures dans les mois passés, celui du module.
   const bilan=await page.evaluate(()=>JSON.parse(JSON.stringify(Sim.periode.resultat.bilan)));
@@ -95,10 +100,11 @@ function classeur(dossier){
   const services=await page.evaluate(()=>Sim.calagePage.services().map(s=>s.id));
   const reel=R.comparer(bilan,R.controler(MA.luDesMois(entree.mois),reglages.decisions),reglages.correspondance,{services}).unite.jours;
   assert.ok(reel.length>=50,reel.length+' jours de réel');
+  await vueCalage();
   assert.equal(await page.locator('#journee-periode .pvc-reel').count(),1,'le trait du réel');
   assert.equal(await page.locator('#journee-periode .pvc-reel-point').count(),reel.length,'un point par jour qui a des heures');
   assert.deepEqual(await page.evaluate(()=>JSON.parse(JSON.stringify(Sim.calagePage.reelDeLUnite(Sim.periode.resultat.bilan)))),JSON.parse(JSON.stringify(reel)));
-  assert.match(await page.locator('#journee-periode .pvc-l-reel').innerText(),/^réel des mois passés \(ETP\)$/);
+  assert.ok((await page.locator('#journee-periode .pvg-l-reel').innerText()).trim()==='réel des mois passés','la légende dit le réel des mois passés');
   // L'effectif prévu de « Période » : celui du module, avec la politique et les rôles et services du calage.
   const prevu=C.prevuDesJours(calage.politique,calage.correspondance,bilan.joursTravail,R.simuleDe);
   assert.ok(prevu.lignes.length===3&&prevu.unite.length===bilan.joursTravail.length,'le prévu des trois groupes, chaque jour');

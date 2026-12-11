@@ -422,10 +422,25 @@
           ecartees: m.entree ? MA().ecarteesDe(m.entree) : [], libres: rolesDuReleve(m.entree).filter(x => !dans.has(x)) });
       } catch (e) { return []; }
     }
-    /** La ligne de « Période » : { nom, aRefaire } du calage utilisé ; null : aucun calage, le calcul tel quel. */
+    /**
+     * La ligne de « Période » : { nom, aRefaire, id, date, verdict, services } du calage utilisé ; null : aucun calage, le
+     * calcul tel quel. Évolution 39 : son identifiant et sa date disent à « Période » quand relire son prévu. RETOUCHE 51.1 :
+     * `verdict`, son état dans la liste des calages (`etatDuCalage` : « tient », « non », « refaire ») ; `services`, les
+     * services que ses groupes de rôles relient (sa correspondance).
+     */
     ligneDuCalage() {
-      const c = this.utilise();
-      return c ? { nom: c.nom, aRefaire: this.refaire(c).aRefaire } : null;
+      const c = this.utilise(); if (!c) return null;
+      const r = this.refaire(c), services = ((c.correspondance || {}).lignes || []).flatMap(l => l.services || []);
+      return { nom: c.nom, aRefaire: r.aRefaire, id: c.id, date: c.date, verdict: etatDuCalage(c, r).code, services };
+    }
+    /**
+     * « Période », vue « Avant et après calage » (évolution 39 f) : le calage utilisé, son verdict (ses trois critères), ses
+     * groupes en mots (`groupesDuCalage`), et s'il est à refaire, pourquoi ; null : aucun calage utilisé.
+     */
+    detailDuCalage() {
+      const c = this.utilise(); if (!c) return null;
+      const r = this.refaire(c);
+      return { id: c.id, nom: c.nom, aRefaire: r.aRefaire, refaire: r.texte, verdict: c.verdict || null, groupes: groupesDuCalage(c) };
     }
     /** L'effectif prévu de ces jours de travail par le calage utilisé (sa politique, ses rôles et services), ou null. */
     prevuDesJours(jours) { return prevuDuCalage(this.utilise(), jours); }
