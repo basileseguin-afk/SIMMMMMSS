@@ -20,8 +20,10 @@
  *   4. la bulle d'un créneau ; les couleurs du design system, en clair et en
  *      sombre ; un nom d'équipe piégé (du HTML) reste du texte ;
  *   5. la page Période : par jour de travail et par service, le pic au travail
- *      et l'occupation ; un clic ouvre la journée dans la page Planning ; les
- *      autres mesures ouvrent toujours Les chiffres ;
+ *      et l'occupation (depuis l'évolution 39, dans « Par service » : la bulle
+ *      de chaque petite courbe, la moyenne, le total) ; un clic sur un jour de
+ *      « Jour par jour » ouvre son détail, de là sa journée dans la page
+ *      Planning ; les autres mesures ouvrent toujours Les chiffres ;
  *   6. (évolution 12 d) « Exporter la charge (Excel) » : le classeur de la
  *      journée, le même que l'outil (echanges-charge.js) ; celui de la
  *      période a ses feuilles Charge et Créneaux.
@@ -229,39 +231,48 @@ const PIEGE='<img src=x onerror="window.__xss=1">';
   const services=(await page.evaluate(()=>OrlyPeriodeVue.servicesOrdonnes(Sim.periode.resultat.bilan,Sim.periode.a.ordre).map(s=>s.id))).map(id=>b.services.find(s=>s.id===id));
   const w=b.joursTravail.find(x=>x.complet);
   const valeur=(x,f)=>(x&&x.indicateursCharge?f(x.indicateursCharge):null);
-  // Évolution 15 (d) : la colonne « Unité » donne la charge de toute l'unité (moteur/periode.js, chargeDeLUnite) ; le pic au
-  // travail, une mesure en personnes, n'a plus de ligne Total, seulement sa moyenne par jour.
-  const complets=b.joursTravail.filter(x=>x.complet);
+  // Évolution 15 (d) : la rangée « Unité » donne la charge de toute l'unité (moteur/periode.js, chargeDeLUnite) ; le pic au
+  // travail, une mesure en personnes, n'a pas de total, seulement sa moyenne par jour. Évolution 39 : dans « Par service »,
+  // un jour se lit dans la bulle de la petite courbe de chaque rangée.
+  const complets=b.joursTravail.filter(x=>x.complet),kw=b.joursTravail.indexOf(w);
+  const vue=async v=>{await page.locator(`#pv-periode .pv-vues [data-pv="vue"][data-vue="${v}"]`).click();await attendre(150);};
+  /** Pour chaque rangée de « Par service » (l'unité, puis les services) : la bulle du jour k, la moyenne, le total. */
+  const rangees=()=>page.evaluate(k=>[...document.querySelectorAll('#pv-periode .pv-services tbody tr')].map(tr=>{
+    const n=s=>String(s||'').replace(/\s+/g,' ').trim(),c=tr.querySelector('.pv-mini'),bulle=c.querySelector(':scope > .pvg-bulle');
+    c.focus();c.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+    for(let i=0;i<k;i++)c.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+    const jour=n(bulle.textContent).replace(/^\S+ \d\d\/\d\d : /,'');c.blur();
+    const td=x=>{const e=tr.querySelector('[data-col="'+x+'"]');return e?n(e.textContent):null;};
+    return {jour,moyenne:td("moyenne"),total:td("total")};}),kw);
+  await vue('services');
   for(const [m,lire,ecrire,cumul,unite,avecTotal] of [
     ['picAuTravail',k=>(k.picAuTravail?k.picAuTravail.personnes:null),x=>fr(x,1),(k,moy)=>(moy?k.picAuTravailMoyen:k.picAuTravail&&k.picAuTravail.personnes),
       (k,moy)=>(moy?k.picAuTravailMoyen:k.picAuTravail&&k.picAuTravail.personnes),false],
     ['occupation',k=>k.occupation,x=>fr(x*100,0)+' %',k=>k.occupation,k=>k.occupation,true]]){
     await page.locator('#periode-mesure').selectOption(m);await attendre(100);
-    assert.equal(await page.locator('#journee-periode table.pv-table').getAttribute('data-mesure'),m);
-    const ecrit=x=>(x==null?'—':ecrire(x));
-    assert.deepEqual(await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).allInnerTexts(),
-      [ecrit(unite(PE.chargeDeLUnite([w]),false)),...services.map(s=>ecrit(valeur(w.services[s.id],lire)))],m+' : un jour, l’unité d’abord (correction 17 d), puis service par service');
-    const moyenne=page.locator('#journee-periode tr.pv-cumul.pv-moyenne').last();
-    const pc=b.periode.indicateursCharge.services;
-    if(avecTotal){
-     const total=page.locator('#journee-periode tr.pv-cumul:not(.pv-moyenne)').last();
-     assert.deepEqual(await total.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),false)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],false):null))],m+' : la période');
-    }else assert.equal(await page.locator('#journee-periode tr.pv-cumul:not(.pv-moyenne)').count(),0,m+' : pas de total de personnes');
-    assert.deepEqual(await moyenne.locator('td').allInnerTexts(),[ecrit(unite(PE.chargeDeLUnite(complets),true)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],true):null))],m+' : la moyenne');
+    assert.equal(await page.locator('#pv-periode table.pv-services').getAttribute('data-mesure'),m);
+    const ecrit=x=>(x==null?'—':ecrire(x)).replace(/\s+/g,' ');
+    const r=await rangees(),pc=b.periode.indicateursCharge.services;
+    assert.deepEqual(r.map(x=>x.jour),[ecrit(unite(PE.chargeDeLUnite([w]),false)),...services.map(s=>ecrit(valeur(w.services[s.id],lire)))],m+' : un jour, l’unité d’abord (correction 17 d), puis service par service');
+    if(avecTotal)assert.deepEqual(r.map(x=>x.total),[ecrit(unite(PE.chargeDeLUnite(complets),false)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],false):null))],m+' : la période');
+    else assert.ok(r.every(x=>x.total===null),m+' : pas de total de personnes');
+    assert.deepEqual(r.map(x=>x.moyenne),[ecrit(unite(PE.chargeDeLUnite(complets),true)),...services.map(s=>ecrit(pc[s.id]?cumul(pc[s.id],true):null))],m+' : la moyenne');
     // Sa note (évolution 29 d) : l'infobulle du choix de la mesure, et « ? » ; plus sous le tableau.
     const note=VuePeriode.MESURES.find(x=>x.id===m).note;
     assert.equal(await page.locator('#periode-mesure').getAttribute('title'),note);
-    assert.equal(await page.locator('#journee-periode .pv-tableau .pv-note-mesure').count(),0);
+    assert.equal(await page.locator('#pv-periode .pv-note-mesure').count(),0);
   }
   assert.ok(valeur(w.services.prepa,k=>k.picAuTravail.personnes)>0,'un pic au travail au montage');
-  // Un clic sur un jour ouvre son détail à côté (évolution 29 d) ; de là, la journée s'ouvre dans la page Planning.
-  await page.locator(`#journee-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
+  // Un clic sur un jour de « Jour par jour » ouvre son détail à côté (évolution 29 d) ; de là, la journée s'ouvre dans la
+  // page Planning (la mesure choisie, l'occupation, y mène).
+  await vue('jours');
+  await page.locator(`#pv-periode tr[data-pv-jour="${w.date}"] td`).first().click();await attendre(300);
   assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée dans le Planning →');
   await page.locator('#pv-panneau [data-pv=ouvrir]').click();await attendre(300);
   assert.deepEqual(await page.evaluate(()=>[Sim.jourVols,document.body.dataset.sous]),[w.date,'at-planning']);
   assert.equal(await page.locator('#at-planning .pg-cadre').isVisible(),true);
   // Une autre mesure ouvre toujours Les chiffres, comme avant.
-  await nav.aller(page,'j-periode');
+  await nav.aller(page,'j-periode');await vue('services');
   await page.locator('#periode-mesure').selectOption('personnes');await attendre(100);
   // Le détail du jour est resté ouvert, à côté ; son lien suit la mesure.
   assert.equal(await page.locator('#pv-panneau [data-pv=ouvrir]').innerText(),'Ouvrir sa journée de vols →');

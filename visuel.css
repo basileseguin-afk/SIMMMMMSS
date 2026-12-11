@@ -57,6 +57,10 @@
   /* « Au travail » (correction 24 c) : un état, une couleur, la même partout — le bleu des données, jamais l'accent,
      qui reste à l'action et au choix. Son texte posé dessus tient 4,5:1. */
   --ds-travail:var(--ds-d1); --ds-sur-travail:var(--ds-sur-donnee);
+  /* Le calendrier de « Période » (évolution 39 g) : trois teintes pâles, une par état du jour — « sans souci » (du vert
+     de « à l'heure »), « heures sup » (de l'ocre des heures sup), « retards » (du rouge du retard). Un état, pas une
+     quantité ; toujours avec son mot. Le texte posé dessus tient 4,5:1. */
+  --ds-jour-sans-souci:#E3F1E8; --ds-jour-heures-sup:#F4EAD8; --ds-jour-retards:#F9E1E1;
   --ds-entete-bas:#FBF8F6;
   /* Les rayons : un champ et un bouton à 8 px, une carte à 14 px. */
   --ds-r-1:5px; --ds-r-2:8px; --ds-r-3:14px; --ds-r-4:16px;
@@ -100,6 +104,7 @@
   --ds-chaine:#B666A4;
   --ds-sur-donnee:#161113; --ds-sur-attente:#1A1206;
   --ds-travail:var(--ds-d1); --ds-sur-travail:var(--ds-sur-donnee);
+  --ds-jour-sans-souci:#1D3325; --ds-jour-heures-sup:#362C1B; --ds-jour-retards:#421F22;
   --ds-entete-bas:#161113;
   --ds-saisi-fond:#2E2019; --ds-saisi-bord:#5A3A28;
   /* En sombre, le choix retenu : la surface la plus haute, cernée de l'accent. */
@@ -272,7 +277,7 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
 :root table thead th{font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);letter-spacing:0;text-transform:none;color:var(--ds-texte-3)}
 :root table :is(td,th){border-color:var(--ds-bordure)}
 :root table thead th{border-bottom-color:var(--ds-bordure-forte)}
-:is(.flight-table,.svc-table,.planche-table,.rc-table,.qf-table,.pv-table,.fo-table,.dp-table) tbody tr:hover{background:var(--ds-survol)}
+:is(.flight-table,.svc-table,.planche-table,.rc-table,.qf-table,.fo-table,.dp-table) tbody tr:hover{background:var(--ds-survol)}
 :root table tbody tr:is([aria-selected="true"],[aria-current="true"],.sel,.ch-vise)>:is(td,th){background:var(--ds-accent-pale)}
 :root table tbody tr:is([aria-selected="true"],[aria-current="true"],.sel,.ch-vise)>:first-child{box-shadow:inset 3px 0 0 var(--ds-accent)}
 
@@ -318,10 +323,10 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
   background-color:var(--ds-surface-1);border-color:var(--ds-bordure-forte);font-weight:var(--ds-g-normal)}
 :is(#workspace,body) :is(input,textarea)::placeholder{font-style:italic;color:var(--ds-texte-3);opacity:1}
 /* La valeur saisie. Une liste porte une valeur dès que son choix n'est plus l'option vide (« comme… », « choisir… »).
-   Ce qui commande une vue n'est pas une donnée — une recherche, le jour affiché, la mesure, un filtre : le fond de
-   carte, même rempli. En lecture seule, aucun champ n'a le fond du saisi. */
+   Ce qui commande une vue n'est pas une donnée — une recherche, le jour affiché, la mesure, un filtre (les choix des vues
+   de « Période », évolution 39) : le fond de carte, même rempli. En lecture seule, aucun champ n'a le fond du saisi. */
 :is(#workspace,body) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(:placeholder-shown),
-    textarea:not(:placeholder-shown),select:not(:has(option:checked[value=""]))):not(:disabled):not([readonly]):not(:where(#pal-texte,#periode-jour,#periode-mesure,#flight-filter,#fc-map-filter,#fc-graphe-type,#zone-picker,body[data-lecture="seule"] *)){
+    textarea:not(:placeholder-shown),select:not(:has(option:checked[value=""]))):not(:disabled):not([readonly]):not(:where(#pal-texte,#periode-jour,#periode-mesure,#pv-mois-service,#pv-montrer,#pv-service,#flight-filter,#fc-map-filter,#fc-graphe-type,#zone-picker,body[data-lecture="seule"] *)){
   background-color:var(--ds-saisi-fond);border-color:var(--ds-saisi-bord);font-weight:var(--ds-g-fort)}
 /* Un champ désactivé, et tout champ en lecture seule : le fond en retrait, graisse normale, pas de pêche. */
 :is(#workspace,body) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea):is(:disabled,[readonly]):not(:where(#pal-texte)),

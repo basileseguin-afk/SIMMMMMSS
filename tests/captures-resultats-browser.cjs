@@ -7,7 +7,7 @@
  *     moins un quart d'heure, ou dont un lot fait partir une commande ou un vol
  *     en retard) ;
  *   — « Détails » : Commandes (les exceptions d'abord) et Vols ;
- *   — la Période : la colonne « Unité » et la courbe de l'unité.
+ *   — la Période : la vue d'ensemble et la courbe de l'unité (évolution 39 ; avant, la colonne « Unité »).
  * Chaque capture est vérifiée (sa taille, ce qu'elle doit montrer, la page qui
  * tient sur la largeur) et gardée hors du dépôt : dans $ORY_CAPTURES s'il est
  * donné, sinon dans un dossier temporaire, dit à la fin. Aucune donnée de
@@ -98,12 +98,13 @@ const taillePng=f=>{const b=fs.readFileSync(f);assert.equal(b.toString('latin1',
     await F.retablirEquipe(page,court);
     await seuils(null);
 
-    // La Période : une semaine datée fictive, simulée ; la colonne Unité et la courbe.
+    // La Période : une semaine datée fictive, simulée ; la vue d'ensemble et sa courbe (évolution 39 ; avant, la colonne Unité
+    // et la courbe au-dessus du tableau).
     await F.importerVols(page,nav,ch.fichier,'semaine.csv',semaine());
     await nav.aller(page,'j-periode');await page.locator('#journee-periode [data-pv=lancer]').click();
     await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:120000});await attendre(400);
-    assert.equal(await page.locator('#journee-periode .pv-table thead th').nth(1).textContent(),'Unité',V+'la colonne Unité, juste après le jour');
-    assert.ok(await page.locator('#journee-periode .pvc-point').count()>=7,V+'la courbe');
+    assert.equal(await page.locator('#pv-periode .pv-vues [aria-pressed="true"]').getAttribute('data-vue'),'ensemble',V+'la vue d’ensemble d’abord');
+    assert.ok(await page.locator('#pv-periode svg.pvg-personnes circle.pvg-point').count()>=7,V+'la courbe');
     await capturer('periode');
     assert.deepEqual(errors,[],V+errors.join(' | '));
    }finally{ch.effacer();await ctx.close();}

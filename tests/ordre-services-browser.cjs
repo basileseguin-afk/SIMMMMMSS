@@ -1,6 +1,7 @@
 /* Correction 17 (b) — l'ordre des services dans la page (v1), sur l'unité et les
  * vols fictifs (tests/plan-rejoue-fictif.cjs) : le tableau de la Synthèse, les
- * groupes du planning des équipes et les colonnes de la page Période affichent
+ * groupes du planning des équipes et les rangées de « Par service » et le choix
+ * « Service » de « Jour par jour » dans la page Période (évolution 39) affichent
  * le même ordre, celui du module (moteur/ordre-services.js), tiré de tous les
  * chemins : aucun service ne s'affiche avant un service qui l'alimente ; les
  * services hors chemin sont à la fin. Aucune donnée de l'unité : tout est fictif. */
@@ -54,13 +55,17 @@ const troisJours=()=>{const [tete,...l]=F.volsCsv().trim().split('\n');return 'd
   assert.equal(await page.evaluate(()=>{const g=[...document.querySelectorAll('#at-planning .pg-groupe')];return g.findIndex(x=>x.classList.contains('pg-sans-lot'));}),
     await page.locator('#at-planning .pg-groupe.pg-sans-lot').count()?planning.length:-1,'en bas');
 
-  // 3. La page Période : les colonnes des services (leurs noms, ramenés à leurs identifiants).
+  // 3. La page Période : les rangées de « Par service » (évolution 39 ; avant, les colonnes du tableau), et le choix
+  //    « Service » de « Jour par jour ».
   await F.importerVols(page,nav,ch.fichier,'trois-jours.csv',troisJours());
   await nav.aller(page,'j-periode');await page.locator('#journee-periode [data-pv=lancer]').click();
   await page.waitForFunction(()=>Sim.periode.etat()==='a-jour',null,{timeout:120000});await attendre(400);
-  const periode=await page.evaluate(()=>{const noms=new Map(Sim.periode.resultat.bilan.services.map(s=>[s.nom,s.id]));
-    return [...document.querySelectorAll('#journee-periode .pv-table thead th')].map(th=>noms.get(th.textContent)).filter(Boolean);});
-  verifier('la page Période',periode);
+  await page.locator('#pv-periode .pv-vues [data-pv="vue"][data-vue="services"]').click();await attendre(200);
+  const periode=await page.evaluate(()=>[...document.querySelectorAll('#pv-periode .pv-services tbody tr[data-pv-service]:not(.pv-unite)')].map(tr=>tr.dataset.pvService));
+  verifier('la page Période, « Par service »',periode);
+  await page.locator('#pv-periode .pv-vues [data-pv="vue"][data-vue="jours"]').click();await attendre(200);
+  const choix=await page.evaluate(()=>[...document.querySelectorAll('#pv-service option')].map(o=>o.value).filter(Boolean));
+  assert.deepEqual(choix,periode,'la page Période, « Jour par jour » : le choix « Service », dans le même ordre');
 
   // Les trois pages : le même ordre pour les services qu'elles ont en commun.
   const commun=l=>l.filter(s=>synthese.includes(s)&&planning.includes(s)&&periode.includes(s));

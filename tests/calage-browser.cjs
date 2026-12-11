@@ -75,11 +75,14 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   const b3=await bilan(),w3=b3.joursTravail.find(w=>w.complet&&w.services.cuisine);
   assert.equal(w3.services.cuisine.heuresSupOfficeEncadrement,2*150,'5 h d’office par jour pour l’encadrement');
   assert.ok(w3.services.cuisine.heuresSupOffice>0,'l’équipe aussi');
+  // Évolution 39 : la mesure se choisit dans « Par service » ; un jour de la cuisine se lit dans la bulle de sa petite courbe.
+  await page.locator('#pv-periode .pv-vues [data-pv="vue"][data-vue="services"]').click();await attendre(150);
   await page.locator('#periode-mesure').selectOption('heuresSupOfficeEncadrement');await attendre(100);
-  // La colonne de la cuisine : à sa place dans l'ordre des chemins (correction 17 b), après la colonne « Unité » (correction 17 d).
-  const iCuisine=1+(await page.evaluate(()=>OrlyPeriodeVue.servicesOrdonnes(Sim.periode.resultat.bilan,Sim.periode.a.ordre).map(s=>s.id))).indexOf('cuisine');
+  const k3=b3.joursTravail.indexOf(w3);
+  const bulle=await page.locator('#pv-periode .pv-mini[data-service="cuisine"]').evaluate((c,k)=>{c.focus();c.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true}));
+    for(let i=0;i<k;i++)c.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));const t=c.querySelector(':scope > .pvg-bulle').textContent;c.blur();return t;},k3);
   // Une seule écriture du temps (évolution 15 d) : 300 minutes × personnes s'écrivent « 5 h 00 ».
-  assert.equal((await page.locator(`#journee-periode tr[data-pv-jour="${w3.date}"] td`).allInnerTexts())[iCuisine],'5 h 00');
+  assert.equal(bulle.replace(/^\S+ \d\d\/\d\d : /,''),'5 h 00');
   const x3=await T.lireClasseur(new Uint8Array(fs.readFileSync(await telecharger(()=>nav.exporterPeriode(page)))));
   assert.ok(x3.find(f=>f.nom==='Période').lignes[0].includes('Heures sup d’office de l’encadrement (min × pers.)'));
   assert.ok(x3.find(f=>f.nom==='Équipes').lignes[0].includes('Heures sup d’office (min × pers.)'));
