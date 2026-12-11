@@ -66,7 +66,7 @@ class FlowCenter{
    // Deux étapes faites à la chaîne par une même équipe : un seul bloc.
    groupes:()=>{const nom=id=>(fc.points.find(x=>x.owner===id&&x.service)||{}).label||id;
     return(fc.a.chaines?fc.a.chaines():[]).map(g=>({id:g.id,ids:[g.avant,g.service],
-     etiquettes:{[g.avant]:'à la chaîne → '+nom(g.service),[g.service]:'+ '+nom(g.avant)+' à la chaîne · '+g.commandes+(g.commandes>1?' commandes':' commande')},
+     etiquettes:{[g.avant]:'d’un bloc → '+nom(g.service),[g.service]:'+ '+nom(g.avant)+', d’un bloc · '+g.commandes+(g.commandes>1?' commandes':' commande')},
      titre:g.equipes.map(n=>'« '+n+' »').join(', ')+' : '+nom(g.avant)+' + '+nom(g.service)+' d’un bloc.'}));},
    relier:(de,vers)=>{const type=document.getElementById('fc-graphe-type').value;
     const flow={id:uid(),type,from:endpointId(de),to:endpointId(vers),enabled:true,label:''};

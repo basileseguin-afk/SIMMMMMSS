@@ -919,7 +919,7 @@
       'Effectif mini robot', 'Plafond plonge (u/h)', 'Permanent', 'Identifiant',
       'Vols en même temps', 'Pas avant départ (h)', 'Compagnies chargées', 'Vagues',
       'Chauffeurs long courrier', 'Chauffeurs court courrier', 'Plonge par vol', 'Vols par camion', 'Camions disponibles',
-      'À la chaîne avec', 'Ligne robot', 'Arrêts de la ligne',
+      'D’un bloc avec', 'Ligne robot', 'Arrêts de la ligne',
       'Ne travaille que si', 'Sinon, commandes à', 'Sinon, personnes à']];
     // Les postes de travail d'une équipe (banc d'essai de la version 1, renforts) : la colonne n'existe que si une équipe en a.
     const postes = etat.ateliers.some(a => Number.isInteger(a.personnesMax));
@@ -1060,7 +1060,7 @@
         'Horaires : l’heure de début de chaque équipe, et son jour (J le jour du départ, J-1 la veille).',
         '   Une équipe sans ligne ici garde son heure du site ; une nouvelle équipe commence à 06:00, jour J.',
         '   Pauses : « 10:00-10:15; 12:00-12:30 ». Présence vide : celle du réglage général.',
-        '   À la chaîne avec : une équipe qui fait AUSSI l’étape d’avant (ex. « PRÉPA » dans une équipe de Montage), pour ses',
+        '   D’un bloc avec : une équipe qui fait AUSSI l’étape d’avant (ex. « PRÉPA » dans une équipe de Montage), pour ses',
         '   commandes seulement : une personne dresse et passe le plat, l’autre monte. Seule, elle fait les deux ; à plusieurs,',
         '   le poste le plus lent donne le rythme. Vide : chaque étape a son équipe.',
         '   Ligne robot : « partagée » (défaut) — les robots d’un service tournent sur UNE ligne, un lot à la fois, matin et',
@@ -1269,10 +1269,10 @@
         // À la chaîne avec l'étape d'avant : un nom de service. Vide = chacune sa case.
         const chaine = String(o.a_la_chaine_avec ?? '').trim();
         if (chaine && !/^(non|aucun|aucune|-)$/i.test(chaine)) {
-          if (type !== 'manuel') throw new Error('« à la chaîne avec » : pour une équipe qui prépare seulement');
+          if (type !== 'manuel') throw new Error('« d’un bloc avec » : pour une équipe qui prépare seulement');
           const f = service(chaine);
-          if (!f) throw new Error('« à la chaîne avec » : service inconnu « ' + chaine + ' »');
-          if (f === sid) throw new Error('« à la chaîne avec » : un autre service que le sien');
+          if (!f) throw new Error('« d’un bloc avec » : service inconnu « ' + chaine + ' »');
+          if (f === sid) throw new Error('« d’un bloc avec » : un autre service que le sien');
           a.fusion = f;
         }
         if (type === 'robot') {
@@ -1870,7 +1870,7 @@
       ...(prevu ? ['   Ligne : … — avec une politique d’effectif (un calage gardé) : le simulé de la ligne, son prévu calé (le modèle appliqué au simulé)',
         '   et sa bande P10–P90 ; « Toute l’unité (prévu calé) » : toutes les lignes (sans calage : leur simulé), sa bande à σ = √Σσ².',
         '   Le calage : du ' + ((prevu.calage && prevu.calage.date) || '?').slice(0, 10) + (prevu.calage && prevu.calage.periode
-          ? ', appris du ' + prevu.calage.periode.debut + ' au ' + prevu.calage.periode.fin : '') + ' (à refaire si les temps par vol, les équipes ou la correspondance ont changé depuis).'] : []),
+          ? ', calculé du ' + prevu.calage.periode.debut + ' au ' + prevu.calage.periode.fin : '') + ' (à refaire si les temps par vol, les équipes ou la correspondance ont changé depuis).'] : []),
       '   Marge (min) : l’échéance moins la fin (négative : en retard). Effectif : calculé d’après le travail, ou saisi.',
       '   Passent d’un jour au suivant : le sale non lavé, le stock propre (boucle du matériel), et en « J+1 » les départs de la veille ;',
       '   pas encore les lots non finis, les retards ni les préparations d’avance.',

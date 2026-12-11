@@ -31,7 +31,7 @@ test('tous les classeurs, une ligne chacun (évolution 22 e) : ce qui s’import
     ['periode', 'Résultats de la période', [], ['geste:periode'], []],
     ['liens', 'Liens entre services', ['fc-import-button', 'fc-import'], ['fc-export'], []],
     // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans la page « Calage » ; un lien y mène.
-    ['apprentissage', 'Classeur d’apprentissage', ['lien:rg-calage'], [], ['geste:apprentissage-vide']]]);
+    ['apprentissage', 'Classeur des mois passés', ['lien:rg-calage'], [], ['geste:apprentissage-vide']]]);
   for (const c of F.CLASSEURS) assert.ok(c.note && c.note.length > 20, c.id + ' : une phrase dit ce qu’il contient');
   // Un bouton neuf a son identifiant, unique.
   const neufs = F.CLASSEURS.flatMap(c => ['importer', 'exporter', 'vide'].flatMap(s => (c[s] || []).filter(x => typeof x === 'object' && (x.declenche || x.geste)).map(x => x.id)));
@@ -70,7 +70,7 @@ test('poser, maj : sans page, rien ne casse', () => {
 
 test('évolution 32 (seconde moitié) : la rangée du classeur d’apprentissage ; il s’importe dans « Calage », ne s’exporte pas', () => {
   const c = F.CLASSEURS.find(x => x.id === 'apprentissage');
-  assert.equal(c.nom, 'Classeur d’apprentissage');
+  assert.equal(c.nom, 'Classeur des mois passés');   // évolution 45 (d) ; avant : « Classeur d’apprentissage »
   assert.equal(c.note, 'Les vols et les heures réelles de mois passés, pour le calage.');
   assert.deepEqual(c.importer, [{ lien: 'rg-calage', lieu: 'ajouter', id: 'fi-apprentissage-import', nom: 'Dans Calage →' }]);
   assert.deepEqual(c.vide, [{ geste: 'apprentissage-vide', id: 'fi-apprentissage-vide' }]);

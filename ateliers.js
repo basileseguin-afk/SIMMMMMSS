@@ -28,7 +28,8 @@
   const CHOIX_CHAINE = 'chaine-manuelle';
   const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
   /* Ce que dit le « title » de ses deux bornes : moins de douze mots chacun, ce que la borne fait à la chaîne. */
-  const AIDE_MIN_CHAINE = 'Sous ce nombre de personnes, la chaîne ne tourne pas.';
+  // Évolution 45 (b) : ses renforts comptent dans son minimum (décision du 10/12).
+  const AIDE_MIN_CHAINE = 'Sous ce nombre, renforts compris, la chaîne ne tourne pas.';
   const AIDE_POSTES_CHAINE = 'L’effectif calculé et les renforts s’arrêtent là ; vide : aucune limite.';
   const NOMS_DES_GENRES = { manuel: 'équipe qui prépare', [CHOIX_CHAINE]: 'chaîne manuelle', robot: 'robot', lavage: 'lavage (plonge)',
     dispo: 'mise à disposition', handling: 'handling (par vol)', appui: 'hors tunnel, hors chemin' };
@@ -52,6 +53,21 @@
   const clone = x => JSON.parse(JSON.stringify(x));
   /** Un pictogramme de icones.js (exporter, importer, annuler…), au lieu d'un caractère. */
   const pic = (nom, classe) => (root.OrlyIcones ? root.OrlyIcones.ico(nom, classe) : '');
+  /**
+   * La notification du handling mis en place (« Mettre en place le handling », « Passer au handling par vol », « L’ajouter
+   * aux N chemins… ») : une phrase juste dans chaque cas, en moins de 12 mots (évolution 43, PROMPT 46a d 1). Le geste
+   * « Passer au handling par vol » de « Contrôles » dit la même phrase que la carte du handling (évolution 45 d) ; avant,
+   * 18 mots (« … deviennent une seule équipe Handling, qui charge les vols ; ajoutée à N autres chemins. »).
+   * @param {{converties?:number, serviceCree?:boolean, cree?:boolean, chemins?:number}} r ce que rend `brancherHandling()`
+   */
+  function phraseDuHandling(r) {
+    const n = r.chemins || 0, aux = ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
+    if (r.converties) return r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient')
+      + ' une équipe Handling' + (n ? ', ajoutée' + aux : ' par vol.');
+    if (r.serviceCree) return 'Service et équipe Handling créés' + (n ? ', ajoutés' + aux : '.');
+    if (r.cree) return 'Équipe Handling créée' + (n ? ', ajoutée' + aux : '.');
+    return n ? 'Handling ajouté' + aux : 'Le handling est déjà sur chaque chemin.';
+  }
   /** « Trier par », dans « Détails › Commandes » (prompt 45b b) : les clés de resultats-vue.js `trier`, dans cet ordre. */
   const TRIS_REPAS = [['marge', 'marge'], ['avant', 'prête avant'], ['a', 'prête à'], ['nom', 'commande']];
   /** Une heure en 24 h (champs.js, étape 7) : un champ texte, plus le champ natif
@@ -1013,12 +1029,13 @@
 
     /**
      * Les deux bornes d'une chaîne manuelle (évolution 42), avec les mots du robot : « Minimum pour tourner » —
-     * obligatoire, vide et marqué « à saisir » tant qu'il ne l'est pas — et « Postes de travail », facultatifs.
+     * obligatoire, 1 au moins, vide et marqué « à saisir » tant qu'il ne l'est pas — et « Postes de travail », facultatifs.
+     * Un minimum de 0 venu d'une sauvegarde (évolution 45 a) se montre tel quel, marqué « à saisir » : il reste à compléter.
      */
     bornesDeLaChaine(a) {
       const min = Number.isInteger(a.personnesMin) ? a.personnesMin : null;
-      return `<label title="${AIDE_MIN_CHAINE}">Minimum pour tourner${avecUnite(`<input type="number" min="0" max="999" step="1" value="${min ?? ''}"
-            placeholder="à saisir" data-at-champ="personnesMin"${min === null ? ' class="at-a-saisir"' : ''}>`, 'pers.')}</label>
+      return `<label title="${AIDE_MIN_CHAINE}">Minimum pour tourner${avecUnite(`<input type="number" min="1" max="999" step="1" value="${min ?? ''}"
+            placeholder="à saisir" data-at-champ="personnesMin"${min === null || min < 1 ? ' class="at-a-saisir"' : ''}>`, 'pers.')}</label>
           <label title="${AIDE_POSTES_CHAINE}">Postes de travail${avecUnite(`<input type="number" min="1" max="999" step="1" value="${Number.isInteger(a.personnesMax) ? a.personnesMax : ''}" placeholder="sans limite" data-at-champ="personnesMax">`, 'pers.')}</label>`;
     }
 
@@ -1504,9 +1521,9 @@
       const a = this.state.ateliers.find(x => x.id === id);
       switch (quoi) {
         case 'handling-convertir': {
+          // Évolution 45 (d) : la phrase de la carte du handling (`phraseDuHandling`), en moins de 12 mots.
           const r = this.brancherHandling();
-          if (r) this.rendre(r.converties + (r.converties > 1 ? ' équipes de handling deviennent' : ' équipe de handling devient')
-            + ' une seule équipe Handling, qui charge les vols' + (r.chemins ? ' ; ajoutée à ' + r.chemins + (r.chemins > 1 ? ' autres chemins.' : ' autre chemin.') : '.'));
+          if (r) this.rendre(phraseDuHandling(r));
           return;
         }
         case 'chemin': return this.a.chemin ? this.a.chemin(data.classe, a ? a.service : '') : undefined;
@@ -1736,8 +1753,9 @@
             break;
           }
           case 'personnesMin': {
-            // Une chaîne manuelle (évolution 42) : son minimum est obligatoire, et saisi — ni vide, ni deviné.
-            if (estChaine(a) && !/^\s*\d{1,3}\s*$/.test(String(v))) throw new Error(String(v).trim() ? 'Minimum pour tourner : un nombre entier de personnes, 0 ou plus.' : 'Minimum pour tourner : à saisir, un nombre entier de personnes.');
+            // Une chaîne manuelle (évolution 42) : son minimum est obligatoire, et saisi — ni vide, ni deviné ; 1 au moins
+            // (évolution 45 a) : une chaîne qui tournerait à 0 personne n'a pas de sens.
+            if (estChaine(a) && !(/^\s*\d{1,3}\s*$/.test(String(v)) && parseInt(v, 10) >= 1)) throw new Error(String(v).trim() ? 'Minimum pour tourner : un nombre entier de personnes, 1 ou plus.' : 'Minimum pour tourner : à saisir, un nombre entier de personnes.');
             const n = Math.max(0, parseInt(v, 10) || 0);
             // Entre son minimum et ses postes de travail (évolution 21 b) : le minimum ne passe pas au-dessus.
             if (Number.isInteger(a.personnesMax) && n > a.personnesMax) throw new Error('Minimum pour tourner : au plus ses postes de travail (' + a.personnesMax + '). Augmentez-les d’abord, ou videz-les.');
@@ -3024,14 +3042,14 @@
         bilan = `<p class="mini-note at-fusion-bilan">${esc(nom(f))} ${min(pm)} + ${esc(nom(a.service))} ${min(mm)} de travail →
           <b>${Number.isFinite(d) ? min(d) : 'rien ne se fait sans personne'}</b>${n === 1 ? ' : seule, la personne fait les deux, l’un après l’autre'
             : k ? ` : ${k} au ${esc(nom(f))}, ${n - k} au ${esc(nom(a.service))} — le poste le plus lent donne le rythme` : ''}.</p>`;
-        if (seules.length) bilan += `<p class="mini-note">À la chaîne pour ${esc(enChaine.map(c => PC.etiquette(c)).join(', ') || 'aucune')} ;
+        if (seules.length) bilan += `<p class="mini-note">D’un bloc pour ${esc(enChaine.map(c => PC.etiquette(c)).join(', ') || 'aucune')} ;
           ${esc(nom(a.service))} seul pour ${esc(seules.map(c => PC.etiquette(c)).join(', '))} (leur chemin ne passe pas par ${esc(nom(f))}).</p>`;
         const ailleurs = this.state.ateliers.filter(x => x.service === f && x.id !== a.id && (x.lots || []).some(l => l.some(c => enChaine.includes(c))));
         if (ailleurs.length) bilan += `<p class="mini-note at-alerte">Encore dans ${ailleurs.map(x => '« ' + esc(x.nom) + ' »').join(', ')} : ces commandes y sont faites à part.
-          Rechoisissez « à la chaîne » pour les en retirer.</p>`;
+          Rechoisissez « Oui, avec ${esc(nom(f))} » pour les en retirer.</p>`;
       }
       return `<div class="at-fusion">
-        <label class="at-mode-dispo">À la chaîne avec l’étape d’avant ?<select data-at-champ="fusion" aria-label="Cette équipe fait-elle aussi l’étape d’avant, à la chaîne ?">
+        <label class="at-mode-dispo">Fait aussi l’étape d’avant ?<select data-at-champ="fusion" aria-label="Cette équipe fait-elle aussi l’étape d’avant, d’un bloc ?">
           <option value="" ${f ? '' : 'selected'}>Non — l’étape d’avant a sa propre équipe</option>
           ${[...avant].map(s => `<option value="${esc(s)}" ${s === f ? 'selected' : ''}>Oui, avec ${esc(nom(s))} : ${esc(nom(s))} + ${esc(nom(a.service))} dans cette équipe</option>`).join('')}</select></label>
         <span class="mini-note">Pour les commandes de cette équipe dont le chemin passe par cette étape (les autres : son étape seule) : une personne dresse et passe le plat, l’autre monte directement.
@@ -3224,7 +3242,7 @@
     }
   }
 
-  const api = { CentreAteliers, valider, vide, CLE };
+  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyAteliers = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

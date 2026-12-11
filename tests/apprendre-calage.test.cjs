@@ -271,6 +271,9 @@ test('l’outil rend le calage de la chaîne d’aujourd’hui (simuler-periode 
     // Le modèle vide : il se relit sans erreur, sans aucun mois.
     const m = lancer('apprendre-calage.cjs', '--modele', f('modele.xlsx'));
     assert.equal(m.status, 0, m.stderr);
+    // Évolution 45 (d) : le « classeur des mois passés » (avant : « classeur standard d’apprentissage »).
+    assert.equal(m.stderr.trim(), 'Modèle du classeur des mois passés : ' + f('modele.xlsx') + '.');
+    assert.match(lancer('apprendre-calage.cjs').stderr, /--modele classeur-mois-passes\.xlsx/);
     assert.equal(lancer('apprendre-calage.cjs', f('sauvegarde.json'), f('modele.xlsx'), '--correspondance', f('correspondance.json')).status, 1);
     assert.equal(lancer('apprendre-calage.cjs', f('sauvegarde.json')).status, 2, 'un fichier manque : l’usage');
   } finally { fs.rmSync(dossier, { recursive: true, force: true }); }

@@ -49,3 +49,28 @@ test('le code d’avant (la version 2) lit une sauvegarde d’après sans erreur
   const relue = A.valider(JSON.parse(JSON.stringify(lu))).ateliers[0];
   assert.deepEqual(['tapis' in relue, 'personnesMin' in relue], [false, false]);
 });
+
+/* ---- évolution 45 (a) : une sauvegarde qui porte un minimum de 0 -------------------------------------------------------- */
+
+test('évolution 45 (a) : une sauvegarde qui porte un minimum de 0 se lit sans erreur ; la chaîne est à compléter, rien n’est écrit', () => {
+  const F = require('./plan-rejoue-fictif.cjs'), J = require('../moteur/journee.js'), UI = require('../ui-model.js'), AV = require('../avis.js');
+  const s = F.sauvegardeFictive(), mo = s.contenu['ory-ateliers-v1'].ateliers.find(a => a.id === 'mo');
+  Object.assign(mo, { tapis: true, personnesMin: 0 });
+  const texte = JSON.stringify(s);
+  // Lue : la validation la garde telle quelle — ni défaut, ni 1 à la place du 0.
+  const lu = A.valider(JSON.parse(texte)['contenu']['ory-ateliers-v1']);
+  const c = lu.ateliers.find(a => a.id === 'mo');
+  assert.deepEqual([c.type, c.tapis, c.personnesMin], ['manuel', true, 0]);
+  assert.deepEqual(A.valider(JSON.parse(JSON.stringify(lu))), lu, 'relue telle quelle');
+  // Sa journée se calcule ; le point « à compléter » est celui d'une chaîne sans minimum.
+  const args = J.argumentsDeLaJournee(JSON.parse(texte), UI.parseFlights(F.volsCsv(), { eta: true, spmlParCabine: true, date: true }));
+  const r = P.simuler(args);
+  assert.equal(r.ok, true);
+  const avis = r.anomalies.filter(x => x.atelier === 'mo' && /^chaine-|^personnesMin$/.test(x.code));
+  assert.deepEqual(avis.map(x => [x.code, AV.niveauDuCode(x.code)]), [['chaine-minimum', 'corriger']]);
+  // Sans borne, la journée de l'équipe qui prépare.
+  const sansChaine = JSON.parse(texte); Object.assign(sansChaine.contenu['ory-ateliers-v1'].ateliers.find(a => a.id === 'mo'), { tapis: undefined, personnesMin: undefined });
+  const r0 = P.simuler(J.argumentsDeLaJournee(JSON.parse(JSON.stringify(sansChaine)), UI.parseFlights(F.volsCsv(), { eta: true, spmlParCabine: true, date: true })));
+  assert.equal(JSON.stringify(r.lots), JSON.stringify(r0.lots));
+  assert.equal(JSON.stringify(args.ateliers.find(a => a.id === 'mo').personnesMin), '0', 'le calcul reçoit le 0 tel quel');
+});

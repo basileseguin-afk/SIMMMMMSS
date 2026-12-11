@@ -18,7 +18,7 @@ const sources = () => ({
   ],
   fantomes: [{ id: 'vieux', nom: 'Vieux service', cases: 2, chemins: 1 }],
   liens: [
-    { texte: 'Quais ne livre à personne. Normal en bout de chaîne.', grave: false },
+    { texte: 'Quais ne livre à personne. Normal en fin de chemin.', grave: false },
     { texte: 'Magasin fournit sans avoir d’équipe.', grave: true }
   ],
   etapes: [

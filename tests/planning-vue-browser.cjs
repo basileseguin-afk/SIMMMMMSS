@@ -84,8 +84,8 @@ const DU_JOUR=new Set(R.ateliers.filter(a=>(a.jour||0)===jour).flatMap(a=>a.lots
     await page.locator('[data-pg-zoom="chaine"]').click();await attendre();
     e=await etat();
     const chaine=(e.largeur-e.noms-2)/((B.t1-B.t0)/60);
-    assert.ok(Math.abs(await pxHeure()-chaine)<0.01,V+'« Toute la chaîne » : '+chaine.toFixed(2)+' px par heure');
-    assert.equal(e.gauche,0,V+'toute la chaîne se voit');
+    assert.ok(Math.abs(await pxHeure()-chaine)<0.01,V+'« Tous les jours » : '+chaine.toFixed(2)+' px par heure');
+    assert.equal(e.gauche,0,V+'tous les jours se voient');
     assert.equal(e.periode,PV.periode(B.t0,B.t1),V+'de la première à la dernière minute');
     const molette=async(dy)=>{const b=await page.locator('#at-planning .pg-cadre').boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
       await page.keyboard.down('Control');await page.mouse.wheel(0,dy);await page.keyboard.up('Control');await attendre();};

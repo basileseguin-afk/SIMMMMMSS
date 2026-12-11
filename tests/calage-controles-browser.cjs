@@ -59,19 +59,20 @@ function classeur(dossier){
   /* ==== 1. « Fichiers » : la rangée du classeur d'apprentissage (vue « Classeurs Excel », PROMPT 45c g) ==== */
   await nav.classeurs(page);
   const rangee=page.locator('#fi-classeurs tr[data-classeur="apprentissage"]');
-  assert.equal(net(await rangee.locator('th').innerText()),'Classeur d’apprentissage Les vols et les heures réelles de mois passés, pour le calage.');
+  assert.equal(net(await rangee.locator('th').innerText()),'Classeur des mois passés Les vols et les heures réelles de mois passés, pour le calage.');
   assert.equal(await page.locator('#fi-classeurs tbody tr').last().getAttribute('data-classeur'),'apprentissage','la dernière rangée');
   const lien=rangee.locator('td[data-fi-sens="importer"] button');
   assert.equal(await lien.count(),1);
   assert.equal(net(await lien.innerText()),'Dans Calage →');
-  assert.equal(await lien.getAttribute('aria-label'),'Importer dans Calage : Classeur d’apprentissage');
+  assert.equal(await lien.getAttribute('aria-label'),'Importer dans Calage : Classeur des mois passés');
   assert.equal(await lien.getAttribute('class'),'lien-discret','il garde son allure de lien');
   assert.equal(net(await rangee.locator('td[data-fi-sens="exporter"]').innerText()),'sans objet');
   const vide=rangee.locator('td[data-fi-sens="vide"] button');
-  assert.equal(await vide.getAttribute('aria-label'),'Classeur vide : Classeur d’apprentissage');
+  assert.equal(await vide.getAttribute('aria-label'),'Classeur vide : Classeur des mois passés');
   // Classeur vide : le modèle, le même que celui de la page « Calage ».
   const modele=await telecharger(()=>vide.click());
-  assert.equal(modele.nom,'classeur-apprentissage.xlsx');
+  // Évolution 45 (d) : « Classeur des mois passés » (avant : classeur-apprentissage.xlsx).
+  assert.equal(modele.nom,'classeur-mois-passes.xlsx');
   const attendu=(await T.lireClasseur(T.ecrireClasseur(MA.modele()))).map(x=>({nom:x.nom,lignes:x.lignes}));
   assert.deepEqual(await feuilles(modele.f),attendu,'le classeur vide : le modèle');
   // « Dans Calage → » : la page « Calage », le panneau « Ajouter des mois » ouvert.

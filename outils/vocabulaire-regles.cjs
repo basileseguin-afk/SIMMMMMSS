@@ -77,7 +77,11 @@ const generales = [
   [mot('cases'), 'équipes'],
   [mot('Cases'), 'Équipes'],
   [mot('case'), 'équipe'],
-  [mot('Case'), 'Équipe']
+  [mot('Case'), 'Équipe'],
+  // ---- « à la chaîne » → « d’un bloc » (évolution 45 c) : deux étapes faites par une même équipe. « Chaîne » ne garde que
+  //      le sens de la chaîne manuelle. Après un nom (« + Prépa à la chaîne »), une virgule : règles du fichier. ----
+  [groupe('à la chaîne'), 'd’un bloc'],
+  [groupe('À la chaîne'), 'D’un bloc']
 ];
 
 /* Les règles propres à un module : [extrait exact du texte d'une chaîne, son remplacement]. Elles passent avant les règles
@@ -90,6 +94,11 @@ const parFichier = {
     ['Ses équipes : une case par compagnie', 'Ses équipes : une par compagnie'],
     ['une case vide (+) l’y fait passer', 'une cellule vide (+) l’y fait passer'],
     ['ex. Atelier APM', 'ex. Découpe'],
+    // Évolution 45 (c) : « Prépa + Montage, d’un bloc ».
+    ['title="Fait d’un bloc, à la chaîne, par une même équipe"', 'title="Deux étapes faites d’un bloc, par une même équipe"'],
+    [' à la chaîne</i>', ', d’un bloc</i>'],
+    [' à la chaîne</span>', ', d’un bloc</span>'],
+    [' à la chaîne · ', ', d’un bloc · '],
     ['Chemins › Flux de production', 'L’unité › Chemins'],
     ['Ouvrir les flux de production', 'Ouvrir les chemins de production']
   ],
@@ -102,7 +111,10 @@ const parFichier = {
     ['une seule case par poste, qui sert toutes les commandes à la fois, comme une boutique', 'une mise à disposition : une seule équipe par poste, pour toutes les commandes à la fois'],
     ['aria-label="Case de ', 'aria-label="Équipe de '],
     [' : sa case">', ' : son équipe">'],
-    ['aria-label="Fermer la case"', 'aria-label="Fermer"']
+    ['aria-label="Fermer la case"', 'aria-label="Fermer"'],
+    // Évolution 45 (c) : « + Prépa, d’un bloc » ; le champ de la fiche d'une équipe est « Fait aussi l’étape d’avant ? ».
+    ['= à la chaîne', ', d’un bloc'],
+    ['décochez « à la chaîne » dans cette case.', 'choisissez « Non » à « Fait aussi l’étape d’avant ? » dans cette équipe.']
   ],
   'reglages.js': [
     ['Changer une case donne à cette compagnie × classe sa valeur propre', 'Changer une cellule donne à cette compagnie × classe sa valeur propre'],
@@ -153,7 +165,10 @@ const parFichier = {
   ],
   'flow-center.js': [
     ['Créez des ateliers de travail', 'Créez des équipes'],
-    ['le graphe ne porte donc aucun parcours', 'le graphe ne porte donc aucun chemin']
+    ['le graphe ne porte donc aucun parcours', 'le graphe ne porte donc aucun chemin'],
+    // Évolution 45 (c) : « d’un bloc » (ce module ne prend pas les règles générales).
+    ['à la chaîne → ', 'd’un bloc → '],
+    [' à la chaîne · ', ', d’un bloc · ']
   ],
   // « Comparer deux essais » : le total des heures travaillées dans la journée n'est pas un temps par vol.
   'comparaison.js': [
@@ -191,7 +206,9 @@ const parFichier = {
     ['les heures de travail qu’un atelier fixe pour une compagnie × classe', 'les heures qu’une équipe fixe pour une compagnie × classe'],
     ['à la place du barème. Absente = le barème.', 'à la place de ses temps par vol. Absente = ses temps par vol.'],
     ['Ouverte comme une boutique : Permanent = oui', 'Ouverte de … à … : Permanent = oui'],
-    ['PROTOTYPE — barème non calibré', 'PROTOTYPE — temps par vol non calibrés']
+    ['PROTOTYPE — barème non calibré', 'PROTOTYPE — temps par vol non calibrés'],
+    // Évolution 45 (d) : le calage gardé de l'export de « Période » est « calculé du … au … » (les mots de « Calage »).
+    [', appris du ', ', calculé du ']
   ]
 };
 
