@@ -3,8 +3,9 @@
  *   1. sans liste des compagnies (la liste ôtée de la sauvegarde fictive) : la fiche porte « Retirer du programme » et dit
  *      ce qu'il fait en moins de douze mots ; pas « Ôter de la liste ». Chaque commande de « Détails › Commandes »
  *      s'ouvre par son nom et se retire depuis sa fiche : elle quitte « Détails › Commandes », passe aux « Retirées du
- *      programme », et plus aucune équipe ne la prépare. La première : « Annuler » la rend, avec ses préparations ; retirée
- *      de nouveau, ↶ la rend et ↷ la retire. Puis chacune se remet depuis « Chemins ». Une commande ajoutée sans vol
+ *      programme », et plus aucune équipe ne la prépare. La première : sa notification la nomme, en moins de douze mots
+ *      (« ZEN · Économie retirée du programme. », évolution 43 d) ; son « Annuler » la rend, avec ses préparations ;
+ *      retirée de nouveau, ↶ la rend et ↷ la retire, Ctrl+Z et Ctrl+Maj+Z aussi. Puis chacune se remet depuis « Chemins ». Une commande ajoutée sans vol
  *      (ZEN · Économie) quitte les commandes ajoutées, comme avant le prompt 45b : ↶ la rend ;
  *   2. avec la liste : deux gestes, chacun dit ce qu'il fait en moins de douze mots ; « Retirer du programme » la sort de
  *      la liste et coupe ses préparations ; « Ôter de la liste » la sort de la liste, ses équipes la gardent ; ↶ défait
@@ -64,7 +65,13 @@ async function sansListe(page) {
   assert.equal(await page.locator('#mu-commandes .cf').count(), 0, 'la fiche se ferme');
   assert.deepEqual(await retirees(page), avec([premiere]));
   assert.deepEqual(await equipesDe(page, premiere), [], 'plus aucune équipe ne la prépare');
-  await page.locator('#notifs .notif').filter({ hasText: premiere + ' retirée' }).locator('.notif-annuler').click(); await attendre(page, 500);
+  // Évolution 43 (PROMPT 46a d 2) : la notification dit ce qui vient d'être fait, par le nom de la commande, en moins de
+  // 12 mots ; « Annuler » reste.
+  const lib = await page.evaluate(i => MoteurProduction.libelleClasse(i), premiere);
+  const notif = page.locator('#notifs .notif').filter({ hasText: lib + ' retirée du programme.' });
+  assert.equal(await notif.count(), 1, 'la notification : « ' + lib + ' retirée du programme. »');
+  assert.ok(mots(await notif.locator('.notif-texte').textContent()) < 12, 'la notification tient en moins de douze mots');
+  await notif.locator('.notif-annuler').click(); await attendre(page, 500);
   assert.deepEqual(await retirees(page), deja, '« Annuler » la rend');
   assert.deepEqual(await equipesDe(page, premiere), equipes, 'avec ses préparations');
   fiche = await ouvrirFiche(page, premiere);
@@ -73,6 +80,12 @@ async function sansListe(page) {
   assert.deepEqual([await retirees(page), await equipesDe(page, premiere)], [deja, equipes], '↶ la rend, avec ses préparations');
   await page.locator('#btn-retablir').click(); await attendre(page, 500);
   assert.deepEqual(await retirees(page), avec([premiere]), '↷ la retire');
+  // Ctrl+Z la rend aussi, Ctrl+Maj+Z la retire (évolution 43 d, tests 3).
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('Control+z'); await attendre(page, 500);
+  assert.deepEqual([await retirees(page), await equipesDe(page, premiere)], [deja, equipes], 'Ctrl+Z la rend, avec ses préparations');
+  await page.keyboard.press('Control+Shift+z'); await attendre(page, 500);
+  assert.deepEqual(await retirees(page), avec([premiere]), 'Ctrl+Maj+Z la retire');
   // Chacune des autres, depuis sa fiche. Une commande ajoutée (sans vol) quitte les commandes ajoutées : ↶ la rend.
   const ajoutees = await page.evaluate(() => (Sim.ateliers.state.ajoutees || []).map(c => MoteurProduction.idClasse(c.cie, c.cabine)));
   for (const id of ids.slice(1)) {

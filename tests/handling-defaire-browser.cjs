@@ -113,9 +113,31 @@ async function avecService(page) {
   const apres = await lire(page), n = await notification(page);
   if (apres.plan !== depart.plan || apres.pasDuPlan !== depart.pasDuPlan || apres.services !== depart.services) rate.push('avec son service : le plan a changé');
   if (apres.handling.join() !== 'quais') rate.push('avec son service : l’équipe n’est pas dans son service (' + apres.handling.join() + ')');
-  if (!n || n.texte !== 'Équipe Handling créée ajouté à 2 chemins.') rate.push('avec son service, notification : ' + JSON.stringify(n));
+  // Évolution 43 (PROMPT 46a d 1) : une phrase juste (avant : « Équipe Handling créée ajouté à 2 chemins. »).
+  if (!n || n.texte !== 'Équipe Handling créée, ajoutée à 2 chemins.') rate.push('avec son service, notification : ' + JSON.stringify(n));
   await bouton(page, 'btn-annuler'); await comme(page, depart, 'avec son service, ↶', rate);
   await bouton(page, 'btn-retablir'); await comme(page, apres, 'avec son service, ↷', rate);
+  return rate;
+}
+
+/** 3. La notification, dans chaque cas que rend `brancherHandling` : une phrase juste, en moins de 12 mots (évolution 43,
+ *  PROMPT 46a d 1). */
+const PHRASES = [
+  [{ converties: 2, chemins: 3 }, '2 anciennes équipes deviennent une équipe Handling, ajoutée à 3 chemins.'],
+  [{ converties: 1, chemins: 1 }, '1 ancienne équipe devient une équipe Handling, ajoutée à 1 chemin.'],
+  [{ converties: 2, chemins: 0 }, '2 anciennes équipes deviennent une équipe Handling par vol.'],
+  [{ serviceCree: true, cree: true, chemins: 2 }, 'Service et équipe Handling créés, ajoutés à 2 chemins.'],
+  [{ serviceCree: true, cree: true, chemins: 0 }, 'Service et équipe Handling créés.'],
+  [{ cree: true, chemins: 1 }, 'Équipe Handling créée, ajoutée à 1 chemin.'],
+  [{ cree: true, chemins: 0 }, 'Équipe Handling créée.'],
+  [{ cree: false, chemins: 4 }, 'Handling ajouté à 4 chemins.'],
+  [{ cree: false, chemins: 0 }, 'Le handling est déjà sur chaque chemin.']];
+async function phrases(page) {
+  const rate = [], dites = await page.evaluate(l => l.map(r => Sim.phraseDuHandling(r)), PHRASES.map(x => x[0]));
+  PHRASES.forEach(([r, attendue], i) => {
+    if (dites[i] !== attendue) rate.push('notification ' + JSON.stringify(r) + ' : « ' + dites[i] + ' »');
+    if (dites[i].split(' ').length > MOTS_AU_PLUS) rate.push('notification ' + JSON.stringify(r) + ' : plus de ' + MOTS_AU_PLUS + ' mots');
+  });
   return rate;
 }
 
@@ -131,12 +153,13 @@ async function principal() {
         await page.waitForFunction(() => window.Sim && Sim.ateliers && Sim.ateliers.resultat && Sim.editor);
         await page.waitForSelector('#vols-handling [data-vh-action="brancher"]');
         rate.push(...await essai(page));
+        if (essai === sansService) rate.push(...await phrases(page));
       } finally { await site.effacer(); }
     }
     if (rate.length) console.log('ÉCHECS (' + rate.length + ')\n- ' + rate.join('\n- '));
     assert.deepEqual(rate, [], '« Mettre en place le handling » se défait en entier, service créé compris');
     assert.deepEqual(erreurs, [], 'aucune erreur de page');
-    console.log('handling-defaire-browser : ok (service créé : ↶, ↷, Ctrl+Z, Ctrl+Maj+Z, « Annuler » ; notification en moins de 12 mots ; avec son service, le plan n’est pas touché)');
+    console.log('handling-defaire-browser : ok (service créé : ↶, ↷, Ctrl+Z, Ctrl+Maj+Z, « Annuler » ; notification juste, en moins de 12 mots, dans chaque cas ; avec son service, le plan n’est pas touché)');
   } finally { await browser.close(); }
 }
 principal().catch(e => { console.error(e.message.split('\n')[0] + (process.env.PILE ? '\n' + e.stack : '')); process.exit(1); });

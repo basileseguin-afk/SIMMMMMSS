@@ -5458,18 +5458,30 @@ function allerAuHandling() {
   box.scrollIntoView({ block: 'start' });
   box.focus({ preventScroll: true });
 }
+/**
+ * La notification du handling mis en place (« Mettre en place le handling », « Passer au handling par vol », « L’ajouter
+ * aux N chemins… ») : une phrase juste dans chaque cas, en moins de 12 mots (évolution 43, PROMPT 46a d 1). Avant, une
+ * équipe créée dans un service qui existait disait « Équipe Handling créée ajouté à 2 chemins. ».
+ * @param {{converties?:number, serviceCree?:boolean, cree?:boolean, chemins?:number}} r ce que rend
+ *   `Sim.ateliers.brancherHandling()`
+ */
+function phraseDuHandling(r) {
+  const n = r.chemins || 0, aux = ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
+  if (r.converties) return r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient')
+    + ' une équipe Handling' + (n ? ', ajoutée' + aux : ' par vol.');
+  if (r.serviceCree) return 'Service et équipe Handling créés' + (n ? ', ajoutés' + aux : '.');
+  if (r.cree) return 'Équipe Handling créée' + (n ? ', ajoutée' + aux : '.');
+  return n ? 'Handling ajouté' + aux : 'Le handling est déjà sur chaque chemin.';
+}
 function initHandlingVols() {
   const box = document.getElementById('vols-handling'); if (!box) return;
   box.addEventListener('click', e => {
     const b = e.target.closest('[data-vh-action]'); if (!b) return;
     if (b.dataset.vhAction === 'brancher') {
       // Évolution 41 (PROMPT 45g b) : un seul geste, un seul pas, le service créé compris (`unGeste`) ; la notification dit
-      // que le service a été créé, quand il l'a été (règle 23 : moins de 12 mots).
-      const r = unGeste(() => Sim.ateliers.brancherHandling()), aux = n => ' à ' + n + (n > 1 ? ' chemins.' : ' chemin.');
-      if (r) toast(r.converties ? r.converties + (r.converties > 1 ? ' anciennes équipes deviennent' : ' ancienne équipe devient') + ' une équipe Handling par vol'
-          + (r.chemins ? ', ajoutée à ' + r.chemins + (r.chemins > 1 ? ' autres chemins.' : ' autre chemin.') : '.')
-        : r.serviceCree ? 'Service et équipe Handling créés' + (r.chemins ? ', ajoutés' + aux(r.chemins) : '.')
-        : (r.cree ? 'Équipe Handling créée' : 'Handling') + ' ajouté' + (r.chemins ? aux(r.chemins) : '.'));
+      // que le service a été créé, quand il l'a été (`phraseDuHandling`).
+      const r = unGeste(() => Sim.ateliers.brancherHandling());
+      if (r) toast(phraseDuHandling(r));
       renderFlights();
     } else if (b.dataset.vhAction === 'regler') {
       // La fiche de l'équipe, dans « Services et équipes » (évolution 22 b) : elle ne se règle que là.
@@ -5603,6 +5615,8 @@ Sim.cfg = CFG;
 Sim.winrest = { regles:reglesWinrest, enregistrer:enregistrerReglesWinrest };
 // Les seuils d'alerte et les réponses de la journée (évolution 15 a) : lus validés, enregistrés validés.
 Sim.seuils = { lire:seuilsAlerte, enregistrer:enregistrerSeuils };
+// La notification du handling mis en place (évolution 43 d) : les tests en lisent chaque cas.
+Sim.phraseDuHandling = phraseDuHandling;
 Sim.reponses = reponsesDuJour;
 // Les réponses des deux essais retenus dans « Comparer deux essais » ({ A, B }), ou null : pour la feuille « Réponses » (évolution 15 e).
 Sim.essais = essaisRetenus;
