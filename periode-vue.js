@@ -747,7 +747,7 @@
             + p(`« Jour par jour » : un clic sur un jour, ou Entrée, ouvre son détail ici : par équipe et par compagnie, et sa journée de vols${
               m && m.page ? ', dans la page Planning (sa charge, puis le planning des équipes)' : ''}.`)
             + p('« Avant et après calage » : ce que le calage utilisé change, jour par jour et par groupe, et son verdict sur vos mois passés.'))
-          + (L && L.calage ? bloc('Les deux nombres de personnes', DEUX_NOMBRES.map(t => p(esc(t))).join('')) : '')
+          + (L && L.calage ? bloc('Les deux nombres de personnes', deuxNombres(L.couverture).map(t => p(esc(t))).join('')) : '')
           + (L && !L.calage && this.reelSansCalage() ? bloc('Le calcul et le réel des mois passés', p(esc(CALCUL_ET_REEL))) : '')
           + bloc('Les courbes', p('Les flèches gauche et droite lisent un jour ; la bulle dit ses valeurs.'))
           + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : p('Le choix « Mesure » de « Par service » change la petite courbe, la moyenne et le jour le plus chargé.')) : '') };
@@ -791,6 +791,13 @@
   const DEUX_NOMBRES = [
     '« D’après les heures réelles » compte ce que « Personnes » ne compte pas : pour chaque groupe de rôles du calage, la formule apprise sur les heures réelles de vos mois passés, appliquée au travail calculé de ses services, en ETP ; l’encadrement et les chauffeurs quand un groupe les relie ; les groupes hors simulation, comme les mois passés.',
     'Il ne compte pas, lui, les services qu’aucun groupe ne relie, ni ce que les personnes des équipes ajoutent à leur charge en ETP.'];
+  /**
+   * Le bloc « Les deux nombres de personnes », pour un calage (`c` : PL.couverture(…)) : avec un calage partiel, la
+   * seconde phrase nomme les services qu'aucun groupe ne relie, trois au plus, puis « et N autres » (évolution 44 d).
+   */
+  const deuxNombres = c => (c && c.partiel && c.manquent && c.manquent.length
+    ? [DEUX_NOMBRES[0], 'Il ne compte pas, lui, les services qu’aucun groupe ne relie (ici : ' + PL().manquentEnMots(c.manquent) + '), ni ce que les personnes des équipes ajoutent à leur charge en ETP.']
+    : DEUX_NOMBRES);
 
   /**
    * Derrière le « ? », sans calage utilisé, quand la courbe du calcul et du réel des mois passés est là (évolution 44 b 4) :
