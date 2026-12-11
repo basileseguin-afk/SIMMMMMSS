@@ -236,7 +236,8 @@ function ouvrirVols() {
   try { Sim.jourVols = localStorage.getItem(CLE_JOUR_VOLS) || null; } catch (e) { Sim.jourVols = null; }
 }
 /** Le nom des vols chargés, tel que les exports le disent : les vols d'exemple y gardent leur nom d'avant. */
-function nomDesVols(entree) { return !entree ? 'Aucun vol' : entree.source === 'exemple' ? 'Jeu de démonstration' : entree.fichier; }
+// Les vols d'exemple se nomment ainsi dans les exports aussi (évolution 43 a : « Jeu de démonstration » avant).
+function nomDesVols(entree) { return !entree ? 'Aucun vol' : entree.source === 'exemple' ? 'Vols d’exemple' : entree.fichier; }
 /** Le même, tel que la page le dit : « Vols d'exemple » (évolution 30 b). */
 function titreDesVols() { return programmeDExemple() ? 'Vols d’exemple' : dataSource; }
 /** Le jour affiché se garde : à l'ouverture suivante, la page le reprend s'il est encore dans le programme. */
@@ -4595,8 +4596,12 @@ function renderReglageSeuils(force){
  * (vols-page.js) : le modèle CSV, le CSV daté, le classeur des vols, ou l'export de l'ERP ; le compte rendu dit
  * lequel, et un format inconnu est refusé en le disant. La lecture reste celle d'avant : moteur/journee.js pour
  * le programme, moteur/import-flights.js pour l'export. */
-const lireTexteDuFichier=f=>new Promise((ok,ko)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);
-  rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f);});
+// Le texte d'un CSV : en UTF-8, sinon (un caractère illisible) en Windows-1252, ce qu'Excel écrit d'un CSV ; comme
+// OrlyVolsMots.lireTexte pour les outils (évolution 43 a : les en-têtes du métier ont des accents).
+const lireTexteDuFichier=f=>new Promise((ok,ko)=>{
+  const lire=(codage,suite)=>{const rd=new FileReader();rd.onload=()=>suite(rd.result);
+    rd.onerror=()=>ko(new Error('Lecture du fichier impossible. Aucune donnée remplacée.'));rd.readAsText(f,codage);};
+  lire('utf-8',t=>(t.includes('\uFFFD')?lire('windows-1252',ok):ok(t)));});
 async function importVols(e) {
   const file=e.target.files[0];if(!file)return;
   const report=document.getElementById('import-report');
@@ -4762,7 +4767,7 @@ async function importWinrest(file,feuilles,reconnu){
     }
     reglesDeLaLecture=reglesImportBrutes();
     direImport(report,reconnu,entree,data);
-  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+err.message);}
+  }catch(err){fail(reconnu+'\nExport de l’ERP non importé : '+(window.OrlyWinrestVue?OrlyWinrestVue.motsDuMetier(err.message):err.message));}
 }
 async function telechargerRapportWinrest(){
   if(!rapportWinrest)return;
@@ -5549,14 +5554,13 @@ function initWorkbench() {
     Sim.volsGroupe=b.dataset.vfFiltre;document.getElementById('flight-search').value='';renderFlights();
     const n=document.querySelector('#vols-frise [data-vf-filtre="'+Sim.volsGroupe+'"]');if(n)n.focus({preventScroll:true});});
   document.getElementById('csv-template').addEventListener('click',()=>{
-    const content='vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\nDEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\nDEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
+    // Les modèles CSV s'écrivent aux mots du métier (évolution 43 a, vols-mots.js).
+    const content=OrlyVolsMots.modeleCsv(false);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   // Le modèle daté (évolution 10) : deux jours fictifs, la date en première colonne.
   document.getElementById('csv-template-date').addEventListener('click',()=>{
-    const content='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML\n'
-      +'2026-11-02,DEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3\n2026-11-02,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n'
-      +'2026-11-03,DEMO001,DEMO,A320,DEP,12:00,,0,0,90,4,2\n2026-11-03,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0\n';
+    const content=OrlyVolsMots.modeleCsv(true);
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.download='modele-vols-dates.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   });
   document.getElementById('vols-exemple').addEventListener('click',chargerLesVolsDExemple);

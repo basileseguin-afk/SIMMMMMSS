@@ -11,6 +11,8 @@ const T = require('../tableur.js');
 const EX = require('./export-fictif.cjs');
 
 const ENTETES = ['date', 'secteur', 'rôle', 'heures réalisées titulaires', 'heures réalisées intérim', 'heures supp titulaires', 'heures supp intérim'];
+// Évolution 43 (a) : le modèle écrit les en-têtes avec une majuscule en tête ; ceux d'avant, en minuscules, se lisent encore.
+const ENTETES_METIER = ENTETES.map(c => c.charAt(0).toUpperCase() + c.slice(1));
 const VOLS = [['date', 'vol_id', 'compagnie', 'type_avion', 'sens', 'heure_std', 'heure_sta', 'nb_BC', 'nb_PC', 'nb_YC', 'nb_CREW', 'nb_SPML'],
   ['2031-03-02', 'ZX101', 'Compagnie fictive', 'A320', 'DEP', '07:10', '', 0, 0, 150, 6, 2],
   ['2031-03-02', 'ZX102', 'Compagnie fictive', 'A320', 'RET', '', '12:40', 0, 0, 140, 6, 0],
@@ -27,9 +29,9 @@ test('le modèle se relit vide sans erreur : « Lisez-moi », puis « Vols » et
   const feuilles = await T.lireClasseur(T.ecrireClasseur(MA.modele()));
   assert.deepEqual(feuilles.map(f => f.nom), ['Lisez-moi', 'Vols', 'Heures']);
   assert.deepEqual(feuilles[1].lignes, [MA.COLONNES_VOLS], 'aucun exemple dans la feuille « Vols »');
-  assert.deepEqual(feuilles[2].lignes, [ENTETES], 'aucun exemple dans la feuille « Heures »');
+  assert.deepEqual(feuilles[2].lignes, [ENTETES_METIER], 'aucun exemple dans la feuille « Heures »');
   const texte = feuilles[0].lignes.map(l => l[0] || '').join('\n');
-  for (const c of ENTETES.slice(1)) assert.ok(texte.includes(c + ' :'), 'le Lisez-moi dit la colonne « ' + c + ' »');
+  for (const c of ENTETES_METIER.slice(1)) assert.ok(texte.includes(c + ' :'), 'le Lisez-moi dit la colonne « ' + c + ' »');
   assert.match(texte, /Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp\./);
   assert.match(texte, /inventé/, 'son exemple se dit inventé');
   assert.doesNotMatch(texte, /\bservices?\b(?! de la simulation)/, 'le modèle dit « secteur », un service est celui de la simulation');
@@ -141,9 +143,9 @@ test('chaque refus nomme la feuille, la ligne et ce qu’il faut corriger ; rien
       + ENTETES.join(', ') + ' (le format d’avant : date, role, heures_titulaires, heures_interim, heures_supp).' });
   assert.deepEqual(lire([]).mois.map(m => [m.mois, !!m.vols, !!m.heures]), [['2031-03', true, false], ['2031-04', true, false]], 'une feuille « Heures » vide : aucune heure');
   // La feuille « Vols » : un programme daté, comme « Programme des vols » le lit.
-  assert.throws(() => lire(HEURES, [VOLS[0].slice(1), VOLS[1].slice(1)]), /feuille « Vols » : le programme n’est pas daté : chaque vol a sa date \(colonne date\)\./);
+  assert.throws(() => lire(HEURES, [VOLS[0].slice(1), VOLS[1].slice(1)]), /feuille « Vols » : le programme n’est pas daté : chaque vol a sa date \(colonne « Date »\)\./);
   assert.throws(() => lire(HEURES, [VOLS[0], ['2031-03-02', 'ZX101', 'Compagnie fictive', 'A320', 'ALLER', '07:10', '', 0, 0, 1, 0, 0]]),
-    { message: 'feuille « Vols » : Ligne 2 : sens attendu : DEP ou RET' });
+    { message: 'feuille « Vols » : Ligne 2 : « sens » attendu : départ ou retour' });
   assert.throws(() => MA.lireClasseur([{ nom: 'Autre', lignes: [['x']] }, { nom: 'Encore', lignes: [['y']] }]), /ni feuille « Vols », ni feuille « Heures »/);
   // L'export de l'ERP ne se lit pas comme un classeur : il s'ajoute à part, pour les vols.
   assert.throws(() => MA.lireClasseur([{ nom: 'export.csv', lignes: EX.lignes({ parMois: 40 }) }]), /c’est un export de l’ERP : ajoutez-le comme export, pour les vols\./);

@@ -1909,18 +1909,22 @@ Le programme s’importe aussi en Excel, feuilles « Départs » et « Retours �
 le plus simple est d’exporter le programme actuel puis de le modifier. Voir
 [les formats Excel](docs/FORMATS_EXCEL.md).
 
-Utiliser **Télécharger le modèle**. En-têtes attendus, insensibles à la casse :
+Utiliser **Télécharger le modèle**. En-têtes attendus (les mots du métier
+depuis l'évolution 43 a), insensibles à la casse, aux accents et aux espaces
+en trop :
 
 ```csv
-vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML
-DEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3
-DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0
+Vol,Compagnie,Avion,Départ ou retour,Heure de départ,Heure d’arrivée,Business,Premium,Économie,Équipage,Repas spéciaux
+DEMO001,DEMO,A320,départ,12:00,,0,0,100,4,3
+DEMO-RET001,DEMO,A320,retour,,08:00,0,0,100,4,0
 ```
 
-`type_avion`, `nb_CREW` et `nb_SPML` sont facultatifs. Toutes les autres
-colonnes sont obligatoires.
-`heure_std` doit être renseignée pour DEP, `heure_sta` pour RET, au format
-HH:MM. Les quantités sont des entiers positifs ou nuls, avec au moins une
+`Avion`, `Équipage` et `Repas spéciaux` sont facultatifs. Toutes les autres
+colonnes sont obligatoires. Les anciens en-têtes (`vol_id`, `compagnie`,
+`type_avion`, `sens`, `heure_std`, `heure_sta`, `nb_BC`, `nb_PC`, `nb_YC`,
+`nb_CREW`, `nb_SPML`) et les valeurs `DEP` et `RET` se lisent encore.
+`Heure de départ` doit être renseignée pour un départ, `Heure d’arrivée` pour
+un retour, au format HH:MM. Les quantités sont des entiers positifs ou nuls, avec au moins une
 quantité non nulle par ligne. Une ligne représente un départ ou un retour ;
 un même identifiant ne peut pas être répété dans le même sens.
 
@@ -3283,6 +3287,7 @@ contrôles : `node tests/reglages-sections-browser.cjs`,
 | `notifications.js` | Le retour des gestes (09/10) : une notification par geste, en bas à droite, avec « Annuler » quand il se défait (même sur deux historiques), et les questions du site pour ce qui ne se défait pas ; les historiques (cases, barème, plan, liens) s’y inscrivent |
 | `problemes.js` | Le registre des Problèmes (09/10) : à corriger, à compléter, ce que la journée montre ; le nombre au pied de la barre latérale, et ceux des onglets qui en dérivent. **Version 2** ; la version 1 a le sien, `avis.js` (évolution 19 d) |
 | `avis.js` / `avis.css` | Les avis en trois niveaux (v1, évolution 19 d) : « bloquant », « à corriger », « information ». `niveauDuCode` donne le niveau d’un point du calcul ; `lister` fait le registre (du bloquant à l’information) ; `compte` ne compte que les deux premiers ; `panneau` et `blocs` écrivent le panneau des Problèmes et les avis d’une page, informations repliées ; `Registre` tient le panneau, le nombre du menu et ceux des onglets Évolution 22 (d) : le panneau « Problèmes » a rejoint « Contrôles » (`panneau` retiré) ; chaque avis porte son code, son équipe, ses commandes, son étape — de quoi mener à l’endroit où il se règle ; les vols d’exemple sont une information. Correction 23 (c) : `nommer` (quatre noms au plus, puis « et n autres ») ; `regrouperTrous` regroupe les étapes sans équipe d’une même commande en un point (le plus petit nombre de points qui dise tout ; à égalité, par étape) ; le point bloquant nomme les commandes et les compagnies ; « Vos services et leurs équipes » ne s’affiche pas quand ses services sont déjà cités |
+| `vols-mots.js` | Les fichiers de vols parlent le métier (v1, évolution 43 a) : la table des en-têtes (« Vol », « Départ ou retour », « Heure de départ », « Business »…) ; enveloppe la lecture (`parseFlights`, `parseFlightRows`, `classeurVersVols`) et l’écriture (`volsVersClasseur`) des modules communs, qui ne changent pas — les anciens mots se lisent encore, un refus nomme la colonne telle qu’elle est écrite ; les modèles CSV (`modeleCsv`), le programme de `outils/importer-flights.cjs` (`csvDuMetier`), le texte d’un CSV en UTF-8 ou Windows-1252 (`lireTexte`) |
 | `vols-page.js` / `vols-page.css` | La page des vols montre les vols (v1, évolution 19 e) : `reconnaitre` dit le format d’un fichier de vols d’après ses en-têtes (le modèle CSV, le CSV daté, l’export de l’ERP, le classeur des vols), `phrase` le dit, `refus` refuse un format inconnu en disant les colonnes lues ; `lignes`, `compte` et `tableau` dressent le tableau des vols du jour (trié par heure, avec une recherche). Il ne lit aucun vol Évolution 23 (f) : le compte rendu d’un import en deux lignes (`compteRendu`, `compteRenduHTML`) — le fichier et son format ; la période, les jours, les vols, la fourchette par jour ; les jours sans vol ; le détail jour par jour à part, replié. La feuille : « Programme » et « Retours » ne défilent plus, leur tableau prend le reste de l’écran et défile dans son cadre, en-tête figé. Évolution 27 c : le compte ne compte pas les départs fixes, chacun garde sa ligne avec le mot « fixe » |
 | `rendu.js` | Redessiner sans perdre ce qu’on tape : tant qu’on écrit dans un champ, la zone qui le contient attend pour se redessiner ; elle le fait dès que le champ est validé (Entrée, quitté), le focus revenant au même champ. Posé une fois, à la source (`innerHTML`), pour tous les écrans |
 | `champs.js` | Les champs (09/10) : l’heure en 24 h (champ texte `data-heure` : « 0430 », « 4:30 », « 4h30 » → « 04:30 », gardée « HH:MM » comme avant ; tout choisi au focus ; ↑↓ un quart d’heure, Maj+↑↓ une heure), Maj+↑↓ dix pas dans un nombre, et le refus d’une saisie sous son champ (bordure, message lié au champ, valeur gardée remise) |
@@ -3549,6 +3554,7 @@ contrôles : `node tests/reglages-sections-browser.cjs`,
 | `tests/menage-browser.cjs` | Ce qui se supprime, dans la page (v1, évolution 19 c), sur l’unité fictive : les mises à disposition hors de « Temps par vol par service » et de « Temps par vol », leurs valeurs gardées, dans les deux sens ; une sauvegarde aux stockages vides non rattachés se restaure en le disant, le panneau ne les liste plus, la sauvegarde suivante part sans eux ; plus de mention « Version 2 » au menu ; plus aucune attente en minutes dans les pages de réglage des équipes, l’heure de fin et le lien vers le planning |
 | `tests/avis.test.cjs` | Les trois niveaux d’avis (v1, évolution 19 d), en Node : le niveau de chaque code du calcul ; les codes que le moteur laisse passer (relus dans sa source) sont « à corriger » ou « information », ni plus ni moins ; le registre du bloquant à l’information ; le compteur sans les informations (une commande sans vol n’est pas comptée) ; le panneau et les avis d’une page, informations repliées ; l’échappement |
 | `tests/avis-browser.cjs` | Dans la page (v1, évolution 19 d), sur une unité fictive qui porte un avis de chaque niveau : une commande que personne ne prépare (bloquant), une compagnie qu’aucun handling ne charge (à corriger), une commande sans vol ce jour-là (information) ; le compteur, son ton et sa bulle ; le panneau et ses informations repliées ; les nombres des onglets ; les mêmes mots dans les pages d’équipes, « Contrôles détaillés », la Synthèse et l’état du calcul ; un calcul refusé ; tout corrigé ; depuis l’évolution 22 (d), dans « Contrôles » : trois colonnes, un bouton par avis nommé par sa destination, « C’est voulu » |
+| `tests/vols-mots.test.cjs` | Les fichiers de vols aux mots du métier (v1, évolution 43 a) : la table des mots ; un fichier aux anciens mots lu comme la base le lit ; les mots du métier lus sans tenir compte de la casse, des accents ni des espaces ; « DEP », « RET », « départ », « retour » ; les refus qui nomment la colonne ; l’aller et retour du classeur des vols, des modèles CSV, du programme de l’outil d’import et du classeur des mois passés ; le texte en Windows-1252 ; `installer` une fois, et moteur/journee.js qui lit alors les nouveaux mots |
 | `tests/vols-page.test.cjs` | La page des vols (v1, évolution 19 e), en Node : chaque format reconnu à ses en-têtes (CSV et classeur), sa phrase, le refus d’un format inconnu ; ce qui est reconnu est bien lu par le lecteur de la page ; les vols du jour triés par heure, la recherche, le tableau et son échappement |
 | `tests/vols-page-browser.cjs` | Dans la page (v1, évolution 19 e), sur des vols fictifs : un seul bouton d’import, le menu des modèles (il s’ouvre, donne ses deux modèles, se referme) ; le tableau après import, son tri, sa largeur, sa recherche ; le format reconnu pour le modèle CSV, le CSV daté, l’export de l’ERP (classeur et CSV) et le classeur des vols ; le jour d’un programme daté ; un format inconnu refusé en le disant, rien ne change ; les modèles téléchargés se réimportent |
 | `tests/captures-evolution-19-browser.cjs` | Les captures de contrôle du nettoyage de l’interface (v1, évolution 19 e), sur l’unité fictive, à 1 366 × 768 et 1 920 × 1 080, en clair et en sombre (24 captures, hors du dépôt) : la page des vols, une fiche de plonge par vol et au débit, « Temps par vol par service » et « Temps par vol », le panneau des problèmes avec un avis de chaque niveau |

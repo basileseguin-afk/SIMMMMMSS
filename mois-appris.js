@@ -39,12 +39,14 @@
   const R = () => dep('OrlyReel', './moteur/reel.js');
   const V = () => dep('OrlyVolsEnregistres', './vols-enregistres.js');
   const W = () => dep('OrlyWinrest', './moteur/import-flights.js');
-  const UI = () => dep('OrlyUI', './ui-model.js');
 
   /** Les colonnes lues des vols : celles du programme daté, avec l'arrivée estimée et les repas spéciaux par cabine. */
   const COLONNES_LUES = { eta: true, spmlParCabine: true, date: true };
-  /** Les en-têtes de la feuille « Vols » du modèle : le CSV daté de « Programme des vols ». */
-  const COLONNES_VOLS = ['date', 'vol_id', 'compagnie', 'type_avion', 'sens', 'heure_std', 'heure_sta', 'nb_BC', 'nb_PC', 'nb_YC', 'nb_CREW', 'nb_SPML'];
+  const VM = () => dep('OrlyVolsMots', './vols-mots.js');
+  /** Les en-têtes de la feuille « Vols » du modèle : le CSV daté de « Programme des vols », aux mots du métier (évolution 43 a). */
+  const COLONNES_VOLS = VM().ENTETES_DATES.slice();
+  /** Un en-tête de la feuille « Heures » du modèle : celui de moteur/reel.js, une majuscule en tête (évolution 43 a). */
+  const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
   const MAX_TEXTE = 200;
   const texte = v => (v === null || v === undefined ? '' : String(v)).trim();
   const moisDe = date => date.slice(0, 7);
@@ -59,18 +61,20 @@
     'Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
     '',
     'Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.',
-    '   date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.',
-    '   vol_id, compagnie, type_avion, sens (DEP ou RET), heure_std (départ), heure_sta (arrivée), nb_BC, nb_PC, nb_YC, nb_CREW, nb_SPML : comme dans « Programme des vols ».',
+    '   Date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.',
+    '   Vol, Compagnie, Avion, Départ ou retour (départ ou retour), Heure de départ, Heure d’arrivée, Business, Premium, Économie, Équipage, Repas spéciaux :',
+    '   comme dans « Programme des vols ». Les anciens en-têtes (vol_id, compagnie, type_avion, sens, heure_std, heure_sta, nb_BC…) se lisent encore.',
     '   Les vols peuvent aussi venir de l’export de l’ERP, en fichier à part, lu avec vos règles d’import : laissez alors cette feuille vide.',
     '',
     'Feuille « Heures » : une ligne par jour et par rôle.',
-    '   date : le jour de travail.',
-    '   secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.',
-    '   rôle : le rôle dans ce secteur.',
-    '   heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.',
-    '   heures réalisées intérim : de même pour l’intérim.',
-    '   heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.',
-    '   heures supp intérim : de même pour l’intérim.',
+    '   Date : le jour de travail.',
+    '   Secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.',
+    '   Rôle : le rôle dans ce secteur.',
+    '   Heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.',
+    '   Heures réalisées intérim : de même pour l’intérim.',
+    '   Heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.',
+    '   Heures supp intérim : de même pour l’intérim.',
+    '   Les en-têtes écrits en minuscules, comme avant, se lisent encore.',
     '   Les heures s’écrivent en nombre (7,5) ou en heures et minutes (7:30).',
     '',
     'Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.',
@@ -84,7 +88,7 @@
     '   ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).',
     '',
     'Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :',
-    '   date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim',
+    '   Date | Secteur | Rôle | Heures réalisées titulaires | Heures réalisées intérim | Heures supp titulaires | Heures supp intérim',
     '   2031-03-04 | Secteur froid | Préparateur | 56 | 14 | 2,5 | 0',
     '   2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0',
     '   Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.',
@@ -96,7 +100,7 @@
   function modele() {
     return [{ nom: 'Lisez-moi', largeurs: [150], lignes: LISEZ_MOI.map(l => [l]) },
       { nom: 'Vols', lignes: [COLONNES_VOLS.slice()] },
-      { nom: 'Heures', lignes: [R().COLONNES_HEURES.slice()] }];
+      { nom: 'Heures', lignes: [R().COLONNES_HEURES.map(majuscule)] }];
   }
 
   /* ---- les heures d'un mois : une ligne par jour et par rôle -------------------- */
@@ -182,8 +186,8 @@
   /** Les vols de la feuille « Vols » : le programme daté de « Programme des vols » ; aucun vol si elle n'a que ses en-têtes. */
   function volsDeLaFeuille(lignes) {
     if (!T().enObjets(lignes).objets.length) return [];
-    const vols = UI().parseFlightRows(lignes, COLONNES_LUES);
-    if (vols.some(v => !v.date)) throw new Error('le programme n’est pas daté : chaque vol a sa date (colonne date).');
+    const vols = VM().parseFlightRows(lignes, COLONNES_LUES);
+    if (vols.some(v => !v.date)) throw new Error('le programme n’est pas daté : chaque vol a sa date (colonne « Date »).');
     return vols;
   }
 
@@ -206,7 +210,7 @@
     if ((feuilles || []).length === 1) {
       const e = new Set(T().enObjets(feuilles[0].lignes).entetes);
       if (e.has('flight_no')) throw new Error('c’est un export de l’ERP : ajoutez-le comme export, pour les vols.');
-      return e.has('vol_id') ? { fv: feuilles[0], fh: null } : { fv: null, fh: feuilles[0] };
+      return e.has('vol_id') || e.has('vol') ? { fv: feuilles[0], fh: null } : { fv: null, fh: feuilles[0] };
     }
     throw new Error('ni feuille « Vols », ni feuille « Heures » (feuilles : ' + (feuilles || []).map(f => f.nom).join(', ') + ').');
   }

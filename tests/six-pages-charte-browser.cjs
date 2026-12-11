@@ -481,14 +481,14 @@ async function rapportImport(page, theme) {
   // Rien ne s'y replie : chaque liste a son titre, et le panneau se lit en défilant.
   assert.equal(await panneau.locator('details, summary, [aria-expanded]').count(), 0, 'rien ne se replie');
   assert.deepEqual(await panneau.locator('[data-wr-liste-rapport] > h3').allTextContents().then(t => t.map(L.net)),
-    ['Vols gardés par jour et par compagnie (12)', 'Livraisons écartées (15)', 'Points à vérifier (0)', 'Guest types ignorés (1)',
-      'Réserves fondues (0)', 'vol_id suffixés (0)', 'Vols fictifs créés (0)']);
+    ['Vols gardés par jour et par compagnie (12)', 'Livraisons écartées (15)', 'Points à vérifier (0)', 'Types ignorés (1)',
+      'Réserves fondues (0)', 'Vols renommés (0)', 'Vols fictifs créés (0)']);
   assert.ok(await panneau.evaluate(p => p.scrollHeight > p.clientHeight), 'le panneau défile');
   assert.equal(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), true, 'la fenêtre, non');
   assert.ok(await panneau.locator('table').evaluateAll(t => t.every(x => x.rows[0].cells.length <= 7)), 'sept colonnes au plus');
   // Chaque raison d'écarter, dans sa liste ; le classeur du rapport, dans le panneau.
   assert.deepEqual(await panneau.locator('[data-wr-liste-rapport="ecartees"] tbody tr').evaluateAll(t => [...new Set(t.map(r => r.cells[3].textContent))].sort()),
-    ['Flight No exclu', 'ICAO exclu', 'réserve sans vol', 'sans repas', 'statut « Cancelled »']);
+    ['ICAO exclu', 'réserve sans vol', 'sans repas', 'statut « Cancelled »', '« Flight No » exclu']);
   assert.equal(L.net(await panneau.locator('[data-wr-action="rapport-classeur"]').textContent()), 'Télécharger le rapport (Excel)');
   // Un seul panneau à la fois : « Règles d'import », puis le « ? », le ferment ; « Voir le rapport » les ferme.
   await page.locator('#vp-regles-btn').click(); await attendre(page, 150);

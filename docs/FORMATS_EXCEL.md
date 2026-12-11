@@ -47,6 +47,48 @@ Une feuille d'avant n'est renommée à la lecture que si son nouveau nom est
 libre dans le classeur ; si les deux en-têtes (l'ancien et le nouveau) sont
 présents dans une feuille, l'ancien est lu.
 
+## Les mots du métier des fichiers de vols (version 1, évolution 43 a)
+
+Depuis l'évolution 43 (a), les fichiers de vols de la version 1 (le classeur des
+vols, le modèle CSV et le CSV daté, la feuille « Vols » du classeur des mois
+passés, le programme daté de `outils/importer-flights.cjs`) **écrivent les mots
+du métier** et **relisent encore les anciens**, sans avertissement. La casse,
+les accents, les espaces en trop et l'apostrophe (’ ou ') ne comptent pas :
+« heure de depart », « HEURE  DE DÉPART » et « Heure de départ » se valent.
+
+| Avant | Aujourd'hui (version 1) |
+|---|---|
+| `date` | `Date` |
+| `vol_id` | `Vol` |
+| `compagnie` | `Compagnie` |
+| `type_avion` | `Avion` |
+| `sens`, valeurs `DEP` et `RET` | `Départ ou retour`, valeurs `départ` et `retour` |
+| `heure_std` | `Heure de départ` |
+| `heure_sta` | `Heure d’arrivée` |
+| `heure_eta` | `heure_eta` (inchangé : son mot reste à décider, décision du 11/12) |
+| `nb_BC`, `nb_PC`, `nb_YC`, `nb_CREW`, `nb_SPML` | `Business`, `Premium`, `Économie`, `Équipage`, `Repas spéciaux` |
+| `nb_SPML_BC`, `nb_SPML_PC`, `nb_SPML_YC` | `Repas spéciaux Business`, `Repas spéciaux Premium`, `Repas spéciaux Économie` |
+| `date`, `secteur`, `rôle`, `heures réalisées titulaires`… (feuille « Heures ») | les mêmes, une majuscule en tête : `Date`, `Secteur`, `Rôle`, `Heures réalisées titulaires`… |
+
+- Un fichier aux anciens mots se lit exactement comme avant ; un fichier écrit
+  aux nouveaux se relit en ce qui a été écrit. Les valeurs `DEP`, `RET`,
+  `départ`, `retour` se lisent avec ou sans majuscule, avec ou sans accent.
+- Un refus nomme la colonne telle qu'elle est écrite dans le fichier, entre
+  guillemets (« Ligne 2 : « Sens » attendu : départ ou retour ») ; une colonne
+  qui manque se nomme par son mot du métier (« Colonnes manquantes :
+  « Économie » »).
+- Un CSV se lit en UTF-8, sinon en Windows-1252 (ce qu'Excel écrit d'un « CSV
+  (séparateur : point-virgule) ») : les mots du métier ont des accents. Les
+  modèles CSV commencent par une marque d'ordre des octets, pour qu'Excel les
+  ouvre avec leurs accents.
+- La lecture reste celle des modules communs avec la version 2 (`ui-model.js`,
+  `echanges.js`), qui ne changent pas : `vols-mots.js` ramène la ligne
+  d'en-tête et les valeurs « départ », « retour » aux mots d'avant juste avant
+  elle, et récrit les en-têtes du classeur juste après son écriture. La version
+  2, gelée, écrit et lit toujours les anciens mots.
+- Les vols d'exemple se nomment « Vols d’exemple » dans les exports aussi
+  (« Jeu de démonstration » avant).
+
 ## Règles communes
 
 - **Un service** s'écrit par son **nom sur le plan** (`MONTAGE`,
@@ -434,8 +476,8 @@ ses feuilles), et le compte rendu de l'import dit lequel :
 
 | Format reconnu | Ce qui le signe | Ses en-têtes |
 |---|---|---|
-| le modèle CSV | une colonne `vol_id`, pas de colonne `date` | `vol_id`, `compagnie`, `type_avion`, `sens`, `heure_std`, `heure_sta`, `nb_BC`, `nb_PC`, `nb_YC`, `nb_CREW`, `nb_SPML` |
-| le CSV daté | une colonne `vol_id` et une colonne `date` | `date`, puis les mêmes |
+| le modèle CSV | une colonne `Vol` (ou `vol_id`), pas de colonne `Date` | `Vol`, `Compagnie`, `Avion`, `Départ ou retour`, `Heure de départ`, `Heure d’arrivée`, `Business`, `Premium`, `Économie`, `Équipage`, `Repas spéciaux` (ou leurs anciens mots, ci-dessus) |
+| le CSV daté | une colonne `Vol` (ou `vol_id`) et une colonne `Date` | `Date`, puis les mêmes |
 | l'export de l'ERP (Winrest) | une colonne `Flight No` ; dans un classeur, l'onglet « Flights » | `Date`, `Delivery No`, `Flight No`, `ICAO`, `ETD`, `Statut`, `Guest type`, `Guest qty` (§ 7) |
 | le classeur des vols | une feuille « Départs » ou « Retours » | celles des feuilles ci-dessous |
 
@@ -445,25 +487,27 @@ ses feuilles), et le compte rendu de l'import dit lequel :
   première ligne, sinon « , ».
 - Un classeur d'une seule table (une feuille « Vols », ou la première feuille)
   se reconnaît comme un CSV, à ses en-têtes.
-- Un fichier qui n'a ni `vol_id` ni `Flight No` est **refusé**, et le refus dit
-  ce qui a été lu : « Format non reconnu : « x.csv » n'est ni le modèle CSV,
-  ni le CSV daté, ni l'export de l'ERP. Colonnes lues : a, b, c. Aucune donnée
-  remplacée. »
+- Un fichier qui n'a ni `Vol` (ou `vol_id`) ni `Flight No` est **refusé**, et
+  le refus dit ce qui a été lu, chaque colonne telle qu'elle est écrite, entre
+  guillemets : « Format non reconnu : « x.csv » n'est ni le modèle CSV, ni le
+  CSV daté, ni l'export de l'ERP. Colonnes lues : « a », « b », « c ». Aucune
+  donnée remplacée. »
 - Reconnaître n'est pas lire : une fois le format reconnu, c'est le lecteur du
   format qui lit, comme avant, et qui dit une colonne manquante ou une valeur
-  illisible (`heure_std` absente du modèle, « ETD » absente de l'export).
+  illisible (« Heure de départ » absente du modèle, « ETD » absente de l'export).
 - Tailles : 30 Mo au plus pour l'export de l'ERP, 4 Mo pour les autres.
 - Les modèles à télécharger (« Modèles », à côté du bouton) : le modèle CSV et
   le modèle CSV daté, ci-dessous (« En CSV »).
 
 ### Feuilles « Départs » et « Retours »
 
-| vol_id | compagnie | type_avion | heure_std | nb_BC | nb_PC | nb_YC | nb_CREW | nb_SPML |
+| Vol | Compagnie | Avion | Heure de départ | Business | Premium | Économie | Équipage | Repas spéciaux |
 |---|---|---|---|---|---|---|---|---|
-| AF1080 | AF | A320 | 06:40 | 12 | 0 | 150 | 5 | 6 |
+| ZX1080 | ZX | A320 | 06:40 | 12 | 0 | 150 | 5 | 6 |
 
-La feuille « Retours » porte `heure_sta` (arrivée) au lieu de `heure_std`.
-`type_avion`, `nb_CREW` et `nb_SPML` sont facultatifs. Un vol retour ramène du
+La feuille « Retours » porte `Heure d’arrivée` au lieu de `Heure de départ`.
+`Avion`, `Équipage` et `Repas spéciaux` sont facultatifs. Les anciens mots
+(`vol_id`, `heure_std`, `nb_BC`…) se lisent encore. Un vol retour ramène du
 matériel à laver ; seuls les départs créent des compagnies × classes à fabriquer.
 
 Colonne facultative **`heure_eta`** (feuille « Départs » ou CSV ; version 1,
@@ -473,7 +517,8 @@ désigne la veille. Elle sert au handling 24 h/24 (le déchargement de l'avion) 
 vide, l'arrivée s'estime par l'escale de la compagnie. L'export ne l'écrit que
 si un départ en a une, juste après `heure_std`. La version 2 l'ignore.
 
-Colonnes facultatives **`nb_SPML_BC`, `nb_SPML_PC`, `nb_SPML_YC`** (feuilles
+Colonnes facultatives **`Repas spéciaux Business`, `Repas spéciaux Premium`,
+`Repas spéciaux Économie`** (`nb_SPML_BC`, `nb_SPML_PC`, `nb_SPML_YC` avant ; feuilles
 ou CSV ; version 1, banc d'essai — [`BANC_ESSAI.md`](BANC_ESSAI.md), § 7) : les
 repas spéciaux de chaque cabine. Quand elles sont là et que `nb_SPML` est vide,
 `nb_SPML` vaut leur somme ; `nb_SPML` seul se lit comme avant (toutes cabines
@@ -481,8 +526,8 @@ confondues). Elles disent quels services préparent les SPML d'un vol (« Repas
 spéciaux par cabine », dans les Réglages de la simulation). L'export ne les
 écrit que si un vol a ce détail, après `nb_SPML`. La version 2 les ignore.
 
-Colonne facultative **`date`** (feuilles « Départs » et « Retours », feuille
-unique avec `sens`, ou CSV ; version 1, banc d'essai, évolution 10 —
+Colonne facultative **`Date`** (`date` avant ; feuilles « Départs » et « Retours », feuille
+unique avec `Départ ou retour`, ou CSV ; version 1, banc d'essai, évolution 10 —
 [`BANC_ESSAI.md`](BANC_ESSAI.md), § 9) : le jour du vol, celui de son
 `heure_std` pour un départ, de son `heure_sta` pour un retour. Elle s'écrit
 `AAAA-MM-JJ`, `JJ/MM/AAAA` (`JJ/MM/AA` : 20AA) ou en date Excel, comme dans le
@@ -501,23 +546,26 @@ jours, vols par jour, et chaque jour sans aucun vol au milieu (« aucun vol le
 
 ### En CSV
 
-Une seule table, avec une colonne `sens` (`DEP` ou `RET`) :
+Une seule table, avec une colonne `Départ ou retour` (`départ` ou `retour`) :
 
 ```csv
-vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML
-DEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3
-DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0
+Vol,Compagnie,Avion,Départ ou retour,Heure de départ,Heure d’arrivée,Business,Premium,Économie,Équipage,Repas spéciaux
+DEMO001,DEMO,A320,départ,12:00,,0,0,100,4,3
+DEMO-RET001,DEMO,A320,retour,,08:00,0,0,100,4,0
 ```
 
 Daté (« Modèle CSV daté », deux jours fictifs) :
 
 ```csv
-date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML
-2026-11-02,DEMO001,DEMO,A320,DEP,12:00,,0,0,100,4,3
-2026-11-02,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0
-2026-11-03,DEMO001,DEMO,A320,DEP,12:00,,0,0,90,4,2
-2026-11-03,DEMO-RET001,DEMO,A320,RET,,08:00,0,0,100,4,0
+Date,Vol,Compagnie,Avion,Départ ou retour,Heure de départ,Heure d’arrivée,Business,Premium,Économie,Équipage,Repas spéciaux
+2026-11-02,DEMO001,DEMO,A320,départ,12:00,,0,0,100,4,3
+2026-11-02,DEMO-RET001,DEMO,A320,retour,,08:00,0,0,100,4,0
+2026-11-03,DEMO001,DEMO,A320,départ,12:00,,0,0,90,4,2
+2026-11-03,DEMO-RET001,DEMO,A320,retour,,08:00,0,0,100,4,0
 ```
+
+Le même fichier aux anciens mots (`vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC,nb_YC,nb_CREW,nb_SPML`,
+valeurs `DEP` et `RET`) se lit toujours, à l'identique.
 
 **L'import remplace le programme entier** et efface les scénarios A/B capturés.
 
@@ -735,8 +783,8 @@ casse ni des accents.
 
 | Feuille | Une ligne par | Colonnes |
 |---|---|---|
-| **Vols** | vol (un départ ou un retour) | le programme daté, comme « Programme des vols » le lit : `date`, `vol_id`, `compagnie`, `type_avion`, `sens`, `heure_std`, `heure_sta`, `nb_BC`, `nb_PC`, `nb_YC`, `nb_CREW`, `nb_SPML`. Les vols peuvent aussi venir de l'export de l'ERP, en fichier à part, lu aux règles d'import de l'unité ; la feuille reste alors vide |
-| **Heures** | jour × rôle | `date`, `secteur`, `rôle`, `heures réalisées titulaires`, `heures réalisées intérim`, `heures supp titulaires`, `heures supp intérim` |
+| **Vols** | vol (un départ ou un retour) | le programme daté, comme « Programme des vols » le lit : `Date`, `Vol`, `Compagnie`, `Avion`, `Départ ou retour`, `Heure de départ`, `Heure d’arrivée`, `Business`, `Premium`, `Économie`, `Équipage`, `Repas spéciaux` (les anciens mots se lisent encore). Les vols peuvent aussi venir de l'export de l'ERP, en fichier à part, lu aux règles d'import de l'unité ; la feuille reste alors vide |
+| **Heures** | jour × rôle | `Date`, `Secteur`, `Rôle`, `Heures réalisées titulaires`, `Heures réalisées intérim`, `Heures supp titulaires`, `Heures supp intérim` (en minuscules, comme avant, ils se lisent encore) |
 
 - `secteur` : le secteur où le rôle est pointé, tel que le logiciel de
   pointage le nomme ; ce n'est pas un service de la simulation, la
@@ -785,18 +833,20 @@ Classeur standard d’apprentissage : des mois passés, pour le calage
 Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.
 
 Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.
-   date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.
-   vol_id, compagnie, type_avion, sens (DEP ou RET), heure_std (départ), heure_sta (arrivée), nb_BC, nb_PC, nb_YC, nb_CREW, nb_SPML : comme dans « Programme des vols ».
+   Date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.
+   Vol, Compagnie, Avion, Départ ou retour (départ ou retour), Heure de départ, Heure d’arrivée, Business, Premium, Économie, Équipage, Repas spéciaux :
+   comme dans « Programme des vols ». Les anciens en-têtes (vol_id, compagnie, type_avion, sens, heure_std, heure_sta, nb_BC…) se lisent encore.
    Les vols peuvent aussi venir de l’export de l’ERP, en fichier à part, lu avec vos règles d’import : laissez alors cette feuille vide.
 
 Feuille « Heures » : une ligne par jour et par rôle.
-   date : le jour de travail.
-   secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.
-   rôle : le rôle dans ce secteur.
-   heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.
-   heures réalisées intérim : de même pour l’intérim.
-   heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.
-   heures supp intérim : de même pour l’intérim.
+   Date : le jour de travail.
+   Secteur : le secteur où le rôle est pointé, tel que le logiciel de pointage le nomme ; ce n’est pas un service de la simulation, la correspondance les relie. Il peut rester vide.
+   Rôle : le rôle dans ce secteur.
+   Heures réalisées titulaires : toutes les heures faites ce jour-là par les titulaires de ce rôle, heures supp comprises.
+   Heures réalisées intérim : de même pour l’intérim.
+   Heures supp titulaires : la part des heures réalisées titulaires faite en heures supp.
+   Heures supp intérim : de même pour l’intérim.
+   Les en-têtes écrits en minuscules, comme avant, se lisent encore.
    Les heures s’écrivent en nombre (7,5) ou en heures et minutes (7:30).
 
 Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.
@@ -810,7 +860,7 @@ Refusé, avec la ligne et ce qu’il faut corriger : une date illisible, une col
    ou ces colonnes mêlées à celles du format d’avant (heures_titulaires, heures_interim, heures_supp).
 
 Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’importeraient avec lui :
-   date | secteur | rôle | heures réalisées titulaires | heures réalisées intérim | heures supp titulaires | heures supp intérim
+   Date | Secteur | Rôle | Heures réalisées titulaires | Heures réalisées intérim | Heures supp titulaires | Heures supp intérim
    2031-03-04 | Secteur froid | Préparateur | 56 | 14 | 2,5 | 0
    2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0
    Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.
@@ -947,7 +997,7 @@ sauvegarde qu'on lui donne, sinon il prend les défauts :
 | Codes compagnie (ICAO → compagnie du programme) | aucun : l'ICAO tel quel | égalité exacte |
 | Guest types → classe (BC, PC, YC, CREW, SPML BC, SPML PC, SPML YC, ignoré) | ECONOMY → YC ; BUSINESS, FIRST → BC ; PREMIUM → PC ; CREW, PNC, PNT, CDB → CREW ; ECO SPML → SPML YC ; BUSINESS SPML → SPML BC ; PREMIUM SPML → SPML PC | en capitales, les espaces réduits ; un type absent de la table est ignoré et listé au rapport |
 | Mot des réserves | `RESERVE` | contenu dans le Flight No, sans tenir compte de la casse |
-| Vols fictifs quotidiens : Flight No, compagnie, vol_id, heure, Guest types à sommer, classe (YC par défaut) | aucun | Flight No exact |
+| Vols fictifs quotidiens : « Flight No », compagnie, vol, heure, types à additionner, classe (YC par défaut) | aucun | Flight No exact |
 
 ⚠ Les listes propres à l'unité (compagnies exclues, numéros de vol exclus,
 vols fictifs, codes compagnie) sont des réglages : jamais dans le code, les
@@ -955,10 +1005,13 @@ tests ou la doc.
 
 ### Le programme
 
-Le CSV daté (§ 3) : `date`, `vol_id`, `compagnie`, `type_avion` (vide),
-`sens` (`DEP`), `heure_std`, `heure_sta` (vide), `nb_BC`, `nb_PC`, `nb_YC`,
-`nb_CREW`, `nb_SPML` (la somme des trois suivantes), `nb_SPML_BC`,
-`nb_SPML_PC`, `nb_SPML_YC` ; trié par date, heure, vol_id. L'export ne donne
+Le CSV daté (§ 3), aux mots du métier depuis l'évolution 43 (a) : `Date`,
+`Vol`, `Compagnie`, `Avion` (vide), `Départ ou retour` (`départ`),
+`Heure de départ`, `Heure d’arrivée` (vide), `Business`, `Premium`,
+`Économie`, `Équipage`, `Repas spéciaux` (la somme des trois suivantes),
+`Repas spéciaux Business`, `Repas spéciaux Premium`, `Repas spéciaux
+Économie` ; trié par date, heure, vol. Il se relit comme celui d'avant, aux
+anciens mots (`date`, `vol_id`… `nb_SPML_YC`). L'export ne donne
 que des départs : le programme n'a pas de retours. Un vol fictif à 0 (un jour
 sans ligne de production) reste au rapport, hors du programme : le CSV daté
 refuse un vol sans repas.
@@ -984,14 +1037,14 @@ compressé (règles communes, correction 16), produit par
 
 | Feuille | Une ligne par | Colonnes |
 |---|---|---|
-| **Lisez-moi** | total | le fichier, la période, les lignes, les livraisons par statut, les vols gardés (acceptés), les livraisons écartées (rejetées) et leurs motifs, les points à vérifier (ambigus), les Guest types ignorés, les réserves fondues, les vol_id suffixés, les vols fictifs ; puis ce que veulent dire acceptées, ambiguës et rejetées |
+| **Lisez-moi** | total | le fichier, la période, les lignes, les livraisons par statut, les vols gardés, les livraisons écartées et leurs motifs, les points à vérifier, les types ignorés, les réserves fondues, les vols renommés, les vols fictifs ; puis ce que veulent dire « Vols gardés », « À vérifier » et « Écartées » (« acceptés », « ambigus », « rejetées » et « vol_id suffixés » avant l'évolution 43 a) |
 | **Par jour** | jour × compagnie | `Date`, `Compagnie`, `Vols`, `BC`, `PC`, `YC`, `CREW`, `SPML BC`, `SPML PC`, `SPML YC` |
 | **Écartées** | livraison écartée | `Date`, `Flight No`, `Delivery No`, `Motif` |
 | **À vérifier** | point à vérifier | `Date`, `Flight No`, `Delivery No`, `À vérifier` |
 | **Types ignorés** | Guest type | `Guest type`, `Quantité`, `Livraisons` |
 | **Réserves fondues** | réserve | `Date`, `Flight No`, `Delivery No`, `Fondue dans`, les sept classes |
-| **vol_id suffixés** | vol numéroté | `Date`, `Flight No`, `Delivery No`, `vol_id` |
-| **Vols fictifs** | jour × vol fictif | `Date`, `vol_id`, `Flight No`, `Quantité`, `Classe`, `Au programme` |
+| **Vols renommés** (« vol_id suffixés » avant) | vol numéroté (« X », puis « X-2 ») | `Date`, `Flight No`, `Delivery No`, `Vol` |
+| **Vols fictifs** | jour × vol fictif | `Date`, `Vol`, `Flight No`, `Quantité`, `Classe`, `Au programme` |
 
 Les dates sont de vraies dates Excel.
 

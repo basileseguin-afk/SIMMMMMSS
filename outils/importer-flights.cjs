@@ -32,6 +32,8 @@ const T = require('../tableur.js');
 // Le classeur compressé (correction 16 c), comme celui de la page.
 const Z = require('../classeur-compresse.js');
 const EW = require('../echanges-import-flights.js');
+// Le programme s'écrit aux mots du métier (évolution 43 a), comme le modèle CSV daté de la page ; il se relit comme lui.
+const VM = require('../vols-mots.js');
 const { lireJson } = require('./simuler-journee.cjs');
 
 const USAGE = 'Usage : node outils/importer-flights.cjs EXPORT.xlsx|EXPORT.csv [sauvegarde.json] [--rapport rapport.json] [--xlsx rapport.xlsx] > programme.csv';
@@ -86,7 +88,7 @@ if (require.main === module) {
       if (xlsx) fs.writeFileSync(xlsx, Z.compresserSync(EW.classeurDuRapport(r)));
       console.error(resume(r));
       if (!vols.length) { console.error('Import non fait : aucun vol gardé (voir le rapport).'); process.exitCode = 1; return; }
-      process.stdout.write(W.versCsv(vols));
+      process.stdout.write(VM.csvDuMetier(W.versCsv(vols)));
     })
     .catch(e => { console.error('Import non fait : ' + e.message); process.exitCode = 1; });
 }

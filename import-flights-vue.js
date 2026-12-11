@@ -27,6 +27,17 @@
   const REPAS = ['BC', 'PC', 'YC', 'CREW', 'SPML_BC', 'SPML_PC', 'SPML_YC'];
   /** Au plus tant de lignes par liste dans la page ; toutes sont dans le classeur. */
   const MAX_LIGNES = 300;
+  /** Le nom d'une colonne de l'export, tel qu'il est dans le fichier, entre guillemets (évolution 43 a). */
+  const COL = n => '« ' + n + ' »';
+  /**
+   * Un texte du module de l'import (moteur/import-flights.js) dit avec les mots du métier (évolution 43 a) : le vol_id
+   * devient le vol, un Guest type un type ; une colonne de l'export se nomme entre guillemets. Le texte déjà entre
+   * guillemets, celui du fichier ou de l'utilisateur, ne change pas.
+   */
+  const motsDuMetier = m => String(m ?? '').split(/(«[^»]*»)/).map((x, i) => (i % 2 ? x : x
+    .replace(/\bGuest types? à sommer\b/g, 'type à additionner').replace(/\btable des Guest types\b/g, 'table des types')
+    .replace(/\bGuest types\b/g, 'types').replace(/\bGuest type\b/g, 'type').replace(/\bvol_id\b/g, 'vol')
+    .replace(/\b(Flight No|Delivery No|Guest qty)\b/g, (_, c) => COL(c)))).join('');
 
   /* ---- le rapport ------------------------------------------------------------ */
 
@@ -62,12 +73,12 @@
     return totaux
       + '<div class="row-btns"><button class="btn" type="button" data-wr-action="rapport-classeur"><span data-ico="telecharger"></span>Télécharger le rapport (Excel)</button></div>'
       + liste('Vols gardés par jour et par compagnie', 'jours', ['Date', 'Compagnie', 'Vols', 'Repas'], jours, [2])
-      + liste('Livraisons écartées', 'ecartees', ['Date', 'Flight No', 'Delivery No', 'Motif'], r.ecartees.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, x.motif]))
-      + liste('Points à vérifier', 'verifier', ['Date', 'Flight No', 'Delivery No', 'À vérifier'], r.aVerifier.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, x.quoi]))
-      + liste('Guest types ignorés', 'types', ['Guest type', 'Quantité', 'Livraisons'], r.typesIgnores.map(x => [x.guestType, x.quantite, x.livraisons]), [1, 2])
-      + liste('Réserves fondues', 'reserves', ['Date', 'Flight No', 'Fondue dans', 'Repas'], r.reservesFondues.map(x => [dateFr(x.date), x.flightNo, x.vers, repasEnClair(x.repas)]))
-      + liste('vol_id suffixés', 'suffixes', ['Date', 'Flight No', 'vol_id'], r.suffixes.map(x => [dateFr(x.date), x.flightNo, x.volId]))
-      + liste('Vols fictifs créés', 'fictifs', ['Date', 'vol_id', 'Flight No', 'Quantité', 'Classe', 'Au programme'],
+      + liste('Livraisons écartées', 'ecartees', ['Date', COL('Flight No'), COL('Delivery No'), 'Motif'], r.ecartees.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, motsDuMetier(x.motif)]))
+      + liste('Points à vérifier', 'verifier', ['Date', COL('Flight No'), COL('Delivery No'), 'À vérifier'], r.aVerifier.map(x => [dateFr(x.date), x.flightNo, x.deliveryNo, motsDuMetier(x.quoi)]))
+      + liste('Types ignorés', 'types', [COL('Guest type'), 'Quantité', 'Livraisons'], r.typesIgnores.map(x => [x.guestType, x.quantite, x.livraisons]), [1, 2])
+      + liste('Réserves fondues', 'reserves', ['Date', COL('Flight No'), 'Fondue dans', 'Repas'], r.reservesFondues.map(x => [dateFr(x.date), x.flightNo, x.vers, repasEnClair(x.repas)]))
+      + liste('Vols renommés', 'suffixes', ['Date', COL('Flight No'), 'Vol'], r.suffixes.map(x => [dateFr(x.date), x.flightNo, x.volId]))
+      + liste('Vols fictifs créés', 'fictifs', ['Date', 'Vol', COL('Flight No'), 'Quantité', 'Classe', 'Au programme'],
         r.fictifs.map(x => [dateFr(x.date), x.volId, x.flightNo, x.quantite, x.classe, x.auProgramme ? 'oui' : 'non, à 0']), [3]);
   }
 
@@ -79,9 +90,11 @@
     + '<textarea rows="' + lignes + '" spellcheck="false" ' + cle + '>' + esc(valeur) + '</textarea></label>';
   const compagniesTexte = c => Object.entries(c).map(([a, b]) => a + ' = ' + b).join('\n');
 
+  /** Le nom de chaque champ d'un vol fictif, pour son étiquette (évolution 43 a : plus la clé du module). */
+  const NOMS_FICTIF = { flightNo: COL('Flight No'), compagnie: 'compagnie', volId: 'vol', heure: 'heure', types: 'types à additionner' };
   /** Une ligne de vol fictif : ses champs, ou ceux d'un nouveau vol (attr = data-wr-nouveau-champ). */
   function ligneFictif(f, attr, quoi) {
-    const champ = (k, v, extra = '') => '<td><input type="text" ' + attr + '="' + k + '" value="' + esc(v) + '" aria-label="' + esc(quoi + ' : ' + k) + '"' + extra + '></td>';
+    const champ = (k, v, extra = '') => '<td><input type="text" ' + attr + '="' + k + '" value="' + esc(v) + '" aria-label="' + esc(quoi + ' : ' + NOMS_FICTIF[k]) + '"' + extra + '></td>';
     return champ('flightNo', f.flightNo) + champ('compagnie', f.compagnie) + champ('volId', f.volId)
       + champ('heure', f.heure, ' data-heure inputmode="numeric" class="wr-heure"') + champ('types', (f.types || []).join(', '), ' placeholder="ECONOMY, CREW"')
       + '<td><select ' + attr + '="classe" aria-label="' + esc(quoi + ' : classe') + '">' + options(CLASSES_FICTIF(), f.classe || 'YC') + '</select></td>';
@@ -94,21 +107,21 @@
       + '<p class="mini-note">Chaque modification se valide et s’enregistre ; elle vaut pour le prochain import. Les listes propres à l’unité restent dans ce navigateur et dans « Tout sauvegarder ».</p>'
       + '<div class="wr-grille">'
       + zone('data-wr-liste="statutsExclus"', 'Statuts exclus', '(un par ligne, sans tenir compte de la casse)', R.statutsExclus.join('\n'))
-      + zone('data-wr-liste="icaoExclus"', 'ICAO exclus', '(un par ligne, à l’identique)', R.icaoExclus.join('\n'))
-      + zone('data-wr-liste="flightNoExclus"', 'Flight No exclus', '(un par ligne, à l’identique)', R.flightNoExclus.join('\n'))
+      + zone('data-wr-liste="icaoExclus"', COL('ICAO') + ' exclus', '(un par ligne, à l’identique)', R.icaoExclus.join('\n'))
+      + zone('data-wr-liste="flightNoExclus"', COL('Flight No') + ' exclus', '(un par ligne, à l’identique)', R.flightNoExclus.join('\n'))
       + zone('data-wr-compagnies', 'Codes compagnie', '(« ICAO = compagnie », un par ligne)', compagniesTexte(R.compagnies))
-      + '<label class="wr-champ"><span>Mot des réserves <small>(un Flight No qui le contient, sans tenir compte de la casse, est une réserve)</small></span>'
+      + '<label class="wr-champ"><span>Mot des réserves <small>(un « Flight No » qui le contient, sans tenir compte de la casse, est une réserve)</small></span>'
       + '<input type="text" data-wr-mot value="' + esc(R.motReserve) + '"></label></div>'
-      + '<h4 class="wr-sous-titre">Guest types</h4><p class="mini-note">Un type absent de la table est ignoré et listé au rapport ; « ignoré » l’écarte sans le lister.</p>'
-      + '<div class="table-scroll"><table class="wr-table wr-types"><thead><tr><th scope="col">Guest type</th><th scope="col">Classe</th><th scope="col"><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
+      + '<h4 class="wr-sous-titre">Types (' + COL('Guest type') + ')</h4><p class="mini-note">Un type absent de la table est ignoré et listé au rapport ; « ignoré » l’écarte sans le lister.</p>'
+      + '<div class="table-scroll"><table class="wr-table wr-types"><thead><tr><th scope="col">' + COL('Guest type') + '</th><th scope="col">Classe</th><th scope="col"><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
       + types.map(([t, c]) => '<tr data-wr-type="' + esc(t) + '"><th scope="row">' + esc(t) + '</th><td><select data-wr-type-classe aria-label="' + esc('Classe de ' + t) + '">' + options(W().CLASSES, c) + '</select></td>'
         + '<td><button class="btn btn-mini" type="button" data-wr-action="type-retirer" aria-label="' + esc('Retirer ' + t) + '">Retirer</button></td></tr>').join('')
-      + '<tr class="wr-nouveau"><td><input type="text" data-wr-type-nouveau placeholder="Nouveau Guest type" aria-label="Nouveau Guest type"></td>'
-      + '<td><select data-wr-type-nouvelle-classe aria-label="Classe du nouveau Guest type">' + options(W().CLASSES, 'YC') + '</select></td>'
+      + '<tr class="wr-nouveau"><td><input type="text" data-wr-type-nouveau placeholder="Nouveau type" aria-label="Nouveau type"></td>'
+      + '<td><select data-wr-type-nouvelle-classe aria-label="Classe du nouveau type">' + options(W().CLASSES, 'YC') + '</select></td>'
       + '<td><button class="btn btn-mini" type="button" data-wr-action="type-ajouter">Ajouter</button></td></tr></tbody></table></div>'
-      + '<h4 class="wr-sous-titre">Vols fictifs quotidiens</h4><p class="mini-note">Chaque jour qui a un vol gardé, un vol par règle : la somme des Guest qty de ses types sur les lignes de ce Flight No ce jour-là, quel que soit leur statut. Types séparés par des virgules.</p>'
-      + '<div class="table-scroll"><table class="wr-table wr-fictifs"><thead><tr><th scope="col">Flight No</th><th scope="col">Compagnie</th><th scope="col">vol_id</th><th scope="col">Heure</th>'
-      + '<th scope="col">Guest types à sommer</th><th scope="col">Classe</th><th scope="col"><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
+      + '<h4 class="wr-sous-titre">Vols fictifs quotidiens</h4><p class="mini-note">Chaque jour qui a un vol gardé, un vol par règle : la somme des « Guest qty » de ses types sur les lignes de ce « Flight No » ce jour-là, quel que soit leur statut. Types séparés par des virgules.</p>'
+      + '<div class="table-scroll"><table class="wr-table wr-fictifs"><thead><tr><th scope="col">' + COL('Flight No') + '</th><th scope="col">Compagnie</th><th scope="col">Vol</th><th scope="col">Heure</th>'
+      + '<th scope="col">Types à additionner</th><th scope="col">Classe</th><th scope="col"><span class="sr-only">Retirer</span></th></tr></thead><tbody>'
       + R.fictifs.map((f, i) => '<tr data-wr-fictif="' + i + '">' + ligneFictif(f, 'data-wr-fictif-champ', 'Vol fictif ' + (i + 1))
         + '<td><button class="btn btn-mini" type="button" data-wr-action="fictif-retirer" aria-label="' + esc('Retirer le vol fictif ' + f.volId) + '">Retirer</button></td></tr>').join('')
       + '<tr class="wr-nouveau" data-wr-fictif-nouveau>' + ligneFictif({}, 'data-wr-nouveau-champ', 'Nouveau vol fictif')
@@ -158,7 +171,7 @@
     if (a === 'type-retirer') { delete x.types[tr.dataset.wrType]; return x; }
     if (a === 'type-ajouter') {
       const t = tr.querySelector('[data-wr-type-nouveau]').value.trim().toUpperCase().replace(/\s+/g, ' ');
-      if (!t) throw new Error('écrivez le Guest type à ajouter.');
+      if (!t) throw new Error('écrivez le type à ajouter.');
       if (Object.prototype.hasOwnProperty.call(x.types, t)) throw new Error('« ' + t + ' » est déjà dans la table.');
       x.types = Object.fromEntries([...Object.entries(x.types), [t, tr.querySelector('[data-wr-type-nouvelle-classe]').value]]);
       return x;
@@ -196,7 +209,7 @@
 
   /** Un refus du module, sans son préfixe (« règles d’import Winrest, … » ou « … : ») : la page le dit sous le champ, ou dans
    *  une phrase qui nomme déjà les règles. Le prompt 45b (e) : l'écran ne nomme pas le logiciel de l'ERP. */
-  const raison = m => String(m).replace(/^règles d’import Winrest\s*[,:]?\s*/, '');
+  const raison = m => motsDuMetier(String(m).replace(/^règles d’import Winrest\s*[,:]?\s*/, ''));
 
-  root.OrlyWinrestVue = { rapportHTML, ligne, reglesHTML, modifier, agir, champDuRefus, champNomme, selecteur, raison, compagniesDe, MAX_LIGNES };
+  root.OrlyWinrestVue = { rapportHTML, ligne, reglesHTML, modifier, agir, champDuRefus, champNomme, selecteur, raison, motsDuMetier, compagniesDe, MAX_LIGNES };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
