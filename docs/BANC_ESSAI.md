@@ -3061,7 +3061,8 @@ les données, les modules et l'outil ; aucune page ne change (la seconde
 moitié les branchera).
 
 **Les mois appris** (`mois-appris.js`, l'entrée « ory-apprentissage-v1 »).
-Le classeur standard d'apprentissage (`FORMATS_EXCEL.md`, § 5) et, au
+Le classeur des mois passés (`FORMATS_EXCEL.md`, § 5 ; avant l'évolution 45,
+« classeur standard d'apprentissage ») et, au
 besoin, un export de l'ERP se lisent mois par mois : par mois, ses vols (la
 forme de l'évolution 30, programme ou export, aucun prix) et ses heures (une
 ligne par jour et par rôle, les nombres lus, aucun nom de personne). Les
@@ -3120,7 +3121,7 @@ par l'écart moyen ; avant, chaque ligne était aussi une raison.
 
 ```text
 node outils/apprendre-calage.cjs sauvegarde.json classeur.xlsx [--vols export.xlsx] [--correspondance c.json] [--sans-enchainer] > calage.json
-node outils/apprendre-calage.cjs --modele modele.xlsx
+node outils/apprendre-calage.cjs --modele classeur-mois-passes.xlsx
 ```
 
 Il appelle le même module que la page appellera ; ses vols et ses heures

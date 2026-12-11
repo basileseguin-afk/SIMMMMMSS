@@ -140,14 +140,15 @@ une case dans sa fiche (Équipes › Services et équipes) :
 
 ```
 homme-minutes de l'équipe = Σ sur ses commandes ( minutes par vol × vols de la compagnie )
-                            (+ l'étape faite à la chaîne, le cas échéant)
+                            (+ l'étape d'avant faite d'un bloc, le cas échéant)
 poste                     = minutes qu'une personne travaille entre son arrivée et la
                             fin de sa présence, moins les pauses fixes et du régime
 personnes                 = ⌈ homme-minutes ÷ (poste × rendement) ⌉
 ```
 
-Pour une équipe à la chaîne, le poste le plus lent donne le rythme : on prend le
-plus petit effectif dont la durée à la chaîne tient dans le poste. Sans régime
+Pour une équipe qui fait deux étapes d'un bloc, le poste le plus lent donne le
+rythme : on prend le plus petit effectif dont la durée des deux étapes tient
+dans le poste. Sans régime
 (pas de fin de présence), on compte une présence ordinaire.
 
 La journée est ensuite **jouée avec cet effectif** : les attentes entre services
@@ -313,7 +314,7 @@ Le **rendement** et les **règles de poste** sont réglés au même endroit. Une
 équipe qui ne fixe pas sa présence suit celle de la maison : changer la règle
 commune les déplace toutes.
 
-### Deux étapes à la chaîne dans une case (retour d'usage du 29/09)
+### Deux étapes d'un bloc dans une case (retour d'usage du 29/09)
 
 « Une personne dresse un plat puis le passe, l'autre fait le montage
 directement » — et seulement pour certaines compagnies. Une case qui prépare
@@ -333,12 +334,19 @@ ex. la Prépa dans une case de Montage), pour **ses** commandes seulement :
 - **seulement les commandes dont le chemin passe par l'étape d'avant**
   (retour d'usage du 01/10) : une équipe qui fait Prépa + Montage pour CRL et
   TX PC fait le Montage seul pour RAM et AH YC, dont le flux n'a pas de
-  Prépa. Pour elles, ni minutes de Prépa, ni « faite à la chaîne » ; dans la
+  Prépa. Pour elles, ni minutes de Prépa, ni « faite d'un bloc » ; dans la
   fiche de la Prépa, elles ne sont ni cochées ni cochables ; au Montage, ⛓
-  marque celles qu'elle fait à la chaîne.
+  marque celles qu'elle fait d'un bloc.
 
-Réglage : fiche de la case, « À la chaîne avec l'étape d'avant ? ». Excel :
-colonne « À la chaîne avec » de la feuille Ateliers.
+Réglage : fiche de la case, « Fait aussi l'étape d'avant ? » : « Non — l'étape
+d'avant a sa propre équipe » ou « Oui, avec Prépa : Prépa + Montage dans cette
+équipe ». La liste des services dit « Prépa + Montage, d'un bloc », sous les
+deux services. Excel : colonne « D'un bloc avec » de la feuille « Équipes »
+(« À la chaîne avec », son nom d'avant, se lit encore).
+
+Évolution 45 (c) : « d'un bloc » remplace « à la chaîne » dans ce sens, partout
+où il s'affiche ; la valeur gardée (`fusion`) ne change pas. « Chaîne » et
+« chaîne manuelle » ne désignent plus que la chaîne manuelle, plus bas.
 
 ### Un service qui travaille par compagnie : l'armement, lié au handling (01/10 et 02/10)
 
@@ -500,7 +508,7 @@ une équipe qui prépare, avec les deux bornes du robot (`CAHIER_DES_CHARGES.md`
 | Champ | Sens |
 |---|---|
 | `type: 'manuel'`, `tapis: true` | une équipe qui prépare, marquée : son genre se lit « Chaîne manuelle » |
-| `personnesMin` | son minimum pour tourner, saisi, sans défaut ; sous lui (son effectif de la journée), **elle ne tourne pas** et le dit ; absent, un avis « à corriger », et la borne ne joue pas |
+| `personnesMin` | son minimum pour tourner, saisi, sans défaut, 1 au moins (évolution 45) ; sous lui, ses renforts présents compris, **elle ne tourne pas** ; absent, ou sous 1 dans une sauvegarde, un avis « à corriger », et la borne ne joue pas |
 | `personnesMax` | ses postes de travail, facultatifs : son effectif calculé et ses renforts s'y arrêtent |
 
 ```
@@ -510,6 +518,34 @@ durée = homme-minutes de ses commandes ÷ personnes ÷ rendement   (celle d'une
 Son effectif calculé va de son minimum, dès qu'elle a du travail, à ses
 postes de travail. Au minimum de 1, sans postes de travail, sa journée est
 celle de la même équipe sans la marque.
+
+**Le minimum : 1 au moins** (évolution 45 a). Le champ refuse 0 et un nombre
+négatif, avec un message à côté ; la validation du calcul aussi. Une
+sauvegarde d'avant qui porte 0 s'ouvre sans erreur : la chaîne y est « à
+compléter », comme sans minimum (un point de « Contrôles », avec un bouton
+vers le champ), le calcul se fait, et rien n'est écrit à sa place.
+
+**Ses renforts comptent dans son minimum** (évolution 45 b, comme au robot) :
+
+- elle tourne tant que son effectif et ses renforts présents atteignent son
+  minimum, et s'arrête dès qu'ils n'y sont plus, au départ d'un renfort ;
+  elle reprend à l'arrivée du suivant ;
+- sous son minimum, elle appelle des renforts comme le robot, par « Qui peut
+  aider qui » (son propre service l'aide toujours) ;
+- son effectif et ses renforts ne passent pas ses postes de travail : avec
+  autant de postes que de personnes, aucun renfort n'entre ;
+- le point « la chaîne ne tourne pas » (`chaine-arret`) ne se dit que pour une
+  chaîne qui n'a jamais atteint son minimum de la journée ; une chaîne arrêtée
+  une partie de la journée montre ses arrêts dans le Planning, comme le
+  robot, sans point ;
+- sans chaîne manuelle, ou avec une chaîne qui atteint son minimum seule,
+  rien ne change, à l'octet.
+
+Sur l'unité fictive (`tests/chaine-renforts.test.cjs`), « Montage EST », trois
+personnes, minimum 4 : sans renfort, elle ne tourne pas ; avec ses renforts,
+elle attend de 09:30 à 10:00, tourne de 10:00 à 10:30 avec deux personnes du
+Robot, s'arrête à leur départ, et reprend à 10:57 avec une personne du
+Montage, jusqu'à 11:15.
 
 ### Le poste : pauses et heure de fin
 
@@ -1102,7 +1138,7 @@ le modifierait pour toutes) ; `typeSuivi` donne le flux qu'une commande suit,
   autres des variantes. Le calcul voit les mêmes chemins.
 
 `grille` dit, pour chaque commande, ce que montre la case de la grille :
-préparée ici, par une autre équipe, à la chaîne ailleurs, attendue (son flux
+préparée ici, par une autre équipe, d'un bloc ailleurs, attendue (son flux
 passe par le service et personne ne l'y prépare) ou hors du service.
 
 **Deux services qui travaillent en même temps** (retour d'usage du 08/10 : « la

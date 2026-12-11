@@ -5,6 +5,63 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-11 — Prompt 55 : la chaîne manuelle, suite ; « d'un bloc » ; les mots laissés par le PROMPT 46a
+
+Le calcul change pour une chaîne manuelle seulement (`moteur/production.js`,
+parties a et b) : sans chaîne manuelle, ou avec une chaîne qui atteint son
+minimum seule, la journée est la même, à l'octet. Le format de la sauvegarde
+ne change pas ; `v2/` et les jumeaux ne changent pas (leurs mots passent par
+`outils/vocabulaire-regles.cjs`).
+
+- **(a) Le minimum d'une chaîne vaut 1 au moins.** Le champ refuse 0 et un
+  nombre négatif, avec un message à côté ; la validation du calcul aussi. Une
+  sauvegarde qui porte 0 s'ouvre sans erreur : la chaîne est « à compléter »
+  (le point `chaine-minimum` et son bouton vers le champ), le calcul se fait,
+  rien n'est écrit à sa place (`moteur/production.js`, `ateliers.js`,
+  `index.html`). Tests : `chaine-manuelle`, `chaine-manuelle-sauvegarde`,
+  `chaine-manuelle-browser`.
+- **(b) Les renforts comptent dans le minimum d'une chaîne**, comme au robot
+  (décision du 10/12) : elle tourne tant que son effectif et ses renforts
+  présents l'atteignent, s'arrête au départ d'un renfort, appelle des
+  renforts par « Qui peut aider qui », sans passer ses postes de travail ; le
+  point `chaine-arret` ne se dit que pour une chaîne qui n'a jamais atteint
+  son minimum de la journée (`moteur/production.js`, `ateliers.js`,
+  `index.html`). Tests : `chaine-renforts` (nouveau), `chaine-manuelle` (le
+  test « un renfort ne la lance pas » devient « un renfort la lance »), `chaine-manuelle-browser` (le Planning, Ctrl+Z et ↶ sur les
+  postes et le minimum).
+- **(c) « D'un bloc », un mot pour une chose.** « Fait aussi l'étape
+  d'avant ? » (« Non — l'étape d'avant a sa propre équipe », « Oui, avec
+  Prépa : Prépa + Montage dans cette équipe ») ; « Prépa + Montage, d'un
+  bloc » dans la liste des services ; « d'un bloc » dans les fiches, les
+  chemins, la fiche d'une commande, le Planning et sa légende, les « ? » et
+  les infobulles ; le classeur des équipes écrit « D'un bloc avec » et relit
+  « À la chaîne avec » ; le zoom « Toute la chaîne » devient « Tous les
+  jours », « bout de chaîne » devient « fin de chemin ». `fusion` ne change
+  pas (`ateliers.js`, `services-page.js`, `chemins-page.js`,
+  `commande-fiche.js`, `planning-vue.js`, `sim.js`, `controles-constats.js`,
+  `avis.js`, `classeurs-anciens.js`, `outils/vocabulaire-regles.cjs`,
+  `mots/*.js`, `index.html`). Tests : `d-un-bloc` (nouveau), `fusion-browser`,
+  `chaine-services-browser`, `vocabulaire`, les tests du Planning et ceux qui
+  lisaient l'ancien texte.
+- **(d) Les mots laissés par le PROMPT 46a.** « Classeur des mois passés »
+  (le Lisez-moi, le titre de « Classeur vide », `classeur-mois-passes.xlsx`,
+  `outils/apprendre-calage.cjs --modele`, « Fichiers ») ; un classeur à
+  l'ancien titre ou à l'ancien nom se lit encore. L'export de « Période » dit
+  « calculé du … » (par `mots/echanges.js`). La notification de « Passer au
+  handling par vol » dit la phrase de `phraseDuHandling`, désormais dans
+  `ateliers.js`. `docs/decisions.md` précise la ligne du 2026-12-08 sur
+  « Contrôles » (`ateliers.js`, `sim.js`, `calage-page.js`,
+  `fichiers-page.js`, `mois-appris.js`, `outils/apprendre-calage.cjs`,
+  `outils/vocabulaire-regles.cjs`, `mots/echanges.js`, `index.html`). Tests :
+  `handling-phrase` (nouveau), `classeur-apprentissage`, `calage-sorties`,
+  `apprendre-calage`, `fichiers-page`, `calage-controles-browser`,
+  `fichiers-page-browser`, `handling-browser`.
+- **(e) Documents.** `docs/CAHIER_DES_CHARGES.md` (évolution 45),
+  `docs/decisions.md` (le minimum à 1 au moins ; les renforts dans le
+  minimum ; « d'un bloc » ; le classeur des mois passés),
+  `docs/MODELE_ATELIERS.md`, `docs/FORMATS_EXCEL.md`, `docs/BANC_ESSAI.md`,
+  `README.md`, ce journal.
+
 ## 2026-12-11 — Prompt 46a : les mots du métier (classeurs, « Contrôles », « Calage », notifications)
 
 Aucun calcul ne change ; le format de la sauvegarde ne change pas ; `moteur/`,

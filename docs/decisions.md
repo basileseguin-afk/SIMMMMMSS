@@ -35,7 +35,7 @@ Dernière mise à jour : 2026-12-11.
 - 2026-10-29 — Une case vide ou absente du réel n'est pas un zéro.
 - 2026-11-11 — Le prochain test hors échantillon porte sur novembre : les vols d'abord, les heures réelles ensuite. Sa prévision de base est figée sur le commit `8dd0941` ; toute autre sauvegarde ou règle donne une prévision « candidate », à part.
 - 2026-12-01 — Le calage a ses propres entrées : des mois passés, chacun avec ses vols et ses heures réelles, gardés dans l'outil et retirables mois par mois. « Programme des vols » ne sert qu'à la période à simuler.
-- 2026-12-01 — Les heures réelles s'importent dans un classeur standard d'apprentissage : une ligne par jour et par rôle, les heures réalisées (heures supp comprises) et les heures supp à part, titulaires et intérim ; aucun nom de personne.
+- 2026-12-01 — Les heures réelles s'importent dans un classeur standard d'apprentissage (le « classeur des mois passés » depuis le 2026-12-11) : une ligne par jour et par rôle, les heures réalisées (heures supp comprises) et les heures supp à part, titulaires et intérim ; aucun nom de personne.
 - 2026-12-03 — Les calages se gardent : chacun a un nom, sa date, ses mois appris et son verdict contre les seuils ; un seul est utilisé à la fois ; un calage se supprime.
 - 2026-12-03 — « Exporter sans les vols » laisse aussi de côté les mois appris ; les calages gardés restent, car ils ne contiennent que des paramètres.
 - 2026-12-04 — Le verdict d'un calage juge le total de l'unité sur les trois seuils : l'écart moyen par jour, le biais, la fourchette. Chaque groupe de rôles dit son état : calé, le calcul tel quel, comme les mois passés, ou non simulé. Le seuil par service se juge au test à l'aveugle.
@@ -66,6 +66,8 @@ Dernière mise à jour : 2026-12-11.
 - 2026-11-24 — Les fournisseurs d'une commande viennent de son chemin ; une exception par commande (compagnie × classe) sera permise ; sans exception saisie, le résultat reste identique.
 - 2026-11-23 — Aide pendant l'attente : une personne qui attend peut aider une autre équipe, pas seulement quand elle a fini ; dès que son propre travail arrive, elle revient.
 - 2026-11-23 — Chaîne humaine en prépa-montage, la « chaîne manuelle » : un tapis, des personnes placées le long, qui posent chacune leurs articles. Ses trois règles, du 2026-12-10 : 1) elle avance au temps par vol, comme une équipe qui prépare : chaque personne en plus la fait aller plus vite ; aucun débit à saisir, aucun coefficient ; 2) un minimum pour tourner, obligatoire, saisi par l'utilisateur : sous ce nombre de personnes, elle ne démarre pas ; dès qu'elle a du travail, son effectif calculé est au moins ce minimum ; 3) des postes de travail au plus, le nombre optimal : son effectif calculé et les renforts s'y arrêtent. Les règles 2 et 3 sont celles du robot.
+- 2026-12-10 — Chaîne manuelle : ses renforts présents comptent dans son minimum, comme pour le robot. Elle tourne dès que son effectif et ses renforts l'atteignent, s'arrête quand un renfort repart et qu'elle repasse dessous ; sous son minimum, elle appelle des renforts selon « Qui peut aider qui », sans passer ses postes de travail. Le point « la chaîne ne tourne pas » ne se dit que pour une chaîne qui n'a jamais atteint son minimum de la journée ; ses arrêts se lisent dans le Planning, comme ceux d'un robot.
+- 2026-12-11 — Chaîne manuelle : son minimum vaut 1 au moins ; le champ refuse 0 et un nombre négatif. Un 0 venu d'une sauvegarde laisse la chaîne « à compléter », comme sans minimum ; le calcul se fait, et rien n'est écrit à la place de l'utilisateur.
 - 2026-11-23 — Période en flux continu : les jours s'enchaînent (des vols partent chaque jour, les retours atterrissent), avec des résultats sur la période et par jour. [À CONFIRMER : la conception, à écrire avant le code]
 - 2026-11-26 — Une commande fixe donne au calcul un départ chaque jour où elle existe, à son heure, avec sa quantité.
 
@@ -215,6 +217,8 @@ Dernière mise à jour : 2026-12-11.
 - 2026-11-26 — Un seul mot par jour de travail : « J-2 », « J-1 », « J » (plus de « veille »). [À CONFIRMER]
 - 2026-11-26 — Renommages : « Détails » → « Journée en détail » ; « Réglages » → « Règles du calcul » ; « Retours » → « Planche retour ». [À CONFIRMER]
 - 2026-12-07 — Les classeurs et les fichiers de vols s'écrivent avec les mots du métier (« Vol », « Avion », « Départ ou retour » : « départ », « retour », « Heure de départ », « Business »…, « Repas spéciaux ») ; les anciens en-têtes et les anciennes valeurs se lisent toujours, sans avertissement. Le nom d'une colonne du fichier de l'utilisateur reste le sien, entre guillemets.
+- 2026-12-11 — « D'un bloc » : une équipe qui fait aussi l'étape d'avant de son chemin (`fusion`) la fait « d'un bloc » : « Fait aussi l'étape d'avant ? », « Prépa + Montage, d'un bloc », « D'un bloc avec » dans le classeur des équipes. « Chaîne » et « chaîne manuelle » ne nomment plus que la chaîne manuelle.
+- 2026-12-11 — « Classeur des mois passés » : le classeur qui donne au calage les vols et les heures de mois passés (avant, « classeur standard d'apprentissage ») ; son modèle s'appelle `classeur-mois-passes.xlsx` ; un classeur à l'ancien nom se lit toujours.
 
 ## 10. Questions ouvertes
 
