@@ -162,8 +162,8 @@ test('les points de « Contrôles » : le calage utilisé à refaire, les cases 
     ['Janvier 2031 : 3 cases écartées du relevé d’heures',
       'Une heure négative (intérim) (2) ; heures supp titulaires plus grandes que les heures réalisées. Corrigez le classeur et réimportez-le pour les garder.'],
     ['2 rôles du relevé ne sont dans aucun groupe de rôles', 'Bureau · Agent, Plonge · Chef : leurs heures n’entrent dans aucun calage.'],
-    ['Février 2031 a ses vols, pas ses heures réelles', 'Il n’apprend pas : ajoutez ses heures avec « Ajouter des mois ».'],
-    ['Mars 2031 a ses heures réelles, pas ses vols', 'Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».']]);
+    ['Février 2031 a ses vols, pas ses heures réelles', 'Il n’entre pas dans le calcul : ajoutez ses heures avec « Ajouter des mois ».'],
+    ['Mars 2031 a ses heures réelles, pas ses vols', 'Il n’entre pas dans le calcul : ajoutez ses vols avec « Ajouter des mois ».']]);
   // Un seul rôle, une seule case : au singulier.
   const un = P.pointsDeControle({ mois: [{ mois: '2031-04', vols: {}, heures: {}, ecartees: 1 }],
     ecartees: [{ mois: '2031-04', raison: 'une heure négative (titulaires)' }], libres: ['Plonge / Chef'] });

@@ -4318,7 +4318,7 @@ const PARTIES = [
   // Les mois appris (évolution 32 c) : les vols et les heures de mois passés, des données d'activité, comme les vols. Écrits
   // à la fin du fichier, un mois par ligne ; « Exporter sans les vols » les laisse de côté ; absents d'une sauvegarde, ceux
   // du navigateur sont gardés, comme les vols.
-  { cle:'ory-apprentissage-v1', nom:'mois appris',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
+  { cle:'ory-apprentissage-v1', nom:'mois passés',         valider:r => window.OrlyMoisAppris.valider(r), activite:true }
 ];
 const CLE_CALAGES = 'ory-calages-v1', CLE_MOIS = 'ory-apprentissage-v1', CLE_HORAIRES = 'ory-horaires-vols-v1';
 /** Les mois appris gardés dans ce navigateur (mois-appris.js) : l'entrée, ou null s'il n'y en a pas (ou si elle ne se lit pas). */
@@ -4440,7 +4440,7 @@ async function restaurerSauvegarde(e) {
       // Des horaires des vols réglés ici, et aucun dans la sauvegarde (évolution 38) : les défauts reviennent, et la question le dit.
       + (aRetirer.includes(CLE_HORAIRES) && localStorage.getItem(CLE_HORAIRES) ? ' Elle n’a pas d’horaires des vols : les vols reprennent leur heure, repas prêts 45 min avant le départ.' : '')
       // Des calages gardés ici, et aucun dans la sauvegarde : ils ont été appris sur une autre unité, ils s'en vont.
-      + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, appris sur une autre unité, seront retirés.' : '')
+      + (aRetirer.includes(CLE_CALAGES) && localStorage.getItem(CLE_CALAGES) ? ' Elle n’a pas de calages gardés : ceux de ce navigateur, calculés sur une autre unité, seront retirés.' : '')
       + (stockagesRetires ? ' ' + OrlyPlanMenage.phrase(stockagesRetires) + ' : rattachés à aucune zone, ils ne disaient rien.' : '')
       + (portes ? (entreeVols ? ' Les vols chargés seront remplacés par ceux de la sauvegarde.' : ' Les vols de la sauvegarde seront chargés.') : '')
       + (moisPortes ? (moisIci ? ' Les mois passés seront remplacés par ceux de la sauvegarde.' : ' Les mois passés de la sauvegarde seront chargés.') : '')

@@ -25,7 +25,7 @@ const LE='2031-02-20T08:00:00.000Z',CALAGES='ory-calages-v1',MOIS='ory-apprentis
 // Ce que disent les restaurations « sans » (l'espace avant « : » est insécable à l'écran).
 const MOIS_GARDES=/Cette sauvegarde ne contient pas de mois passés\s: les mois passés sont gardés\./;
 const LES_DEUX_GARDES=/Cette sauvegarde ne contient ni vols ni mois passés\s: les vols chargés et les mois passés sont gardés\./;
-const CALAGES_RETIRES=/Elle n’a pas de calages gardés\s: ceux de ce navigateur, appris sur une autre unité, seront retirés\./;
+const CALAGES_RETIRES=/Elle n’a pas de calages gardés\s: ceux de ce navigateur, calculés sur une autre unité, seront retirés\./;
 
 /** Deux mois appris fictifs : la feuille « Vols » (un programme daté de janvier et de février) et la feuille « Heures ». */
 function moisAppris(){
@@ -159,8 +159,8 @@ const entrees=page=>page.evaluate(cles=>Object.fromEntries(cles.map(k=>[k,JSON.p
     assert.equal(await page.locator('dialog.question[open]').count(),0,quoi+' : aucune question');
     await page.locator('#sauvegarde-etat').evaluate(e=>{e.classList.remove('error');e.textContent='';});
   };
-  await refus(c=>{c[MOIS].version=2;c['ory-graphes-v1']={autre:true};},/^Restauration refusée : mois appris : version 2 inconnue \(1 attendue\)\. Rien n’a été remplacé\.$/,'une version inconnue');
-  await refus(c=>{c[MOIS].mois[0].heures.noms=['Un nom'];},/^Restauration refusée : mois appris : 2031-01, heures : champ inconnu « noms »\./,'un champ en trop');
+  await refus(c=>{c[MOIS].version=2;c['ory-graphes-v1']={autre:true};},/^Restauration refusée : mois passés : version 2 inconnue \(1 attendue\)\. Rien n’a été remplacé\.$/,'une version inconnue');
+  await refus(c=>{c[MOIS].mois[0].heures.noms=['Un nom'];},/^Restauration refusée : mois passés : 2031-01, heures : champ inconnu « noms »\./,'un champ en trop');
   await refus(c=>{c[CALAGES].calages[0].nom='';},/^Restauration refusée : calages gardés : calage 1 : un nom de 1 à 80 caractères est attendu\./,'un calage abîmé');
   assert.deepEqual(await entrees(page),avant,'après les refus : rien n’a bougé');
   assert.notDeepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ory-graphes-v1')||'null')),{autre:true},'aucune partie du fichier refusé n’est écrite');

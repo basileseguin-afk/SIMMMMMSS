@@ -24,7 +24,12 @@
     [/(?<![\wÀ-ÿ])travail au barème(?![\wÀ-ÿ])/g, 'travail compté aux temps par vol'],
     [/ ETP au barème\)/g, ' ETP aux temps par vol)'],
     [/ ne vient pas du barème(?![\wÀ-ÿ])/g, ' ne vient pas des temps par vol'],
-    [/ ne suit pas le barème \(/g, ' ne suit pas les temps par vol (']
+    [/ ne suit pas le barème \(/g, ' ne suit pas les temps par vol ('],
+    // Évolution 43 (c) : le calage se calcule, il n'apprend pas (moteur/calage-formes.js, ses bornes ; calage-periode.js, ses refus).
+    [/(?<![\wÀ-ÿ])(des|les) jours appris(?![\wÀ-ÿ])/g, '$1 jours du calcul'],
+    [/(?<![\wÀ-ÿ])non appris sur /g, 'non calculé sur '],
+    // … et ses mois sont des « mois passés » (moteur/apprendre.js, son refus, lu sur la page « Calage » : « Calcul arrêté : … »).
+    [/aucun mois appris n’a ses vols et ses heures : rien à apprendre\./g, 'aucun mois passé n’a ses vols et ses heures : rien à calculer.']
   ]);
 
   /** Un message du moteur, avec les mots de la page. Un texte sans ancien mot est rendu tel quel. */

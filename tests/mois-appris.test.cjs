@@ -57,11 +57,11 @@ test('l’export de l’ERP s’ajoute pour les vols ; un mois sans heures le di
   assert.equal(MA.ajouter(st, ex).ok, true);
   const [mars, avril] = MA.lister(st).mois;
   assert.deepEqual([mars.vols.source, mars.vols.fichier, mars.heures.fichier, mars.apprend], ['export', 'export.xlsx', 'classeur.xlsx', true]);
-  assert.deepEqual([avril.mois, avril.heures, avril.apprend, avril.manque, avril.jours], ['2031-04', null, false, 'ce mois a ses vols, pas ses heures : il n’apprend pas', 0]);
+  assert.deepEqual([avril.mois, avril.heures, avril.apprend, avril.manque, avril.jours], ['2031-04', null, false, 'ce mois a ses vols, pas ses heures : il n’entre pas dans le calcul', 0]);
   // Et l'inverse : des heures sans vols.
   const st2 = nouveau();
   MA.ajouter(st2, MA.lireClasseur([{ nom: 'Heures', lignes: AF.heures({ mois: 1, debut: '2031-05', roles: 2 }) }], { importeLe: LE }));
-  assert.deepEqual(MA.lister(st2).mois.map(m => [m.mois, m.vols, m.apprend, m.manque]), [['2031-05', null, false, 'ce mois a ses heures, pas ses vols : il n’apprend pas']]);
+  assert.deepEqual(MA.lister(st2).mois.map(m => [m.mois, m.vols, m.apprend, m.manque]), [['2031-05', null, false, 'ce mois a ses heures, pas ses vols : il n’entre pas dans le calcul']]);
 });
 
 test('retirer un mois rend de quoi le remettre ; le remettre rend l’entrée d’avant, à l’octet près', () => {
@@ -78,7 +78,7 @@ test('retirer un mois rend de quoi le remettre ; le remettre rend l’entrée d�
   // ↷ : le retirer de nouveau.
   assert.equal(MA.remettre(st, remis.defaire).ok, true);
   assert.deepEqual(MA.lister(st).mois.map(m => m.mois), ['2031-04']);
-  assert.deepEqual(MA.retirer(st, '2031-09'), { ok: false, raison: 'mois appris : aucun mois appris 2031-09.' });
+  assert.deepEqual(MA.retirer(st, '2031-09'), { ok: false, raison: 'mois passés : aucun mois passé 2031-09.' });
   // Le dernier mois retiré : l'entrée s'en va.
   MA.retirer(st, '2031-04');
   assert.equal(st.m.has(MA.CLE), false);
@@ -168,7 +168,7 @@ test('une écriture refusée faute de place ne change rien, et dit quoi retirer'
   st.plein = true;
   const r = MA.ajouter(st, classeur(AF.heures({ mois: 1, debut: '2031-05', roles: 3 }), [VOLS[0]]));
   assert.equal(r.ok, false);
-  assert.match(r.raison, /^mois appris : le navigateur n’a plus de place pour ces 3 mois \(0,\d+ Mo\)\. Retirez des mois appris, ou ce qui prend le plus de place : « ory-vols-v1 » \(0 Mo\), puis recommencez\. Rien n’a changé\.$/);
+  assert.match(r.raison, /^mois passés : le navigateur n’a plus de place pour ces 3 mois \(0,\d+ Mo\)\. Retirez des mois passés, ou ce qui prend le plus de place : « ory-vols-v1 » \(0 Mo\), puis recommencez\. Rien n’a changé\.$/);
   assert.equal(st.m.get(MA.CLE), avant, 'l’entrée reste celle d’avant');
   assert.equal(MA.retirer(st, '2031-03').ok, false);
   assert.equal(st.m.get(MA.CLE), avant);
@@ -232,8 +232,8 @@ test('dans le fichier de sauvegarde : l’entrée s’ajoute la dernière, un mo
     assert.equal(texte.split('\n').filter(l => /^ {8}\{"mois":"2031-0[34]",/.test(l)).length, 2, 'un mois par ligne');
     assert.deepEqual(MA.deLaSauvegarde(lu), entree);
   }
-  assert.throws(() => MA.texteDeLaSauvegarde('{"contenu": {"a": 1}}', entree), /mois appris : la sauvegarde ne finit pas par son contenu\./);
+  assert.throws(() => MA.texteDeLaSauvegarde('{"contenu": {"a": 1}}', entree), /mois passés : la sauvegarde ne finit pas par son contenu\./);
   assert.equal(MA.deLaSauvegarde({ contenu: {} }), null, 'une sauvegarde sans mois appris : rien');
   assert.equal(MA.deLaSauvegarde(null), null);
-  assert.throws(() => MA.deLaSauvegarde({ contenu: { [MA.CLE]: { ...entree, version: 2 } } }), /^Error: mois appris : version 2 inconnue/);
+  assert.throws(() => MA.deLaSauvegarde({ contenu: { [MA.CLE]: { ...entree, version: 2 } } }), /^Error: mois passés : version 2 inconnue/);
 });

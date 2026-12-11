@@ -64,8 +64,12 @@ test('le nuage d’une ligne : un point par jour appris, la courbe retenue et ce
   const jours = COMP.lignes.find(l => l.nom === 'Cuisine').jours, retenu = ligne('Cuisine').retenu;
   // Deux mois de 14 jours : la validation par mois ; les parts à laisser de côté, les mois puis les semaines.
   const parts = N.parts(jours);
-  assert.deepEqual(parts.slice(0, 2).map(p => [p.id, p.nom]), [['mois:2026-10', 'le mois de octobre 2026'], ['mois:2026-11', 'le mois de novembre 2026']]);
+  assert.deepEqual(parts.slice(0, 2).map(p => [p.id, p.nom]), [['mois:2026-10', 'le mois d’octobre 2026'], ['mois:2026-11', 'le mois de novembre 2026']]);
   assert.ok(parts.slice(2).every(p => /^semaine:2026-W\d\d$/.test(p.id)) && parts.length >= 10);
+  // Évolution 43 (c) : une semaine se dit par son lundi (avant, « la semaine 2026-W40 ») ; le mois, avec l'élision.
+  assert.ok(parts.slice(2).every(p => /^la semaine du \d\d\/\d\d$/.test(p.nom)), parts.slice(2, 4).map(p => p.nom).join(' ; '));
+  assert.deepEqual([N.lundiDe('2031-W10'), N.lundiDe('2026-W01'), N.lundiDe('2031-W01')], ['03/03', '29/12', '30/12']);
+  assert.deepEqual(['2031-03', '2031-04', '2031-08', '2031-10'].map(N.leMois), ['le mois de mars 2031', 'le mois d’avril 2031', 'le mois d’août 2031', 'le mois d’octobre 2031']);
   // Par défaut, la première part : ses jours marqués, les courbes apprises sans eux — par le module du calage.
   const d = N.donnees(jours, retenu);
   assert.equal(d.points.length, jours.length);
@@ -99,14 +103,14 @@ test('le nuage d’une ligne : un point par jour appris, la courbe retenue et ce
   assert.ok(xaTrace.every(q => q[1] >= N.py(d, d.y.max) - 0.05 && q[1] <= N.py(d, 0) + 0.05), 'aucun point hors du cadre');
   // L'ordonnée se règle sur les jours et la courbe retenue, pas sur « × a ».
   assert.equal(N.donnees(jours, { modele: 'constante', nom: 'constante', parametres: { c: 11 } }, N.AUCUNE).y.max, 15);
-  assert.match(N.decrire(d), /^62 jours appris : le travail compté aux temps par vol va de 3,5 à 20,3 ETP, les heures réelles de [\d,]+ à [\d,]+ ETP\. La courbe retenue \(« puissance »\) et celle de « × a », apprises sans le mois de octobre 2026 : ses 31 jours, laissés de côté, sont marqués d’un cercle vide\.$/);
-  assert.match(N.decrire(tous), /apprises sur tous les jours\.$/);
+  assert.match(N.decrire(d), /^62 jours dans le calcul : le travail compté aux temps par vol va de 3,5 à 20,3 ETP, les heures réelles de [\d,]+ à [\d,]+ ETP\. La courbe retenue \(« puissance »\) et celle de « × a », calculées sans le mois d’octobre 2026 : ses 31 jours, laissés de côté, sont marqués d’un cercle vide\.$/);
+  assert.match(N.decrire(tous), /calculées sur tous les jours\.$/);
   assert.ok(svg.includes('aria-label="' + N.decrire(d).replace(/’/g, '’') + '"'));
   // Un point survolé : le plus proche, à 24 px au plus ; ses chiffres.
   const i = d.points.findIndex(x => x.cote), x = N.px(d, d.points[i].x), y = N.py(d, d.points[i].y), proche = N.plusProche(d, x, y);
   assert.ok(Math.abs(N.px(d, d.points[proche].x) - x) < 1e-9 && Math.abs(N.py(d, d.points[proche].y) - y) < 1e-9);
   assert.equal(N.plusProche(d, 5, 5), -1, 'loin de tout point : rien');
-  assert.match(N.bulle(d, i), /^\d\d\/10\/2026 : [\d,]+ ETP aux temps par vol, [\d,]+ ETP réels ; la formule retenue en prévoit [\d,]+, « × a » [\d,]+ — laissé de côté \(le mois de octobre 2026\) : les courbes sont apprises sans lui\.$/);
+  assert.match(N.bulle(d, i), /^\d\d\/10\/2026 : [\d,]+ ETP aux temps par vol, [\d,]+ ETP réels ; la formule retenue en prévoit [\d,]+, « × a » [\d,]+ — laissé de côté \(le mois d’octobre 2026\) : les courbes sont calculées sans lui\.$/);
   assert.match(N.bulle(tous, i), /« × a » [\d,]+\.$/);
   // Une ligne retenue en « × a » : une seule courbe. Une constante : une droite à plat, et « × a » à côté.
   const plonge = N.donnees(COMP.lignes.find(l => l.nom === 'Plonge').jours, ligne('Plonge').retenu, N.AUCUNE);

@@ -3,7 +3,7 @@
  * tests/apprentissage-fictif.cjs), à 1 366 × 768 :
  *   — « Ajouter des mois » : ce que le classeur apporte, mois par mois, et ses deux cases écartées (des heures supp plus
  *     grandes que les heures réalisées, une heure négative), avant d'écrire ; ajoutés, ↶, ↷ ;
- *   — « Nouveau calage » : apprendre, « Arrêter » (rien n'est gardé), apprendre jusqu'au bout ; le verdict, ses seuils, ses
+ *   — « Calculer un calage » (avant, « Nouveau calage ») : calculer, « Arrêter » (rien n'est gardé), « Recommencer » jusqu'au bout ; le verdict, ses seuils, ses
  *     groupes de rôles ; « Garder ce calage », utilisé ; ↶, ↷ ;
  *   — utiliser « Aucun », ↶ ; renommer (un nom vide ou trop long refusé), ↶ ; un groupe ouvert, puis le retour ;
  *   — un temps par vol changé : le calage est « à refaire », dit pourquoi, puis refait, à sa place ;
@@ -93,7 +93,7 @@ const ALLURE=()=>{
 
   /* ---- la page, vide ---- */
   assert.deepEqual(await rangees('tbody tr'),[['','Aucun : le calcul tel quel'],['Aucun mois passé : ajoutez-en avec « Ajouter des mois ».']]);
-  await charte('la page, vide','Nouveau calage');
+  await charte('la page, vide','Calculer un calage');
 
   /* ---- « Ajouter des mois » : ce que le classeur apporte, ses cases écartées ; ajoutés, ↶, ↷ ---- */
   await page.locator(B+' [data-ca-action="ajouter"]').click();
@@ -120,30 +120,37 @@ const ALLURE=()=>{
   assert.equal(await couleur('tr[data-ca-mois="2026-11"] .ca-etat>.ok'),await page.evaluate(()=>{const d=document.createElement('span');d.style.color='var(--ds-ok-texte)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;}),'complet : la couleur de « tient les seuils »');
   await annuler();assert.deepEqual(await mois(),[],'↶ : les mois ajoutés repartent');
   await annuler(true);assert.deepEqual(await mois(),['2026-09','2026-10','2026-11'],'↷ : ils reviennent');
-  await charte('la page, trois mois passés','Nouveau calage');
+  await charte('la page, trois mois passés','Calculer un calage');
 
   /* ---- un mois ouvert : ses cases écartées ---- */
   await page.locator(B+' tr[data-ca-mois="2026-10"] th').click();
   assert.equal(await texte('#ca-p-titre'),'Octobre 2026');
   assert.equal(await page.locator(B+' .ca-panneau [data-ca-ecartees] tbody tr').count(),2);
-  await charte('un mois ouvert','Nouveau calage');
+  await charte('un mois ouvert','Calculer un calage');
 
-  /* ---- « Nouveau calage » : apprendre, « Arrêter », apprendre ---- */
+  /* ---- « Calculer un calage » (évolution 43 c ; avant, « Nouveau calage ») : calculer, « Arrêter », « Recommencer » ---- */
+  assert.equal(await texte('[data-ca-action="nouveau"]'),'Calculer un calage','le geste garde son clic, son nom change');
   await page.locator(B+' [data-ca-action="nouveau"]').click();
+  assert.equal(await texte('#ca-p-titre'),'Calculer un calage','le titre de son panneau');
+  // La barre de progression prend le jeton de l'état « au travail » (--ds-travail), plus la couleur de l'accent.
+  assert.deepEqual(await page.evaluate(()=>{const p=document.querySelector('#rg-calage [data-ca-progression]'),t=document.createElement('i');
+    t.style.color='var(--ds-travail)';document.body.append(t);const travail=getComputedStyle(t).color;t.style.color='var(--ds-accent)';const accent=getComputedStyle(t).color;t.remove();
+    const c=getComputedStyle(p).accentColor;return [p.getAttribute('aria-label'),c===travail,c===accent];}),['Le calcul du calage',true,false]);
   await page.waitForFunction(()=>{const p=document.querySelector('#rg-calage [data-ca-progression]');
     if(p&&p.value>0&&p.value<p.max){document.querySelector('#rg-calage [data-ca-action="arreter"]').click();return true;}return false;},null,{timeout:60000});
   assert.match(await texte('.ca-panneau [role=status]'),/^Arrêté à \d+ jours sur 63 : rien n’est gardé\.$/);
   assert.deepEqual((await calages()).calages,[],'arrêté : rien n’est gardé');
+  assert.equal(await texte('[data-ca-action="apprendre"]'),'Recommencer','après « Arrêter », « Recommencer » (avant, « Apprendre »)');
   await page.locator(B+' [data-ca-action="apprendre"]').click();
-  assert.match(await texte('.ca-panneau'),/Apprend sur septembre à novembre 2026\./);
-  await charte('« Nouveau calage », pendant l’apprentissage');
+  assert.match(await texte('.ca-panneau'),/Calcule sur septembre à novembre 2026\./);
+  await charte('« Calculer un calage », pendant le calcul');
   await page.waitForSelector(B+' [data-ca-action="garder"]',{timeout:120000});
   assert.equal(await page.locator(B+' [data-ca-champ="nom-verdict"]').inputValue(),'Septembre à novembre 2026');
-  assert.match(await texte('.ca-panneau'),/Appris sur 91 jours, de septembre à novembre 2026 : il tient les seuils\./);
+  assert.match(await texte('.ca-panneau'),/Calculé sur 91 jours, de septembre à novembre 2026 : il tient les seuils\./);
   assert.deepEqual((await rangees('[data-ca-seuils] tbody tr')).map(r=>[r[0],r[2],r[3]]),[['Écart moyen par jour','5 % au plus','✓ tient'],['Biais','2 % au plus','✓ tient'],['Fourchette','de 70 à 90 % des jours','✓ tient']]);
   assert.deepEqual((await rangees('[data-ca-groupes] tbody tr')).map(r=>r.slice(0,2)),[['Cuisine','le calcul, augmenté de 31 %'],['Plonge','le calcul, réduit de 20 %'],['Bureau','non simulé']]);
   assert.equal(await page.locator(B+' [data-ca-champ="utiliser"]').isChecked(),true);
-  await charte('« Nouveau calage », le verdict','Garder ce calage');
+  await charte('« Calculer un calage », le verdict','Garder ce calage');
   await page.locator(B+' [data-ca-action="garder"]').click();
   const e1=await calages();
   assert.equal(e1.calages.length,1);
@@ -153,7 +160,7 @@ const ALLURE=()=>{
   assert.equal(await page.locator(B+' tr[data-ca-calage="'+id+'"] .ca-etat').innerText(),'tient les seuils');
   assert.deepEqual(await page.$$eval(B+' .ca-calages thead th',x=>x.map(t=>t.textContent.trim())).then(t=>t.slice(0,5)),['Utilisé','Calage','Mois passés','Écart moyen par jour','État'],'les mots de la charte (règle 24)');
   assert.equal(await texte('#ca-p-titre'),'Septembre à novembre 2026','le panneau du calage gardé s’ouvre');
-  await charte('un calage gardé','Nouveau calage');
+  await charte('un calage gardé','Calculer un calage');
   await annuler();assert.deepEqual((await calages()).calages,[],'↶ : le calage n’est plus gardé');
   assert.equal(await page.locator(B+' input[name="ca-utilise"][value=""]').isChecked(),true,'« Aucun » est utilisé');
   await annuler(true);assert.equal((await calages()).utilise,id,'↷ : il revient, utilisé');
@@ -188,13 +195,13 @@ const ALLURE=()=>{
   await charte('le détail d’un groupe','Appliquer aux temps par vol : × 1,307');
   await page.locator(B+' [data-cg="jours"]').click();
   assert.equal(await texte('#ca-p-titre'),'Jours et cases écartés');
-  await charte('les jours et cases écartés d’un groupe','Nouveau calage');
+  await charte('les jours et cases écartés d’un groupe','Calculer un calage');
   await page.locator(B+' [data-ca-retour="groupe"]').click();
   await page.evaluate(()=>{const p=document.querySelector('.ca-panneau');p.scrollTop=p.scrollHeight;});
   await page.locator(B+' [data-cg="formules"]').click();
   assert.equal(await texte('#ca-p-titre'),'Formules essayées');
   assert.equal(await page.evaluate(()=>document.querySelector('.ca-panneau').scrollTop),0,'une vue nouvelle se lit d’en haut');
-  await charte('les formules essayées','Nouveau calage');
+  await charte('les formules essayées','Calculer un calage');
   await page.locator(B+' [data-ca-retour="groupe"]').click();
   await page.locator(B+' [data-cg="rejeu"]').click();
   assert.equal(await texte('#ca-p-titre'),'Rejouer avec un planning');
@@ -249,12 +256,12 @@ const ALLURE=()=>{
   assert.equal(await page.locator(B+' [data-ca-champ="nom-groupe"]').inputValue(),'Plonge');
   // Retouche 50b.1 : « non simulé », le mot du tableau, aussi dans « Ce qu’il couvre » (règle 24).
   assert.deepEqual(await page.locator(B+' [data-ca-champ="couvre"] option').allTextContents(),['Des services','L’encadrement d’un service','Les chauffeurs camion','Les chauffeurs VL','Non simulé']);
-  await charte('un groupe de rôles à modifier','Nouveau calage');
+  await charte('un groupe de rôles à modifier','Calculer un calage');
   await page.locator(B+' [data-ca-retour="roles"]').click();
   assert.equal(await texte('#ca-p-titre'),'Rôles et services');
   await page.locator(B+' [data-ca-action="aide"]').click();
   assert.equal(await texte('#ca-p-titre'),'Le calage');
-  await charte('l’aide','Nouveau calage');
+  await charte('l’aide','Calculer un calage');
 
   /* ---- le clavier : Entrée ouvre une rangée, Échap ferme et rend le clavier à la rangée ---- */
   await page.locator(B+' [data-ca-action="fermer"]').click();

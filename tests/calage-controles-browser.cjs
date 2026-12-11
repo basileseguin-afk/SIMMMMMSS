@@ -122,7 +122,7 @@ function classeur(dossier){
     {titre:'Octobre 2026 : 2 cases écartées du relevé d’heures.',
       detail:'Octobre 2026 : 2 cases écartées du relevé d’heures. Heures supp titulaires plus grandes que les heures réalisées ; une heure négative (titulaires). Corrigez le classeur et réimportez-le pour les garder.'},
     {titre:'Un rôle du relevé n’est dans aucun groupe de rôles.',detail:'Un rôle du relevé n’est dans aucun groupe de rôles. Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
-    {titre:'Décembre 2026 a ses heures réelles, pas ses vols.',detail:'Décembre 2026 a ses heures réelles, pas ses vols. Il n’apprend pas : ajoutez ses vols avec « Ajouter des mois ».'}];
+    {titre:'Décembre 2026 a ses heures réelles, pas ses vols.',detail:'Décembre 2026 a ses heures réelles, pas ses vols. Il n’entre pas dans le calcul : ajoutez ses vols avec « Ajouter des mois ».'}];
   assert.deepEqual(pts.map(p=>({titre:p.titre,detail:p.detail})),infos,'trois informations, rien à corriger');
   assert.ok(pts.every(p=>p.boutons.length===1&&p.boutons[0]==='Voir dans Calage →'),JSON.stringify(pts.map(p=>p.boutons)));
   // Chaque bouton ouvre le bon panneau.

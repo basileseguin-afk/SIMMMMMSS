@@ -10,7 +10,7 @@
  *    - « Ajouter des mois » : un classeur standard d'apprentissage, un fichier
  *      d'heures d'avant, ou un export de l'ERP pour les vols ; ce qu'il
  *      apporte, mois par mois, et ses cases écartées, avant d'écrire.
- *    - « Nouveau calage » : l'apprentissage, jour après jour (la page reste
+ *    - « Calculer un calage » (évolution 43 c ; avant, « Nouveau calage ») : le calcul, jour après jour (la page reste
  *      vivante, « Arrêter » l'arrête), puis son verdict, à garder ou non.
  *    - Un calage gardé : son nom, s'il est à refaire, ses seuils, ses groupes
  *      de rôles ; un groupe ouvre son détail (calage-vue.js).
@@ -284,7 +284,7 @@
       if (m.vols && m.heures) continue;
       out.push({ niveau: 'information', cle: 'mois-incomplet:' + m.mois, page: ici, lieu: 'ajouter',
         titre: majuscule(nomDuMois(m.mois)) + (m.vols ? ' a ses vols, pas ses heures réelles' : ' a ses heures réelles, pas ses vols'),
-        detail: 'Il n’apprend pas : ajoutez ' + (m.vols ? 'ses heures' : 'ses vols') + ' avec « Ajouter des mois ».' });
+        detail: 'Il n’entre pas dans le calcul : ajoutez ' + (m.vols ? 'ses heures' : 'ses vols') + ' avec « Ajouter des mois ».' });
     }
     return out;
   }
@@ -626,7 +626,7 @@
         if (this.calcul !== c) return;
         const t0 = Date.now();
         try { while (!c.app.fini && Date.now() - t0 < TRANCHE_MS) c.app.suivant(); }
-        catch (e) { this.calcul = null; if (this.panneau) this.panneau.erreur = 'Apprentissage arrêté : ' + e.message; return this.rendre(); }
+        catch (e) { this.calcul = null; if (this.panneau) this.panneau.erreur = 'Calcul arrêté : ' + e.message; return this.rendre(); }
         this.majProgression();
         if (!c.app.fini) { root.setTimeout(pas, 0); return; }
         this.calcul = null;
@@ -739,8 +739,8 @@
       const panneau = this.panneau ? this.htmlPanneau() : '';
       const avecAction = /data-ca-plein/.test(panneau);
       box.innerHTML = `<div class="ca-cadre${this.panneau ? ' avec-panneau' : ''}"><div class="ca-principal">
-        <div class="ca-entete">${(avecAction ? simple : plein)('Nouveau calage', 'data-ca-action="nouveau"' + (this.verrouille() ? ' disabled' : ''))}
-          <button type="button" class="btn btn-sm ca-aide" data-ca-action="aide" aria-pressed="${this.panneau && this.panneau.genre === 'aide'}" aria-label="Le calage : ce qu’il apprend, ce qu’il change" title="Le calage : ce qu’il apprend, ce qu’il change">?</button></div>
+        <div class="ca-entete">${(avecAction ? simple : plein)('Calculer un calage', 'data-ca-action="nouveau"' + (this.verrouille() ? ' disabled' : ''))}
+          <button type="button" class="btn btn-sm ca-aide" data-ca-action="aide" aria-pressed="${this.panneau && this.panneau.genre === 'aide'}" aria-label="Le calage : ce qu’il calcule, ce qu’il change" title="Le calage : ce qu’il calcule, ce qu’il change">?</button></div>
         ${this.htmlCalages()}${this.htmlMois()}</div>${panneau}</div>`;
       // La page garde la place des zones qui défilent quand elle se redessine (rendu.js) : un autre panneau, ou une autre
       // vue du même, part du haut.
@@ -806,8 +806,8 @@
     htmlAide() {
       return this.tete('Le calage') + `<div class="ca-p-corps ca-aide-corps">
         <p>Le calcul compte le travail des vols aux temps par vol. Vos mois passés disent les heures vraiment faites.</p>
-        <p>Un calage compare les deux, groupe de rôles par groupe. Il apprend un écart pour chacun. Le calage utilisé ajuste l’effectif prévu de « Période ».</p>
-        <p>Son verdict se juge sur des jours qu’il n’a pas appris. Trois seuils : l’écart moyen par jour, le biais, la fourchette.</p></div>`;
+        <p>Un calage compare les deux, groupe de rôles par groupe. Il calcule un écart pour chacun. Le calage utilisé ajuste l’effectif prévu de « Période ».</p>
+        <p>Son verdict se juge sur des jours laissés hors de son calcul. Trois seuils : l’écart moyen par jour, le biais, la fourchette.</p></div>`;
     }
 
     htmlAjouter(p) {
@@ -831,28 +831,28 @@
     }
 
     htmlNouveau(p) {
-      const titre = p.remplace ? 'Refaire le calage' : 'Nouveau calage';
+      const titre = p.remplace ? 'Refaire le calage' : 'Calculer un calage';
       if (p.erreur) {
         const msg = p.erreur === 'aucun-mois' ? 'Aucun mois passé n’a ses vols et ses heures : ajoutez-en d’abord.'
-          : p.erreur === 'aucun-groupe' ? 'Aucun groupe de rôles : créez-en un dans « Rôles et services ».' : 'Apprentissage impossible : ' + p.erreur;
+          : p.erreur === 'aucun-groupe' ? 'Aucun groupe de rôles : créez-en un dans « Rôles et services ».' : 'Calcul impossible : ' + p.erreur;
         const geste = p.erreur === 'aucun-mois' ? plein('Ajouter des mois', 'data-ca-action="ajouter"') : p.erreur === 'aucun-groupe' ? plein('Rôles et services', 'data-ca-action="roles"') : '';
         return this.tete(titre) + `<div class="ca-p-corps"><p class="ca-refus" role="alert">${esc(msg)}</p><div class="ca-actions">${geste}</div></div>`;
       }
       const c = this.calcul && this.calcul.genre === 'nouveau' ? this.calcul : null;
       if (c) return this.tete(titre) + `<div class="ca-p-corps">
-        <p>Apprend sur ${esc(periodeEnMots(c.mois))}${blocsEnMots(c.mois) ? ' (' + esc(blocsEnMots(c.mois)) + ')' : ''}.</p>
-        <div class="ca-progression"><progress data-ca-progression max="${c.app.total}" value="${c.app.fait}" aria-label="L’apprentissage"></progress>
+        <p>Calcule sur ${esc(periodeEnMots(c.mois))}${blocsEnMots(c.mois) ? ' (' + esc(blocsEnMots(c.mois)) + ')' : ''}.</p>
+        <div class="ca-progression"><progress data-ca-progression max="${c.app.total}" value="${c.app.fait}" aria-label="Le calcul du calage"></progress>
           <span data-ca-progression-texte role="status">${c.app.fait} jours sur ${c.app.total}</span></div>
         <div class="ca-actions">${simple('Arrêter', 'data-ca-action="arreter"')}</div></div>`;
       if (!this.verdict) return this.tete(titre) + `<div class="ca-p-corps">
         ${p.arrete ? `<p role="status">Arrêté à ${p.arrete.fait} jours sur ${p.arrete.total} : rien n’est gardé.</p>` : ''}
-        <div class="ca-actions">${plein('Apprendre', 'data-ca-action="apprendre"')}</div></div>`;
+        <div class="ca-actions">${plein('Recommencer', 'data-ca-action="apprendre"')}</div></div>`;
       const v = this.verdict, r = v.r, c2 = A().calageDe(r, { nom: v.nom || 'Calage' });
       const blocs = blocsEnMots(r.mois);
       return this.tete(titre) + `<div class="ca-p-corps">
         <label class="ca-champ">Nom<input type="text" data-ca-champ="nom-verdict" value="${esc(v.nom)}" maxlength="120" autocomplete="off"></label>
         ${p.refus ? `<p class="ca-refus" role="alert">${esc(p.refus)}</p>` : ''}
-        <p>Appris sur ${joursDesMois(r.mois)} jours, ${r.mois.length > 1 ? 'de ' : 'en '}${esc(periodeEnMots(r.mois))}${blocs ? ' (' + esc(blocs) + ')' : ''} : <b class="ca-etat ${tientLesSeuils(c2.verdict) ? 'ok' : 'non'}">${tientLesSeuils(c2.verdict) ? 'il tient les seuils' : 'il ne tient pas les seuils'}</b>.</p>
+        <p>Calculé sur ${joursDesMois(r.mois)} jours, ${r.mois.length > 1 ? 'de ' : 'en '}${esc(periodeEnMots(r.mois))}${blocs ? ' (' + esc(blocs) + ')' : ''} : <b class="ca-etat ${tientLesSeuils(c2.verdict) ? 'ok' : 'non'}">${tientLesSeuils(c2.verdict) ? 'il tient les seuils' : 'il ne tient pas les seuils'}</b>.</p>
         ${htmlSeuils(c2.verdict)}${htmlGroupes(c2, false)}
         <label class="ca-coche"><input type="checkbox" data-ca-champ="utiliser"${v.utiliser ? ' checked' : ''}> L’utiliser pour l’effectif prévu de « Période »</label>
         <div class="ca-actions">${plein('Garder ce calage', 'data-ca-action="garder"')}${simple('Ne pas le garder', 'data-ca-action="fermer"')}</div></div>`;
@@ -870,7 +870,7 @@
         ${p.refus ? `<p class="ca-refus" role="alert">${esc(p.refus)}</p>` : ''}
         ${refaire.aRefaire ? `<p class="ca-refaire"><b class="ca-etat refaire">À refaire :</b> ${esc(refaire.noms.join(', '))}${refaire.parties.length ? ' ont changé' : ''}.</p>
           <div class="ca-actions ca-gauche">${plein('Refaire avec les mêmes mois', 'data-ca-action="refaire"' + verrou)}</div>` : ''}
-        <p class="ca-info">Gardé le ${esc(garde)} · appris sur ${joursDesMois(c.mois)} jours, ${c.mois.length > 1 ? 'de ' : 'en '}${esc(periodeEnMots(c.mois))} · ${utilise ? 'utilisé' : 'pas utilisé'}</p>
+        <p class="ca-info">Gardé le ${esc(garde)} · calculé sur ${joursDesMois(c.mois)} jours, ${c.mois.length > 1 ? 'de ' : 'en '}${esc(periodeEnMots(c.mois))} · ${utilise ? 'utilisé' : 'pas utilisé'}</p>
         ${c.verdict ? htmlSeuils(c.verdict) : '<p>Repris d’avant : pas de verdict.</p>'}${htmlGroupes(c, true)}
         <div class="ca-actions ca-bas">${simple('Supprimer ce calage', 'data-ca-supprimer="' + esc(c.id) + '"' + verrou)}</div></div>`;
     }

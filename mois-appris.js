@@ -58,7 +58,7 @@
   /** La feuille « Lisez-moi » du modèle : ce que dit chaque colonne, un exemple inventé, la règle de la case vide. */
   const LISEZ_MOI = [
     'Classeur standard d’apprentissage : des mois passés, pour le calage',
-    'Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
+    'Il donne au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
     '',
     'Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.',
     '   Date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.',
@@ -79,7 +79,7 @@
     '',
     'Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.',
     '   Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.',
-    'Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.',
+    'Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage se calcule sur elles ; les heures supp se gardent à part.',
     '',
     'Écartée, sans refuser le fichier : une case incohérente, c’est-à-dire les heures réalisées et les heures supp des titulaires, ou celles de l’intérim,',
     '   quand les heures supp sont plus grandes que les heures réalisées, qu’une heure est négative, ou que des heures supp sont écrites sans heures réalisées.',
@@ -93,7 +93,7 @@
     '   2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0',
     '   Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.',
     '',
-    'Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois apprend quand il a ses vols et ses heures.'
+    'Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois entre dans le calcul quand il a ses vols et ses heures.'
   ];
 
   /** Le modèle vide : la feuille « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls en-têtes (tableur.js l'écrit). */
@@ -279,7 +279,8 @@
 
   const SCHEMA = 'ory-apprentissage', VERSION = 1;
   const CLE = 'ory-apprentissage-v1';
-  const NOM = 'mois appris';
+  // Évolution 43 (c) : « mois passés », le mot de la page (avant, « mois appris »).
+  const NOM = 'mois passés';
   const LIMITE = { mois: 60, roles: 500, lignes: 20000 };
   /** Une ligne d'heures gardée : le jour, le rang du rôle, puis les nombres lus (quatre au classeur standard, trois au format d'aujourd'hui). */
   const NOMBRES = { standard: 4, ancien: 3 };
@@ -385,7 +386,7 @@
    * chacun une fois. Un autre schéma, une autre version, un champ inconnu, une valeur fausse : refusée, en disant quoi.
    */
   function valider(x) {
-    if (!objet(x) || x.schema !== SCHEMA) throw refus('ce ne sont pas des mois appris (« ' + SCHEMA + ' »).');
+    if (!objet(x) || x.schema !== SCHEMA) throw refus('ce ne sont pas des mois passés (« ' + SCHEMA + ' »).');
     if (x.version !== VERSION) throw refus('version ' + x.version + ' inconnue (' + VERSION + ' attendue).');
     for (const k of Object.keys(x)) if (!['schema', 'version', 'mois'].includes(k)) throw refus('champ inconnu « ' + k + ' ».');
     if (!Array.isArray(x.mois) || x.mois.length > LIMITE.mois) throw refus('la liste des mois est invalide (' + LIMITE.mois + ' au plus).');
@@ -434,7 +435,7 @@
   /** Retire un mois : l'entrée sans lui, et de quoi le remettre. */
   function retirerDe(entree, mois) {
     const m = entree.mois.find(x => x.mois === mois);
-    if (!m) throw refus('aucun mois appris ' + mois + '.');
+    if (!m) throw refus('aucun mois passé ' + mois + '.');
     return { entree: valider({ ...entree, mois: entree.mois.filter(x => x !== m) }), defaire: { mois: [{ mois, avant: copie(m) }] } };
   }
 
@@ -474,7 +475,7 @@
         ecartees: m.heures && m.heures.ecartees ? m.heures.ecartees.length : 0,
         ...(m.heures && m.heures.ecartees ? { raisonsEcartees: m.heures.ecartees.reduce((o, e) => ({ ...o, [e[3]]: (o[e[3]] || 0) + 1 }), {}) } : {}),
         jours: [...jh].filter(j => jv.has(j)).length, place: JSON.stringify(m).length, apprend: !!(m.vols && m.heures),
-        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’apprend pas' : 'ce mois a ses heures, pas ses vols : il n’apprend pas' };
+        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’entre pas dans le calcul' : 'ce mois a ses heures, pas ses vols : il n’entre pas dans le calcul' };
     });
   }
 
@@ -524,7 +525,7 @@
     } catch (err) {
       const autres = place(stockage).entrees.filter(e => e.cle !== CLE).slice(0, 2).map(e => '« ' + e.cle + ' » (' + enMo(e.caracteres) + ')');
       return { ok: false, raison: NOM + ' : le navigateur n’a plus de place pour ces ' + entree.mois.length + ' mois (' + enMo(texteEntree.length)
-        + '). Retirez des mois appris' + (autres.length ? ', ou ce qui prend le plus de place : ' + autres.join(', ') : '')
+        + '). Retirez des mois passés' + (autres.length ? ', ou ce qui prend le plus de place : ' + autres.join(', ') : '')
         + ', puis recommencez. Rien n’a changé.' };
     }
   }

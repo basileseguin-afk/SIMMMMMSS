@@ -773,7 +773,7 @@ comparaison (Excel) » dans la page : le même classeur
 
 ### Le classeur standard d'apprentissage (évolution 32)
 
-Le calage apprend sur des mois passés, gardés dans l'outil mois par mois
+Le calage se calcule sur des mois passés, gardés dans l'outil mois par mois
 (décisions du 01/12) : leurs vols et leurs heures réellement faites. Ce
 classeur les apporte. Il contient des **données réelles** : il ne va jamais
 dans le dépôt. `node outils/apprendre-calage.cjs --modele modele.xlsx` en écrit
@@ -792,8 +792,8 @@ casse ni des accents.
   rester vide.
 - Les heures réalisées comprennent les heures supp. **Les heures standard se
   calculent** : heures réalisées moins heures supp, pour les titulaires et
-  pour l'intérim ; le calage apprend sur elles, les heures supp se gardent à
-  part.
+  pour l'intérim ; le calage se calcule sur elles, les heures supp se gardent
+  à part.
 - **Une cellule vide n'est pas un zéro** : sans heures supp écrites (ou sans
   heures réalisées), les heures standard du rôle ce jour-là sont inconnues,
   et ce jour ne compte pas pour lui ; la raison le dit. Le modèle le rappelle :
@@ -819,7 +819,9 @@ casse ni des accents.
   « Heures » au format d'avant (« Réel par jour ») se lit comme avant, au
   résultat près, octet pour octet.
 - Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un
-  mois apprend quand il a ses vols et ses heures ; sinon il le dit.
+  mois entre dans le calcul quand il a ses vols et ses heures ; sinon il le dit
+  (évolution 43 c : « il n'entre pas dans le calcul », avant « il n'apprend
+  pas »).
 - Ce qui est gardé : par mois, les vols (la forme de l'évolution 30 : une
   ligne par vol, ou une fiche par livraison d'un export, sans prix ni
   montant ni remarque) et les heures (une ligne par jour et par rôle, les
@@ -830,7 +832,7 @@ Le « Lisez-moi » du modèle, tel qu'il s'écrit (l'exemple est inventé) :
 
 ```text
 Classeur standard d’apprentissage : des mois passés, pour le calage
-Il apprend au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.
+Il donne au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.
 
 Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.
    Date : le jour du vol (AAAA-MM-JJ, JJ/MM/AAAA ou une date Excel), celui de son départ, ou de son arrivée pour un retour.
@@ -851,7 +853,7 @@ Feuille « Heures » : une ligne par jour et par rôle.
 
 Une cellule vide n’est pas un zéro : écrivez 0 quand il n’y a pas d’heures supp.
    Sans heures supp écrites, les heures standard du rôle ce jour-là sont inconnues, et ce jour ne compte pas pour lui.
-Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage apprend sur elles ; les heures supp se gardent à part.
+Les heures standard se calculent : heures réalisées moins heures supp, pour les titulaires et pour l’intérim. Le calage se calcule sur elles ; les heures supp se gardent à part.
 
 Écartée, sans refuser le fichier : une case incohérente, c’est-à-dire les heures réalisées et les heures supp des titulaires, ou celles de l’intérim,
    quand les heures supp sont plus grandes que les heures réalisées, qu’une heure est négative, ou que des heures supp sont écrites sans heures réalisées.
@@ -865,7 +867,7 @@ Un exemple, inventé ; il n’est pas à recopier dans les feuilles, qui s’imp
    2031-03-04 | Secteur quai | Chauffeur | 21 | 7 | 0 | 0
    Le préparateur a fait ce jour-là 53,5 heures standard de titulaires, 14 heures standard d’intérim et 2,5 heures supp.
 
-Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois apprend quand il a ses vols et ses heures.
+Un classeur peut porter plusieurs mois : ils se rangent mois par mois. Un mois entre dans le calcul quand il a ses vols et ses heures.
 ```
 
 ---

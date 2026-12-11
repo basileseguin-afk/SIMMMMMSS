@@ -236,9 +236,9 @@ test('la reprise : la politique d’avant devient un calage gardé et utilisé, 
   const r3 = CG.reprendre(CG.vide(), { correspondance: AF.CORRESPONDANCE, politique: { ...politique, date: '2031-99-99' } }, { date: LE });
   assert.equal(r3.entree.calages[0].date, LE);
   assert.throws(() => CG.reprendre(CG.vide(), { correspondance: AF.CORRESPONDANCE, politique: { ...politique, periode: { debut: '2026-11-29', fin: '2026-09-28' } } }),
-    { message: 'calages gardés : reprise : la période apprise (du 2026-11-29 au 2026-09-28) n’est pas une période.' });
+    { message: 'calages gardés : reprise : la période calculée (du 2026-11-29 au 2026-09-28) n’est pas une période.' });
   assert.throws(() => CG.reprendre(CG.vide(), { correspondance: AF.CORRESPONDANCE, politique: { ...politique, periode: { debut: '2026-02-30', fin: '2026-03-02' } } }),
-    /la période apprise \(du 2026-02-30 au 2026-03-02\) n’est pas une période/);
+    /la période calculée \(du 2026-02-30 au 2026-03-02\) n’est pas une période/);
   // Sans politique, rien ; une entrée d'avant illisible ne touche à rien.
   assert.equal(CG.reprendre(CG.vide(), { correspondance: AF.CORRESPONDANCE, decisions: {} }), null);
   assert.equal(CG.reprendre(CG.vide(), null), null);
