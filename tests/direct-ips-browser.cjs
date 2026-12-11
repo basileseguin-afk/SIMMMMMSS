@@ -5,12 +5,20 @@
  * caméra à chaque image, et mesure : les images par seconde, et le temps de
  * dessin d'une image. Il affiche la mesure ; il n'échoue que sous un garde-fou
  * large (30 images par seconde), pour ne pas dépendre de la machine.
+ * Évolution 40 : la même mesure, de près (les détails de métier se dessinent)
+ * et de loin (ils ne se dessinent pas), sous le même garde-fou.
+ * RETOUCHE 52.1 (b) : le seuil des détails passe à 10 px/m ; la mesure se
+ * prend aussi à 10,9 px/m (le zoom de « Tout voir » de la grande unité
+ * fictive), juste au-dessus du seuil, avec les détails ; le garde-fou ne
+ * baisse pas.
  * Services, équipes et objets fictifs. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs'),F=require('./plan-rejoue-fictif.cjs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES,'playwright'):'playwright');
 const PERSONNES=300,CHARIOTS=500,IMAGES=300,OBJECTIF=60,GARDE_FOU=30;
+/** Évolution 40 : de près (au-dessus du seuil des détails, 10 px/m) et de loin (en dessous) ; RETOUCHE 52.1 : à 10,9 px/m. */
+const ZOOM_PRES=22,ZOOM_TOUT_VOIR=10.9,ZOOM_LOIN=9;
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})});
  const page=await browser.newPage({viewport:{width:1920,height:1000}}),erreurs=[];
@@ -55,9 +63,31 @@ const PERSONNES=300,CHARIOTS=500,IMAGES=300,OBJECTIF=60,GARDE_FOU=30;
   const fr=x=>String(Math.round(x*10)/10).replace('.',','),ips=fr(m.ips),dessin=fr(m.dessin),pire=fr(m.pire);
   assert.ok(m.ips>=GARDE_FOU,'au moins '+GARDE_FOU+' images par seconde ('+ips+')');
   assert.ok(m.dessin<=1000/GARDE_FOU,'le dessin d’une image tient dans '+Math.round(1000/GARDE_FOU)+' ms ('+dessin+' ms)');
+  // Évolution 40 : la même mesure de près et de loin — de près, les détails de métier se dessinent (tables, rayonnages,
+  // marques, coiffes, dalles) ; de loin, non. La caméra au centre de la scène, à un zoom fixe, qui tourne à chaque image.
+  const deux={};
+  for(const [nom,zoom] of [['de près',ZOOM_PRES],['au zoom de « Tout voir » de la grande unité',ZOOM_TOUT_VOIR],['de loin',ZOOM_LOIN]]){
+    const r=await page.evaluate(([n,zoom])=>new Promise(fin=>{
+      const v=Sim.direct,temps=[],dessins=[];let i=0,avant=v.stats.images;
+      v.toutVoir(false);v.zoomer(zoom/v.etatVue().camera.zoom,undefined,undefined,false);
+      const image=t=>{
+        temps.push(t);if(i>0)dessins.push(v.stats.dernier);
+        if(++i>n){const duree=temps[temps.length-1]-temps[0];const d=v.etatVue().details;return fin({images:temps.length-1,ips:(temps.length-1)*1000/duree,dessin:dessins.reduce((s,x)=>s+x,0)/dessins.length,pire:Math.max(...dessins),dessinees:v.stats.images-avant,zoom:v.etatVue().camera.zoom,proche:d?d.proche:null});}
+        for(const o of window.__objets)if(o.quoi==='personne')o.bob=Math.sin(t/160+o.x)*1.2;
+        v.tourner(1.5,false);requestAnimationFrame(image);
+      };
+      requestAnimationFrame(image);
+    }),[IMAGES/2,zoom]);
+    assert.ok(r.dessinees>=IMAGES/2-2,nom+' : chaque image est dessinée ('+r.dessinees+')');
+    assert.ok(r.ips>=GARDE_FOU,nom+' : au moins '+GARDE_FOU+' images par seconde ('+fr(r.ips)+')');
+    assert.ok(r.dessin<=1000/GARDE_FOU,nom+' : le dessin d’une image tient dans '+Math.round(1000/GARDE_FOU)+' ms ('+fr(r.dessin)+' ms)');
+    if(zoom===ZOOM_TOUT_VOIR)assert.equal(r.proche,true,nom+' : les détails se dessinent');
+    deux[nom]=r;
+  }
   assert.deepEqual(erreurs,[]);
   console.log('direct-ips-browser : ok — '+PERSONNES+' personnes, '+CHARIOTS+' chariots, '+poses.zones+' zones, caméra en mouvement, 1 920 px : '+ips+' images par seconde (objectif '+OBJECTIF+') ; le dessin d’une image : '
-    +dessin+' ms en moyenne, '+pire+' ms au pire (16,7 ms pour 60 images par seconde)');
+    +dessin+' ms en moyenne, '+pire+' ms au pire (16,7 ms pour 60 images par seconde)'
+    +Object.entries(deux).map(([nom,r])=>' ; '+nom+' ('+fr(r.zoom)+' px/m'+(r.proche==null?'':r.proche?', avec les détails':', sans les détails')+') : '+fr(r.ips)+' images par seconde, '+fr(r.dessin)+' ms en moyenne, '+fr(r.pire)+' ms au pire').join(''));
   x.effacer();
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

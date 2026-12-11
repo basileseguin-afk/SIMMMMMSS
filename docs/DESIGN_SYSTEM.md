@@ -703,7 +703,7 @@ Ils ont donc suivi les jetons redéfinis, sans qu'un dessin soit retouché.
 | Dessin | Ce qu'il lit |
 |---|---|
 | Le plan rejoué (« En direct », à plat) | un service au travail : `--ds-travail` (correction 24 c ; avant, l'accent) ; qui attend : `--ds-attente` ; qui a fini : `--ds-texte-4` ; pas commencé : la carte, en tirets ; son contour : `--ds-trait-plan` ; un lien : `--ds-trait-lien` |
-| La vue en trois dimensions | ses teintes `--dv-…` (`direct.css`), toutes des jetons ou des mélanges de jetons : le sol et les murs depuis `--ds-texte-1` et `--ds-surface-1`, le travail `--ds-travail` (correction 24 c ; avant, l'accent), l'attente `--ds-attente`, ce qui coince `--ds-retard`, les repas `--ds-d1`, l'équipement `--ds-d5`. Sa scène, sa caméra, ses gestes, son panneau et sa barre du temps ne changent pas |
+| La vue en trois dimensions | ses teintes `--dv-…` (`direct.css`), toutes des jetons ou des mélanges de jetons : le sol et les murs depuis `--ds-texte-1` et `--ds-surface-1` (depuis la retouche 52.2, une palette chaude : `--ds-bordure-forte`, `--ds-texte-3`, ci-dessous), le travail `--ds-travail` (correction 24 c ; avant, l'accent), l'attente `--ds-attente`, ce qui coince `--ds-retard`, les repas `--ds-d1`, l'équipement `--ds-d5` (depuis la retouche 52.2, un chariot porte la couleur de sa compagnie, `--pa-…`). Sa scène, sa caméra, ses gestes, son panneau et sa barre du temps ne changent pas. Depuis l'évolution 40, quelques détails de métier et leurs jetons (ci-dessous) |
 | Le planning, la charge | la courbe « au travail » et la barre d'un lot : `--ds-travail` (correction 24 c ; avant, `--ds-d1` pour la courbe et l'accent pour le lot) ; « présents » : `--ds-texte-3` ; un lot en retard : `--ds-retard` |
 | Le schéma d'un chemin | une étape : la carte ; un lien : `--ds-trait-lien` ; une chaîne : `--ds-chaine` ; le ton d'une étape : `--ds-ok`, `--ds-attente` |
 | Les courbes (Synthèse, Période, stocks) | « au travail » : `--ds-travail` ; la période : `--ds-d1` ; un stock : `--ds-d6` ; une alerte : `--ds-retard` |
@@ -731,6 +731,84 @@ d'une classe, un état) tient 3:1 sur chacune des trois surfaces
 `tests/visuel-dessins-browser.cjs` le vérifie sur chaque page du menu, sur
 un chemin ouvert et sur « En direct » en relief, dans les deux thèmes ;
 `tests/contraste.test.cjs`, pour les formes.
+
+### La vue en relief, redessinée (évolution 40)
+
+Règle 18 de la charte (2026-12-02) : dans la scène de la vue en relief, les
+formes, les ombres, les personnages et le mouvement peuvent changer ; le reste
+de la charte s'y applique (la règle 12 : toute couleur vient des jetons) ; ce
+qui s'y montre sans venir du calcul est dit dans la légende. Les couleurs de la
+scène viennent des jetons `--dv-…` de
+`direct.css`, faits des jetons du visuel (`var(--ds-…)`, `var(--pa-…)`,
+`color-mix(in srgb, …)`, `transparent`), dans les deux thèmes ; aucun script
+`direct-*.js` n'écrit une couleur (`tests/direct-jetons.test.cjs`).
+
+Depuis la retouche 52.2, une palette chaude, le décor en retrait : les sols
+mélangent `--ds-bordure-forte` (crème) à la surface, le socle et les murs
+tirent vers le taupe (`--ds-texte-3` dans `--ds-bordure-forte`) ; les
+machines, le tapis, le bras, les pieds et le plateau d'une table tirent vers
+un bleu-gris froid (`--ds-d1` mêlé aux gris du texte). Le thème sombre suit la
+même intention, en valeurs propres et opaques : des sols sombres et chauds
+(`--ds-d6` dans la surface), le décor en retrait. Les valeurs, résolues dans
+la page (rouge, vert, bleu) :
+
+| Jeton | Ce qu'il peint | Thème clair | Thème sombre |
+|---|---|---|---|
+| `--dv-zone` | le sol d'une zone, crème | `--ds-bordure-forte` 52 % dans `--ds-surface-1` → 237,232,228 | `--ds-d6` 10 % dans `--ds-surface-1` → 50,42,39 |
+| `--dv-couloir` | le couloir et les allées | `--ds-fond` → 251,248,246 | `--ds-fond` → 22,17,19 |
+| `--dv-sol` | le sol du site, l'aire des avions | `--ds-bordure-forte` 78 % → 228,220,214 | `--ds-d6` 16 % → 61,53,47 |
+| `--dv-route` | la route du handling | `--ds-texte-3` 18 % dans `--ds-bordure-forte` → 201,190,185 | `--ds-texte-3` 34 % → 75,66,69 |
+| `--dv-dalle` | les dalles des zones, de près | `--ds-bordure-forte` 62 % → 234,227,223 | `--ds-d6` 14 % → 57,49,44 |
+| `--dv-lisere` | le liseré d'une zone | `--ds-bordure-forte` 72 % → 231,223,218 | `--ds-d6` 19 % → 67,58,51 |
+| `--dv-socle` | le socle du site, taupe | `--ds-texte-3` 34 % dans `--ds-bordure-forte` → 183,172,169 | `--ds-texte-3` 28 % → 67,59,61 |
+| `--dv-ombre` | les ombres au sol, transparentes | `--ds-texte-1` 18 %, transparent → 42,31,35 à 0,18 | `--ds-fond` 62 %, transparent → 22,17,19 à 0,62 |
+| `--dv-arete` (retouche 52.2) | le trait de 0,7 px sur le dessus d'une boîte | `--ds-texte-1` 30 %, transparent → 42,31,35 à 0,3 | `--ds-texte-1` 30 %, transparent → 242,234,236 à 0,3 |
+| `--dv-mur` | les murs | `--ds-texte-3` 14 % dans `--ds-bordure-forte` → 205,194,189 | `--ds-texte-3` 24 % → 62,53,56 |
+| `--dv-machine` | une ligne, un tunnel | `--ds-d1` 26 % dans `--ds-texte-4` → 123,131,152 | `--ds-d1` 22 % dans `--ds-texte-4` → 126,124,136 |
+| `--dv-tapis` | le tapis d'une ligne | `--ds-d1` 26 % dans `--ds-texte-3` → 91,98,119 | `--ds-d1` 16 % → 52,51,59 |
+| `--dv-bande` | la bande d'un tunnel | `--ds-d1` 26 % dans `--ds-texte-2` → 64,71,92 | `--ds-d1` 8 % dans `--ds-fond` → 34,31,36 |
+| `--dv-bras` | le boîtier du bras d'une ligne | `--ds-d1` 30 % dans (`--ds-texte-4` 50 % dans `--ds-bordure-forte`) → 142,153,172 | `--ds-d1` 34 % dans `--ds-texte-4` → 133,135,151 |
+| `--dv-eteint` | un voyant éteint (allumé : `--dv-travail`) | `--ds-d1` 18 % dans `--ds-texte-1` → 41,43,59 | `--ds-fond` → 22,17,19 |
+| `--dv-rayonnage` | un rayonnage | `--ds-texte-3` 26 % dans `--ds-bordure-forte` → 192,181,177 | `--ds-texte-3` 34 % → 75,66,69 |
+| `--dv-carton` | les cartons d'un rayonnage | `--ds-d6` 58 % → 185,161,128 | `--ds-d6` 40 % → 108,97,80 |
+| `--dv-plateau`, `--dv-table` | le plateau d'une table ; de loin, la table | `--ds-d1` 7 % → 240,244,249 | `--ds-d1` 20 % dans `--ds-texte-4` → 125,122,133 |
+| `--dv-pied` | les pieds d'une table, les niveaux d'un rayonnage | `--ds-d1` 16 % dans `--ds-texte-4` → 135,135,150 | `--ds-d1` 12 % dans `--ds-surface-3` → 59,54,62 |
+| `--dv-chariot` | le corps d'inox d'un chariot, le même pour tous | `--ds-d1` 9 % → 235,241,247 | `--ds-d1` 12 % dans (`--ds-texte-4` 60 %) → 91,86,94 |
+| `--dv-chariot-relief` (retouche 52.3) | un nombre : la part des ombres d'une boîte (`OMBRES`) que prennent les quatre faces d'un chariot d'inox, son dessus à part | 0,37 → faces 221,227,232 (y1), 216,221,227 (x0), 209,214,220 (x1), 204,209,214 (y0) | 1 → 76,72,79 ; 71,67,73 ; 64,60,66 ; 58,55,60 (comme une boîte) |
+| `--dv-cie-1` à `--dv-cie-12` (retouche 52.2) | la couleur de la compagnie d'un chariot : sa pastille, de loin son dessus | `--pa-1` à `--pa-12` (`visuel.css`), ceux des pastilles | les mêmes jetons, leurs valeurs du thème sombre |
+| `--dv-cie-neutre` (retouche 52.2) | un chariot sans compagnie (un lot de plusieurs) | `--ds-texte-3` → 110,97,102 | `--ds-texte-3` → 163,150,155 |
+| `--dv-coiffe` | la coiffe d'une personne | `--ds-surface-1` → 255,255,255 | `--ds-texte-1` → 242,234,236 |
+
+Sauf mention, un mélange se fait dans `--ds-surface-1`. Les jetons des états
+(`--dv-travail`, `--dv-attente`, `--dv-neutre`, `--dv-critique`), de la peau,
+des étiquettes, des véhicules et des avions ne changent pas ; `--dv-repas` ne
+peint plus de chariot ; `--dv-equipement` peint le bandeau d'un chariot
+d'équipement, de près ; `--dv-sale`, le corps entier d'un retour sale.
+
+Un chariot (retouche 52.2) : un corps d'inox (`pal.boite('chariot')`, ses
+faces à `--dv-chariot-relief` des ombres d'une boîte, retouche 52.3 : chaque
+pastille et le ton neutre tiennent 3 pour 1 au moins contre chacune, dans les
+deux thèmes ; en thème clair, 0,37, le plus fort qui le tient) et, de
+près, une pastille carrée à la couleur de sa compagnie
+(`--dv-cie-<rang>`, le rang de sa pastille dans `pastilles.js`, choix de
+l'utilisateur compris) sur chaque face vue où elle fait au moins 3 pixels ;
+sur aucune — de loin, ou dans une file serrée où le voisin la cache —, son
+dessus prend la couleur (`pal.boite('chariot', 'cie-<rang>')`, sans trait).
+Dans la légende, le petit chariot d'inox porte sa pastille (`.dl-chariot`,
+`.dl-pastille`, `.dl-p-autre`), le bandeau de l'équipement (`.dl-equipement`).
+Une bulle : le fond des étiquettes (`--dv-etiquette`), cernée de
+`--dv-attente` (« … ») ou de `--dv-neutre` (« II »), son texte `--dv-texte` ;
+une par équipe, par service dans une zone où plus de trois bulles « … » se
+poseraient (retouche 52.1), une pour la zone quand plus de trois services
+l'auraient (retouche 52.2). Une personne se dessine 1,2 fois plus grande que
+le décor (`PERSONNE.echelle`, `direct-dessin.js`). Les détails se dessinent
+dès 10 pixels par mètre (`ZOOM_DETAILS`, 14 avant la retouche 52.1). Les
+teintes des zones sont à 25 % (« à surveiller ») et 26 % (« coince ») :
+leurs écarts (CIEDE2000) au sol d'une zone ne baissent pas sous ceux du commit
+de départ, dans les deux thèmes (`tests/direct-couleurs-browser.cjs`).
+Contre le sol d'une zone, le corps d'une personne dans chaque état, le trait
+d'une bulle et le corps d'un retour sale tiennent 3 pour 1 au moins ; chaque
+meuble pèse moins qu'une personne.
 
 ### L'accueil et les pages hors application (évolution 25 f)
 

@@ -53,14 +53,20 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   await page.locator('#page-aide-btn').click();
   await page.waitForFunction(()=>document.getElementById('direct-legende').checkVisibility());
   const e0=await dessinee();
-  const legende=await page.evaluate(()=>{const l=document.getElementById('direct-legende'),c=s=>'rgb('+OrlyDirectDessin.rvb(getComputedStyle(l.querySelector(s)).backgroundColor).join(',')+')';
+  // RETOUCHE 52.2 (c) : le petit chariot d'inox, la pastille d'une compagnie (deux exemples), le bandeau, le retour sale —
+  // aux couleurs de la palette de la scène (OrlyDirectDessin.palette, sur la scène elle-même).
+  const CARRES={chariot:['.dl-chariot','chariot'],pastille:['.dl-pastille','cie-1'],autre:['.dl-p-autre','cie-8'],equipement:['.dl-equipement','equipement'],sale:['.dl-sale','sale']};
+  const carres=()=>page.evaluate(C=>{const l=document.getElementById('direct-legende'),pal=OrlyDirectDessin.palette(document.querySelector('.direct')),c=s=>'rgb('+OrlyDirectDessin.rvb(getComputedStyle(l.querySelector(s)).backgroundColor).join(',')+')';
+    return Object.fromEntries(Object.entries(C).map(([k,[s,j]])=>[k,[c(s),'rgb('+pal.base[j].join(',')+')']]));},CARRES);
+  const legende=await page.evaluate(()=>{const l=document.getElementById('direct-legende');
     return {texte:l.textContent.replace(/\s+/g,' ').trim(),visible:l.checkVisibility()&&l.getBoundingClientRect().right<=document.getElementById('page-aide').getBoundingClientRect().right+1,
-      repas:c('.dl-repas'),equipement:c('.dl-equipement'),sale:c('.dl-sale'),tranche:document.getElementById('direct-tranche').textContent};});
+      tranche:document.getElementById('direct-tranche').textContent};});
   assert.ok(legende.visible,'la légende tient dans l’aide de la page, sans être coupée');
-  for(const mot of ['repas','équipement','retour sale','un chariot = 50 repas'])assert.ok(legende.texte.includes(mot),'la légende dit « '+mot+' »');
+  for(const mot of ['à la couleur de sa compagnie','équipement','retour sale','un chariot = 50 repas'])assert.ok(legende.texte.includes(mot),'la légende dit « '+mot+' »');
   assert.equal(legende.tranche,'un chariot = '+e0.circule.tranche+' repas','la tranche de la légende est celle de la scène');
-  for(const n of ['repas','equipement','sale'])assert.ok(proche(rvb(legende[n]),rvb(e0.couleurs[n]),2),'le carré « '+n+' » a la couleur des chariots : '+legende[n]+' / '+e0.couleurs[n]);
-  assert.equal(new Set([e0.couleurs.repas,e0.couleurs.equipement,e0.couleurs.sale]).size,3,'trois couleurs distinctes');
+  const clair=await carres();
+  for(const [n,[l,sc]] of Object.entries(clair))assert.ok(proche(rvb(l),rvb(sc),2),'le carré « '+n+' » a la couleur de la scène : '+l+' / '+sc);
+  assert.equal(new Set(Object.values(clair).map(x=>x[1])).size,5,'cinq couleurs distinctes');
   await page.locator('#page-aide-fermer').click();
   await page.waitForFunction(()=>document.getElementById('page-aide').hidden);
 
@@ -142,12 +148,15 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   // Le dessus du tunnel qui lave est éclairé ; celui de l'autre ne l'est pas.
   await page.evaluate(id=>{const v=Sim.direct,z=v.site.zones.find(z=>z.id===id);v.ajustee=false;v.cam=OrlyDirectCamera.cadrer(v.cam,v.etatVue().ecran,OrlyDirectScene.boiteDeZone(z));v.demander();},plonge.id);
   const pres=await dessinee();
-  const dessus=async nom=>{const t=plonge.tunnels.find(q=>q.nom===nom),pris=[...pres.etiquettes,...pres.vols,...pres.circule.marques];
-    for(const [fx,fy] of [[0.5,0.5],[0.25,0.5],[0.75,0.5],[0.1,0.5],[0.9,0.5],[0.5,0.25],[0.5,0.75]]){
+  // La couleur du dessus : la plus fréquente parmi les points libres (RETOUCHE 52.2 : un tunnel est fait de modules, le
+  // dessus de chacun cerné d'un trait fin ; un point peut tomber sur un joint).
+  const dessus=async nom=>{const t=plonge.tunnels.find(q=>q.nom===nom),pris=[...pres.etiquettes,...pres.vols,...pres.circule.marques],vus=[];
+    for(const [fx,fy] of [[0.5,0.5],[0.25,0.5],[0.75,0.5],[0.1,0.5],[0.9,0.5],[0.5,0.25],[0.5,0.75],[0.4,0.4],[0.6,0.6]]){
       const [X,Y]=await page.evaluate(([x,y,z])=>Sim.direct.ecranDe(x,y,z),[t.x+t.w*fx,t.y+t.h*fy,await page.evaluate(()=>OrlyDirectScene.H.tunnel)]);
       if(X<2||Y<2||X>pres.ecran.w-2||Y>pres.ecran.h-2||pris.some(r=>X>=r.x-2&&X<=r.x+r.w+2&&Y>=r.y-2&&Y<=r.y+r.h+2))continue;
-      return pixel(X,Y);}
-    throw new Error('aucun point libre sur le dessus du tunnel '+nom);};
+      vus.push(await pixel(X,Y));}
+    if(!vus.length)throw new Error('aucun point libre sur le dessus du tunnel '+nom);
+    return vus.map(c=>[c,vus.filter(d=>proche(c,d,2)).length]).sort((a,b)=>b[1]-a[1])[0][0];};
   const autre=plonge.tunnels.find(q=>q.nom!==lavage.tunnel).nom,cLave=await dessus(lavage.tunnel),cRepos=await dessus(autre);
   assert.ok(!proche(cLave,cRepos,6),'le tunnel qui lave ('+cLave+') ne se dessine pas comme celui au repos ('+cRepos+')');
   const repos=await aLHeure(lavage.fin+0.5>scene.retours[1].debut?-200:lavage.fin+0.5);
@@ -176,8 +185,8 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   // 8. En thème sombre, la légende et la scène gardent les mêmes couleurs l'une que l'autre.
   await page.evaluate(()=>{document.documentElement.dataset.theme='sombre';});
   await page.waitForFunction(c=>{const s=Sim.direct.etatVue().couleurs;return s&&s.fond!==c;},e0.couleurs.fond);
-  const sombre=await dessinee(),lg=await page.evaluate(()=>['.dl-repas','.dl-equipement','.dl-sale'].map(s=>'rgb('+OrlyDirectDessin.rvb(getComputedStyle(document.querySelector('#direct-legende '+s)).backgroundColor).join(',')+')'));
-  for(const [i,n] of ['repas','equipement','sale'].entries())assert.ok(proche(rvb(lg[i]),rvb(sombre.couleurs[n]),2),'en sombre, « '+n+' » : '+lg[i]+' / '+sombre.couleurs[n]);
+  await dessinee();
+  for(const [n,[l,sc]] of Object.entries(await carres()))assert.ok(proche(rvb(l),rvb(sc),2),'en sombre, « '+n+' » : '+l+' / '+sc);
   await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
 
   // 9. À plat, la légende des chariots n'est pas montrée, ni le « ? » qui la porte : elle parle de la scène en relief.
@@ -192,7 +201,7 @@ const rvb=texte=>(String(texte).match(/\d+(\.\d+)?/g)||[]).slice(0,3).map(Number
   assert.deepEqual(await page.evaluate(()=>[typeof window.OrlyDirectEtat,!!document.getElementById('direct-tranche')]),['undefined',false]);
 
   assert.deepEqual(erreurs,[]);
-  console.log('direct-circulation-browser : ok — la légende dit une couleur par nature et « un chariot = 50 repas », aux couleurs de la scène ; à sept heures de la journée, les chariots en file devant chaque service égaux aux stocks du résultat ('+vus.file+'), les lots en cours dans l’îlot de leur atelier ('+vus.enCours+'), un véhicule par tournée en route ; un véhicule du quai aux avions pendant son trajet et seulement là ; l’étiquette d’un vol chargé en retard au critique, avec son retard ; « Tout voir » avec l’aire des avions ; seul le tunnel qui lave s’anime ; la cadence de la ligne robotisée en clair ; la lecture et la pause ; le thème sombre ; rien à plat ni en version 2');
+  console.log('direct-circulation-browser : ok — la légende dit « à la couleur de sa compagnie » et « un chariot = 50 repas », aux couleurs de la scène ; à sept heures de la journée, les chariots en file devant chaque service égaux aux stocks du résultat ('+vus.file+'), les lots en cours dans l’îlot de leur atelier ('+vus.enCours+'), un véhicule par tournée en route ; un véhicule du quai aux avions pendant son trajet et seulement là ; l’étiquette d’un vol chargé en retard au critique, avec son retard ; « Tout voir » avec l’aire des avions ; seul le tunnel qui lave s’anime ; la cadence de la ligne robotisée en clair ; la lecture et la pause ; le thème sombre ; rien à plat ni en version 2');
   x.effacer();
  }catch(e){console.error(e);process.exitCode=1;}finally{await browser.close();}
 })();

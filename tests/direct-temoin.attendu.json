@@ -1,0 +1,569 @@
+{
+ "heures": [
+  -150,
+  0,
+  120,
+  255,
+  361,
+  450,
+  600,
+  719,
+  840,
+  1080
+ ],
+ "unites": {
+  "fictive": {
+   "equipes": 14,
+   "zones": 9,
+   "ilots": 14,
+   "resultat": "70e2511219315f4b982585f9483789a4517e54ef13ef589543fd10b1498e54ad",
+   "heures": {
+    "0": {
+     "personnages": {
+      "n": 5,
+      "etats": {
+       "auTravail": 2,
+       "enAppui": 2,
+       "enPause": 1
+      },
+      "empreinte": "01bee0c039dad45186ad9db76e858a6f300306386d35d9fd96ad36062eb41018"
+     },
+     "circulation": {
+      "chariots": 31,
+      "etats": {
+       "en cours:repas": 3,
+       "file:repas": 28
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "8a9d13948869f527983408aebd18664586c2e2cac65334566b397ecd9c60c58b"
+     }
+    },
+    "120": {
+     "personnages": {
+      "n": 4,
+      "etats": {
+       "auTravail": 1,
+       "enAppui": 1,
+       "sansTravail": 2
+      },
+      "empreinte": "b80318466d07d3b0406cbb4eb78842959d728fa867f60bf7797e2d075f366f54"
+     },
+     "circulation": {
+      "chariots": 44,
+      "etats": {
+       "en cours:repas": 1,
+       "file:repas": 43
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "6075c9a0b67a08b29702f0f73b85e8cd75741674bc2795c4327de38b06c554f8"
+     }
+    },
+    "255": {
+     "personnages": {
+      "n": 18,
+      "etats": {
+       "auTravail": 12,
+       "enAppui": 4,
+       "enPause": 1,
+       "sansTravail": 1
+      },
+      "empreinte": "452c32e207044b82c1c8e8275cdf98537989643687a417bac64628c2c2cf51fd"
+     },
+     "circulation": {
+      "chariots": 82,
+      "etats": {
+       "en cours:equipement": 1,
+       "en cours:repas": 35,
+       "file:repas": 46
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 3,
+      "tunnels": 0,
+      "lignes": 1,
+      "marques": 1,
+      "tranche": 50,
+      "empreinte": "069f1122bb0778d1c01ac2ec2a0c2bd56038714330fc0913509841d2e7f671d8"
+     }
+    },
+    "361": {
+     "personnages": {
+      "n": 21,
+      "etats": {
+       "enAppui": 5,
+       "enPause": 11,
+       "sansTravail": 5
+      },
+      "empreinte": "3ab602e72815f9956109436ba520fd76c5a8d88139ad67e4f28e41dac0afc77d"
+     },
+     "circulation": {
+      "chariots": 100,
+      "etats": {
+       "en cours:equipement": 1,
+       "en cours:repas": 1,
+       "file:equipement": 8,
+       "file:repas": 90
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 5,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "392ddd1820793aa4e0498ad2727dda7d5d65ea7d2746a82896b91dba95099964"
+     }
+    },
+    "450": {
+     "personnages": {
+      "n": 21,
+      "etats": {
+       "auTravail": 11,
+       "enAppui": 5,
+       "sansTravail": 5
+      },
+      "empreinte": "b7778a99def56d758eaa6aba8a7702ec7dde19bac913a84dbbad414a86b4af66"
+     },
+     "circulation": {
+      "chariots": 128,
+      "etats": {
+       "en cours:repas": 16,
+       "file:equipement": 16,
+       "file:repas": 95,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 6,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "3a6f7bcf67985360e9b57c34562cf505f76c6638d1bf5315bc7cfa95b24fa954"
+     }
+    },
+    "600": {
+     "personnages": {
+      "n": 20,
+      "etats": {
+       "enAppui": 4,
+       "sansTravail": 16
+      },
+      "empreinte": "827d850a37e12e6c995b0fcf026d45affd9469f439219466f834638adc387859"
+     },
+     "circulation": {
+      "chariots": 105,
+      "etats": {
+       "file:equipement": 14,
+       "file:repas": 90,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 2,
+      "avions": 7,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "4c3ad973465086106bb4aecaa95f5c6cf76732349db3ca0d81dbef4b7e7d83f8"
+     }
+    },
+    "719": {
+     "personnages": {
+      "n": 17,
+      "etats": {
+       "enAppui": 4,
+       "sansTravail": 13
+      },
+      "empreinte": "7cbae954fb137facc7e6933078cf138c3c88e9181c770331fb7421a569fc7106"
+     },
+     "circulation": {
+      "chariots": 82,
+      "etats": {
+       "arrive:sale": 4,
+       "file:equipement": 10,
+       "file:repas": 68
+      },
+      "pousseurs": 1,
+      "vehicules": 1,
+      "avions": 5,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "aba71bea799f8be2019761e3c41796b6dc85846b6bd901809b9556427f149d7c"
+     }
+    },
+    "840": {
+     "personnages": {
+      "n": 4,
+      "etats": {
+       "enAppui": 2,
+       "sansTravail": 2
+      },
+      "empreinte": "4e625f0d833b38fc2f8ddbe0ab7813e905538a33db9a391447b3a0dd8745526b"
+     },
+     "circulation": {
+      "chariots": 64,
+      "etats": {
+       "file:equipement": 8,
+       "file:repas": 55,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 1,
+      "avions": 5,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "1a8a68b609533b58aef5d0aa92ccb25f8912a65de168f6a618330271f7a283b5"
+     }
+    },
+    "1080": {
+     "personnages": {
+      "n": 4,
+      "etats": {
+       "enAppui": 2,
+       "sansTravail": 2
+      },
+      "empreinte": "4e625f0d833b38fc2f8ddbe0ab7813e905538a33db9a391447b3a0dd8745526b"
+     },
+     "circulation": {
+      "chariots": 32,
+      "etats": {
+       "file:equipement": 4,
+       "file:repas": 28
+      },
+      "pousseurs": 0,
+      "vehicules": 1,
+      "avions": 3,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "e787782a3369eb4bcdbe2d37ee4a8e4dbe6d4e5cf004706292f323303bd37b5a"
+     }
+    },
+    "-150": {
+     "personnages": {
+      "n": 5,
+      "etats": {
+       "auTravail": 3,
+       "enAppui": 2
+      },
+      "empreinte": "db576c0598908d02723975fd5a5d12b10ca7c6afc45e0202edede98e85512709"
+     },
+     "circulation": {
+      "chariots": 11,
+      "etats": {
+       "en cours:repas": 5,
+       "file:repas": 6
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "277b47c39a92c2f3740bc031a353fc2bd515e841b7174ba1e9947e5436f04c0c"
+     }
+    }
+   }
+  },
+  "grande": {
+   "equipes": 49,
+   "zones": 9,
+   "ilots": 49,
+   "resultat": "a5e449d0fd2a788b7ebc112e4392dfe81e08d39e89bef1017d50e192098271fc",
+   "heures": {
+    "0": {
+     "personnages": {
+      "n": 15,
+      "etats": {
+       "auTravail": 2,
+       "enAppui": 2,
+       "enPause": 1,
+       "sansTravail": 10
+      },
+      "empreinte": "634df8e5da617e60a1269f47d3ca5db6094555aaa147ba53c343dd689a19c5b4"
+     },
+     "circulation": {
+      "chariots": 96,
+      "etats": {
+       "en cours:repas": 3,
+       "file:repas": 93
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "0f2675dee1c0f7a87d31fbf86a8bbb51c64ae6b7797f3aec2bf2b55b5b370faf"
+     }
+    },
+    "120": {
+     "personnages": {
+      "n": 24,
+      "etats": {
+       "auTravail": 1,
+       "enAppui": 1,
+       "sansTravail": 22
+      },
+      "empreinte": "a94b62da79495cecb50095ce556904708ced1f10d88b9c664d2086b8d95995f4"
+     },
+     "circulation": {
+      "chariots": 109,
+      "etats": {
+       "en cours:repas": 1,
+       "file:repas": 108
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "3aa1ac82c3f606888f7c7f5953adaddde3f1d589158939f2918526d971c36c79"
+     }
+    },
+    "255": {
+     "personnages": {
+      "n": 73,
+      "etats": {
+       "auTravail": 42,
+       "enAppui": 4,
+       "enPause": 1,
+       "sansTravail": 26
+      },
+      "empreinte": "703a0e47423bdba4fd4beb1cd6c9a7d4fb7704c7c679f1ed56b36466fa11ac97"
+     },
+     "circulation": {
+      "chariots": 206,
+      "etats": {
+       "en cours:equipement": 1,
+       "en cours:repas": 89,
+       "file:equipement": 15,
+       "file:repas": 101
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 7,
+      "tunnels": 0,
+      "lignes": 1,
+      "marques": 1,
+      "tranche": 50,
+      "empreinte": "9873b63f02cbe1d2f1016ef18980a7df763ceb966b69d32e07873e2df7843211"
+     }
+    },
+    "361": {
+     "personnages": {
+      "n": 76,
+      "etats": {
+       "enAppui": 5,
+       "enPause": 11,
+       "sansTravail": 60
+      },
+      "empreinte": "f28974d02e001bdf1c76299ba6f380b62b4c902245d30f4ac7ea7d97b720ceb8"
+     },
+     "circulation": {
+      "chariots": 208,
+      "etats": {
+       "en cours:equipement": 1,
+       "en cours:repas": 1,
+       "file:equipement": 23,
+       "file:repas": 183
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 10,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "3a3493d6f7c7ad757dd52558f7d7d2027ffc7e8080d3a986811f7306716b72ac"
+     }
+    },
+    "450": {
+     "personnages": {
+      "n": 76,
+      "etats": {
+       "auTravail": 12,
+       "enAppui": 5,
+       "sansTravail": 59
+      },
+      "empreinte": "25e3e354d8c243be186c2073d99e190936a90a30f45075e10f11b92a69a926ec"
+     },
+     "circulation": {
+      "chariots": 242,
+      "etats": {
+       "en cours:repas": 16,
+       "file:equipement": 31,
+       "file:repas": 188,
+       "file:sale": 5,
+       "lave:sale": 2
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 11,
+      "tunnels": 2,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "e919f38406df69a6c748316adfcbeefa3b0489ef6dd464ad6ce3743ba5728175"
+     }
+    },
+    "600": {
+     "personnages": {
+      "n": 65,
+      "etats": {
+       "enAppui": 4,
+       "sansTravail": 61
+      },
+      "empreinte": "116989703007ac038246bb03b7f1b7aecd2d46fc95727297c990d14e28d68b17"
+     },
+     "circulation": {
+      "chariots": 213,
+      "etats": {
+       "file:equipement": 29,
+       "file:repas": 183,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 2,
+      "avions": 17,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "184c625a756f97e8bebf85d58a7d28345124e2b197a557ab0639592a9cec99c4"
+     }
+    },
+    "719": {
+     "personnages": {
+      "n": 27,
+      "etats": {
+       "auTravail": 2,
+       "enAppui": 4,
+       "sansTravail": 21
+      },
+      "empreinte": "892dc0e0f6c6f83b4abb60925344f6515f6d7e05e3af26d656909ac37db82d83"
+     },
+     "circulation": {
+      "chariots": 190,
+      "etats": {
+       "arrive:sale": 9,
+       "file:equipement": 24,
+       "file:repas": 155,
+       "lave:sale": 2
+      },
+      "pousseurs": 2,
+      "vehicules": 2,
+      "avions": 15,
+      "tunnels": 2,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "02c7da53b7ac840000980a1557d3b14d7fc2e2e7516104bab68d5cb4b76ae532"
+     }
+    },
+    "840": {
+     "personnages": {
+      "n": 4,
+      "etats": {
+       "auTravail": 1,
+       "enAppui": 2,
+       "sansTravail": 1
+      },
+      "empreinte": "d1c5e09ddc6a6b16f4cc0f8298e2df7725c0e568ef4a2092683ce0e3d4833500"
+     },
+     "circulation": {
+      "chariots": 171,
+      "etats": {
+       "file:equipement": 23,
+       "file:repas": 147,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 1,
+      "avions": 14,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "190235a260b3831226831d49ac1155f68ffbfb33155f9846c81854a8bad87126"
+     }
+    },
+    "1080": {
+     "personnages": {
+      "n": 4,
+      "etats": {
+       "auTravail": 1,
+       "enAppui": 2,
+       "sansTravail": 1
+      },
+      "empreinte": "d1c5e09ddc6a6b16f4cc0f8298e2df7725c0e568ef4a2092683ce0e3d4833500"
+     },
+     "circulation": {
+      "chariots": 133,
+      "etats": {
+       "file:equipement": 17,
+       "file:repas": 110,
+       "file:sale": 5,
+       "lave:sale": 1
+      },
+      "pousseurs": 0,
+      "vehicules": 2,
+      "avions": 12,
+      "tunnels": 1,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "8e04323d790f00d84c97cb6a973a9ef3a8cc7d548531d9ef3789b6b8e89960fc"
+     }
+    },
+    "-150": {
+     "personnages": {
+      "n": 10,
+      "etats": {
+       "auTravail": 8,
+       "enAppui": 2
+      },
+      "empreinte": "67aa2bb3568f06bd233e4a4e0462b5e072b9f0a82166adf9436092d5a923e0ef"
+     },
+     "circulation": {
+      "chariots": 21,
+      "etats": {
+       "en cours:repas": 15,
+       "file:repas": 6
+      },
+      "pousseurs": 0,
+      "vehicules": 0,
+      "avions": 0,
+      "tunnels": 0,
+      "lignes": 0,
+      "marques": 0,
+      "tranche": 50,
+      "empreinte": "29821fe622675bea67c51fb940d4766e8d3f3c24330bed0ba3f9e9f6e790db6b"
+     }
+    }
+   }
+  }
+ }
+}

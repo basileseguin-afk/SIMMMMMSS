@@ -24,7 +24,7 @@ C. Le visuel
 15. La compagnie a sa pastille, la classe son étiquette, partout les mêmes. La couleur d'une compagnie est un réglage de l'utilisateur, parmi douze.
 16. Un état, une couleur, partout. Au travail, attend, en retard, a fini : chacun son jeton. Jamais la couleur seule : toujours avec un mot ou une forme.
 17. Lisible par tous. Deux thèmes ; contraste de 4,5 pour 1 ; cibles de 24 px ; tout se fait au clavier ; phrases en minuscules, sans capitales espacées. Tests : `tests/contraste.test.cjs` (contraste), `tests/finition-browser.cjs` (cibles), `tests/focus-browser.cjs` (clavier), `tests/pages-menu-browser.cjs` (deux thèmes, capitales).
-18. La vue en relief d'« En direct » reste. Seules ses couleurs suivent le visuel.
+18. La vue en relief d'« En direct » reste. Dans sa scène, les formes, les ombres, les personnages et le mouvement peuvent changer ; le reste de la charte s'y applique. Ce qui s'y montre sans venir du calcul est dit dans la légende.
 
 D. Les gestes
 19. Tout réglage se défait. « Annuler » et Ctrl+Z partout ; chaque saisie affiche une notification avec « Annuler ». Une question qui bloque est réservée à la perte de données.
