@@ -16,8 +16,8 @@
  *   5. le tableau des groupes du calage : avant → après et l'écart en ETP, le sens de l'écart, « Ce que fait le calage »
  *      avec les mots de la page « Calage » ;
  *   6. la vue d'ensemble avec un calage : le premier chiffre reste le calcul ; sa seconde ligne, le prévu calé de l'unité,
- *      arrondi, en ETP, et sa plage ; la fourchette, « d'après les heures réelles (ETP) » dans la légende (RETOUCHE 51.1 a ;
- *      évolution 44 b) ;
+ *      arrondi, en ETP, sans plage (évolution 46 b) ; la fourchette, « d'après les heures réelles (ETP) » dans la légende
+ *      (RETOUCHE 51.1 a ; évolution 44 b) ;
  *   7. les vues tiennent le budget de la règle 8.
  * Unité, vols, compagnies, équipes, rôles et heures fictifs. */
 const assert = require('node:assert/strict');
@@ -172,7 +172,8 @@ async function contre(page, U, calage, bilan, o = {}) {
             legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)),
             fourchette: document.querySelectorAll('#pv-periode svg.pvg-personnes .pvg-fourchette').length }; });
         assert.deepEqual([E.nom, E.valeur], ['Personnes par jour', fr(moyenne(ici.map(i => b.joursTravail[i].total.personnes)))], U + 'le premier chiffre : le calcul');
-        assert.ok(E.cale.startsWith('d’après les heures réelles : ' + fr(moyenne(arrondi)) + ' ETP (' + Math.min(...arrondi) + ' à ' + Math.max(...arrondi) + ')'), U + 'sa seconde ligne : le prévu calé, arrondi comme la Synthèse, en ETP : ' + E.cale);
+        // Évolution 46 (b) : sans plage ; « , calage partiel » s'il l'est.
+        assert.match(E.cale, new RegExp('^d’après les heures réelles : ' + fr(moyenne(arrondi)) + ' ETP(, calage partiel)?$'), U + 'sa seconde ligne : le prévu calé, arrondi comme la Synthèse, en ETP, sans plage : ' + E.cale);
         assert.ok(E.legende.includes('d’après les heures réelles (ETP)') && E.legende.includes('fourchette (8 jours sur 10)') && E.fourchette === 1, U + 'la seconde ligne et sa fourchette, dites dans la légende');
         await budget(page, U, 'ensemble, un calage', bilan);
         // Les trois moyennes de (c) 3, pour le rapport.

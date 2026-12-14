@@ -9,8 +9,9 @@
  *      son nom, la bulle de chaque jour), le calendrier (chaque jour, ses moyennes), les jours à regarder, la colonne
  *      « Personnes » de « Jour par jour » et ses marques ;
  *   2. avec un calage, la seconde ligne du premier chiffre, la seconde courbe (la bulle de chaque jour) et la colonne
- *      « D'après les heures réelles » valent le prévu de `prevuDesJours`, arrondi, et sa fourchette ; le calage fictif ne
- *      relie que deux services : la seconde ligne le dit (« calage partiel »), sous 12 mots, le compte au survol ;
+ *      « D'après les heures réelles » valent le prévu de `prevuDesJours`, arrondi, et sa fourchette (la seconde ligne sans
+ *      plage, évolution 46 b) ; le calage fictif ne relie que deux services : la seconde ligne le dit (« calage partiel »),
+ *      sous 12 mots, le compte au survol ;
  *   3. derrière le « ? », avec un calage, ce que le second nombre compte et que le premier ne compte pas ;
  *   4. chaque vue tient le budget de la règle 8, en haut et en bas : sans calage, avec un calage qui tient les seuils, avec
  *      un calage qui ne les tient pas (des heures sans rapport avec le travail).
@@ -95,9 +96,9 @@ function attendu(calage, b) {
           U + '« Personnes » de « Jour par jour » et ses marques : les mêmes');
         assert.deepEqual(avec.bulles.map(t => t.replace(/ · d’après les heures réelles \d+ ETP( \(fourchette \d+ à \d+\))?/, '')), sans.bulles, U + 'la bulle de chaque jour : les personnes du calcul, les mêmes');
         // 2. Le prévu calé, contre `prevuDesJours`.
-        // Évolution 44 (b) 3 : en ETP, sous 12 mots, l'unité comprise (« de » quitte la plage).
-        const plage = A.min === A.max ? 'chaque jour' : A.min + ' à ' + A.max;
-        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' ETP (' + plage + '), calage partiel', U + 'la seconde ligne : le prévu calé en ETP, sa plage, la couverture');
+        // Évolution 44 (b) 3 : en ETP, sous 12 mots, l'unité comprise ; évolution 46 (b) : sans plage, la fourchette reste
+        // dans la bulle d'un jour.
+        assert.equal(avec.cale.ligne, 'd’après les heures réelles : ' + fr(A.moyenne) + ' ETP, calage partiel', U + 'la seconde ligne : le prévu calé en ETP, la couverture, sans plage');
         // Évolution 44 (d) : au survol, le compte et les services qu'aucun groupe du calage ne relie, trois au plus.
         const M = await page.evaluate(c => { const ids = new Set(c.correspondance.lignes.flatMap(l => l.services || []));
           return OrlyPeriodeVue.servicesOrdonnes(Sim.periode.resultat.bilan, Sim.periode.a.ordre).filter(s => !ids.has(s.id)).map(s => s.nom); }, calage);

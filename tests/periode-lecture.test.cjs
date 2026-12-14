@@ -163,6 +163,26 @@ test('RETOUCHE 51.1 (a) : avec un calage, les personnes restent le calcul ; le p
   assert.ok(L.jourParJour(B, avec, { service: s.id }).lignes.every(l => l.cale === null && l.p10 === null), 'un service : pas de prévu calé');
 });
 
+/* Évolution 46 (b) — la seconde ligne du premier chiffre perd sa plage : « d'après les heures réelles : N ETP », suivie de
+ * « , calage partiel » si le calage ne couvre qu'une partie des services ; la fourchette ne se lit que dans la bulle d'un jour. */
+test('évolution 46 (b) : la seconde ligne dit le prévu calé en ETP, sans plage, et « calage partiel » s’il l’est', () => {
+  const PVS = require('../periode-vues.js');
+  const prevu = { unite: B.joursTravail.map((w, i) => ({ date: w.date, simule: 1 + (i % 3) / 10, prevu: 3.4 + (i % 4) / 3, p10: 2.6, p90: 5.2 })), lignes: [] };
+  const jours = L.joursDe(B, { prevu }), ch = L.chiffres(jours), services = PV.servicesOrdonnes(B);
+  assert.ok(ch.cale.min < ch.cale.max, 'le prévu calé varie d’un jour à l’autre : une plage existerait');
+  const ligne = html => { const m = html.match(/<p class="pv-ch-cale"[^>]*>([\s\S]*?)<\/p>/); return m && m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); };
+  const mots = t => t.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-.,:]*/gu).length;
+  const N = Math.round(ch.cale.moyenne);
+  const complet = ligne(PVS.chiffres(ch, { calage: true, couverture: L.couverture(services.map(s => s.id), services) }));
+  assert.equal(complet, 'd’après les heures réelles : ' + N + ' ETP', 'un calage complet : le prévu calé, sans plage');
+  const partiel = ligne(PVS.chiffres(ch, { calage: true, couverture: L.couverture(['cuisine', 'plonge'], services) }));
+  assert.equal(partiel, 'd’après les heures réelles : ' + N + ' ETP, calage partiel', 'un calage partiel le dit, sans plage');
+  assert.ok(mots(partiel) < 12, 'sous 12 mots');
+  assert.equal(ligne(PVS.chiffres(ch, { calage: false })), null, 'sans calage, pas de seconde ligne');
+  // La fourchette reste dans la bulle d'un jour.
+  assert.match(PVS.bulleDuJour(jours.find(j => j.complet), true), / · d’après les heures réelles \d+ ETP \(fourchette 3 à 5\) · /);
+});
+
 test('RETOUCHE 51.1 (a) 6 : un calage qui ne couvre qu’une partie des services', () => {
   const services = PV.servicesOrdonnes(B);
   // Évolution 44 (d) : `manquent`, les noms des services qu'aucun groupe ne relie, dans l'ordre de la page.
