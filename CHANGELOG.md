@@ -5,6 +5,52 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-14 — Prompt 46c : évolution 46, les mots, suite
+
+Aucun calcul ne change ; le format de la sauvegarde non plus ; `moteur/`,
+`v2/` et les jumeaux ne changent pas (leurs mots passent par
+`outils/vocabulaire-regles.cjs`, qui écrit `mots/`).
+
+- **(a) Une notification fait moins de 12 mots.** Elle dit ce qui vient de
+  se passer ; ce que la page montre déjà ne s'y écrit plus. Le relevé du
+  PROMPT 46a est refait (`outils/releve-notifications.cjs`, nouveau) : 73
+  appels de 12 mots ou plus avant, 0 après (`ateliers.js`, `calage-vue.js`,
+  `chemins-page.js`, `sim.js`, `outils/vocabulaire-regles.cjs`, `mots/*.js`,
+  `mots/notifications.js`, nouveau, `index.html`). Tests :
+  `notifications-courtes` (nouveau) et quinze tests qui lisaient l'ancienne
+  phrase.
+- **(b) « Période » : la seconde ligne du premier chiffre perd sa plage.**
+  « d'après les heures réelles : N ETP » (« , calage partiel ») ; la
+  fourchette reste dans l'infobulle (`periode-vues.js`). Tests :
+  `periode-lecture`, `periode-calcul-d-abord-browser`,
+  `periode-avant-apres-browser`, `periode-etp-browser`.
+- **(c) Rien de coupé.** « Prépa + Montage, d'un bloc » va à la ligne dans la
+  liste des services (`services-page.css`) ; la barre « Journée de vols » va
+  à la ligne quand la place manque, « La période → » dessous, à droite
+  (`periode.css`). Tests : `rien-de-coupe-browser` (nouveau),
+  `listes-plates-browser` (une rangée de service à 98 px quand la mention va
+  à la ligne).
+- **(d) La grille du Planning est un tableau** (`role="table"`) : une rangée
+  par équipe, son nom en en-tête de rangée ; un groupe de rangées par
+  service. Le Planning de la grande unité fictive compte 62 mots (132 avant ;
+  171 avant avec des noms d'équipe allongés de trois mots, 62 après)
+  (`planning-vue.js`). Tests : `planning-tableau-browser` (nouveau).
+- **(e) Les petits mots.** Le fil d'Ariane, le surtitre et « Aller à… »
+  nomment le groupe du menu (« Régler › Contrôles »), son lien mène à la
+  première page du groupe ; « vols importés le … » est un lien souligné ;
+  « Détails › Vols » : les compteurs disent « chargés » seulement quand le
+  handling charge chaque vol compté, sinon « prêts » ; « Ce fichier
+  apporte » pour un export de vols dans « Calage » ; `visuel.css` perd
+  `.pc-base input`, qui ne visait plus rien (`sim.js`, `calage-page.js`,
+  `visuel.css`, `index.html`, `accueil.html`). Tests : `petits-mots-browser`
+  (nouveau), `menu-browser`, `coquille-browser`, `controles-page-browser`,
+  `controles-lecture-seule-browser`, `plan-unite-browser`.
+- **(f) Documents.** `docs/decisions.md` (« le simulé du calage, aux temps
+  par vol » ; les barres de progression ; les notifications ; le fil
+  d'Ariane ; la grille du Planning), `docs/FORMATS_EXCEL.md` (« D'un bloc
+  avec », ignorée d'une version plus ancienne),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 46), `README.md`, ce journal.
+
 ## 2026-12-11 — Prompt 55 : la chaîne manuelle, suite ; « d'un bloc » ; les mots laissés par le PROMPT 46a
 
 Le calcul change pour une chaîne manuelle seulement (`moteur/production.js`,

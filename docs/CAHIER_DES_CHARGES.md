@@ -3041,6 +3041,75 @@ Contrôlé par `tests/chaine-renforts.test.cjs`, `tests/d-un-bloc.test.cjs`,
 `tests/classeur-apprentissage.test.cjs`, `tests/calage-sorties.test.cjs`,
 `tests/handling-browser.cjs`, et les tests qui lisaient les anciens mots.
 
+### Les mots, suite : notifications, « Période », rien de coupé, le Planning en tableau, les petits mots (version 1, évolution 46)
+
+Décidé par le chef de projet le 14 décembre (PROMPT 46c). Aucun calcul ne
+change ; le format de la sauvegarde non plus ; `v2/` et les jumeaux non plus
+(leurs mots passent par `outils/vocabulaire-regles.cjs`, qui écrit `mots/`).
+
+**(a) Une notification fait moins de 12 mots.** Elle dit ce qui vient de se
+passer, avec « Annuler » ; ce qu'il reste à faire ne s'y écrit plus quand la
+page le montre (la fiche ouverte, un champ « à saisir ») ; l'effet qu'on ne
+voit pas reste (ce qui part avec l'objet supprimé, ce qui est gardé). Le
+relevé du PROMPT 46a est refait par `outils/releve-notifications.cjs`, sur
+les scripts que charge `index.html` : 73 appels de 12 mots ou plus avant,
+aucun après. `notifications.js`, jumeau, garde sa phrase : la version 1
+charge sa copie, `mots/notifications.js`.
+
+**(b) « Période » : la seconde ligne du premier chiffre perd sa plage.** Elle
+dit « d'après les heures réelles : N ETP », et « , calage partiel » quand le
+calage ne relie qu'une partie des services ; la fourchette ne se lit plus que
+dans l'infobulle et en seconde ligne de la courbe.
+
+**(c) Rien de coupé.** Dans la liste de « Services et équipes », la mention
+« Prépa + Montage, d'un bloc » va à la ligne au lieu de finir par « d'un … »
+(`services-page.css` ; `unite.css`, jumeau, ne change pas) ; son infobulle
+reste. La barre « Journée de vols » va à la ligne quand elle manque de place
+(le panneau d'un point de « Contrôles » ou le « ? » d'une page ouvert, à
+1 366 × 768) : « La période → » passe dessous, à droite ; le choix du jour
+garde sa largeur, la date entière. Avec la place, elle reste sur une ligne.
+
+**(d) La grille du Planning est un tableau** (`role="table"`, pas `grid` : le
+clavier va de barre en barre, pas de cellule en cellule). Une rangée d'en-têtes
+(« Équipes », « Heures ») ; un groupe de rangées par service, son nom en
+en-tête ; une rangée par équipe, son nom en en-tête de rangée, ses barres dans
+une cellule. Un lecteur d'écran lit l'équipe, puis ses barres. La navigation
+au clavier, le panneau d'une barre et la légende ne changent pas. La mesure de
+la règle 8 (grande unité fictive) : 132 mots avant, 62 après ; avec des noms
+d'équipe allongés de trois mots, 171 avant, 62 après.
+
+**(e) Les petits mots.**
+1. Le fil d'Ariane nomme le groupe du menu (« Lire › Détails », « Régler ›
+   Services et équipes », « Régler › Contrôles »), plus une partie que le
+   menu ne montre pas (« L'unité », « Simulation ») ; son lien mène à la
+   première page du groupe (« Synthèse », « Commandes ») ; le surtitre de la
+   page dit le même groupe. « Fichiers » se nomme seul. « Aller à… » dit le
+   groupe à côté de chaque page ; le nom de sa partie se cherche encore.
+2. La barre du haut : « vols importés le … » (et « commandes fixes seules »)
+   est un lien souligné, à l'encre des liens (`--ds-lien`), dans les deux
+   thèmes.
+3. « Détails › Vols » : la ligne du haut (« Vols chargés à l'heure N sur M »)
+   ne compte que les vols que le handling charge ; les compteurs comptent
+   tous les départs de la liste, hors départs fixes, et disaient « chargés »
+   dès qu'un vol avait un handling. Ils disent désormais « chargés »
+   seulement quand le handling charge chaque vol compté (leur nombre à l'heure
+   est alors N), sinon « prêts » ; un vol chargé est à l'heure selon le
+   verdict du calcul, comme dans la ligne du haut.
+4. « Calage », « Ajouter des mois » : la légende du tableau dit « Ce fichier
+   apporte » pour un export de vols, « Ce classeur apporte » pour un
+   classeur.
+5. `visuel.css` : la règle `.pc-base input`, qui ne visait plus rien depuis
+   la RETOUCHE 50b.1, est retirée.
+
+Code : `ateliers.js`, `calage-vue.js`, `chemins-page.js`, `sim.js`,
+`outils/releve-notifications.cjs`, `outils/vocabulaire-regles.cjs` et `mots/`,
+`periode-vues.js`, `periode.css`, `services-page.css`, `planning-vue.js`,
+`calage-page.js`, `visuel.css`. Contrôlé par
+`tests/notifications-courtes.test.cjs`, `tests/rien-de-coupe-browser.cjs`,
+`tests/planning-tableau-browser.cjs`, `tests/petits-mots-browser.cjs`
+(nouveaux), `tests/periode-lecture.test.cjs`, et les tests qui lisaient les
+anciens mots ou l'ancien fil.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
