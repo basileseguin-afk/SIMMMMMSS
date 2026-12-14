@@ -393,18 +393,22 @@
       mot ? `<text class="at-pl-etiq" x="${(large[0] + 5).toFixed(1)}" y="${y + 13}">${esc(mot)}</text>` : ''}${traits}${reperes}</g>`;
   }
 
-  /** L'axe, sur deux niveaux : le jour, puis les heures. */
+  /** L'axe, sur deux niveaux : le jour, puis les heures. L'en-tête de la colonne des barres (évolution 46 d), « Heures » ; ses repères ne se lisent pas. */
   function axe(v) {
     const { x, t0, t1, pxh, L } = v, R = reperes(t0, t1, pxh);
-    return `<svg class="pg-axe-svg" width="${L}" height="${HAUT_AXE}" style="width:${L}px;height:${HAUT_AXE}px" viewBox="0 0 ${L} ${HAUT_AXE}" aria-hidden="true">
+    return `<svg class="pg-axe-svg" width="${L}" height="${HAUT_AXE}" style="width:${L}px;height:${HAUT_AXE}px" viewBox="0 0 ${L} ${HAUT_AXE}" role="columnheader" aria-label="Heures"><g aria-hidden="true">
       ${R.jours.map(j => `<g class="pg-jour" data-jour="${j.j}"><rect x="${x(j.de).toFixed(1)}" y="0" width="${(x(j.a) - x(j.de)).toFixed(1)}" height="18"/>
         <text x="${(x(j.de) + 6).toFixed(1)}" y="13">${esc(j.nom)}</text></g>`).join('')}
       ${R.heures.map(h => `<line class="pg-tic${h.t % JOUR === 0 ? ' minuit' : ''}" x1="${x(h.t).toFixed(1)}" y1="${h.t % JOUR === 0 ? 0 : 20}" x2="${x(h.t).toFixed(1)}" y2="${HAUT_AXE}"/>
         <text class="at-pl-heure" data-t="${h.t}" x="${(x(h.t) + 4).toFixed(1)}" y="34">${esc(h.texte)}</text>`).join('')}
-    </svg>`;
+    </g></svg>`;
   }
 
-  /** La ligne d'une équipe : son nom entier (au survol s'il est coupé), ses personnes ; ses barres, et la bande d'avant son premier lot. */
+  /**
+   * La ligne d'une équipe : son nom entier (au survol s'il est coupé), ses personnes ; ses barres, et la bande d'avant son
+   * premier lot. Une rangée du tableau (évolution 46 d) : son nom en en-tête de rangée, ses barres dans une cellule ; un
+   * lecteur d'écran lit l'équipe, puis ses barres.
+   */
   function ligne(a, v, r, service) {
     const fu = (a.lots.find(l => l.fusion) || {}).fusion, pers = E().motsDesPersonnes(a), nom = a.nom + (fu ? ' +' + v.nomSvc(fu) : '');
     const titre = a.nom + ' — ' + pers + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
@@ -413,9 +417,9 @@
     // Ses heures supplémentaires (évolution 29 c) : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup.
     const hs = E().heuresSupDe(a), s0 = hs ? Math.max(0, v.x(hs.de)) : 0, s1 = hs ? Math.min(v.L, v.x(hs.a)) : 0;
     const sup = hs && s1 - s0 >= 1 ? `<rect class="pg-sup" x="${(s0 + 0.5).toFixed(1)}" y="2.5" width="${Math.max(1, s1 - s0 - 1).toFixed(1)}" height="${HAUT_LIGNE - 5}" rx="3" data-de="${hs.de}" data-a="${hs.a}" data-info="${esc('Heures sup : ' + E().motsDesSup(hs))}"/>` : '';
-    return `<div class="pg-ligne" data-equipe="${esc(a.id)}" data-service="${esc(a.service)}"><div class="pg-nom" title="${esc(titre)}"><span class="pg-nom-texte">${esc(nom)}</span>${
+    return `<div class="pg-ligne" role="row" data-equipe="${esc(a.id)}" data-service="${esc(a.service)}"><div class="pg-nom" role="rowheader" title="${esc(titre)}"><span class="pg-nom-texte">${esc(nom)}</span>${
       service ? `<small class="pg-nom-service">${esc(service)}</small>` : ''}<small class="pg-pers">${esc(pers)}</small></div>
-      <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="group" aria-label="${esc(a.nom)}">${sup}${bande}${
+      <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="cell">${sup}${bande}${
       a.lots.map((l, i) => { const t = lotTenu(l, a, v.nomEquipe); return t ? barre(t, r.lots.indexOf(l) >= 0 ? r.lots.indexOf(l) : 'x' + i, a, v) : ''; }).join('')}</svg></div>`;
   }
 
@@ -434,7 +438,7 @@
       const x0 = v.x(l.debut), x1 = Math.max(x0 + BARRE_MIN, v.x(l.fin == null ? l.debut : l.fin)), yt = H - 5 + (n++ % 2) * 3;
       return x1 < 0 || x0 > v.L ? '' : `<line class="pg-trait${enRetard(l, v.par) ? ' retard' : ''}" x1="${x0.toFixed(1)}" y1="${yt}" x2="${x1.toFixed(1)}" y2="${yt}"/>`;
     }).join('')).join('');
-    return `<div class="pg-courbe" style="width:${v.L}px">${m ? m.html : ''}<svg class="pg-traits" width="${v.L}" height="${H}" style="width:${v.L}px;height:${H}px" viewBox="0 0 ${v.L} ${H}" aria-hidden="true">${traits}</svg></div>`;
+    return `<div class="pg-courbe" role="cell" style="width:${v.L}px">${m ? m.html : ''}<svg class="pg-traits" width="${v.L}" height="${H}" style="width:${v.L}px;height:${H}px" viewBox="0 0 ${v.L} ${H}" aria-hidden="true">${traits}</svg></div>`;
   }
 
   /** Les résumés d'un service (un par jour de travail affiché), et leur phrase entière. */
@@ -450,15 +454,16 @@
   /**
    * Un service : sa ligne de 32 px (son nom, ses équipes, « pic / présents », sa courbe), puis ses équipes, toujours visibles
    * (évolution 29 c). Son résumé en entier : au survol de son nom, et dans le panneau de chacune de ses barres. Sa tête prend
-   * le focus quand la Synthèse le vise.
+   * le focus quand la Synthèse le vise. Un groupe de rangées du tableau (évolution 46 d), au nom du service : sa ligne, une
+   * rangée (son nom en en-tête), puis une rangée par équipe.
    */
   function groupe(g, n, v, r) {
     const R = resumesDe(g, v), pic = E().motsDuPic(R.principal);
     const titre = g.nom + ' — ' + pluriel(g.equipes.length, 'équipe', 'équipes') + (R.phrase ? '\n' + R.phrase : '');
-    return `<section class="pg-groupe" data-service="${esc(g.service)}" data-lots="${g.lots}" aria-label="${esc(g.nom)}">
-      <div class="pg-groupe-tete"><div class="pg-groupe-nom" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(g.nom)}</span><span class="pg-compte" aria-label="${esc(pluriel(g.equipes.length, 'équipe', 'équipes'))}">${g.equipes.length}</span>
+    return `<section class="pg-groupe" role="rowgroup" data-service="${esc(g.service)}" data-lots="${g.lots}" aria-label="${esc(g.nom)}">
+      <div class="pg-groupe-tete" role="row"><div class="pg-groupe-nom" role="rowheader" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(g.nom)}</span><span class="pg-compte" aria-label="${esc(pluriel(g.equipes.length, 'équipe', 'équipes'))}">${g.equipes.length}</span>
         <span class="pg-pic" aria-label="Pic au travail, sur les présents">${esc(pic)}</span></div>${courbe(g, v)}</div>
-      <div class="pg-lignes" id="pg-lignes-${n}">${g.equipes.map(a => ligne(a, v, r)).join('')}</div></section>`;
+      <div class="pg-lignes" role="none" id="pg-lignes-${n}">${g.equipes.map(a => ligne(a, v, r)).join('')}</div></section>`;
   }
 
   /** Les équipes sans lot le jour affiché (services entiers compris), en bas, sous « Sans lot ce jour (n) ». */
@@ -466,21 +471,26 @@
     const cle = E().SANS_LOT, mot = (v.jour == null ? 'Sans lot' : 'Sans lot ce jour') + ' (' + liste.length + ')';
     const services = [...new Set(liste.map(x => x.nom))];
     const titre = pluriel(liste.length, 'équipe', 'équipes') + ' sans lot' + (v.jour == null ? '' : ' ce jour') + ' : ' + services.join(', ') + '.';
-    return `<section class="pg-groupe pg-sans-lot" data-service="${esc(cle)}" data-lots="0" aria-label="${esc(mot)}">
-      <div class="pg-groupe-tete"><div class="pg-groupe-nom" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(mot)}</span></div><div class="pg-sans-courbe" style="width:${v.L}px"></div></div>
-      <div class="pg-lignes" id="pg-lignes-${n}">${liste.map(x => ligne(x.equipe, v, r, x.nom)).join('')}</div></section>`;
+    return `<section class="pg-groupe pg-sans-lot" role="rowgroup" data-service="${esc(cle)}" data-lots="0" aria-label="${esc(mot)}">
+      <div class="pg-groupe-tete" role="row"><div class="pg-groupe-nom" role="rowheader" tabindex="-1" title="${esc(titre)}"><span class="pg-service">${esc(mot)}</span></div><div class="pg-sans-courbe" role="cell" style="width:${v.L}px"></div></div>
+      <div class="pg-lignes" role="none" id="pg-lignes-${n}">${liste.map(x => ligne(x.equipe, v, r, x.nom)).join('')}</div></section>`;
   }
 
-  /** Le planning entier, à l'échelle `pxh` (pixels par heure). */
+  /**
+   * Le planning entier, à l'échelle `pxh` (pixels par heure). Un tableau (`role="table"`, évolution 46 d) : la rangée des
+   * en-têtes (« Équipes », les heures), puis un groupe de rangées par service. `table` et non `grid` : le clavier va de
+   * barre en barre (Entrée, puis les flèches), pas de cellule en cellule comme le demande une grille ; le tableau se lit,
+   * il ne change pas la façon de s'y déplacer. Les traits de minuit et de l'heure du rejeu ne se lisent pas.
+   */
   function toile(o, v) {
     const r = o.resultat, R = reperes(v.t0, v.t1, v.pxh);
     const corps = v.lignes.services.map((g, n) => groupe(g, n, v, r)).join('') + (v.lignes.sansLot.length ? sansLot(v.lignes.sansLot, v.lignes.services.length, v, r) : '');
-    const minuits = R.jours.filter(j => j.de === j.j * JOUR && j.de > v.t0).map(j => `<i class="pg-minuit" style="left:${(v.noms + v.x(j.de)).toFixed(1)}px"></i>`).join('');
-    return `<div class="pg-toile" style="width:${v.noms + v.L}px;--pg-noms:${v.noms}px;--pg-pas:${(R.pas / 60 * v.pxh).toFixed(2)}px;--pg-decalage:${v.x(Math.ceil(v.t0 / R.pas) * R.pas).toFixed(2)}px">
+    const minuits = R.jours.filter(j => j.de === j.j * JOUR && j.de > v.t0).map(j => `<i class="pg-minuit" aria-hidden="true" style="left:${(v.noms + v.x(j.de)).toFixed(1)}px"></i>`).join('');
+    return `<div class="pg-toile" role="table" aria-label="Les équipes, une rangée chacune" style="width:${v.noms + v.L}px;--pg-noms:${v.noms}px;--pg-pas:${(R.pas / 60 * v.pxh).toFixed(2)}px;--pg-decalage:${v.x(Math.ceil(v.t0 / R.pas) * R.pas).toFixed(2)}px">
       <svg class="pg-defs" width="0" height="0" aria-hidden="true"><defs><pattern id="pg-motif" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6"/></pattern>
         <pattern id="pg-hachure" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5"/></pattern></defs></svg>
-      <div class="pg-axe"><div class="pg-coin"><span class="pg-coin-mot">Équipes</span><span class="pg-periode" role="status" aria-label="La période visible"></span></div>${axe(v)}<span class="pg-maintenant-heure" hidden></span></div>
-      ${corps}${minuits}<i class="pg-maintenant" hidden></i></div>`;
+      <div class="pg-axe" role="row"><div class="pg-coin" role="columnheader"><span class="pg-coin-mot">Équipes</span><span class="pg-periode" role="status" aria-label="La période visible"></span></div>${axe(v)}<span class="pg-maintenant-heure" aria-hidden="true" hidden></span></div>
+      ${corps}${minuits}<i class="pg-maintenant" aria-hidden="true" hidden></i></div>`;
   }
 
   /** Les indicateurs et les réponses de la journée : ceux que la page a déjà lus (`o.journee`), sinon calculés une fois par résultat. */
