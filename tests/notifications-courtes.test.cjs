@@ -75,3 +75,20 @@ test('les gestes qui passent leur message à une notification sont relevés', ()
   assert.deepEqual(l.map(x => x.appel), ['this.changerFlux', 'page.changerReglages']);
   assert.ok(l.every(x => x.mots >= 12));
 });
+
+test('le « rendre » des équipes appelé d’ailleurs, et un nom affecté plusieurs fois avant l’appel', () => {
+  // Trouvés par la batterie (partage-browser) : `at.rendre(…)` hors de ateliers.js, et `let alerte = ''` puis
+  // « alerte = … » à plusieurs endroits, avant `this.rendre(alerte)`.
+  const source = [
+    "function migrer() { at.rendre('QR et DL retirées de la simulation : leurs équipes cochées et leurs réglages sont partis.'); }",
+    "class B { m() { this.at.rendre(nom + ' travaille en même temps que ' + x + ' ; l’étape d’après attend les deux, toujours.'); } }",
+    "function c() { let alerte = ''; if (a) alerte = 'Court.'; if (b) alerte = r + ' : ' + n + ' équipes deviennent une par poste, aux mêmes heures. « Annuler » revient en arrière.'; this.rendre(alerte); }",
+    "function d() { this.rendre(); boite.rendre('Un texte qui n’est pas une notification mais un rendu, très long, oui, vraiment.'); }"
+  ].join('\n');
+  const l = releverSource(source, 'sim.js');
+  assert.deepEqual(l.map(x => x.appel), ['at.rendre', 'at.rendre'], 'le « rendre » des équipes, pas un autre');
+  assert.ok(l.every(x => x.mots >= 12), JSON.stringify(l));
+  const [e] = releverSource(source.split('\n')[2], 'ateliers.js');
+  assert.equal(e.texte, '… : … équipes deviennent une par poste, aux mêmes heures. « Annuler » revient en arrière.', 'la plus longue des valeurs affectées');
+  assert.equal(e.mots, 14);
+});

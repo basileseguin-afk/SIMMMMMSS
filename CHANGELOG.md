@@ -13,12 +13,17 @@ Aucun calcul ne change ; le format de la sauvegarde non plus ; `moteur/`,
 
 - **(a) Une notification fait moins de 12 mots.** Elle dit ce qui vient de
   se passer ; ce que la page montre déjà ne s'y écrit plus. Le relevé du
-  PROMPT 46a est refait (`outils/releve-notifications.cjs`, nouveau) : 73
+  PROMPT 46a est refait (`outils/releve-notifications.cjs`, nouveau) : 81
   appels de 12 mots ou plus avant, 0 après (`ateliers.js`, `calage-vue.js`,
   `chemins-page.js`, `sim.js`, `outils/vocabulaire-regles.cjs`, `mots/*.js`,
   `mots/notifications.js`, nouveau, `index.html`). Tests :
   `notifications-courtes` (nouveau) et quinze tests qui lisaient l'ancienne
-  phrase.
+  phrase. Suite, après la batterie : le relevé lit aussi `at.rendre(…)` hors
+  de `ateliers.js` et un message affecté plusieurs fois avant l'appel ; les
+  8 appels qu'il ne voyait pas (les messages de reprise d'une sauvegarde
+  ancienne, « … travaille en même temps que … ») passent sous 12 mots
+  (`ateliers.js`, `sim.js`, `mots/unite.js`). Tests : `notifications-courtes`,
+  `partage-browser`.
 - **(b) « Période » : la seconde ligne du premier chiffre perd sa plage.**
   « d'après les heures réelles : N ETP » (« , calage partiel ») ;
   « (… à …) » ne se lit plus que pour la fourchette (la bulle d'un jour, la
@@ -45,7 +50,8 @@ Aucun calcul ne change ; le format de la sauvegarde non plus ; `moteur/`,
   `.pc-base input`, qui ne visait plus rien (`sim.js`, `calage-page.js`,
   `visuel.css`, `index.html`, `accueil.html`). Tests : `petits-mots-browser`
   (nouveau), `menu-browser`, `coquille-browser`, `controles-page-browser`,
-  `controles-lecture-seule-browser`, `plan-unite-browser`.
+  `controles-lecture-seule-browser`, `plan-unite-browser`,
+  `plan-hors-menu-browser` (« Aller à… » dit « Régler »).
 - **(f) Documents.** `docs/decisions.md` (« le simulé du calage, aux temps
   par vol » ; les barres de progression ; les notifications ; le fil
   d'Ariane ; la grille du Planning), `docs/FORMATS_EXCEL.md` (« D'un bloc

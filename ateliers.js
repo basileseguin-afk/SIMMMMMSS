@@ -658,16 +658,16 @@
           const lu = JSON.parse(brut);
           this.state = valider(lu);
           if (lu && lu.parcours === undefined) {
-            alerte = 'Parcours types créés : « Complet » pour BC, PC, CREW et SPML, « Sans cuisine » pour YC. '
-              + 'Ajustez-les dans l’onglet « Les chemins ».';
+            // (Évolution 46 a : une notification fait moins de 12 mots ; « Chemins » montre à quelles classes ils servent.)
+            alerte = 'Modèles de chemin créés : « Complet » et « Sans cuisine ».';
             this.enregistrer();
           }
           // La prépa (24/09) s'insère une fois entre la cuisine et le montage
           // des chemins déjà dessinés. Les autres liens vers le montage restent.
           const insere = PC.insererPrepa ? PC.insererPrepa(this.state) : 0;
           if (insere) {
-            alerte = 'Nouveau service « Prépa » : il s’insère entre Cuisine et Montage dans '
-              + (insere > 1 ? insere + ' chemins' : '1 chemin') + '. Ajoutez-le ailleurs depuis l’onglet « Les chemins ».';
+            alerte = 'Service « Prépa » inséré entre Cuisine et Montage dans '
+              + (insere > 1 ? insere + ' chemins' : '1 chemin') + '.';
             this.enregistrer();
           }
         }
@@ -680,7 +680,7 @@
         const n = PC.completerCases ? PC.completerCases(this.state, nomDe, this.classes) : 0;
         if (n) {
           this.state = valider(this.state); this.enregistrer();
-          alerte = (n > 1 ? n + ' équipes créées' : '1 équipe créée') + ' dans les chemins déjà dessinés : chaque service a maintenant la sienne, à régler dans « Les chemins » ou « Les équipes ».';
+          alerte = (n > 1 ? n + ' équipes créées' : '1 équipe créée') + ' : chaque service des chemins a la sienne.';
         }
       } catch (e) { /* un état illisible est déjà signalé plus haut */ }
       // La légumerie, le magasin, la réception : une seule case par poste
@@ -694,7 +694,8 @@
           // « Annuler » ne survit pas à un rechargement de la page.
           try { localStorage.setItem(CLE + '-avant-fonte', JSON.stringify({ le: new Date().toISOString(), etat: avant })); } catch (e) { /* plein */ }
           this.state = valider(this.state); this.undo.push(avant); this.version++; this.enregistrer();
-          alerte = this.messageFonte(r) + ' « Annuler » revient en arrière.';
+          // (La notification porte « Annuler » : la phrase ne le redit pas, évolution 46 a.)
+          alerte = this.messageFonte(r);
         }
       } catch (e) { /* un état illisible est déjà signalé plus haut */ }
       this.construire();

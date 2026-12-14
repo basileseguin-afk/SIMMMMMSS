@@ -3052,8 +3052,9 @@ passer, avec « Annuler » ; ce qu'il reste à faire ne s'y écrit plus quand la
 page le montre (la fiche ouverte, un champ « à saisir ») ; l'effet qu'on ne
 voit pas reste (ce qui part avec l'objet supprimé, ce qui est gardé). Le
 relevé du PROMPT 46a est refait par `outils/releve-notifications.cjs`, sur
-les scripts que charge `index.html` : 73 appels de 12 mots ou plus avant,
-aucun après. `notifications.js`, jumeau, garde sa phrase : la version 1
+les scripts que charge `index.html`, y compris le « rendre » des équipes
+appelé d'ailleurs et un message affecté plusieurs fois avant l'appel : 81
+appels de 12 mots ou plus avant, aucun après. `notifications.js`, jumeau, garde sa phrase : la version 1
 charge sa copie, `mots/notifications.js`.
 
 **(b) « Période » : la seconde ligne du premier chiffre perd sa plage.** Elle

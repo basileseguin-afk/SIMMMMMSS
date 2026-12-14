@@ -473,7 +473,7 @@
         if (Object.keys(par).length) st.paralleles = par; else delete st.paralleles;
       }, '')) return;
       this.at.rendre(x ? this.nom(service) + ' travaille en même temps que ' + this.nom(x) + ' : '
-        + (n ? 'rangé à côté de lui dans ' + pl(n, 'chemin') : 'les chemins qui ont les deux l’ont déjà à côté') + ' ; l’étape d’après attend les deux. « Annuler » revient en arrière.'
+        + (n ? 'à côté dans ' + pl(n, 'chemin') : 'déjà à côté') + '.'
         : this.nom(service) + ' n’est plus en parallèle : les chemins restent tels quels.');
     }
 

@@ -74,7 +74,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   const fondu=await p2.evaluate(()=>['decontam','magasin'].map(s=>Sim.ateliers.state.ateliers.filter(a=>a.service===s).map(a=>({type:a.type,permanent:a.permanent,vagues:a.permanent?undefined:a.vagues}))));
   assert.deepEqual(fondu,[[{type:'dispo',permanent:false,vagues:[{debut:'14:00',jour:-1},{debut:'16:00',jour:-1}]}],[{type:'dispo',permanent:true,vagues:undefined}]],'une case par poste, dès l’ouverture');
   await nav.aller(p2,'mu-flux');
-  assert.match(await p2.locator('#at-status').innerText(),/deviennent une équipe par poste[\s\S]*Annuler/);
+  // (Évolution 46 a : moins de 12 mots ; « Annuler » est sur la notification, la phrase ne le redit pas.)
+  assert.match(await p2.locator('#at-status').innerText(),/^Légumerie, Magasin : \d+ équipes deviennent une par poste, aux mêmes heures\.$/);
   await nav.cheminDe(p2,'AF/BC');await p2.waitForTimeout(300);
   assert.match(await p2.locator('#mu-flux [data-mu-graphe] [data-noeud=decontam]').textContent(),/à disposition/,'le nœud du chemin est servi par l’équipe partagée');
   // « Annuler » revient à l'organisation d'avant.

@@ -7,12 +7,14 @@
  *
  *  Lecture statique des scripts que charge index.html (hors moteur/, qui ne notifie pas). Un appel qui mène à une
  *  notification : toast, notifier, notify, annoncer, dire, status et afterHistory d'un module, save de « Liens entre
- *  services », changer (son second argument), rendre(message) des équipes et des temps par vol, et les gestes qui leur
+ *  services », changer (son second argument), rendre(message) des équipes (aussi appelé d'ailleurs : `at.rendre`) et des
+ *  temps par vol, et les gestes qui leur
  *  passent leur message (change, migrer, changerFlux, changerCategories, changerGroupe, geste, changerCalages,
  *  changerReglages). Son message est lu comme une expression : chaînes, gabarits, « + », « ?: », « || », « && ». Une
  *  partie calculée (un nom, un nombre, un appel) compte pour un mot et s'écrit « … » ; l'appel d'une fonction du même
  *  fichier qui écrit une phrase se lit à travers ce qu'elle rend, une constante en capitales et un nom déclaré peu avant à travers leur texte,
- *  un message fait d'un seul nom dans sa déclaration, plus haut. On garde la forme la plus longue de chaque appel. Une consigne (`{ consigne: true }`) n'est
+ *  un message fait d'un seul nom dans sa déclaration, plus haut, et dans ce qu'on lui affecte avant l'appel (`let alerte = ''`,
+ *  puis `alerte = …` à plusieurs endroits). On garde la forme la plus longue de chaque appel. Une consigne (`{ consigne: true }`) n'est
  *  pas une notification : elle dit le geste en cours, pas ce qui vient de se passer.
  *  Les mots se comptent comme dans les tests de la charte (tests/charte-budget-browser.cjs), « … » compris.
  *  Le relevé du PROMPT 46a (60 appels de 12 mots ou plus) suivait la même méthode, sans « dire », « afterHistory », les
@@ -295,6 +297,8 @@ const PUITS = [
   { nom: 'dire', arg: 0, recepteur: /^this$/ }, { nom: 'status', arg: 0, recepteur: /^this$/ },
   { nom: 'afterHistory', arg: 0, recepteur: /^this$/ }, { nom: 'save', arg: 0, fichiers: /flow-center/, recepteur: /^this$/ },
   { nom: 'changer', arg: 1 }, { nom: 'rendre', arg: 0, fichiers: /^(mots\/)?(ateliers|reglages)\.js$/ },
+  // Le « rendre » des équipes appelé d'ailleurs (`at.rendre(…)`, `this.at.rendre(…)` : sim.js, « Services et équipes »).
+  { nom: 'rendre', arg: 0, recepteur: /^at$/ },
   // Les gestes qui passent leur message à l'un des appels ci-dessus.
   { nom: 'change', arg: 1, fichiers: /(plan-editor|flow-center)\.js$/, recepteur: /^this$/ }, { nom: 'migrer', arg: 1 },
   { nom: 'changerFlux', arg: 1 }, { nom: 'changerCategories', arg: 2 }, { nom: 'changerGroupe', arg: 0 },
@@ -323,18 +327,30 @@ function declaration(toks, k, nom, portee = 4000) {
   return null;
 }
 
+/** Les textes que prend le nom `nom` avant `k` : celui de sa déclaration (« let alerte = '' ; »), et ceux qu'on lui
+ *  affecte ensuite (« alerte = … ; »), où que ce soit entre les deux. Rien s'il n'est pas déclaré dans la portée. */
+function valeursDe(toks, k, nom, portee = 4000) {
+  const l = [];
+  for (let j = k - 1; j > 1 && k - j < portee; j--) {
+    if (!(toks[j].k === 'id' && toks[j].v === nom && estP(toks[j + 1], '='))) continue;
+    const avant = toks[j - 1];
+    if (avant && (estP(avant, '.') || estP(avant, '?.'))) continue;
+    l.push(expressionDepuis(toks, j + 2));
+    if ((avant.k === 'id' && /^(const|let|var)$/.test(avant.v)) || estP(avant, ',')) return l;
+  }
+  return [];
+}
+
 /** Un appel `toks[k](…)` est-il une notification ? Son puits, ou rien. */
 function puitsDe(toks, k, fichier) {
   const z = toks[k];
   if (z.k !== 'id' || !estP(toks[k + 1], '(')) return null;
-  const p = PUITS.find(x => x.nom === z.v);
-  if (!p || (p.fichiers && !p.fichiers.test(fichier))) return null;
   const avant = toks[k - 1], rec = avant && (estP(avant, '.') || estP(avant, '?.')) ? toks[k - 2] : null;
   if (avant && avant.k === 'id' && /^(function|async)$/.test(avant.v)) return null;
-  if (p.recepteur && !(rec && p.recepteur.test(rec.v))) return null;
   // Une définition de méthode (« nom(a, b) { ») n'est pas un appel.
   if (!rec && estP(toks[fermeture(toks, k + 1) + 1], '{')) return null;
-  return { p, rec };
+  const p = PUITS.find(x => x.nom === z.v && !(x.fichiers && !x.fichiers.test(fichier)) && !(x.recepteur && !(rec && x.recepteur.test(rec.v))));
+  return p ? { p, rec } : null;
 }
 
 const consigne = arg => arg && arg.some((z, i) => z.k === 'id' && z.v === 'consigne' && estP(arg[i + 1], ':') && arg[i + 2] && arg[i + 2].v === 'true');
@@ -349,10 +365,12 @@ function releverFichier(racine, fichier) {
     if (!trouve) continue;
     const { args } = argumentsDe(toks, k + 1);
     if (consigne(args[trouve.p.arg + 1])) continue;
-    let arg = args[trouve.p.arg] || [];
-    if (arg.length === 1 && arg[0].k === 'id') arg = declaration(toks, k, arg[0].v) || arg;
-    if (!arg.length) continue;
-    const f = formes(arg, ctx).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x !== '…');
+    const arg = args[trouve.p.arg] || [];
+    // Un nom seul : le texte de sa déclaration, et ceux qu'on lui affecte avant l'appel.
+    const valeurs = arg.length === 1 && arg[0].k === 'id' ? valeursDe(toks, k, arg[0].v) : [];
+    const exprs = (valeurs.length ? valeurs : [arg]).filter(e => e.length);
+    if (!exprs.length) continue;
+    const f = exprs.flatMap(e => formes(e, ctx)).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x && x !== '…');
     if (!f.length) continue;
     const longue = f.sort((x, y) => nMots(y) - nMots(x))[0];
     lignes.push({ ou: fichier + ':' + ligneDe(src, toks[k].pos), appel: (trouve.rec ? trouve.rec.v + '.' : '') + toks[k].v, texte: longue, mots: nMots(longue) });

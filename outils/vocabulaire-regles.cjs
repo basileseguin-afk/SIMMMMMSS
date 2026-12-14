@@ -124,7 +124,10 @@ const parFichier = {
     [' : c’est maintenant un flux partagé, le modifier change pour les deux.', '.'],
     [' », à sa place ; ajustez les flèches si besoin.', ' », à sa place.'],
     [', à sa place : ses commandes se cochent maintenant ici.', ', à sa place.'],
-    ['Équipe hors tunnel ajoutée : donnez son heure, puis ses personnes ou ses heures par vol.', 'Équipe hors tunnel ajoutée.']
+    ['Équipe hors tunnel ajoutée : donnez son heure, puis ses personnes ou ses heures par vol.', 'Équipe hors tunnel ajoutée.'],
+    ['rangé à côté de lui dans ', 'à côté dans '],
+    ['les chemins qui ont les deux l’ont déjà à côté', 'déjà à côté'],
+    [' ; l’étape d’après attend les deux. « Annuler » revient en arrière.', '.']
   ],
   'parcours.js': [
     ['une <b>case</b> : l’équipe qui y fait ce travail', 'une <b>équipe</b> : celle qui y fait ce travail'],

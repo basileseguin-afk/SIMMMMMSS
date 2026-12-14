@@ -302,7 +302,8 @@ function relireLExport() {
   try { Sim.dataCourante = programmeDeLEntree(entreeVols); erreurVols = null; }
   catch (err) {
     erreurVols = 'Avec ces règles d’import, les vols enregistrés ne se lisent plus : ' + err.message + ' Les vols affichés sont ceux d’avant ce changement.';
-    toast(erreurVols);
+    // La page dit la raison (`erreurVols`) ; la notification, en moins de 12 mots (évolution 46 a), ce qui vient d'arriver.
+    toast('Vols enregistrés illisibles avec ces règles : ceux d’avant restent.');
   }
 }
 /** « Retirer les vols » : 0 vol ; ↶ les rend. Rien ne charge les vols d'exemple à leur place. */
@@ -5314,8 +5315,8 @@ function migrerRobot(){
   let faites=[];
   at.migrer(()=>{faites=OrlyParcours.remplacerEtape(at.state,'prepa',z.id,presentes,at.classes,nomLisible(z.nom),nomDeService);
     at.state.migrations=[...(at.state.migrations||[]),'robot-eco'];},'');
-  if(faites.length)at.rendre('Robot : il remplace le Montage sur le chemin de '+faites.map(MoteurProduction.libelleClasse).join(', ')
-    +'. Une seule équipe Robot les prépare, à régler (débit par commande, personnes) dans L’unité › Services et équipes ou dans le tableau des minutes. « Annuler » revient en arrière.');
+  // (Évolution 46 a : moins de 12 mots ; la notification porte « Annuler », la fiche du Robot dit ce qu'il reste à régler.)
+  if(faites.length)at.rendre('Robot : il remplace le Montage sur le chemin de '+faites.map(MoteurProduction.libelleClasse).join(', ')+'.');
 }
 
 
@@ -5364,7 +5365,7 @@ function migrerSansQrDl(){
     n=avant!==JSON.stringify(st);
     st.migrations=[...(st.migrations||[]),'sans-qr-dl'];
   },'');
-  if(n)at.rendre('QR et DL retirées de la simulation : leurs équipes cochées et leurs réglages sont partis. « Annuler » revient en arrière.');
+  if(n)at.rendre('QR et DL retirées de la simulation, avec leurs réglages.');
 }
 
 /* L'armement (retour d'usage du 02/10 : « intègre pour moi l'armement sur tous
@@ -5389,7 +5390,7 @@ function migrerCfDepart(){
   if(!vers)return;
   let n=0;
   at.migrer(()=>{n=OrlyParcours.separerHandling(at.state,'handling',vers);},'');
-  if(n)at.rendre('Le handling a maintenant son service à lui : CF départ food est le service des checkeurs (ajoutez-y leurs équipes). « Annuler » revient en arrière.');
+  if(n)at.rendre('Handling : son propre service ; CF départ food reste aux checkeurs.');
 }
 function migrerArmement(){
   const at=Sim.ateliers;if(!at)return;
@@ -5405,7 +5406,7 @@ function migrerArmement(){
     let n=0;
     at.migrer(()=>{n=OrlyParcours.delierHandling(at.state,armements.map(s=>s.id),handlings);
       at.state.migrations=[...(at.state.migrations||[]),'handling-seul'];},'');
-    if(n)at.rendre('Handling : '+n+(n>1?' flèches retirées':' flèche retirée')+' depuis les étapes des repas (CF food…) ; il n’est relié qu’à l’armement. « Annuler » revient en arrière.');
+    if(n)at.rendre('Handling : '+n+(n>1?' flèches retirées':' flèche retirée')+' ; il n’est relié qu’à l’armement.');
     return;
   }
   let n=0;
@@ -5419,7 +5420,7 @@ function migrerArmement(){
     n=OrlyParcours.integrerArmement(st,armements.map(s=>s.id),handlings);
     st.migrations=[...(st.migrations||[]),'armement-handling','handling-seul'];
   },'');
-  at.rendre(armements.map(s=>s.nom).join(', ')+' : intégré à '+n+(n>1?' chemins':' chemin')+', en branche à part, relié seulement au handling ; une équipe par compagnie. « Annuler » revient en arrière.');
+  at.rendre(armements.map(s=>s.nom).join(', ')+' : intégré à '+n+(n>1?' chemins':' chemin')+', relié seulement au handling.');
 }
 
 /* Le handling, là où l'on regarde les vols : s'il n'y en a pas, un vol est
