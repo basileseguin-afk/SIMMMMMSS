@@ -274,7 +274,7 @@
         return `<button type="button" class="mu-svc ${y.commandes.length ? 'ok' : 'libre'}${ch.length ? ' en-chaine' : ''}${on ? ' actif' : ''}" data-mu-flux-choisir="${esc(y.p.id)}" aria-current="${on}">
           <span class="mu-svc-ico" aria-hidden="true">${pic('fleche')}</span>
           <span class="mu-svc-txt"><b>${esc(y.p.nom)}</b><small>${esc(compte(y) + (DIT_GENRE[y.genre] || ''))}</small>${ch.length
-            ? `<i class="mu-svc-chaine" title="Fait d’un bloc, à la chaîne, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(ch.join(' · '))} à la chaîne</i>` : ''}</span></button>`;
+            ? `<i class="mu-svc-chaine" title="Deux étapes faites d’un bloc, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(ch.join(' · '))}, d’un bloc</i>` : ''}</span></button>`;
       };
       const bas = sans.length
         ? `<button type="button" class="lien-discret ch-sans${this.cheminPanneau === 'sans' ? ' actif' : ''}" data-ch-panneau="sans" aria-current="${this.cheminPanneau === 'sans'}">${
@@ -593,7 +593,7 @@
             <option value="+">${partage ? '+ Créer l’équipe de ' + esc(nom) + ' : elle sert toutes les commandes' : '+ Nouvelle équipe « ' + esc(nom + ' ' + PC.etiquette(c.id)) + ' »'}</option></select>`;
         let equipe;
         if (l.genre === 'equipe') equipe = choix + fiche(a);
-        else if (l.genre === 'chaine') equipe = `${fiche(a)}<span class="mini-note">${pic('chaine', 'ico-texte')} à la chaîne, depuis ${esc(this.nom(a.service))}</span>`;
+        else if (l.genre === 'chaine') equipe = `${fiche(a)}<span class="mini-note">${pic('chaine', 'ico-texte')} d’un bloc, depuis ${esc(this.nom(a.service))}</span>`;
         else if (l.genre === 'commune') equipe = `${fiche(a)}<span class="mini-note">${esc(COMMUNE[a.type] || 'elle sert toutes les commandes')}</span>`;
         else { manque++; equipe = `${choix}<span class="ch-a-corriger">à corriger</span>`; }
         return `<tr data-ch-cmd="${esc(c.id)}" class="${l.genre === 'aucune' ? 'ch-manque' : ''}${c.id === this.cheminCmd ? ' ch-vise' : ''}">
@@ -676,7 +676,7 @@
           const t = chemin(); if (!t) return [];
           const cmds = commandes().map(c => c.id);
           return PC.chaines(u.etat, t, cmds).map(g => ({ id: g.id, ids: [g.avant, g.service],
-            etiquettes: { [g.avant]: 'à la chaîne → ' + u.nom(g.service), [g.service]: '+ ' + u.nom(g.avant) + ' à la chaîne · ' + g.commandes.length + '/' + cmds.length },
+            etiquettes: { [g.avant]: 'd’un bloc → ' + u.nom(g.service), [g.service]: '+ ' + u.nom(g.avant) + ', d’un bloc · ' + g.commandes.length + '/' + cmds.length },
             titre: g.equipes.map(a => '« ' + a.nom + ' »').join(', ') + ' : ' + u.nom(g.avant) + ' + ' + u.nom(g.service) + ' d’un bloc, pour '
               + g.commandes.map(c => PC.etiquette(c)).join(', ') + '.' }));
         },

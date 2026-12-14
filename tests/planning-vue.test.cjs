@@ -36,7 +36,7 @@ const R = {
 R.lots = R.ateliers.flatMap(a => a.lots);
 const lot = (at, i) => R.ateliers.find(a => a.id === at).lots[i];
 
-test('l’échelle : « Un jour » remplit la largeur (40 px par heure au moins), « 6 h » 160, « Toute la chaîne » tient dans la largeur visible', () => {
+test('l’échelle : « Un jour » remplit la largeur (40 px par heure au moins), « 6 h » 160, « Tous les jours » tient dans la largeur visible', () => {
   assert.equal(PV.pxParHeure('jour', 800, 0, 1440), 40, '24 h dans 800 px : 40 px par heure, on défile');
   assert.equal(PV.pxParHeure('jour', 1600, 0, 1440), 1600 / 24, '24 h dans 1 600 px : la fenêtre remplit la largeur');
   assert.equal(PV.pxParHeure('jour', 800, 360, 1020), 800 / 11, '11 h de travail dans 800 px');
@@ -80,7 +80,7 @@ test('l’ordre des services : le long du chemin, de l’amont vers l’aval ; l
   assert.deepEqual(jour.services.map(x => [x.service, x.nom, x.equipes.map(a => a.id), x.lots]), [['montage', 'MONTAGE', ['mo'], 3], ['quais', 'QUAIS', ['h'], 2], ['plonge', 'PLONGE', ['pl'], 1]]);
   assert.deepEqual(jour.sansLot.map(x => [x.service, x.equipe.id]), [['magasin', 'mg'], ['montage', 'rb']]);
   assert.deepEqual(E.lignes(R, -1, ordre).services.map(x => [x.service, x.equipes.map(a => a.id)]), [['cuisine', ['cu']]]);
-  // « Toute la chaîne » : tous les jours, le lavage reste à la fin ; une équipe d'appui, sans lot, est à part.
+  // « Tous les jours » : le lavage reste à la fin ; une équipe d'appui, sans lot, est à part.
   const appui = { ...R, ateliers: R.ateliers.concat({ id: 'ap', nom: 'Appui', service: 'appui', type: 'appui', pausesPrises: [], lots: [] }) };
   const tout = E.lignes(appui, null, PV.ordreDesServices(appui));
   assert.deepEqual(tout.services.map(x => x.service), ['cuisine', 'montage', 'quais', 'plonge']);
@@ -121,7 +121,8 @@ test('l’infobulle : la commande, le début, la fin, la durée, l’attente et 
   // Une seule écriture du temps (évolution 15 c) : au-delà d'une heure, en heures.
   assert.equal(info, 'A · Business\n07:00 → 09:00 (1 h 45, dont 15 min d’arrêt)\nAttente : 30 min\nMarge : 1 h 00');
   assert.match(PV.info(lot('mo', 1), R.ateliers[1], { parClasse: R.parClasse, nomService: id => id }), /\nAttente : aucune\nRetard : 1 h 00$/);
-  assert.match(PV.info(lot('mo', 2), R.ateliers[1], { parClasse: R.parClasse, nomService: id => id }), /À la chaîne : cuisine/);
+  // Évolution 45 (c) : « d’un bloc » (avant : « À la chaîne : cuisine »).
+  assert.match(PV.info(lot('mo', 2), R.ateliers[1], { parClasse: R.parClasse, nomService: id => id }), /D’un bloc : cuisine/);
   assert.match(PV.info(lot('pl', 0), R.ateliers[0], { parClasse: R.parClasse, nomService: id => id }), /\nAttente : aucune$/, 'sans limite, pas de marge');
 });
 

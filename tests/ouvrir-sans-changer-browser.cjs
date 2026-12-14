@@ -77,7 +77,7 @@ const donnees=garde=>Object.fromEntries(Object.entries(garde).filter(([k])=>Stoc
     const o=page.locator('#workspace .pg-onglet').nth(i),nom=(await o.textContent()).trim();
     await o.click();await page.waitForFunction(i=>document.querySelectorAll('#workspace .pg-onglet')[i].getAttribute('aria-pressed')==='true',i);
     await constater(avant,tour+', Planning, jour de travail « '+nom+' »');}
-   for(const nom of sens(['Toute la chaîne','6 h','Un jour','Tableau des équipes','?'])){
+   for(const nom of sens(['Tous les jours','6 h','Un jour','Tableau des équipes','?'])){
     await page.locator('#at-planning button.btn-sm',{hasText:new RegExp('^'+nom.replace('?','\\?')+'$')}).first().click();
     await constater(avant,tour+', Planning, « '+nom+' »');}
    const barres=await page.locator('#workspace .pg-lot').count();

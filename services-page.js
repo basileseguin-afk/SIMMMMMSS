@@ -453,7 +453,8 @@
       const ico = x => (I() ? I().ico(I().icoService(x.id, x.nom)) : '');
       // Deux services faits d'un bloc par une même équipe : chacun le dit, dans la liste.
       const ch = PC.chaines(this.etat, null, null);
-      const lies = id => ch.filter(g => g.service === id).map(g => '+ ' + this.nom(g.avant)).concat(ch.filter(g => g.avant === id).map(g => 'avec ' + this.nom(g.service)));
+      // Évolution 45 (c) : « Prépa + Montage, d’un bloc » — les deux étapes, dans l'ordre du chemin, sous chacun des deux services.
+      const lies = id => ch.filter(g => g.service === id || g.avant === id).map(g => this.nom(g.avant) + ' + ' + this.nom(g.service));
       const sup = this.a.supprimes ? this.a.supprimes() : { n: 0, html: '' };
       // PROMPT 45c (c) : une liste plate (règle 11) ; « Ajouter un service » est un bouton, qui ouvre ses champs à la place
       // de la fiche ; « Tous les temps par vol » est un lien en tête de page (ateliers.js), plus une entrée de la liste.
@@ -462,7 +463,7 @@
         ${services.map(x => { const bx = bilans.get(x.id), on = x.id === this.choisi && !this.panneau, l = lies(x.id);
           return `<button type="button" class="mu-svc ${bx.etat}${l.length ? ' en-chaine' : ''}${on ? ' actif' : ''}" data-mu-choisir="${esc(x.id)}" aria-current="${on}">
           <span class="mu-svc-ico" aria-hidden="true">${ico(x)}</span><span class="mu-svc-txt"><b>${esc(x.nom)}</b><small>${esc(sousTitre(bx.nature, bx.cases))}</small>${l.length
-            ? `<i class="mu-svc-chaine" title="Fait d’un bloc, à la chaîne, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(l.join(' · '))} à la chaîne</i>` : ''}</span>
+            ? `<i class="mu-svc-chaine" title="Deux étapes faites d’un bloc, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(l.join(' · '))}, d’un bloc</i>` : ''}</span>
           <span class="mu-point ${bx.etat}" title="${bx.etat === 'afaire' ? esc(bx.points.join(' · ')) : bx.etat === 'ok' ? 'Complet' : 'Pas utilisé'}" aria-hidden="true"></span></button>`; }).join('')}
         ${sup.html ? `<button type="button" class="lien-discret se-vers-supprimes${this.panneau === 'supprimes' ? ' actif' : ''}" data-se-panneau="supprimes" aria-current="${this.panneau === 'supprimes'}">${
           sup.n ? pl(sup.n, 'service supprimé', 'services supprimés') : 'Services supprimés'}, zones du plan →</button>` : ''}
@@ -737,19 +738,19 @@
         else if (vers) vers.outerHTML = '<a href="#" class="lien-discret" data-page="mu-flux">Chemins →</a>';
         out.push(passent.outerHTML);
       }
-      // À la chaîne : ce service et un autre ne font qu'un, pour certaines commandes.
+      // D'un bloc : ce service et un autre ne font qu'un, pour certaines commandes.
       const ch = PC.chaines(st, null, null), nom = id => this.nom(id);
       const cmds = g => g.commandes.map(c => PC.etiquette(c)).join(', ');
       const eqs = g => g.equipes.map(a => '« ' + esc(a.nom) + ' »').join(', ');
       const chaine = ch.filter(g => g.service === s.id).map(g => {
-        aide.push({ titre: 'À la chaîne', html: `<b>${esc(nom(g.avant))} + ${esc(s.nom)}, à la chaîne.</b> ${eqs(g)} ${g.equipes.length > 1 ? 'font' : 'fait'} aussi ${esc(nom(g.avant))} pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}) : pour elles, ${esc(nom(g.avant))} n’a pas d’équipe à part.` });
+        aide.push({ titre: 'D’un bloc', html: `<b>${esc(nom(g.avant))} + ${esc(s.nom)}, d’un bloc.</b> ${eqs(g)} ${g.equipes.length > 1 ? 'font' : 'fait'} aussi ${esc(nom(g.avant))} pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}) : pour elles, ${esc(nom(g.avant))} n’a pas d’équipe à part.` });
         return { autre: g.avant, n: g.commandes.length };
       }).concat(ch.filter(g => g.avant === s.id).map(g => {
-        aide.push({ titre: 'À la chaîne', html: `<b>${esc(s.nom)} + ${esc(nom(g.service))}, à la chaîne.</b> Pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}), ${esc(s.nom)} est fait par ${eqs(g)}, au ${esc(nom(g.service))}, d’un bloc : pas besoin d’équipe ici pour elles. Sa fiche se règle ici comme au ${esc(nom(g.service))}.` });
+        aide.push({ titre: 'D’un bloc', html: `<b>${esc(s.nom)} + ${esc(nom(g.service))}, d’un bloc.</b> Pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}), ${esc(s.nom)} est fait par ${eqs(g)}, au ${esc(nom(g.service))}, d’un bloc : pas besoin d’équipe ici pour elles. Sa fiche se règle ici comme au ${esc(nom(g.service))}.` });
         return { autre: g.service, n: g.commandes.length };
       }));
       if (chaine.length) out.push(`<div class="mu-chaine-bloc se-alerte">${chaine.map(c => `<p><span class="mu-chaine-ico" aria-hidden="true">${pic('chaine')}</span>
-        <span><b>À la chaîne avec ${esc(A.court(nom(c.autre), 5))}</b> : ${pl(c.n, 'commande')}.</span>
+        <span><b>D’un bloc avec ${esc(A.court(nom(c.autre), 5))}</b> : ${pl(c.n, 'commande')}.</span>
         <a href="#" class="lien-fort" data-mu-ouvrir="${esc(c.autre)}">Ouvrir ${esc(A.court(nom(c.autre), 4))} →</a></p>`).join('')}</div>`);
       // Des commandes encore cochées ici alors que leur chemin ne passe plus par ce service.
       const hors = m.querySelector('.mu-hors-flux');

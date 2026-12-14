@@ -743,7 +743,7 @@
         const partage = eq && eq.commandes > 1;
         const tdPers = !eq
           ? `<td class="rgr-p sans" title="Aucune équipe ne prépare ${esc(P.libelleClasse(l.classe.id))} dans ${esc(sv.nom)}">—</td>`
-          : `<td class="rgr-p${partage ? ' partage' : ''}${eq.chaine ? ' chaine' : ''}" title="${c.source === 'robot' ? 'Robot' : 'Équipe'} « ${esc(eq.nom)} »${eq.chaine ? ' — à la chaîne : elle fait aussi cette étape' : ''}${c.source === 'robot' ? ' — tourne à partir de ' + (c.personnesMin ?? 1) : ''}${partage ? ' — partagée par ' + eq.commandes + ' commandes : son effectif vaut pour toutes' : ''}">`
+          : `<td class="rgr-p${partage ? ' partage' : ''}${eq.chaine ? ' chaine' : ''}" title="${c.source === 'robot' ? 'Robot' : 'Équipe'} « ${esc(eq.nom)} »${eq.chaine ? ' — d’un bloc : elle fait aussi cette étape' : ''}${c.source === 'robot' ? ' — tourne à partir de ' + (c.personnesMin ?? 1) : ''}${partage ? ' — partagée par ' + eq.commandes + ' commandes : son effectif vaut pour toutes' : ''}">`
             + `${this.persEquipe(eq)}</td>`;
         let tdVal;
         if (c.source === 'robot') {

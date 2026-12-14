@@ -59,7 +59,7 @@
 
   const JOUR = 1440;
   /** Les trois zooms : « Un jour » remplit la largeur (40 px par heure au moins), « 6 h » a une heure de 160 px. */
-  const ZOOMS = [{ id: 'chaine', nom: 'Toute la chaîne' }, { id: 'jour', nom: 'Un jour' }, { id: 'six', nom: '6 h' }];
+  const ZOOMS = [{ id: 'chaine', nom: 'Tous les jours' }, { id: 'jour', nom: 'Un jour' }, { id: 'six', nom: '6 h' }];
   const PX_HEURE = { jour: 40, six: 160 };
   /** Les hauteurs, en pixels : une ligne d'équipe, la ligne d'un service, l'axe (le jour, puis les heures). */
   const HAUT_LIGNE = 28, HAUT_GROUPE = 32, HAUT_AXE = 40;
@@ -259,7 +259,7 @@
     const dl = x => P().dureeLisible(x);
     return P().enClair(l.nom) + '\n' + P().hhmm(l.debut) + ' → ' + P().hhmm(l.fin) + ' (' + dl(l.duree)
       + (l.arret ? ', dont ' + dl(l.arret) + ' d’arrêt' : '') + ')'
-      + (l.fusion ? '\nÀ la chaîne : ' + nomSvc(l.fusion) + ' ' + dl(l.minutesFusion || 0) + ' + ' + nomSvc(a.service) + ' ' + dl(l.minutesIci || 0) + ' de travail' : '')
+      + (l.fusion ? '\nD’un bloc : ' + nomSvc(l.fusion) + ' ' + dl(l.minutesFusion || 0) + ' + ' + nomSvc(a.service) + ' ' + dl(l.minutesIci || 0) + ' de travail' : '')
       + '\nAttente : ' + (l.attente >= 0.5 ? dl(l.attente) : 'aucune')
       + (m == null ? '' : m < -0.5 ? '\nRetard : ' + dl(-m) : '\nMarge : ' + dl(Math.max(0, m)))
       + (l.relais ? motsDuRelais(l.relais) : '');
@@ -319,7 +319,7 @@
     ['avant', 'sans travail', 'Bande hachurée : l’équipe est là, sans travail, avant son premier lot. Au survol : sa durée, et ce qu’elle attendait.', '.pg-avant'],
     ['pause', 'pause', 'Un trou dans la barre : une pause prise.', '.pg-lot.troue'],
     ['motif', 'robot, lavage', 'Un motif : le robot, ou le lavage.', '.pg-lot .pg-motif'],
-    ['chaine', 'à la chaîne', 'Une encoche : deux étapes faites d’un bloc, à la chaîne.', '.pg-lot.chaine'],
+    ['chaine', 'd’un bloc', 'Une encoche : deux étapes faites d’un bloc, par une même équipe.', '.pg-lot.chaine'],
     ['retard', 'en retard', 'Contour et alerte : le lot finit après la limite de sa commande.', '.pg-lot.retard'],
     ['limite', 'prête avant', 'Le petit trait après la barre : la limite de la commande. L’écart, c’est la marge.', '.pg-limite'],
     ['fleche', 'limite plus tard', 'Une flèche au bord droit : la limite de la commande est après la fenêtre affichée. Au survol : son heure.', '.pg-fleche'],
@@ -407,7 +407,7 @@
   /** La ligne d'une équipe : son nom entier (au survol s'il est coupé), ses personnes ; ses barres, et la bande d'avant son premier lot. */
   function ligne(a, v, r, service) {
     const fu = (a.lots.find(l => l.fusion) || {}).fusion, pers = E().motsDesPersonnes(a), nom = a.nom + (fu ? ' +' + v.nomSvc(fu) : '');
-    const titre = a.nom + ' — ' + pers + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', à la chaîne' : '');
+    const titre = a.nom + ' — ' + pers + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
     const av = v.avant.get(a.id), x0 = av ? Math.max(0, v.x(av.de)) : 0, x1 = av ? Math.min(v.L, v.x(av.a)) : 0;
     const bande = av && x1 - x0 >= 2 ? `<rect class="pg-avant" x="${x0.toFixed(1)}" y="7" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 14}" rx="2" data-de="${av.de}" data-a="${av.a}" data-info="${esc(E().motsDAvant(av))}"/>` : '';
     // Ses heures supplémentaires (évolution 29 c) : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup.

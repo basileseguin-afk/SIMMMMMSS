@@ -177,7 +177,7 @@
     'lien-isole': { objet: 'noms', un: s => s + ' n’est relié à aucun service.', compte: n => pl(n, 'service n’est relié', 'services ne sont reliés') + ' à aucun service.',
       conseil: 'Ce qui y est préparé ne sert à aucun autre service. Reliez-le dans « Liens entre services » s’il en livre un.' },
     'lien-bout': { objet: 'noms', un: s => s + ' ne livre aucun service.', compte: n => pl(n, 'service ne livre', 'services ne livrent') + ' aucun service.',
-      conseil: 'C’est normal en bout de chaîne : rien n’est demandé.' },
+      conseil: 'C’est normal en fin de chemin : rien n’est demandé.' },
     'lien-orphelines': { objet: 'noms', un: e => e + ' travaille dans un service disparu du plan.', compte: n => pl(n, 'équipe travaille', 'équipes travaillent') + ' dans un service disparu du plan.',
       conseil: 'Rattachez-la à un service, dans « Services et équipes », en bas de la liste.' },
     'lien-boucle': { fixe: () => 'Les liens entre services bouclent.',

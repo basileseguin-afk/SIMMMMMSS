@@ -5,7 +5,7 @@
  *  ses vols et ses heures réelles, gardés dans l'outil mois par mois.
  *  « Programme des vols » ne sert qu'à la période à simuler.
  *
- *  (b) Le classeur standard d'apprentissage : une feuille « Vols » (le
+ *  (b) Le classeur des mois passés (évolution 45 d ; avant, « classeur standard d'apprentissage ») : une feuille « Vols » (le
  *      programme daté, comme « Programme des vols » le lit) et une feuille
  *      « Heures » (une ligne par jour et par rôle : les heures réalisées,
  *      heures supp comprises, et les heures supp à part, titulaires et
@@ -57,7 +57,7 @@
 
   /** La feuille « Lisez-moi » du modèle : ce que dit chaque colonne, un exemple inventé, la règle de la case vide. */
   const LISEZ_MOI = [
-    'Classeur standard d’apprentissage : des mois passés, pour le calage',
+    'Classeur des mois passés : leurs vols et leurs heures, pour le calage',
     'Il donne au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.',
     '',
     'Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.',
@@ -216,7 +216,7 @@
   }
 
   /**
-   * Lit un classeur standard d'apprentissage (ses feuilles, comme tableur.js les rend) : { fichier, importeLe, mois }
+   * Lit un classeur des mois passés (ses feuilles, comme tableur.js les rend ; son titre et son nom de fichier ne comptent pas) : { fichier, importeLe, mois }
    * — chaque mois { mois, vols?, heures? }, rangés dans l'ordre. Une valeur fausse refuse le fichier entier, en
    * nommant la feuille et la ligne. Un classeur vide (le modèle) se lit sans erreur : aucun mois.
    * @param {{fichier?:string, importeLe?:string}} [o]

@@ -91,12 +91,12 @@ const TABLE='#fi-classeurs';
     ['periode','Résultats de la période','sans objet','Exporter','sans objet'],
     ['liens','Liens entre services','Importer','Exporter','sans objet'],
     // Évolution 32 (seconde moitié) : les mois passés s'ajoutent dans « Calage » (tests/calage-controles-browser.cjs).
-    ['apprentissage','Classeur d’apprentissage','Dans Calage →','sans objet','Classeur vide']],'une ligne par classeur, un sens par colonne');
+    ['apprentissage','Classeur des mois passés','Dans Calage →','sans objet','Classeur vide']],'une ligne par classeur, un sens par colonne');
   // Chaque bouton nomme son classeur ; chaque ligne dit ce que le classeur contient.
   for(const b of await page.locator(`${TABLE} tbody button:not([data-page])`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-label')||'',b.closest('tr').querySelector('th').firstChild.textContent.trim()])))
     assert.equal(b[1],b[0]+' : '+b[2],'le bouton nomme son classeur');
   // Le lien vers « Calage » (évolution 32) se nomme par son geste, sans sa flèche.
-  assert.deepEqual(await page.locator(`${TABLE} tbody button[data-page]`).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Importer dans Calage : Classeur d’apprentissage']);
+  assert.deepEqual(await page.locator(`${TABLE} tbody button[data-page]`).evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Importer dans Calage : Classeur des mois passés']);
   // PROMPT 45c (g) : un classeur vide est un lien ; « Importer » et « Exporter » restent des boutons.
   assert.deepEqual(await page.locator(`${TABLE} td[data-fi-sens="vide"] button`).evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.classList.contains('lien-discret'),b.classList.contains('btn')])),
     [['Un jour (CSV)',true,false],['Programme daté (CSV)',true,false],['Classeur vide',true,false],['Classeur vide',true,false]]);

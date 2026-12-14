@@ -234,7 +234,7 @@ test('deux vols du même nom non lavés (celui du jour, celui de la veille) : de
   assert.deepEqual(R.lendemainDeLEquipe(r.ateliers.find(v => v.id === 'matin'), r), { vols: 2, minutes: 360 }, 'la feuille « Charge » dit comme la Synthèse');
 });
 
-test('le planning, « Toute la chaîne » : la fenêtre va jusqu’à la fin d’un lavage arrêté', () => {
+test('le planning, « Tous les jours » : la fenêtre va jusqu’à la fin d’un lavage arrêté', () => {
   const PV = require('../planning-vue.js');
   // Un lot de 06:00 à 10:15, puis un lavage commencé à 13:00 et arrêté à 14:00 (sans fin, une part) : la fenêtre va jusqu'à
   // la fin de la part. Sans elle, elle s'arrêtait au début du lavage.

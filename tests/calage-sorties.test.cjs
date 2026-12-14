@@ -221,3 +221,12 @@ test('les outils : caler-periode rend la formule, le statut et la borne ; simule
   const iStatut = per[0].indexOf('Statut');
   assert.deepEqual(per.filter(l => l[7] === 'Ligne : Plonge').map(l => [l[iStatut], l[iStatut + 1]]), PREVU.lignes[1].jours.map(j => ['en sur-effectif', n2(j.besoinAuPlus)]));
 });
+
+test('évolution 45 (d) : l’export de « Période » dit son calage « calculé du … au … », les mots de « Calage » ; la version 2 garde les siens', () => {
+  const E1 = require('../mots/echanges.js');
+  const ctx = { sauvegarde: 'unite-fictive.json', vols: 'vols.csv', reglages: {}, calculeLe: new Date(2026, 11, 1) };
+  const prevu = { ...PREVU, calage: { date: '2026-12-02T08:00:00.000Z', periode: { debut: '2026-09-01', fin: '2026-11-30' } } };
+  const phrase = M => M.periodeVersClasseur(P, { ...ctx, prevu }).find(x => x.nom === 'Lisez-moi').lignes.map(l => l[0] || '').find(l => /Le calage : du/.test(l));
+  assert.equal(phrase(E1), '   Le calage : du 2026-12-02, calculé du 2026-09-01 au 2026-11-30 (à refaire si les temps par vol, les équipes ou la correspondance ont changé depuis).');
+  assert.match(phrase(E), /^ {3}Le calage : du 2026-12-02, appris du 2026-09-01 au 2026-11-30 \(/, 'le module commun, gelé avec la version 2');
+});

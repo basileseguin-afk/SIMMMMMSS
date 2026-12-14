@@ -25,6 +25,20 @@ const classeur = (heures = HEURES, vols = VOLS) => [{ nom: 'Lisez-moi', lignes: 
 const lire = (h, v) => MA.lireClasseur(classeur(h, v), { fichier: 'classeur.xlsx', importeLe: '2031-05-01T08:00:00.000Z' });
 const standard = l => [l.date, l.role, l.titulaires, l.interim, l.supp];
 
+test('évolution 45 (d) : le « Classeur des mois passés » ; un classeur à l’ancien nom (titre, nom de fichier) se lit toujours', () => {
+  assert.equal(MA.LISEZ_MOI[0], 'Classeur des mois passés : leurs vols et leurs heures, pour le calage');
+  assert.doesNotMatch(MA.LISEZ_MOI.join('\n'), /apprentissage/i);
+  // Un classeur d'avant : son « Lisez-moi » porte l'ancien titre, son fichier l'ancien nom. Il se lit comme le nouveau.
+  const ancien = [{ nom: 'Lisez-moi', lignes: [['Classeur standard d’apprentissage : des mois passés, pour le calage']] }, ...classeur().slice(1)];
+  const meta = { importeLe: '2031-05-01T08:00:00.000Z' };
+  const { fichier: f1, ...avant } = MA.lireClasseur(ancien, { ...meta, fichier: 'classeur-apprentissage.xlsx' });
+  const { fichier: f2, ...neuf } = MA.lireClasseur(classeur(), { ...meta, fichier: 'classeur-mois-passes.xlsx' });
+  assert.deepEqual([f1, f2], ['classeur-apprentissage.xlsx', 'classeur-mois-passes.xlsx']);
+  const sansFichier = x => JSON.parse(JSON.stringify(x, (k, v) => (k === 'fichier' ? undefined : v)));
+  assert.deepEqual(sansFichier(avant), sansFichier(neuf));
+  assert.ok(neuf.mois.length > 0, 'des mois lus');
+});
+
 test('le modèle se relit vide sans erreur : « Lisez-moi », puis « Vols » et « Heures » avec leurs seuls en-têtes', async () => {
   const feuilles = await T.lireClasseur(T.ecrireClasseur(MA.modele()));
   assert.deepEqual(feuilles.map(f => f.nom), ['Lisez-moi', 'Vols', 'Heures']);

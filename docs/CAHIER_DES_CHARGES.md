@@ -2719,7 +2719,8 @@ qui posent chacune leurs articles. Trois règles (`docs/decisions.md`) :
    vite. Aucun débit, aucun coefficient.
 2. **Un minimum pour tourner**, obligatoire, saisi par l'utilisateur : sous ce
    nombre de personnes, elle ne démarre pas ; dès qu'elle a du travail, son
-   effectif calculé est au moins ce minimum.
+   effectif calculé est au moins ce minimum. (Évolution 45, plus bas : 1 au
+   moins, et ses renforts présents comptent dans le minimum.)
 3. **Des postes de travail, au plus** (facultatifs) : son effectif calculé et
    ses renforts s'y arrêtent. Vide : pas de limite.
 
@@ -2752,8 +2753,9 @@ le résultat d'avant, octet pour octet) :
   ne s'appliquent pas, l'avis à corriger du robot le dit.
 - Un effectif saisi (ou imposé par le service) entre 1 et son minimum : elle
   ne tourne pas de la journée, ses lots ne se font pas (« impossible », sans
-  fin), ses commandes ne sont pas finies, aucun renfort ne la lance ; un
-  avis à corriger le dit : « Montage : 2 personnes pour un minimum de 3 : la
+  fin), ses commandes ne sont pas finies, aucun renfort ne la lance (jusqu'à
+  l'évolution 45, plus bas : des renforts peuvent l'y amener) ; un avis à
+  corriger le dit : « Montage : 2 personnes pour un minimum de 3 : la
   chaîne ne tourne pas, ses commandes ne se font pas. » Le minimum se juge
   sur l'effectif de l'équipe, pas sur les présents à chaque instant : une
   pause ne l'arrête pas. Sans personne, l'avis de toute équipe qui prépare.
@@ -2966,6 +2968,78 @@ Code : `onglets.js`, `periode-vue.js`, `periode-vues.js`, `periode-lecture.js`,
 (`onglets.test`, `barre-jour`, `barre-une-ligne`, `periode-page`,
 `periode-lisible`, `periode-charte`, `periode-browser`, `periode-jours`,
 `periode-avant-apres`, `periode-calcul-d-abord`, `periode-graphiques.test`).
+
+### La chaîne manuelle, suite ; « d'un bloc » ; les mots laissés par le PROMPT 46a (version 1, évolution 45)
+
+Décidé par le chef de projet les 10 et 11 décembre (PROMPT 55). Le format de
+la sauvegarde ne change pas ; `v2/` et les jumeaux non plus. Le calcul ne
+change que pour les chaînes manuelles : sans elles, le résultat d'avant,
+octet pour octet.
+
+**(a) Le minimum d'une chaîne vaut 1 au moins.** La fiche refuse 0 et les
+nombres négatifs, avec son message près du champ (« Minimum pour tourner : un
+nombre entier de personnes, 1 ou plus. ») ; la validation du calcul
+n'accepte pas un minimum sous 1. Une sauvegarde qui porte un minimum de 0 se
+lit sans erreur : la chaîne est à compléter, comme sans minimum (le point
+`chaine-minimum` de « Contrôles », qui nomme la valeur lue, et son bouton
+vers le champ, où le 0 se montre marqué « à saisir ») ; le calcul se fait,
+sans cette borne ; rien n'est écrit à la place de l'utilisateur. Un minimum
+qui n'est pas un nombre entier bloque, comme celui du robot.
+
+**(b) Les renforts comptent dans le minimum d'une chaîne** (décision du
+10/12, comme pour le robot). Sous son minimum, son effectif et ses renforts
+présents ensemble, elle ne tourne pas ; dès qu'ils l'atteignent, elle tourne ;
+quand un renfort repart et qu'elle repasse sous le minimum, elle s'arrête de
+nouveau. Une pause de sa propre équipe ne l'arrête toujours pas. Sous son
+minimum, avec du travail, elle appelle des renforts comme un robot, selon
+« Qui peut aider qui » ; avec des postes de travail saisis, effectif et
+renforts ensemble n'en dépassent pas le nombre. Le point `chaine-arret` ne
+vaut plus que pour une chaîne qui n'a jamais atteint son minimum de la
+journée, renforts compris ; une chaîne qui n'a tourné qu'une part de la
+journée grâce aux renforts n'a pas de point : ses arrêts se comptent dans
+l'attente de sa commande, comme ceux d'un robot, et le Planning les montre
+de même. L'aide du champ : « Sous ce nombre, renforts compris, la chaîne ne
+tourne pas. »
+
+**(c) « D'un bloc » : un mot pour une chose** (décision du 11/12). Deux
+étapes qu'une même équipe fait ensemble se disent « d'un bloc », plus « à la
+chaîne » ; « chaîne » et « chaîne manuelle » ne gardent que le sens de la
+chaîne manuelle. Le champ de la fiche d'une équipe (`fusion`, valeur
+inchangée) devient « Fait aussi l'étape d'avant ? », avec « Non — l'étape
+d'avant a sa propre équipe » et « Oui, avec X : X + Y dans cette équipe ». La
+liste des services dit « Prépa + Montage, d'un bloc » sous les deux services ;
+le « ? » d'un service, ses blocs « D'un bloc » ; « Chemins », la fiche d'une
+commande, « Détails › Commandes », le Planning (infobulle, légende), les
+infobulles et le classeur des équipes (colonne « D'un bloc avec », l'ancienne
+« À la chaîne avec » se relit) aussi. Le zoom « Toute la chaîne » du Planning
+devient « Tous les jours » ; « en bout de chaîne » devient « en fin de
+chemin ». Les copies de `mots/` sont réécrites par `outils/vocabulaire.cjs`.
+
+**(d) Les mots laissés par le PROMPT 46a.** Le classeur des mois passés
+s'appelle ainsi partout : son Lisez-moi, « Fichiers », le titre du bouton
+« Classeur vide » de « Calage », son fichier (`classeur-mois-passes.xlsx`),
+l'outil `apprendre-calage.cjs --modele` ; un classeur à l'ancien nom se lit
+toujours (son titre et son nom de fichier ne comptent pas). Dans l'export de
+« Période », le calage est « calculé du … au … » (règle de
+`outils/vocabulaire.cjs` pour `mots/echanges.js`). La notification du geste
+« Passer au handling par vol » de « Contrôles » dit la phrase de la carte du
+handling (`phraseDuHandling`, désormais dans `ateliers.js`). La ligne du
+2026-12-08 de `docs/decisions.md` sur « Contrôles » est précisée : chaque
+objet se lit, sur la page ou dans le panneau de son point.
+
+Code : `moteur/production.js` (`minimumDeLaChaine`, les receveurs de
+renforts, `aRisque`, `finProjetee`, `tacheAvecRenforts`, l'attente d'un
+renfort, `chainesArmees`), `ateliers.js`, `services-page.js`,
+`chemins-page.js`, `commande-fiche.js`, `planning-vue.js`,
+`controles-constats.js`, `sim.js`, `avis.js`, `classeurs-anciens.js`,
+`outils/vocabulaire-regles.cjs` et `mots/`, `calage-page.js`,
+`fichiers-page.js`, `mois-appris.js`, `outils/apprendre-calage.cjs`.
+Contrôlé par `tests/chaine-renforts.test.cjs`, `tests/d-un-bloc.test.cjs`,
+`tests/handling-phrase.test.cjs` (nouveaux), `tests/chaine-manuelle.test.cjs`,
+`tests/chaine-manuelle-sauvegarde.test.cjs`,
+`tests/chaine-manuelle-browser.cjs`, `tests/fusion-browser.cjs`,
+`tests/classeur-apprentissage.test.cjs`, `tests/calage-sorties.test.cjs`,
+`tests/handling-browser.cjs`, et les tests qui lisaient les anciens mots.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

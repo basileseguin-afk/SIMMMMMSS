@@ -174,6 +174,12 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.deepEqual([await page.evaluate(()=>document.body.dataset.sous),await page.locator('#mu-flux .ch-etape').getAttribute('data-ch-etape')],['mu-flux',H],'il ramène au chemin, sur l’étape du handling');
   await nav.gesteAncien(page,'handling-convertir');
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(a=>a.service===H).map(a=>a.type)),['handling'],'l’ancienne case rejoint le handling existant');
+  // Évolution 45 (d) : sa notification est la phrase de la carte du handling (`phraseDuHandling`), en moins de 12 mots
+  // (avant : « 1 équipe de handling devient une seule équipe Handling, qui charge les vols ; ajoutée à … », 18 mots).
+  const dite=await page.evaluate(()=>{const n=[...document.querySelectorAll('#notifs .notif')].filter(x=>!x.classList.contains('sort')).pop();
+    return n?n.querySelector('.notif-texte').textContent.replace(/\s+/g,' ').trim():null;});
+  assert.match(dite,/^1 ancienne équipe devient une équipe Handling(, ajoutée à \d+ chemins?| par vol)\.$/,'la phrase de la carte : '+dite);
+  assert.ok(dite.split(' ').length<12,dite);
   assert.doesNotMatch(await nav.pointsAnciens(page),/ancienne logique/);
   await nav.aller(page,'mu-flux');
 

@@ -231,10 +231,10 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
      const traits=await page.locator('#at-planning .pg-trait').evaluateAll(ls=>ls.map(l=>+l.getAttribute('x2')-+l.getAttribute('x1')));
      assert.ok(traits.every(w=>w>=3-1e-6),V+zoom+' : le trait le plus fin fait '+Math.min(...traits).toFixed(2)+' px');
     }
-    // « Toute la chaîne » : tous les jours à la fois, aucun onglet choisi ; un onglet ramène à « Un jour ».
+    // « Tous les jours » : tous les jours à la fois, aucun onglet choisi ; un onglet ramène à « Un jour ».
     e=await lire();
     assert.deepEqual([e.zoom,e.onglets.map(o=>o.choisi),e.vue.jour],[['chaine'],[false,false],null]);
-    assert.ok(e.cadre.defileH<=1,V+'toute la chaîne dans la largeur');
+    assert.ok(e.cadre.defileH<=1,V+'tous les jours dans la largeur');
     assert.equal(e.groupes.find(g=>g.service==='cuisine').lignes,3,V+'la cuisine de la veille et celle du jour');
     await page.locator('#at-planning [data-pg-jour="0"]').click();await pose();
     e=await lire();

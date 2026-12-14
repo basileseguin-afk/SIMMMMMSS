@@ -1858,7 +1858,7 @@
       return P.servicesDuParcours(p).map(s => {
         const a = caseDe(etat, s, this.cmd);
         const fu = !a || !fabrique(a) ? fusionneePar(etat, s, this.cmd) : null;
-        if (fu) return { id: s, nom: this.nom(s), ico: ico(s), sous: 'à la chaîne · ' + fu.nom, ton: 'ok' };
+        if (fu) return { id: s, nom: this.nom(s), ico: ico(s), sous: 'd’un bloc · ' + fu.nom, ton: 'ok' };
         // « Cuisine TX BC » dans le nœud Cuisine : le service s'y lit déjà.
         const court = a ? (a.nom.toUpperCase().startsWith(this.nom(s).toUpperCase() + ' ') ? a.nom.slice(this.nom(s).length + 1) : a.nom) : '';
         const sous = !a ? 'aucune équipe'
@@ -1874,7 +1874,7 @@
     groupesDiagramme() {
       const etat = this.a.etat(), p = this.parcoursActif(etat); if (!p) return [];
       const noms = g => this.nom(g.avant) + ' + ' + this.nom(g.service);
-      const etiquettes = (g, fin) => ({ [g.avant]: 'à la chaîne → ' + this.nom(g.service), [g.service]: '+ ' + this.nom(g.avant) + ' à la chaîne' + fin });
+      const etiquettes = (g, fin) => ({ [g.avant]: 'd’un bloc → ' + this.nom(g.service), [g.service]: '+ ' + this.nom(g.avant) + ', d’un bloc' + fin });
       if (this.cmd) return chaines(etat, p, [this.cmd]).map(g => ({ id: g.id, ids: [g.avant, g.service],
         etiquettes: etiquettes(g, ' · « ' + g.equipes[0].nom + ' »'),
         titre: 'Pour ' + this.lib(this.cmd) + ', l’équipe « ' + g.equipes[0].nom + ' » fait ' + noms(g) + ' d’un bloc : pas d’équipe à part pour ' + this.nom(g.avant) + '.' }));
@@ -1982,10 +1982,10 @@
         const fu = !a0 || !fabrique(a0) ? fusionneePar(etat, s, this.cmd) : null;
         if (fu) {
           const fiche = this.a.fiche ? this.a.fiche(fu.id, this.cmd) : '';
-          return `<p class="pc-pan-tete pc-pan-chaine">${ico}<b>${esc(this.nom(s))}</b><span>${pic('chaine', 'ico-texte')} faite <b>à la chaîne</b> par l’équipe « ${esc(fu.nom)} » de ${esc(this.nom(fu.service))} :
+          return `<p class="pc-pan-tete pc-pan-chaine">${ico}<b>${esc(this.nom(s))}</b><span>${pic('chaine', 'ico-texte')} faite <b>d’un bloc</b> par l’équipe « ${esc(fu.nom)} » de ${esc(this.nom(fu.service))} :
             une personne dresse et passe le plat, l’autre monte directement.</span></p>
             ${this.dansLeTemps(s)}
-            <div class="row-btns pc-case-outils"><span class="mini-note">Pour la faire à part, décochez « à la chaîne » dans cette équipe.</span><span class="pc-outils-fin"></span>${gestes}</div>
+            <div class="row-btns pc-case-outils"><span class="mini-note">Pour la faire à part, choisissez « Non » à « Fait aussi l’étape d’avant ? » dans cette équipe.</span><span class="pc-outils-fin"></span>${gestes}</div>
             ${fiche}`;
         }
         const a = a0;
@@ -1996,7 +1996,7 @@
           : a.type === 'lavage' ? `« ${esc(a.nom)} » lave pour toutes les commandes`
           : a.type === 'handling' ? `« ${esc(a.nom)} » charge les vols de toutes les commandes, vol par vol dans l’ordre des départs`
           : `équipe « ${esc(a.nom)} »${autres.length ? ' — partagée avec ' + esc(autres.map(etiquette).join(', ')) : ''}`
-            + ((a.type === 'manuel' || !a.type) && a.fusion && a.fusion !== s ? ` <b class="pc-chaine-mot">${pic('chaine', 'ico-texte')} fait aussi ${esc(this.nom(a.fusion))}, à la chaîne</b>` : '');
+            + ((a.type === 'manuel' || !a.type) && a.fusion && a.fusion !== s ? ` <b class="pc-chaine-mot">${pic('chaine', 'ico-texte')} fait aussi ${esc(this.nom(a.fusion))}, d’un bloc</b>` : '');
         const choix = !a || fabrique(a) ? `<label class="pc-case-choix">Équipe de ${esc(lib)} ici
           <select data-pc-champ="case" data-service="${esc(s)}" aria-label="Équipe de ${esc(lib)} dans ${esc(this.nom(s))}">
             <option value="" ${a ? '' : 'selected'}>— aucune —</option>
@@ -2183,8 +2183,8 @@
           const hors = k.etat === 'hors-fait';
           return `<td class="qf-c${hors ? ' hors' : ''}"><button class="qf-case ${hors ? 'alerte' : 'ok'}" ${attrs}
             title="${hors ? esc(P.libelleClasse(c.id)) + ' ne passe pas par ' + esc(this.nom(s)) + ' selon son chemin : ce travail n’est attendu par personne'
-              : k.fusion ? 'Faite à la chaîne par ' + esc(nomAt(k.ateliers[0])) + ' (' + esc(this.nom(k.fusion)) + ')' + (h ? ' · ' + h : '') : esc(nomAt(k.ateliers[0])) + (h ? ' · ' + h : '')}">
-            <span class="qf-nom">${hors ? pic('alerte', 'ico-texte') : ''}${esc(nomAt(k.ateliers[0]))}${plus}</span>${k.fusion ? '<small class="qf-chaine">à la chaîne</small>' : h ? `<small>${h}</small>` : ''}</button></td>`;
+              : k.fusion ? 'Faite d’un bloc par ' + esc(nomAt(k.ateliers[0])) + ' (' + esc(this.nom(k.fusion)) + ')' + (h ? ' · ' + h : '') : esc(nomAt(k.ateliers[0])) + (h ? ' · ' + h : '')}">
+            <span class="qf-nom">${hors ? pic('alerte', 'ico-texte') : ''}${esc(nomAt(k.ateliers[0]))}${plus}</span>${k.fusion ? '<small class="qf-chaine">d’un bloc</small>' : h ? `<small>${h}</small>` : ''}</button></td>`;
         }).join('');
         const v = par[c.id] || {};
         const fin = v.absente || v.fin == null ? '<span class="qf-etat manque">pas encore prête</span>'

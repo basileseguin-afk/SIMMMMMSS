@@ -208,7 +208,7 @@
           : (NATURES.find(x => x.id === b.nature) || {}).court + (n ? ' · ' + pl(n, 'équipe') : '') + (b.passent && preparent(b.nature) ? ' · ' + pl(b.passent, 'commande') : '');
         return `<button type="button" class="mu-svc ${b.etat}${l.length ? ' en-chaine' : ''}${s.id === this.choisi ? ' actif' : ''}" data-mu-choisir="${esc(s.id)}" aria-current="${s.id === this.choisi}">
           <span class="mu-svc-ico" aria-hidden="true">${ico(s)}</span><span class="mu-svc-txt"><b>${esc(s.nom)}</b><small>${esc(sous)}</small>${l.length
-            ? `<i class="mu-svc-chaine" title="Fait d’un bloc, à la chaîne, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(l.join(' · '))} à la chaîne</i>` : ''}</span>
+            ? `<i class="mu-svc-chaine" title="Deux étapes faites d’un bloc, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(l.join(' · '))}, d’un bloc</i>` : ''}</span>
           <span class="mu-point ${b.etat}" title="${b.etat === 'afaire' ? esc(b.points.join(' · ')) : b.etat === 'ok' ? 'Complet' : 'Pas utilisé'}" aria-hidden="true"></span></button>`;
       }).join('') : '';
       const utilises = services.filter(s => bilans.get(s.id).etat !== 'libre'), libres = services.filter(s => bilans.get(s.id).etat === 'libre');
@@ -274,11 +274,11 @@
       const cmds = g => g.commandes.slice(0, 6).map(c => PC.etiquette(c)).join(', ') + (g.commandes.length > 6 ? '…' : '');
       const eqs = g => g.equipes.map(a => '« ' + esc(a.nom) + ' »').join(', ');
       const chaine = ch.filter(g => g.service === s.id).map(g => `<p><span class="mu-chaine-ico" aria-hidden="true">${pic('chaine')}</span>
-          <span><b>${esc(this.nom(g.avant))} + ${esc(s.nom)}, à la chaîne.</b> ${eqs(g)} ${g.equipes.length > 1 ? 'font' : 'fait'} aussi ${esc(this.nom(g.avant))}
+          <span><b>${esc(this.nom(g.avant))} + ${esc(s.nom)}, d’un bloc.</b> ${eqs(g)} ${g.equipes.length > 1 ? 'font' : 'fait'} aussi ${esc(this.nom(g.avant))}
           pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}) : pour elles, ${esc(this.nom(g.avant))} n’a pas d’équipe à part.</span>
           <button class="btn btn-sm" type="button" data-mu-ouvrir="${esc(g.avant)}">Ouvrir ${esc(this.nom(g.avant))} →</button></p>`)
         .concat(ch.filter(g => g.avant === s.id).map(g => `<p><span class="mu-chaine-ico" aria-hidden="true">${pic('chaine')}</span>
-          <span><b>${esc(s.nom)} + ${esc(this.nom(g.service))}, à la chaîne.</b> Pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}), ${esc(s.nom)}
+          <span><b>${esc(s.nom)} + ${esc(this.nom(g.service))}, d’un bloc.</b> Pour ${pl(g.commandes.length, 'commande')} (${esc(cmds(g))}), ${esc(s.nom)}
           est fait par ${eqs(g)}, au ${esc(this.nom(g.service))}, d’un bloc : pas besoin d’équipe ici pour elles. Sa fiche est plus bas : elle se règle ici comme au ${esc(this.nom(g.service))}.</span>
           <button class="btn btn-sm" type="button" data-mu-ouvrir="${esc(g.service)}">Ouvrir ${esc(this.nom(g.service))} →</button></p>`)).join('');
       const blocChaine = chaine ? `<div class="mu-chaine-bloc">${chaine}</div>` : '';
@@ -333,7 +333,7 @@
         equipes = b.cases.map(a => (a.type === 'manuel' || a.type === 'robot') ? this.equipe(a, calc.get(a.id), classes)
           : `<div class="mu-carte">${this.at.carte(a, calc.get(a.id), { cmd: null })}</div>`).join('')
           + (b.cases.length ? '' : '<p class="mini-note mu-vide">Aucune équipe pour l’instant.</p>')
-          + (chainees.length ? `<h4 class="mu-chainees">${pic('chaine', 'ico-texte')} À la chaîne : ${chainees.length > 1 ? 'ces équipes font' : 'cette équipe fait'} aussi ${esc(s.nom)}</h4>`
+          + (chainees.length ? `<h4 class="mu-chainees">${pic('chaine', 'ico-texte')} D’un bloc : ${chainees.length > 1 ? 'ces équipes font' : 'cette équipe fait'} aussi ${esc(s.nom)}</h4>`
             + chainees.map(a => this.equipe(a, calc.get(a.id), classes, { depuis: s.id })).join('') : '')
           + `<p class="mu-ajout"><button class="btn btn-play btn-sm" type="button" data-mu-action="equipe">+ Ajouter une équipe</button>
              <span class="mini-note">une équipe du matin, de l’après-midi, de nuit… chacune avec son heure, ses personnes et ce qu’elle prépare</span></p>`;
@@ -499,9 +499,9 @@
       const cond = a.condition, etat = cond && this.at.etatCondition ? this.at.etatCondition(a) : null;
       const ligne = a.type === 'robot' && this.at.robotsDeLigne ? this.at.robotsDeLigne(a).filter(x => x !== a) : [];
       // Vue depuis l'étape qu'elle absorbe : on dit d'où elle vient.
-      const badges = (o.depuis ? `<span class="mu-badge chaine" title="Équipe du ${esc(this.nom(a.service))} : elle fait ${esc(avec)} + ${esc(this.nom(a.service))} d’un bloc. La modifier ici la modifie aussi au ${esc(this.nom(a.service))}.">${pic('chaine', 'ico-texte')} équipe du ${esc(this.nom(a.service))} · ${esc(avec)} + ${esc(this.nom(a.service))} à la chaîne</span>`
+      const badges = (o.depuis ? `<span class="mu-badge chaine" title="Équipe du ${esc(this.nom(a.service))} : elle fait ${esc(avec)} + ${esc(this.nom(a.service))} d’un bloc. La modifier ici la modifie aussi au ${esc(this.nom(a.service))}.">${pic('chaine', 'ico-texte')} équipe du ${esc(this.nom(a.service))} · ${esc(avec)} + ${esc(this.nom(a.service))}, d’un bloc</span>`
           + ` <button type="button" class="lien-discret" data-mu-ouvrir="${esc(a.service)}">la voir au ${esc(this.nom(a.service))} →</button>`
-        : avec ? `<span class="mu-badge chaine" title="Cette équipe fait aussi ${esc(avec)}, d’un bloc, pour ses commandes">${pic('chaine', 'ico-texte')} + ${esc(avec)} à la chaîne</span>` : '')
+        : avec ? `<span class="mu-badge chaine" title="Cette équipe fait aussi ${esc(avec)}, d’un bloc, pour ses commandes">${pic('chaine', 'ico-texte')} + ${esc(avec)}, d’un bloc</span>` : '')
         + (ligne.length ? `<span class="mu-badge ligne" title="Une seule ligne robot : ces équipes ne tournent pas en même temps">${pic('echanger', 'ico-texte')} ligne partagée avec ${ligne.map(x => '« ' + esc(x.nom) + ' »').join(', ')}</span>` : '')
         + (cond ? `<span class="mu-badge cond${etat && !etat.remplie ? ' off' : ''}" title="Elle ne travaille que certains jours, selon le nombre de vols">⚡ si ${esc(cond.cie === '*' ? 'toutes compagnies' : cond.cie)} ≥ ${cond.seuil} ${cond.mesure === 'repas' ? 'repas' : 'vols'}${etat ? (etat.remplie ? ' · travaille aujourd’hui' : ' · pas aujourd’hui') : ''}</span>` : '');
       const fusion = a.type === 'manuel' && this.at.blocFusion ? this.at.blocFusion(a) : '';
@@ -617,10 +617,10 @@
         if (x.horsFlux) return lib + ' — cochée ici, mais son chemin ne passe plus par ce service : décochez-la';
         if (x.montageSeul) return lib + ' — son chemin ne passe pas par ' + this.nom(o.depuis) + ' : cette équipe n’en fait que ' + this.nom(a.service) + ' (cochez-la dans ' + this.nom(a.service) + ')';
         if (a && a.fusion && x.etat === 'ici') return lib + ' — ' + (PC.passePar(this.etat, c.id, a.fusion)
-          ? 'préparée par cette équipe, à la chaîne : ' + this.nom(a.fusion) + ' + ' + this.nom(a.service)
+          ? 'préparée par cette équipe, d’un bloc : ' + this.nom(a.fusion) + ' + ' + this.nom(a.service)
           : 'préparée par cette équipe : ' + this.nom(a.service) + ' seulement (son chemin ne passe pas par ' + this.nom(a.fusion) + ')');
         return lib + ' — ' + ({ ici: 'préparée par cette équipe', ailleurs: 'préparée par « ' + (x.par && x.par.nom) + ' » (cocher la déplace ici)',
-          chaine: 'faite à la chaîne par « ' + (x.par && x.par.nom) + ' »', attendue: 'passe par ce service, personne ne la prépare encore',
+          chaine: 'faite d’un bloc par « ' + (x.par && x.par.nom) + ' »', attendue: 'passe par ce service, personne ne la prépare encore',
           passe: 'en a besoin', hors: a ? 'ne passe pas par ce service : son chemin ne le traverse pas (ajoutez ce service à son chemin pour la préparer ici)' : 'n’en a pas besoin' })[x.etat];
       };
       const cellule = (cie, cab) => {
@@ -717,7 +717,7 @@
           ${e.commandes && e.commandes.length ? `<ul class="mu-pas-cmds">${e.commandes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
           ${e.services ? `<ul class="mu-pas-services">${e.services.map(x => `<li class="${x.etat}"><button type="button" class="lien-discret" data-mu-ouvrir="${esc(x.id)}">${esc(x.nom)}</button>
             <span>${x.points.length ? esc(x.points.map(p => P.enClair ? P.enClair(p) : p).join(' · ')) : 'complet'}</span>${lies(x.id).length
-              ? `<i class="mu-svc-chaine">${pic('chaine', 'ico-texte')} ${esc(lies(x.id).join(' · '))} à la chaîne</i>` : ''}</li>`).join('')}</ul>` : ''}
+              ? `<i class="mu-svc-chaine">${pic('chaine', 'ico-texte')} ${esc(lies(x.id).join(' · '))}, d’un bloc</i>` : ''}</li>`).join('')}</ul>` : ''}
           ${e.geste ? `<button type="button" class="btn btn-sm${e.etat === 'afaire' ? ' btn-play' : ''}" data-page="${e.geste.page}">${esc(e.geste.texte)} →</button>` : ''}</div></li>`).join('')}</ol>`);
     }
 
@@ -958,7 +958,7 @@
         return `<button type="button" class="mu-svc ${n ? 'ok' : 'libre'}${ch.length ? ' en-chaine' : ''}${t.id === this.fluxChoisi ? ' actif' : ''}" data-mu-flux-choisir="${esc(t.id)}" aria-current="${t.id === this.fluxChoisi}">
           <span class="mu-svc-ico" aria-hidden="true">${I ? I.ico('fleche') : ''}</span>
           <span class="mu-svc-txt"><b>${esc(t.nom)}</b><small>${pl(n, 'commande')}${cabs.length ? ' · chemin des ' + cabs.map(c => (P.NOM_CABINE || {})[c] || c).join(', ') : t.auto ? ' · variante' : ''}</small>${ch.length
-            ? `<i class="mu-svc-chaine" title="Fait d’un bloc, à la chaîne, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(ch.join(' · '))} à la chaîne</i>` : ''}</span></button>`;
+            ? `<i class="mu-svc-chaine" title="Deux étapes faites d’un bloc, par une même équipe">${pic('chaine', 'ico-texte')} ${esc(ch.join(' · '))}, d’un bloc</i>` : ''}</span></button>`;
       };
       const principaux = types.filter(t => !t.auto), variantes = types.filter(t => t.auto);
       const liste = `<nav class="mu-liste" aria-label="Les chemins de production">
@@ -1342,7 +1342,7 @@
           const t = flux(); if (!t) return [];
           const cmds = PC.commandesDuType(u.etat, t.id, u.at.classes).map(c => c.id);
           return PC.chaines(u.etat, t, cmds).map(g => ({ id: g.id, ids: [g.avant, g.service],
-            etiquettes: { [g.avant]: 'à la chaîne → ' + u.nom(g.service), [g.service]: '+ ' + u.nom(g.avant) + ' à la chaîne · ' + g.commandes.length + '/' + cmds.length },
+            etiquettes: { [g.avant]: 'd’un bloc → ' + u.nom(g.service), [g.service]: '+ ' + u.nom(g.avant) + ', d’un bloc · ' + g.commandes.length + '/' + cmds.length },
             titre: g.equipes.map(a => '« ' + a.nom + ' »').join(', ') + ' : ' + u.nom(g.avant) + ' + ' + u.nom(g.service) + ' d’un bloc, pour '
               + g.commandes.map(c => PC.etiquette(c)).join(', ') + '.' }));
         },

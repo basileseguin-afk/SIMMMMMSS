@@ -186,7 +186,7 @@
     const q = e.equipe, cmd = esc(m.id), s = esc(e.service);
     const liens = q.equipes.map(a => lien(`data-cf-equipe="${esc(a.id)}" data-service="${esc(a.service || e.service)}"`, a.nom, 'Ouvrir la fiche de « ' + a.nom + ' »')).join(', ');
     if (q.genre === 'equipe' || q.genre === 'commune') return liens;
-    if (q.genre === 'chaine') return liens + ' <small class="cf-note">à la chaîne</small>';
+    if (q.genre === 'chaine') return liens + ' <small class="cf-note">d’un bloc</small>';
     if (!e.aCompleter) return '—';
     const choix = q.choix.length
       ? `<select data-cf-choisir="${s}" data-commande="${cmd}" aria-label="Choisir une équipe pour ${esc(P().libelleClasse(m.id))} à ${esc(e.nom)}"${verrou ? ' disabled' : ''}>

@@ -30,9 +30,10 @@ const VolsExemple=require('./vols-exemple.cjs');
      const c=(id,nom,service,lots,p)=>({id,nom,service,type:'manuel',debut:'04:00',jour:0,personnes:1,pauses:[],lots,regime:{actif:false},...p});
      st.ateliers.push(c('pr','Prépa eco','preparation',[['TX/YC']]),c('mo','Montage AF','prepa',[['AF/YC']],{personnes:2,fusion:'preparation'}),c('mt','Montage TX','prepa',[['TX/YC']]));},''));
 
-   // 1. Au Montage : l'équipe, avec son badge « + Prépa à la chaîne ».
+   // 1. Au Montage : l'équipe, avec son badge « + Prépa, d’un bloc » (v2 : « + Prépa à la chaîne »).
    await ouvrir('prepa');await equipe('mo','prepa');
-   assert.match(await carte('.mu-badge.chaine').innerText(),/\+ PRÉPA à la chaîne/i);
+   // Évolution 45 (c) : en v1, « d’un bloc » (la version 2, gelée, garde « à la chaîne »).
+   assert.match(await carte('.mu-badge.chaine').innerText(),version==='v1'?/\+ PRÉPA, d’un bloc/i:/\+ PRÉPA à la chaîne/i);
    // Elle fait aussi le Montage seul de CRL YC, dont le flux n'a pas de Prépa.
    const auMontage=c=>page.locator(`#mu-services table[data-mu-equipe="mo"] [data-mu-cocher="${c}"]`);
    await auMontage('CRL/YC').check();await attendre();
@@ -50,7 +51,7 @@ const VolsExemple=require('./vols-exemple.cjs');
     await equipe('mo','preparation');
    }else assert.match(await page.locator('#mu-services .mu-chainees').innerText(),/cette équipe fait aussi PRÉPA/i);
    assert.equal(await carte('').count(),1,version+' : l’équipe à la chaîne est aussi dans la Prépa');
-   assert.match(await carte('.mu-badge.chaine').innerText(),/équipe du MONTAGE · PRÉPA \+ MONTAGE à la chaîne/i);
+   assert.match(await carte('.mu-badge.chaine').innerText(),version==='v1'?/équipe du MONTAGE · PRÉPA \+ MONTAGE, d’un bloc/i:/équipe du MONTAGE · PRÉPA \+ MONTAGE à la chaîne/i);
    const pers=carte('[data-at-champ=personnes]');
    await pers.fill('3');await pers.press('Tab');await attendre();
    assert.equal((await kase('mo')).personnes,3,version+' : modifiée depuis la Prépa');

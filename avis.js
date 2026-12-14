@@ -12,7 +12,7 @@
  *    - À CORRIGER : le calcul se fait, mais il est faux pour une part (une
  *      compagnie qu'aucun handling ne charge, un service sans temps par vol) ;
  *    - INFORMATION : à lire, rien n'est demandé (une commande sans vol ce
- *      jour-là, un service en bout de chaîne, ce que la journée montre) ;
+ *      jour-là, un service en fin de chemin, ce que la journée montre) ;
  *      quand une information propose un geste, elle le dit : « facultatif ».
  *  Le compteur du menu et le nombre d'un onglet ne comptent que les deux
  *  premiers. Les informations se lisent repliées, sous les autres.
@@ -235,7 +235,7 @@
         ...(resultat && a.code ? { journee: String(a.code) } : {}) });
       out.push(...groupes);
     }
-    // Les liens de l'unité : ce qui est grave est « à corriger » ; un service en bout de chaîne ne demande rien.
+    // Les liens de l'unité : ce qui est grave est « à corriger » ; un service en fin de chemin ne demande rien.
     // (Une boucle qui arrête le calcul, c'est le calcul qui la dit : bloquant.) Ils se règlent dans « Liens entre services ».
     // Évolution 43 (b) : les noms des services qu'une alerte nomme (`noms`), pour le nombre de son point dans « Contrôles ».
     for (const a of s.liens || [])

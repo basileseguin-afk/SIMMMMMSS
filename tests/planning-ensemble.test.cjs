@@ -61,7 +61,7 @@ test('le cadre d’un jour : 30 min avant le premier lot, 30 min après le derni
   assert.equal(E.pxParHeure('jour', 1000, 0, 30 * 60), 40);
   assert.equal(E.pxParHeure('jour', 1100, 0, 20 * 60), 55);
   assert.equal(E.pxParHeure('six', 1000, 0, 30 * 60), 160);
-  assert.equal(E.pxParHeure('chaine', 1000, 0, 50 * 60), 20, '« Toute la chaîne » tient dans la largeur');
+  assert.equal(E.pxParHeure('chaine', 1000, 0, 50 * 60), 20, '« Tous les jours » tient dans la largeur');
 });
 
 test('les lignes d’un jour : les services qui ont des lots, dans l’ordre donné ; les services et les équipes sans lot, à part', () => {
@@ -71,7 +71,7 @@ test('les lignes d’un jour : les services qui ont des lots, dans l’ordre don
   assert.deepEqual(jour.sansLot.map(x => [x.service, x.nom, x.equipe.id]), [['magasin', 'Magasin', 'mag'], ['prepa', 'Montage', 'vide']], 'la mise à disposition, l’équipe sans commande');
   const veille = E.lignes(r, -1, ordre, nom);
   assert.deepEqual([veille.services.map(s => s.service), veille.sansLot], [['cuisine'], []]);
-  // Toute la chaîne : tous les jours à la fois, dans l'ordre des services.
+  // « Tous les jours » : tous les jours à la fois, dans l'ordre des services.
   const tout = E.lignes(r, null, ordre, nom);
   assert.deepEqual(tout.services.map(s => [s.service, s.equipes.map(a => a.id)]), [['cuisine', ['cu']], ['prepa', ['mo']]]);
   assert.deepEqual(tout.sansLot.map(x => x.equipe.id), ['mag', 'vide']);

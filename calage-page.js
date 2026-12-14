@@ -7,7 +7,7 @@
  *  mois passés (leurs vols, leurs heures réelles). À côté, un panneau à la
  *  fois (règle 7 de la charte), jamais un panneau dans un panneau : une vue
  *  plus fine remplace son contenu, avec un retour.
- *    - « Ajouter des mois » : un classeur standard d'apprentissage, un fichier
+ *    - « Ajouter des mois » : un classeur des mois passés, un fichier
  *      d'heures d'avant, ou un export de l'ERP pour les vols ; ce qu'il
  *      apporte, mois par mois, et ses cases écartées, avant d'écrire.
  *    - « Calculer un calage » (évolution 43 c ; avant, « Nouveau calage ») : le calcul, jour après jour (la page reste
@@ -575,7 +575,8 @@
       });
       if (fait) { this.panneau = null; this.rendre(); this.focus('[data-ca-action="ajouter"]'); }
     }
-    telechargerModele() { T().telecharger('classeur-apprentissage.xlsx', T().ecrireClasseur(MA().modele())); }
+    // Évolution 45 (d) : « Classeur des mois passés » (avant, « classeur-apprentissage.xlsx ») ; l'ancien se lit toujours.
+    telechargerModele() { T().telecharger('classeur-mois-passes.xlsx', T().ecrireClasseur(MA().modele())); }
 
     /* ---- les gestes sur les réglages : les groupes de rôles, les décisions -------------------- */
 
@@ -786,7 +787,7 @@
           : '<tr class="ca-aucun"><td colspan="5">Aucun mois passé : ajoutez-en avec « Ajouter des mois ».</td></tr>'}</tbody></table></div>`;
       return `<section class="ca-carte ca-mois" aria-labelledby="ca-t-mois"><div class="ca-carte-tete"><h3 id="ca-t-mois">Mois passés</h3>
           <button type="button" class="lien-discret" data-ca-action="roles"${this.panneau && this.panneau.genre === 'roles' ? ' aria-current="true"' : ''}>Rôles et services</button>
-          <span class="ca-pousse"></span>${simple('Ajouter des mois', 'data-ca-action="ajouter"' + verrou)}${simple('Classeur vide', 'data-ca-action="modele" title="Le classeur standard d’apprentissage, vide, avec sa feuille « Lisez-moi »"')}</div>
+          <span class="ca-pousse"></span>${simple('Ajouter des mois', 'data-ca-action="ajouter"' + verrou)}${simple('Classeur vide', 'data-ca-action="modele" title="Le classeur des mois passés, vide, avec sa feuille « Lisez-moi »"')}</div>
         ${corps}</section>`;
     }
 
@@ -814,7 +815,7 @@
       const choisir = (texte, full) => (full ? plein : simple)(texte, 'data-ca-action="choisir"')
         + '<input type="file" id="ca-fichier" accept=".xlsx,.csv,.txt" hidden aria-label="Le fichier des mois passés">';
       if (!p.lu) return this.tete('Ajouter des mois') + `<div class="ca-p-corps">
-        <p>Un classeur standard d’apprentissage, un fichier d’heures d’avant ou un export de l’ERP pour les vols.</p>
+        <p>Un classeur des mois passés, un fichier d’heures d’avant ou un export de l’ERP pour les vols.</p>
         ${p.lecture ? `<p role="status">Lecture de ${esc(p.fichier)}…</p>` : ''}
         ${p.erreur ? `<p class="ca-refus" role="alert">${esc(p.erreur)}</p>` : ''}
         <div class="ca-actions">${choisir(p.erreur ? 'Choisir un autre fichier' : 'Choisir un fichier', true)}</div></div>`;

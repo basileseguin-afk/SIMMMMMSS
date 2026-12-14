@@ -17,7 +17,7 @@ test('les mots se comptent comme la mesure de la règle 8 ; une phrase d’expli
 });
 
 test('une alerte se coupe à onze mots, « … » au bout ; plus courte, elle reste telle quelle', () => {
-  assert.equal(A.court('À la chaîne avec Prépa : 13 commandes.'), 'À la chaîne avec Prépa : 13 commandes.');
+  assert.equal(A.court('D’un bloc avec Prépa : 13 commandes.'), 'D’un bloc avec Prépa : 13 commandes.');
   const long = 'Le handling attend ce service avant de charger un vol, pour les compagnies qui passent par lui.';
   const c = A.court(long);
   assert.ok(A.mots(c) <= 11, c);

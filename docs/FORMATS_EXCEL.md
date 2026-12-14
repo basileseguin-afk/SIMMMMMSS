@@ -153,12 +153,12 @@ classeur ; l'import la relit, et un nom seul ambigu est signalé avec la clé à
 | Emporte du matériel | `oui` si l'atelier consomme du matériel propre |
 | Ligne robot | robot seulement : `partagée` (défaut, une ligne pour tous les robots du service) ou `propre` (un second robot) |
 | Arrêts de la ligne | robot seulement : `12:15-13:00; …`, chaque jour, pour toute la ligne |
-| À la chaîne avec | équipe qui prépare seulement : le service de l'étape d'avant qu'elle fait aussi, pour ses commandes (ex. `PRÉPA` dans une case de Montage) ; vide = chacune sa case |
+| D'un bloc avec | équipe qui prépare seulement : le service de l'étape d'avant qu'elle fait aussi, d'un bloc, pour ses commandes (ex. `PRÉPA` dans une case de Montage) ; vide = chacune sa case. En version 1 depuis l'évolution 45 (c) ; avant, et en version 2, « À la chaîne avec », qui se lit encore |
 | Ne travaille que si | équipe qui prépare : `AF ≥ 6 vols` (ou `>=`, `au moins`), `toutes ≥ 300 repas` ; vide = tous les jours. Plonge (version 1, banc d'essai — [`BANC_ESSAI.md`](BANC_ESSAI.md), § 6) : `sale ≥ 1 à 22:00`, elle ne vient que si ce sale attend à cette heure (`sale` seul : 1 u, à son début) ; `retard non absorbé (par Plonge matin)`, elle ne vient que si cette équipe de la plonge ne peut pas absorber le lendemain le retard de la journée (sans parenthèse : la plonge qui commence le plus tôt) |
 | Sinon, commandes à | avec la colonne précédente : le nom d'une autre équipe du même service, qui reprend ses commandes les jours sans |
 | Sinon, personnes à | le nom de l'équipe qui reçoit ses personnes ; vide = celle qui reprend ses commandes ; `aucune` = ses personnes ne viennent pas, l'autre équipe absorbe la charge |
 | Débit robot (plateaux/h) | robot seulement |
-| Effectif mini robot | robot ; en version 1, aussi chaîne manuelle (évolution 42) : son minimum pour tourner, un nombre entier de personnes, ou vide (à saisir : la chaîne est gardée, et « Contrôles » le dit) ; une autre valeur refuse le classeur |
+| Effectif mini robot | robot ; en version 1, aussi chaîne manuelle (évolution 42) : son minimum pour tourner, un nombre entier de personnes, ou vide (à saisir : la chaîne est gardée, et « Contrôles » le dit) ; une autre valeur refuse le classeur. Le minimum vaut 1 au moins (évolution 45 a) : 0 se lit comme vide, la chaîne est « à compléter » |
 | Plafond plonge (u/h) | plonge seulement ; vide = aucun plafond |
 | Permanent | mise à disposition seulement : `oui` = toujours servie |
 | Identifiant | facultatif ; garde la trace de l'atelier d'un import à l'autre |
@@ -607,7 +607,7 @@ minutes ; « Heures sup » en minutes × personnes.
 
 | Feuille | Une ligne par | Colonnes |
 |---|---|---|
-| **Lisez-moi** | — | la période (premier et dernier jour, jours sans vol, jours de travail incomplets), la sauvegarde et le programme de vols, les réglages (délai de chargement, décalage, options de l'outil), la date du calcul, les définitions, l'avertissement de prototype |
+| **Lisez-moi** | — | la période (premier et dernier jour, jours sans vol, jours de travail incomplets), la sauvegarde et le programme de vols, les réglages (délai de chargement, décalage, options de l'outil), la date du calcul, les définitions, l'avertissement de prototype ; avec un calage, sa ligne « Le calage : du …, calculé du … au … » (évolution 45 d ; avant, « appris du … ») |
 | **Période** | jour de travail × service, plus « Toute l'unité » ; puis, chaque mois et sur la période, le total et la moyenne par jour | `Ligne` (jour, total du mois, moyenne par jour du mois, total de la période, moyenne par jour de la période), `Jour de travail`, `Jour`, `Mois`, `Complet`, `Vols manquants`, `Jours complets`, `Service`, puis les mesures du bilan : `Personnes`, `Besoin exact (pers.)`, `Charge (ETP)`, `Personnes du service`, `Surplus d’arrondi`, `Homme-minutes`, `Heures sup (min × pers.)`, `Renforts prêtés (min)`, `Renforts reçus (min)`, `Lots`, `Lots en retard`, `Commandes en retard`, `Retard max (min)`, `Vols chargés`, `Vols en retard`, `Chauffeurs camion`, `Chauffeurs VL`, `Borne basse chauffeurs`, `Heures sup chauffeurs (min)`, `Vols lavés`, `Encadrement`, `Charge de l’encadrement (ETP)`. Avec une politique d'effectif (un calage gardé, évolution 11 d) : chaque jour de travail a aussi une rangée « Ligne : … » par ligne de la correspondance et une rangée « Toute l'unité (prévu calé) », et la feuille quatre colonnes de plus, `Simulé de la ligne (ETP)`, `Prévu calé (ETP)`, `P10 (ETP)`, `P90 (ETP)` ; sans politique, la feuille d'avant. Quand la politique porte le statut de ses lignes (un calage gardé depuis l'évolution 17, version 1), deux colonnes de plus à droite, sur ces mêmes rangées : `Statut` (à la limite, en sur-effectif, indéterminé ; vide pour l'unité et pour une ligne sans statut) et `Besoin au plus (ETP)` (hors « à la limite » : le travail au barème du jour × le rythme des jours chargés, sans dépasser le prévu ; pour l'unité, chaque ligne à sa borne, sinon à son prévu) ; une politique gardée avant : les quatre colonnes seulement. Avec des heures sup d'office (évolution 11 e, une présence au contrat dépassée), deux mesures de plus, après `Heures sup (min × pers.)` et après `Charge de l’encadrement (ETP)` : `Heures sup d’office (min × pers.)` et `Heures sup d’office de l’encadrement (min × pers.)` ; et la feuille Équipes une colonne `Heures sup d’office (min × pers.)` après `Heures sup (min × pers.)`. Sans elles, les colonnes d'avant |
 | **Équipes** | jour de travail × équipe | `Jour de travail`, `Journée de vols`, `Jour complet`, `Service`, `Équipe`, `Type` (celui du résultat du calcul : une chaîne manuelle, évolution 42, s'y écrit `manuel`), `Effectif` (calculé ou saisi), `Personnes`, `Homme-minutes`, `Besoin exact (pers.)`, `Charge (ETP)`, `Début de poste`, `Fin de présence`, `Fin du travail`, `Travail (min)`, `Attente (min)`, `Pauses (min)`, `Heures sup (min × pers.)`, `Renforts prêtés (min)`, `Renforts reçus (min)`, `Lots`, `Lots en retard`, `Commandes en retard`, `Retard max (min)` |
 | **Compagnies** | jour de travail × service × compagnie | `Jour de travail`, `Jour complet`, `Service`, `Compagnie`, `Commandes`, `Vols`, `Passagers`, `Homme-minutes`, `Retard max (min)` |
@@ -645,8 +645,8 @@ réel reste en mémoire, le temps de la page.
 
 Évolution 32, seconde moitié : le panneau « Réel et calage » quitte
 « Période » ; tout s'ajoute dans la page « Calage », par « Ajouter des
-mois », et s'y garde mois par mois (le classeur standard d'apprentissage,
-plus bas). Le fichier d'avant (« Réel par jour ») s'y ajoute aussi : ses
+mois », et s'y garde mois par mois (le classeur des mois passés, plus
+bas). Le fichier d'avant (« Réel par jour ») s'y ajoute aussi : ses
 heures se rangent par mois, à côté des vols de chaque mois. Le planning et
 le classeur du calage s'ouvrent dans le détail d'un groupe de rôles d'un
 calage gardé.
@@ -700,7 +700,7 @@ en-têtes ne tiennent compte ni de la casse ni des accents.
   (la ligne n'a alors aucun jour).
 - « Modèle CSV », qui en donnait un exemple fictif dans le panneau « Réel et
   calage », est retiré (évolution 32) : le « Classeur vide » du classeur
-  standard d'apprentissage le remplace (page « Calage », panneau « Ajouter
+  des mois passés le remplace (page « Calage », panneau « Ajouter
   des mois », ou « Fichiers »).
 
 ### La correspondance (JSON)
@@ -771,12 +771,17 @@ comparaison (Excel) » dans la page : le même classeur
 | **Comparaison** | ligne × jour, puis ses mois et la période ; toute l'unité ; les heures supp par mois ; les jours sans réel de chaque ligne et ceux retirés du total de l'unité (correction 12 ; avec eux, une colonne `Raison`) ; avec un rejeu (f), les heures supp de chaque jour et de la période, les lots en retard, les nuits de plonge ouvertes | `Ligne`, `Couvre`, `Niveau` (jour, mois, période, heures supp du mois, jour sans réel, jour retiré du total ; « rejeu : heures supp du jour », « rejeu : heures supp, période », « rejeu : lots en retard », « rejeu : nuits de plonge ouvertes »), `Jour`, `Mois`, `Unité` (ETP ou h), `Réel`, `Simulé`, `Écart`, `Jours`, `Erreur`, `Biais`, `Corrélation` |
 | **Calage** (quand il est fait) | ligne : le modèle retenu, puis chaque référence et chaque candidat (« b + a × » aussi quand il se confond avec « × a ») ; puis l'erreur de chaque découpage, une rangée par modèle et par semaine ou mois laissé de côté ; le calage du travail (f), une rangée « calage du travail » par ligne de services (`a` : le facteur, `a min` et `a max` : sa plage d'une semaine laissée de côté à l'autre ; `Erreur par semaine` : l'erreur des heures supp, en heures par jour ; les règles 1 à 4) ; toute l'unité avant et après (avec une validation par mois, aussi « après (modèles retenus), validation par semaines ») | `Ligne`, `Couvre`, `Rang` (retenu, référence, candidat, pas de calage ; « référence, une semaine laissée de côté », « candidat, un mois laissé de côté »…), `Modèle`, `Accepté`, `a`, `a min`, `a max`, `b`, `b min`, `b max`, `Constante`, `Constante min`, `Constante max` (sur tous les jours ; min et max sur les découpages, semaines et mois), `Facteurs du jour (lun. → dim.)` (et leur plage), `Erreur par semaine (ETP)`, `Erreur par mois (ETP)`, une colonne par règle (`Plus juste que les références`, `Stable`, `Bornes`, `Wilcoxon`, `Placebo` : le verdict et sa raison), `σ (ETP)`, `Bande P10–P90 (± ETP)`, `Jours`, `Validation`, `Laissé de côté` (la semaine ISO ou le mois d'une rangée de découpage). **Colonnes ajoutées à droite (évolution 17 c)** : `p`, `p min`, `p max` (l'exposant de « puissance ») ; `Formule` (le modèle en clair, avec ses paramètres : « heures réelles ≈ 3,2 × (travail au barème) puissance 0,6 ») ; `Choix` (« retenu », ou pourquoi un candidat accepté ne l'est pas) ; sur la rangée « retenu » d'une ligne : `Statut` (à la limite, en sur-effectif, indéterminé), `Ce que dit la formule` (besoin, ou effectif mis), `Rythme des jours chargés` (hors « à la limite » : il borne le besoin), `Raison du statut` (les deux critères ; sans borne, pourquoi). `Constante` porte aussi le c d'un plancher ou d'un plafond. Les colonnes d'avant gardent leur place |
 
-### Le classeur standard d'apprentissage (évolution 32)
+### Le classeur des mois passés (évolution 32)
+
+Son nom depuis l'évolution 45 (d) ; avant, « classeur standard
+d'apprentissage ». Son modèle se télécharge sous `classeur-mois-passes.xlsx`
+(avant, `classeur-apprentissage.xlsx`). Ni son titre ni le nom du fichier ne
+comptent à la lecture : un classeur d'avant se lit comme avant.
 
 Le calage se calcule sur des mois passés, gardés dans l'outil mois par mois
 (décisions du 01/12) : leurs vols et leurs heures réellement faites. Ce
 classeur les apporte. Il contient des **données réelles** : il ne va jamais
-dans le dépôt. `node outils/apprendre-calage.cjs --modele modele.xlsx` en écrit
+dans le dépôt. `node outils/apprendre-calage.cjs --modele classeur-mois-passes.xlsx` en écrit
 le modèle vide (`mois-appris.js`, `modele`) : « Lisez-moi », puis « Vols » et
 « Heures » avec leurs seuls en-têtes. Les en-têtes ne tiennent compte ni de la
 casse ni des accents.
@@ -831,7 +836,7 @@ casse ni des accents.
 Le « Lisez-moi » du modèle, tel qu'il s'écrit (l'exemple est inventé) :
 
 ```text
-Classeur standard d’apprentissage : des mois passés, pour le calage
+Classeur des mois passés : leurs vols et leurs heures, pour le calage
 Il donne au calage un ou plusieurs mois passés : les vols de chaque jour et les heures réellement faites. Il ne porte aucun nom de personne.
 
 Feuille « Vols » : le programme daté, une ligne par vol (un départ ou un retour), comme « Programme des vols » le lit.

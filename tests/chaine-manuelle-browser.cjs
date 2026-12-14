@@ -4,11 +4,17 @@
  *      pour tourner ; ses deux bornes ont les mots du robot, en tête de sa fiche, le minimum vide et marqué « à saisir » ;
  *      chaque aide dit, en moins de douze mots, ce que la borne fait à la chaîne ; la marque ne se lit nulle part ;
  *   2. sans minimum, un point « à corriger » dans « Contrôles », dont le bouton met le clavier sur le champ ;
- *   3. les refus : un minimum vide ou négatif, des postes de travail sous le minimum, un minimum au-dessus des postes ;
+ *   3. les refus : un minimum vide, nul ou négatif (1 au moins, évolution 45 a), des postes de travail sous le minimum, un
+ *      minimum au-dessus des postes ;
  *   4. sous son minimum (effectif saisi), elle ne tourne pas : un point à corriger, et « à l'arrêt » dans sa fiche ;
  *   5. tout se défait, par ↶ et par Ctrl+Z, et se refait par ↷ : les bornes, l'entrée dans le genre, la sortie du genre
  *      (qui retire la marque et le minimum, en un geste) ;
- *   6. le classeur des équipes, exporté puis relu, rend la même équipe ; il écrit « chaîne manuelle » et ses deux bornes.
+ *   6. le classeur des équipes, exporté puis relu, rend la même équipe ; il écrit « chaîne manuelle » et ses deux bornes ;
+ *   7. évolution 45 (a) : une sauvegarde qui porte un minimum de 0 se lit sans erreur ; la chaîne est à compléter, comme
+ *      sans minimum (le point de « Contrôles », son bouton vers le champ), la journée se calcule, rien n'est écrit ;
+ *   8. évolution 45 (b) : ses renforts comptent dans son minimum. « Montage EST » (`mo2`), 3 personnes dès 09:30, chaîne
+ *      de minimum 4, les renforts de l'unité actifs : elle tourne grâce à eux, sans point ni « à l'arrêt » ; ses postes
+ *      de travail et son minimum changent sa journée, et ↶ et Ctrl+Z les défont.
  * Compagnies, vols, équipes et quantités fictifs. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -18,7 +24,7 @@ const T = require('../tableur.js');
 const { chromium } = require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES ? path.join(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES, 'playwright') : 'playwright');
 
 const URL_V1 = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
-const ID = 'mo';
+let ID = 'mo';
 const mots = s => String(s).trim().split(/\s+/).filter(m => !/^[:;—–]$/.test(m)).length;
 
 (async () => {
@@ -82,7 +88,8 @@ const mots = s => String(s).trim().split(/\s+/).filter(m => !/^[:;—–]$/.test
     const [eMin, eMax] = [await etiquette(min), await etiquette(postes)];
     assert.deepEqual([eMin[0], eMax[0]], ['Minimum pour tourner', 'Postes de travail'], 'les mots du robot');
     assert.deepEqual([eMin[2], eMax[2]], [true, true], 'en tête de la fiche, avec ses personnes');
-    assert.equal(eMin[1], 'Sous ce nombre de personnes, la chaîne ne tourne pas.');
+    // Évolution 45 (b) : ses renforts comptent (avant : « Sous ce nombre de personnes, la chaîne ne tourne pas. »).
+    assert.equal(eMin[1], 'Sous ce nombre, renforts compris, la chaîne ne tourne pas.');
     assert.equal(eMax[1], 'L’effectif calculé et les renforts s’arrêtent là ; vide : aucune limite.');
     for (const t of [eMin[1], eMax[1]]) assert.ok(mots(t) < 12, '« ' + t + ' » : ' + mots(t) + ' mots');
     assert.match(await page.locator(`#mu-services [data-at="${ID}"] .at-carte-nom span`).first().innerText(), /· chaîne manuelle/, 'son sous-titre dit son genre');
@@ -100,7 +107,10 @@ const mots = s => String(s).trim().split(/\s+/).filter(m => !/^[:;—–]$/.test
       ['mu-services', 'personnesMin', true], 'le clavier sur son minimum pour tourner');
 
     /* ---- 3. les refus, et les deux bornes saisies ---------------------------------------------------------------- */
-    await refuser('personnesMin', '-1', /^Minimum pour tourner : un nombre entier de personnes, 0 ou plus\.$/);
+    // Évolution 45 (a) : 1 au moins (avant : « 0 ou plus », et 0 passait).
+    await refuser('personnesMin', '-1', /^Minimum pour tourner : un nombre entier de personnes, 1 ou plus\.$/);
+    await refuser('personnesMin', '0', /^Minimum pour tourner : un nombre entier de personnes, 1 ou plus\.$/);
+    assert.equal(await champ('personnesMin').getAttribute('min'), '1');
     await saisir('personnesMin', '3');
     assert.deepEqual(await points(), [], 'saisi : plus de point');
     assert.equal(await champ('personnesMin').evaluate(e => e.classList.contains('at-a-saisir')), false);
@@ -167,7 +177,57 @@ const mots = s => String(s).trim().split(/\s+/).filter(m => !/^[:;—–]$/.test
     await page.locator('#at-import').setInputFiles(fichier); await attendre(800);
     assert.deepEqual(await equipe(), avant, 'exporté puis relu : la même équipe');
 
+    /* ---- 7. évolution 45 (a) : une sauvegarde qui porte un minimum de 0 ------------------------------------------------ */
+    const zero = F.sauvegardeFictive();
+    Object.assign(zero.contenu['ory-ateliers-v1'].ateliers.find(a => a.id === ID), { tapis: true, personnesMin: 0 });
+    await F.charger(page, nav, URL_V1, { sauvegarde: zero, pageId: 'mu-services' });
+    await page.waitForFunction(() => window.Sim && Sim.ateliers && Sim.ateliers.resultat && Sim.problemes);
+    assert.equal(await page.evaluate(() => Sim.ateliers.resultat.ok), true, 'la journée se calcule');
+    assert.deepEqual(await bornes(), ['manuel', true, 0, null], 'le 0 lu tel quel : rien n’est écrit à sa place');
+    assert.deepEqual(await points(), [['chaine-minimum', 'corriger', ID, 'Montage : chaîne manuelle avec un minimum de 0 pour tourner : saisissez-en un, 1 au moins. D’ici là, aucun minimum ne l’arrête.']]);
+    await nav.aller(page, 'mu-pas'); await attendre();
+    const point0 = page.locator('#mu-pas .ct-point').filter({ hasText: 'La chaîne Montage n’a pas de minimum pour tourner.' }).first();
+    await point0.locator('[data-ct-aller]').click(); await attendre(500);
+    assert.deepEqual(await page.evaluate(() => [document.body.dataset.sous, document.activeElement.dataset.atChamp, document.activeElement.value, document.activeElement.classList.contains('at-a-saisir')]),
+      ['mu-services', 'personnesMin', '0', true], 'son bouton met le clavier sur le champ, qui montre 0, marqué « à saisir »');
+    assert.deepEqual(await bornes(), ['manuel', true, 0, null], 'ouvrir la fiche n’écrit rien');
+    await saisir('personnesMin', '2');
+    assert.deepEqual(await points(), [], 'saisi : plus de point');
+    await ctrlZ();
+    assert.deepEqual(await bornes(), ['manuel', true, 0, null], 'Ctrl+Z : le 0 d’avant');
+
+    /* ---- 8. évolution 45 (b) : ses renforts comptent dans son minimum -------------------------------------------------- */
+    const aidee = F.sauvegardeFictive();
+    const est = aidee.contenu['ory-ateliers-v1'].ateliers.find(a => a.id === 'mo2');
+    delete est.condition;
+    Object.assign(est, { personnes: 3, debut: '09:30', tapis: true, personnesMin: 4 });
+    aidee.contenu['ory-modele-v1'].renforts = { actif: true };
+    await F.charger(page, nav, URL_V1, { sauvegarde: aidee, pageId: 'mu-services' });
+    await page.waitForFunction(() => window.Sim && Sim.ateliers && Sim.ateliers.resultat && Sim.problemes);
+    ID = 'mo2';
+    /** Sa commande : faite ou non, son début et sa fin (hh:mm), ses aides. */
+    const journee = () => page.evaluate(() => {
+      const r = Sim.ateliers.resultat, l = r.lots.find(x => x.atelier === 'mo2'), v = r.ateliers.find(a => a.id === 'mo2'), P = MoteurProduction;
+      return [!l.impossible, P.hhmm(l.debut), l.fin == null ? null : P.hhmm(l.fin), ((v.renforts || {}).de || []).map(x => x.id).sort().join(' ')];
+    });
+    const badges = () => page.locator(`#mu-services [data-at="mo2"] .mu-equipe-tete .mu-badge`).count();
+    assert.deepEqual(await journee(), [true, '10:00', '11:15', 'mo rb'], 'elle tourne dès que ses renforts l’amènent à 4');
+    assert.deepEqual(await points(), [], 'elle a atteint son minimum : pas de point');
+    await ouvrir();
+    assert.equal(await badges(), 0, 'pas « à l’arrêt »');
+    // 4 postes de travail : un renfort à la fois, elle finit plus tard. Ctrl+Z les défait.
+    await saisir('personnesMax', '4');
+    assert.deepEqual(await journee(), [true, '10:00', '11:21', 'mo rb']);
+    await ctrlZ();
+    assert.deepEqual([await bornes(), await journee()], [['manuel', true, 4, null], [true, '10:00', '11:15', 'mo rb']], 'Ctrl+Z : sans postes de travail');
+    // Un minimum de 5 : ↶ le défait.
+    await ouvrir();
+    await saisir('personnesMin', '5');
+    assert.deepEqual(await journee(), [true, '10:00', '11:12', 'mo rb']);
+    await fleche('#btn-annuler');
+    assert.deepEqual([await bornes(), await journee()], [['manuel', true, 4, null], [true, '10:00', '11:15', 'mo rb']], '↶ : le minimum d’avant');
+
     assert.deepEqual(erreurs, [], 'aucune erreur dans la page');
-    console.log('chaine-manuelle-browser : ok — le genre « Chaîne manuelle » après « Équipe qui prépare », ses deux bornes en tête de la fiche (minimum « à saisir »), leurs aides en moins de douze mots ; le point de « Contrôles » et son bouton ; les refus ; « à l’arrêt » sous le minimum ; ↶, ↷, Ctrl+Z, Ctrl+Maj+Z ; le classeur exporté puis relu');
+    console.log('chaine-manuelle-browser : ok — le genre « Chaîne manuelle » après « Équipe qui prépare », ses deux bornes en tête de la fiche (minimum « à saisir »), leurs aides en moins de douze mots ; le point de « Contrôles » et son bouton ; les refus (dont 0) ; « à l’arrêt » sous le minimum ; ↶, ↷, Ctrl+Z, Ctrl+Maj+Z ; le classeur exporté puis relu ; une sauvegarde au minimum de 0, à compléter ; aidée par ses renforts, elle tourne, sans point');
   } finally { await browser.close(); fs.rmSync(dossier, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });
