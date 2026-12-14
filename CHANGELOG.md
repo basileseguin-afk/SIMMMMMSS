@@ -20,8 +20,9 @@ Aucun calcul ne change ; le format de la sauvegarde non plus ; `moteur/`,
   `notifications-courtes` (nouveau) et quinze tests qui lisaient l'ancienne
   phrase.
 - **(b) « Période » : la seconde ligne du premier chiffre perd sa plage.**
-  « d'après les heures réelles : N ETP » (« , calage partiel ») ; la
-  fourchette reste dans l'infobulle (`periode-vues.js`). Tests :
+  « d'après les heures réelles : N ETP » (« , calage partiel ») ;
+  « (… à …) » ne se lit plus que pour la fourchette (la bulle d'un jour, la
+  légende de la courbe, « Jour par jour ») (`periode-vues.js`). Tests :
   `periode-lecture`, `periode-calcul-d-abord-browser`,
   `periode-avant-apres-browser`, `periode-etp-browser`.
 - **(c) Rien de coupé.** « Prépa + Montage, d'un bloc » va à la ligne dans la

@@ -3058,8 +3058,9 @@ charge sa copie, `mots/notifications.js`.
 
 **(b) « Période » : la seconde ligne du premier chiffre perd sa plage.** Elle
 dit « d'après les heures réelles : N ETP », et « , calage partiel » quand le
-calage ne relie qu'une partie des services ; la fourchette ne se lit plus que
-dans l'infobulle et en seconde ligne de la courbe.
+calage ne relie qu'une partie des services. « (… à …) » ne se lit plus que
+pour la fourchette : la bulle d'un jour, la légende de la courbe, la colonne
+de « Jour par jour ». Le reste de la page ne change pas.
 
 **(c) Rien de coupé.** Dans la liste de « Services et équipes », la mention
 « Prépa + Montage, d'un bloc » va à la ligne au lieu de finir par « d'un … »
