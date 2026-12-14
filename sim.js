@@ -267,7 +267,7 @@ function enregistrerVols() {
   direVolsCharges();
   if (r.ok) { if (window.OrlyNotif) OrlyNotif.fermer('vols-non-enregistres'); return; }
   OrlyVolsEnregistres.retirer(localStorage, CLE_VOLS);
-  toast('Ces vols ne sont pas enregistrés : ils seront perdus à la fermeture. Exportez une sauvegarde.', { cle: 'vols-non-enregistres', ton: 'retard', annulable: false });
+  toast('Vols non enregistrés, perdus à la fermeture : exportez une sauvegarde.', { cle: 'vols-non-enregistres', ton: 'retard', annulable: false });
 }
 /* L'historique des vols : ce qui était en place avant chaque pas (l'entrée, d'où venaient les vols, le jour affiché). */
 const PAS_DE_VOLS_GARDES = 10;
@@ -599,7 +599,7 @@ function actionService(action,id){
     // là où on le voit (un service du plan d'origine se retire, et se remet).
     const z=Sim.editor.state.zones.find(v=>v.id===id);if(!z)return;
     Promise.resolve(z.kind==='service'?Sim.editor.retirer(id,true):Sim.editor.supprimer(id)).then(fait=>{
-      if(fait)toast('« '+nomLisible(z.nom)+' » supprimé'+(z.kind==='service'?' : on peut le remettre depuis le bas de la liste, dans L’unité › Services et équipes.':'.'),{parDefaut:true});
+      if(fait)toast('« '+nomLisible(z.nom)+' » supprimé'+(z.kind==='service'?' : il se remet depuis « Services et équipes ».':'.'),{parDefaut:true});
       renderServices();});
   }
 }
@@ -672,7 +672,7 @@ function initServices(){
     if(rp){const sel=box.querySelector('[data-svc-vers="'+CSS.escape(rp.dataset.svcRemplacer)+'"]');if(sel&&sel.value)effacerService(rp.dataset.svcRemplacer,sel.value);return;}
     const cv=e.target.closest('[data-svc-convertir]');
     if(cv){const id=cv.dataset.svcConvertir,sel=box.querySelector('[data-svc-parent="'+CSS.escape(id)+'"]');
-      if(Sim.editor.convertir(id,sel?sel.value:null)){toast('« '+Sim.editor.state.zones.find(z=>z.id===id).nom+' » est maintenant un service : il apparaît dans les chemins et les équipes.');renderServices();}
+      if(Sim.editor.convertir(id,sel?sel.value:null)){toast('« '+Sim.editor.state.zones.find(z=>z.id===id).nom+' » est maintenant un service, dans les chemins et les équipes.');renderServices();}
       return;}
     const ra=e.target.closest('[data-svc-rattacher]');
     if(ra){const id=ra.dataset.svcRattacher,sel=box.querySelector('[data-svc-orpheline="'+CSS.escape(id)+'"]');
@@ -1304,8 +1304,8 @@ function completerCommande(id){
 function faireMaListe(){
   const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies)return false;
   const liste=listeDesReglages(),n=liste.reduce((k,c)=>k+c.classes.length,0);
-  return at.changer(()=>{at.state.compagnies=liste;},'Votre liste des compagnies est faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
-    +n+(n>1?' commandes':' commande')+(programmeDExemple()?'. Dans les vols d’exemple, seules ses commandes comptent.':'. Le résultat ne change pas.'));
+  return at.changer(()=>{at.state.compagnies=liste;},'Liste faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
+    +n+(n>1?' commandes':' commande')+(programmeDExemple()?'. Vols d’exemple : seules elles comptent.':'. Le résultat ne change pas.'));
 }
 /* Le dernier réglage changé, et son heure (évolution 22 d) : « Contrôles » le dit. Un historique qui avance (les équipes et
  * les chemins, les temps par vol, les liens, le plan) est un réglage changé ; ce que la page annonce dans le même geste dit
@@ -1508,8 +1508,8 @@ function cheminDeLaCommande(cmd,pid){
   if(!at||!PC||lectureSeule)return 'Paramétrage verrouillé.';
   const q=(at.state.parcours||[]).find(x=>x.id===pid),avec=q&&!q.type?PC.commandeDu(at.state,q.id):null;
   at.changer(()=>{PC.choisirChemin(at.state,cmd,pid);},
-    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' suit de nouveau le chemin de sa classe.')
-    +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
+    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' reprend le chemin de sa classe.')
+    +(avec&&avec!==cmd?' Chemin partagé avec '+PC.etiquette(avec)+'.':''));
   return '';
 }
 /**
@@ -1525,7 +1525,7 @@ function fournisseurDeLaCommande(cmd,s,f,oui,ids){
   if(!F.reglerCommande(JSON.parse(JSON.stringify(at.state)),cmd,s,f,oui))return '';
   const noms=nomsDesServices(),nom=x=>noms[x]||x;
   at.changer(()=>{F.reglerCommande(at.state,cmd,s,f,oui);},
-    MoteurProduction.libelleClasse(cmd)+(oui?' se fournit chez « ':' ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' », pour cette commande seule.');
+    MoteurProduction.libelleClasse(cmd)+(oui?' seule se fournit chez « ':' seule ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' ».');
   const autres=F.commandesDe(at.state,s,ids||[]).filter(x=>x!==cmd),n=autres.length;
   const notif=n&&document.querySelector('#notifs .notif[data-cle="cases"]'),fermer=notif&&notif.querySelector('.notif-fermer');
   if(!fermer)return '';
@@ -1543,10 +1543,10 @@ function fournisseurPourToutes(s,f,oui,ids){
   if(!at||!F||!F.reglerPourToutes||lectureSeule)return 'Paramétrage verrouillé.';
   const noms=nomsDesServices(),nom=x=>noms[x]||x;
   const n=F.reglerPourToutes(JSON.parse(JSON.stringify(at.state)),s,f,oui,ids||[]).changees.length;
-  const qui=n>1?n+' commandes de « '+nom(s)+' » ont changé : elles':'1 commande de « '+nom(s)+' » a changé : elle';
+  const qui=n>1?n+' commandes de « '+nom(s)+' »':'1 commande de « '+nom(s)+' »',verbe=n>1?' se fournissent':' se fournit';
   at.changer(()=>{F.reglerPourToutes(at.state,s,f,oui,ids||[]);},
-    !n?'Aucune commande de « '+nom(s)+' » ne change : toutes '+(oui?'se fournissaient déjà':'ne se fournissaient déjà plus')+' chez « '+nom(f)+' ».'
-      :qui+(oui?' se fourni'+(n>1?'ssent':'t')+' maintenant chez « ':' ne se fourni'+(n>1?'ssent':'t')+' plus chez « ')+nom(f)+' ».');
+    !n?'Aucune commande de « '+nom(s)+' » ne change : c’était déjà fait.'
+      :qui+(oui?verbe+' maintenant chez « ':' ne'+verbe+' plus chez « ')+nom(f)+' ».');
   return '';
 }
 /** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
@@ -1561,7 +1561,7 @@ function copierUneCommande(source,cible){
   if(!at||!rg||!CF||lectureSeule)return 'Paramétrage verrouillé.';
   const r=CF.copier({etat:at.state,bareme:rg.etat.bareme,complet:rg.baremeComplet(),detail:rg.etat.detail},source,cible);
   if(JSON.stringify([r.bareme,r.detail])!==JSON.stringify([rg.etat.bareme,rg.etat.detail]))rg.changer(()=>{rg.etat.bareme=r.bareme;rg.etat.detail=r.detail;},'');
-  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' prend le chemin, les équipes et les temps par vol de '+P.libelleClasse(source)+'.');
+  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' copie '+P.libelleClasse(source)+' : chemin, équipes, temps par vol.');
   return '';
 }
 /** Les commandes que montre « Commandes » : celles de la journée ; sans liste, sur le programme d'exemple, seulement celles
@@ -3374,7 +3374,7 @@ function reprendreLeCalageDAvant(){
   }catch(e){return;}
   const c=r.id?OrlyCalagesGardes.utilise(localStorage):null;
   // Sa propre clé : la notification d'une restauration, qui suit au même chargement, ne la remplace pas.
-  if(c)toast('Votre calage d’avant est gardé sous le nom « '+c.nom+' » : refaites-le pour avoir son verdict.',{cle:'calage-reprise',annulable:false});
+  if(c)toast('Calage d’avant gardé sous « '+c.nom+' » : à refaire pour son verdict.',{cle:'calage-reprise',annulable:false});
 }
 /** Le prévu de la journée affichée par le calage utilisé (la Synthèse), ou null : aucun calage, ou rien à prévoir. */
 function prevuDuJourCale(){return Sim.calagePage?Sim.calagePage.prevuDuJour():null;}
@@ -4247,7 +4247,7 @@ function comparerRetours() {
   } finally { sa.state.materiel = m; sa.calculer(); }
   majCompare();
   allerPage('j-comparer');
-  toast(m.actif ? 'Essai A : retours J+1 · essai B : planche retour' : 'Essais retenus — cochez « Matériel en boucle » pour suivre ce que lave la plonge');
+  toast(m.actif ? 'Essai A : retours J+1 · essai B : planche retour' : 'Essais retenus : cochez « Matériel en boucle » pour suivre la plonge.');
 }
 /** Les réponses des deux essais retenus, ou null s'il en manque un (la carte « Ce que change l'essai » de la Synthèse). */
 function essaisRetenus() {
@@ -4373,13 +4373,14 @@ function sauvegardeComplete({ sansVols = false } = {}) {
   return true;   // le fichier est parti (« Remettre l'outil à zéro » le demande, PROMPT 45a f)
 }
 
-/** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */
-const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargés sont gardés.';
+/** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit (moins de 12
+ *  mots, évolution 46 a ; la question de la restauration dit la même phrase). */
+const VOLS_GARDES = 'Vols chargés gardés : la sauvegarde n’en a pas.';
 const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
 /** Ce qu'une sauvegarde sans vols ni mois appris laisse au navigateur (évolution 32 f) : une phrase, pour les uns, les autres, ou les deux. */
 function phraseGardes(vols, mois) {
-  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois passés : les vols chargés et les mois passés sont gardés.';
-  if (mois) return 'Cette sauvegarde ne contient pas de mois passés : les mois passés sont gardés.';
+  if (vols && mois) return 'Vols chargés et mois passés gardés : la sauvegarde n’en a pas.';
+  if (mois) return 'Mois passés gardés : la sauvegarde n’en a pas.';
   return vols ? VOLS_GARDES : '';
 }
 /** Au démarrage, après une telle restauration : la notification, une fois (« 1 » : les vols, comme avant ; « mois » ; « vols-mois »). */

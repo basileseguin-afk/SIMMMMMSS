@@ -96,7 +96,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   await nav.cheminDe(page,'TX/YC');await nav.sectionChemin(page,'suivi');
   await page.locator(`${M} [data-mu-cmd-chemin="TX/YC"]`).selectOption(bc);await attendre(300);
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.parcoursClasse['TX/YC']),bc,'TX/YC suit le chemin de TX BC');
-  assert.match(await page.locator('#at-status').textContent(),/c’est maintenant un chemin partagé, le modifier change pour les deux/);
+  assert.match(await page.locator('#at-status').textContent(),/suit maintenant « .* »\. Chemin partagé avec TX BC\./);   // moins de 12 mots (évolution 46 a)
   await nav.cheminDe(page,'TX/YC','prepa');
   assert.match(await rang('TX/YC').innerText(),/à corriger/,'sans équipe au Montage : à corriger');
   await rang('TX/YC').locator('select[data-ch-equipe]').selectOption(kase.id);await attendre(300);

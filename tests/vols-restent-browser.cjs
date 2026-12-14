@@ -131,7 +131,7 @@ const memes=(a,b,quoi)=>{const ecarts=[...new Set([...Object.keys(a),...Object.k
   await F.importerVols(page,nav,fichier,'trop.csv',F.volsDatesCsv(3,'2031-08-04'));
   const refuse=await vols(page);
   assert.deepEqual([refuse.n,refuse.entree],[66,null],'les vols restent en mémoire ; rien n’en est enregistré');
-  assert.match(await page.locator('#notifs .notif[data-cle="vols-non-enregistres"]').textContent(),/Ces vols ne sont pas enregistrés\s: ils seront perdus à la fermeture\. Exportez une sauvegarde\./);
+  assert.match(await page.locator('#notifs .notif[data-cle="vols-non-enregistres"]').textContent(),/Vols non enregistrés, perdus à la fermeture\s: exportez une sauvegarde\./);   // moins de 12 mots (évolution 46 a)
   assert.match(refuse.charges,/Non enregistrés/,'« Programme des vols » le dit aussi');
   assert.equal(await donnees(),intactes,'les autres données sont intactes');
   await page.evaluate(()=>localStorage.removeItem('ory-ui-remplissage'));

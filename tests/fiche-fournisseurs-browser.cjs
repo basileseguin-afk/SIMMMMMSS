@@ -70,7 +70,8 @@ const M='#mu-commandes';
   assert.equal(await mot('prepa'),1,'« pas comme son chemin »');
   assert.equal(await fiche.locator('tr[data-cf-etape="prepa"] .cf-ecart').innerText(),'pas comme son chemin');
   const n1=await notif();
-  assert.deepEqual(n1,{texte:'NORD · Économie ne se fournit plus chez « '+noms.magasin+' » à l’étape « '+noms.prepa+' », pour cette commande seule.',
+  // Évolution 46 (a) : moins de 12 mots ; « seule » dit que le choix ne vaut que pour cette commande.
+  assert.deepEqual(n1,{texte:'NORD · Économie seule ne se fournit plus chez « '+noms.magasin+' » à l’étape « '+noms.prepa+' ».',
     annuler:true,pareil:'Faire pareil pour les '+autres.length+' autres commandes de '+noms.prepa},'la notification le dit, avec « Annuler » et « Faire pareil »');
   const apresUn=await etat();
   assert.deepEqual(apresUn.parcours,depart.parcours,'les chemins ne bougent pas');
@@ -91,7 +92,7 @@ const M='#mu-commandes';
   const supplies=await page.evaluate(([l,cmd])=>l.filter(x=>x!==cmd&&OrlyFournisseurs.seFournit(Sim.ateliers.state,x,'prepa','magasin')),[autres,'NORD/YC']);
   await page.locator('#notifs .notif-aller[data-cf-pareil="prepa"]').click();await attendre(800);
   const n2=await notif();
-  assert.deepEqual(n2,{texte:supplies.length+' commandes de « '+noms.prepa+' » ont changé : elles ne se fournissent plus chez « '+noms.magasin+' ».',annuler:true,pareil:null},
+  assert.deepEqual(n2,{texte:supplies.length+' commandes de « '+noms.prepa+' » ne se fournissent plus chez « '+noms.magasin+' ».',annuler:true,pareil:null},
     'la seconde notification dit combien de commandes ont changé, avec « Annuler »');
   assert.equal(await exceptions(),null,'aucune commande ne s’écarte plus de son chemin');
   assert.deepEqual(await page.evaluate(l=>l.filter(x=>OrlyFournisseurs.seFournit(Sim.ateliers.state,x,'prepa','magasin')),['NORD/YC',...autres]),[],'aucune ne se fournit plus chez lui');

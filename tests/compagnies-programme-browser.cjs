@@ -75,7 +75,7 @@ const compagniesDeCommandes=async page=>{
   await nav.aller(page,'mu-pas');await page.waitForTimeout(200);
   await retours.locator.locator('[data-ct-action=faire-liste]').click();await page.waitForTimeout(500);
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.compagnies.map(c=>c.nom)),['EST','LOIN','NORD','OUEST','SUD','ZEN'],'la liste garde la compagnie sans commande');
-  assert.match(await page.locator('.notifs .notif').filter({hasText:'Votre liste des compagnies est faite'}).textContent(),/6 compagnies, 17 commandes\. Le résultat ne change pas\./);
+  assert.match(await page.locator('.notifs .notif').filter({hasText:'Liste faite :'}).textContent(),/6 compagnies, 17 commandes\. Le résultat ne change pas\./);
   assert.equal(await compagniesDeCommandes(page),6,'« Commandes » la montre, avec sa liste');
 
   assert.deepEqual(erreurs,[],'aucune erreur de page');

@@ -89,7 +89,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    await l3.selectOption(apart);await attendre();
    assert.equal(await suit('CRL/BC'),'Chemin de FWI');assert.equal(await suit('FWI/BC'),'Chemin de FWI');
    assert.equal(await page.evaluate(id=>!!Sim.ateliers.state.parcours.find(p=>p.id===id).type,apart),true,version+' : devenu un flux');
-   assert.match(await page.locator('#at-status').innerText(),new RegExp('c’est maintenant un '+mot+' partagé, le modifier change pour les deux'));
+   // Évolution 46 (a) : la version 1 le dit en moins de 12 mots ; la version 2, gelée, garde sa phrase.
+   assert.match(await page.locator('#at-status').innerText(),v1?/Chemin partagé avec /:/c’est maintenant un flux partagé, le modifier change pour les deux/);
    // Il apparaît maintenant parmi les flux.
    assert.ok(await page.locator('#mu-flux .mu-liste').innerText().then(t=>t.includes('Chemin de FWI')),version+' : dans la liste des flux');
   }

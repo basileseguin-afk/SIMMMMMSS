@@ -36,10 +36,9 @@
   /** La notification d'un changement de genre qui entre dans la chaîne manuelle, ou qui en sort (avant le changement). */
   const direGenre = (a, v) => ('Type : ' + (NOMS_DES_GENRES[v] || v) + '. '
     + (v === CHOIX_CHAINE ? 'Son minimum pour tourner est à saisir.' : Number.isInteger(a.personnesMin) && v !== 'robot' ? 'Son minimum pour tourner est retiré.' : '')).trim();
-  /** « 2 réglages qui ne jouent pas ici sont gardés de la page (Plonge matin : temps pour laver un vol, par compagnie). » ; rien, si rien n'est gardé. */
-  const direGardes = gardes => (!gardes.length ? '' : ' ' + (gardes.length > 1 ? gardes.length + ' réglages qui ne jouent pas ici sont gardés' : '1 réglage qui ne joue pas ici est gardé')
-    + ' de la page, le classeur ne les portant pas (' + gardes.slice(0, 4).map(g => g.equipe + ' : ' + g.libelle.charAt(0).toLowerCase() + g.libelle.slice(1)).join(' ; ')
-    + (gardes.length > 4 ? '…' : '') + ').');
+  /** « 2 réglages hors classeur gardés. » : les réglages qui ne jouent pas ici, que le classeur ne porte pas, gardés de la
+   *  page (une notification de moins de 12 mots, évolution 46 a) ; rien, si rien n'est gardé. */
+  const direGardes = gardes => (!gardes.length ? '' : ' ' + gardes.length + (gardes.length > 1 ? ' réglages hors classeur gardés.' : ' réglage hors classeur gardé.'));
   /** « J », « J-1 », « J+1 » : un décalage en jours, écrit comme on le dit. */
   const jourEcrit = j => (j > 0 ? 'J+' + j : j < 0 ? 'J' + j : 'J');
   /* La plonge lave ce qui revient des vols : son jour se compte depuis
@@ -902,7 +901,7 @@
         const e = { ...(this.state.postes || {}) };
         if (p) e[service] = p; else delete e[service];
         if (Object.keys(e).length) this.state.postes = e; else delete this.state.postes;
-      }, nom + ' : ' + (p ? 'ses équipes travaillent sur ' + (p === 'aucun' ? 'aucun poste' : LIBELLES_POSTES[p]) + ', dans la vue en direct.' : 'le poste de travail est laissé à chaque équipe.'));
+      }, nom + ' : ' + (p ? 'ses équipes travaillent sur ' + (p === 'aucun' ? 'aucun poste' : LIBELLES_POSTES[p]) + ', dans « En direct ».' : 'le poste de travail est laissé à chaque équipe.'));
       return true;
     }
     /** Les équipes telles que la vue en direct les dessine : chacune avec son poste, le sien ou celui de son service (direct-scene.js). */
@@ -961,7 +960,7 @@
           if (a.service !== service || a.effectif || !Number.isInteger(a.personnesSaisies)) continue;
           a.personnes = a.personnesSaisies; delete a.personnesSaisies;
         }
-      }, oui ? nom + ' : effectif imposé (essai) — les heures par vol s’appliquent à l’effectif saisi.' : nom + ' : effectif calculé.');
+      }, oui ? nom + ' : l’effectif saisi est imposé (essai) aux temps par vol.' : nom + ' : effectif calculé.');
     }
 
     /** Le poste de cette équipe dépend-il des vols ? Son choix à elle, sinon celui du service. */
@@ -1008,7 +1007,7 @@
         }
       },
         constant ? nom + ' : effectif constant, ses équipes gardent le nombre de personnes saisi.'
-          : nom + ' : effectif calculé, d’après les heures par vol et le nombre de vols.');
+          : nom + ' : effectif calculé, d’après les temps par vol et les vols.');
     }
 
     /** L'effectif calculé d'une équipe ({ personnes, hommeMinutes, poste, rendement }), ou null. */
@@ -1173,8 +1172,8 @@
       const apres = sansChargementDe(avant.filter(c => c !== cie).concat(oui ? [cie] : []), this.state.ateliers, fixes);
       if (!cie || JSON.stringify(apres) === JSON.stringify(avant)) return false;
       // Une compagnie « Fixe, sans vol » : c'est sa case « Part en camion » (évolution 28 c), dite comme dans « Commandes ».
-      const phrase = fixe ? (oui ? 'ses départs ne partent pas en camion : ni handling, ni camion.' : 'ses départs partent en camion (handling, camion).')
-        : oui ? 'pas de chargement par camion, c’est voulu. L’avis ne revient plus.' : 'de nouveau à charger : l’avis revient tant qu’aucun handling ne la charge.';
+      const phrase = fixe ? (oui ? 'ses départs ne partent pas en camion, sans handling.' : 'ses départs partent en camion (handling, camion).')
+        : oui ? 'pas de chargement par camion, c’est voulu ; plus d’avis.' : 'de nouveau à charger, l’avis revient sans handling.';
       return this.changer(() => { if (apres.length) this.state.sansChargement = apres; else delete this.state.sansChargement; }, cie + ' : ' + phrase);
     }
     /**
@@ -1188,7 +1187,7 @@
         const e = { ...(this.state.rayonnages || {}) };
         if (o) e[service] = true; else delete e[service];
         if (Object.keys(e).length) this.state.rayonnages = e; else delete this.state.rayonnages;
-      }, nom + ' : ' + (o ? 'des rayonnages au fond de sa zone, dans la vue en direct.' : 'plus de rayonnages dans sa zone, dans la vue en direct.'));
+      }, nom + ' : ' + (o ? 'des rayonnages au fond de sa zone, dans « En direct ».' : 'plus de rayonnages dans sa zone, dans « En direct ».'));
       return true;
     }
     /** Le site de la vue en direct, généré à partir des réglages (moteur/site.js) ; `regime` : la règle de poste générale. */
@@ -1219,7 +1218,7 @@
       const p = minutesDePresence(presence), c = minutesDePresence(contrat);
       if ((String(presence ?? '').trim() && !Number.isFinite(p)) || (String(contrat ?? '').trim() && !Number.isFinite(c))) {
         const raison = 'Une présence s’écrit HH:MM ou en minutes, de 00:30 à 24:00.';
-        if (champ) this.refuserAuChamp(champ, raison); else this.rendre('Refusé : ' + raison);
+        if (champ) this.refuserAuChamp(champ, raison); else this.rendre('Refusé : une présence s’écrit HH:MM, de 00:30 à 24:00.');
         return false;
       }
       this.changer(() => {
@@ -1511,7 +1510,7 @@
     messageFonte(r) {
       const noms = r.services.map(id => (this.a.services().find(x => x.id === id) || {}).nom || id).join(', ');
       return noms + ' : ' + r.converties + (r.converties > 1 ? ' équipes deviennent ' : ' équipe devient ')
-        + (r.services.length > 1 ? 'une équipe par poste' : 'une seule équipe') + ', partagée par toutes les commandes ; leurs heures sont ses vagues.';
+        + (r.services.length > 1 ? 'une par poste' : 'une seule') + ', aux mêmes heures.';
     }
 
     /** Changer la nature d'une case (Équipes › Services et équipes : ce que fait le service). */
@@ -1530,13 +1529,13 @@
         // La règle ⚡ : ne travailler que si une compagnie a assez de vols ce jour-là.
         case 'cond-ajouter': {
           const autres = this.equipesSinon(a);
-          if (!autres.length) return this.rendre('Ajoutez d’abord une autre équipe à ce service : c’est elle qui reprendra les commandes les jours sans.');
+          if (!autres.length) return this.rendre('Condition impossible : aucune autre équipe pour reprendre les jours sans.');
           const cies = this.compagniesDuJour();
           const cie = cies.includes('AF') ? 'AF' : cies[0] || '*';
           const seuil = Math.max(1, P.compteDuJour(this.classes, cie, 'vols'));
           // Par défaut, l'équipe qui reprend absorbe la charge avec ses propres personnes.
           return this.changer(() => { a.condition = { cie, seuil, mesure: 'vols', sinon: autres[0].id, absorbe: true }; },
-            'Condition ajoutée : complétez la phrase (compagnie, nombre, et qui reprend les jours sans).');
+            'Condition ajoutée.');
         }
         case 'cond-retirer':
           return this.changer(() => { delete a.condition; }, '« ' + a.nom + ' » travaille tous les jours.');
@@ -1553,7 +1552,7 @@
         // Supprimer se fait tout de suite : la notification porte « Annuler » (08/10).
         case 'supprimer':
           return this.changer(() => { this.state.ateliers = this.state.ateliers.filter(x => x.id !== id); },
-            'Équipe « ' + a.nom + ' » supprimée : ses commandes sautent cette étape jusqu’à ce qu’on leur en donne une autre.');
+            'Équipe « ' + a.nom + ' » supprimée : ses commandes sautent cette étape.');
         case 'dupliquer':
           return this.changer(() => {
             const c = clone(a); c.id = uid(); c.nom = (a.nom + ' (2)').slice(0, 160);
@@ -1592,24 +1591,24 @@
             const d = (a.creneaux || [])[(a.creneaux || []).length - 1];
             a.creneaux = (a.creneaux || []).concat([d ? { de: d.a, a: d.a < '20:00' ? String(Math.min(23, +d.a.slice(0, 2) + 8)).padStart(2, '0') + ':00' : '23:59', n: d.n }
               : { de: a.debut || '04:00', a: '14:00', n: Math.max(2, (a.simultanes || 1) * 2) }]);
-          }, 'Créneau ajouté : chaque vol attend d’avoir ses chauffeurs (2 pour un long courrier, 1 pour un court).');
+          }, 'Créneau ajouté : chaque vol attend ses chauffeurs.');
         case 'plan-en-creneaux': {
           const r = this.resultat, vue = r && r.ok ? r.ateliers.find(x => x.id === a.id) : null, pl = vue && vue.planChauffeurs;
           if (!pl) return this.rendre('Aucun plan calculé à reprendre.');
           return this.changer(() => {
             a.creneaux = pl.vacations.map(v => ({ de: v.debut, a: P.hhmm((v.de + pl.presence) % 1440), n: v.n, ...(v.vehicule === 'vl' ? { type: 'vl' } : {}) }));
             const c = { ...(a.chauffeurs || {}) }; delete c.mode; a.chauffeurs = c;
-          }, 'Le plan devient des créneaux saisis : ' + pl.total + ' chauffeurs. « Annuler » revient au calcul.');
+          }, 'Le plan devient des créneaux saisis : ' + pl.total + ' chauffeurs.');
         }
         case 'creneau-retirer':
           return this.changer(() => { a.creneaux.splice(+data.index, 1); },
-            a.creneaux.length > 1 ? 'Créneau retiré.' : 'Dernier créneau retiré : le handling revient à « N vols à la fois ».');
+            a.creneaux.length > 1 ? 'Créneau retiré.' : 'Dernier créneau retiré : retour à « N vols à la fois ».');
         // La plonge conditionnelle (évolution 6) regarde le sale à son début.
         case 'sale-a-debut':
           return this.changer(() => { if (a.condition) { const k = { ...a.condition }; delete k.a; a.condition = k; } }, 'Elle regarde le sale en attente à son début.');
         case 'tunnel-ajouter':
           return this.changer(() => a.tunnels.push({ nom: 'Tunnel ' + (a.tunnels.length + 1), debit: 300, personnes: 1, actif: true }),
-            'Tunnel ajouté. Le débit de la plonge est la somme des tunnels qui tournent.');
+            'Tunnel ajouté : son débit s’ajoute à celui de la plonge.');
         case 'tunnel-retirer':
           return this.changer(() => a.tunnels.splice(+data.index, 1), 'Tunnel retiré.');
         case 'vague-ajouter':
@@ -1624,22 +1623,20 @@
           const sv = data.service, nomSv = (this.a.services().find(x => x.id === sv) || {}).nom || sv;
           let n = 0;
           this.changer(() => { n = PC.separerParCommande(this.state, sv, nomSv, this.classes); }, '');
-          return this.rendre(nomSv + ' : ' + n + (n > 1 ? ' équipes, une par commande' : ' équipe') + ', à l’heure de sa première vague. '
-            + 'Reprenez leurs effectifs et leurs heures (ou réimportez vos horaires : « Importer »). « Annuler » revient en arrière.');
+          return this.rendre(nomSv + ' : ' + n + (n > 1 ? ' équipes, une par commande' : ' équipe') + ', à sa première vague.');
         }
         case 'avant-fonte': {
           let copie = null;
           try { copie = JSON.parse(localStorage.getItem(CLE + '-avant-fonte') || 'null'); } catch (e) { copie = null; }
           if (!copie || !copie.etat) return this.rendre('Aucune copie d’avant la fusion.');
-          this.changer(() => { this.state = valider(copie.etat); }, 'Organisation d’avant la fusion (' + String(copie.le || '').slice(0, 16).replace('T', ' ') + ') rétablie. La légumerie et le magasin ne sont plus fondus : '
-            + 'utilisez « Passer à une équipe partagée » dans les points à regarder, si besoin.');
+          this.changer(() => { this.state = valider(copie.etat); }, 'Organisation d’avant la fusion (' + String(copie.le || '').slice(0, 16).replace('T', ' ') + ') rétablie : légumerie et magasin séparés.');
           try { localStorage.removeItem(CLE + '-avant-fonte'); } catch (e) { /* rien */ }
           return this.rendre();
         }
         case 'boutiques': {
           const ids = this.state.ateliers.filter(x => x.type === 'dispo' && x.permanent === false && PC.SERVICES_DISPO.includes(x.service)).map(x => x.id);
           return this.changer(() => { for (const x of this.state.ateliers) if (ids.includes(x.id)) { x.permanent = true; x.ouverture = { de: '07:00', a: '18:00' }; } },
-            ids.length + (ids.length > 1 ? ' équipes ouvertes' : ' équipe ouverte') + ' comme des mises à disposition, de 07:00 à 18:00, chaque jour. « Annuler » revient aux vagues.');
+            ids.length + (ids.length > 1 ? ' équipes' : ' équipe') + ' en mise à disposition, de 07:00 à 18:00.');
         }
         case 'fantome-effacer':
           if (this.a.effacerService) this.a.effacerService(data.service, null);
@@ -1987,7 +1984,7 @@
           case 'pause-a':  a.pauses[+el.dataset.index].a = v; break;
         }
       }, champ === 'plonge-mode' && this.equipesDePlonge(a).length > 1
-        ? 'Les ' + this.equipesDePlonge(a).length + ' équipes de la plonge lavent maintenant ' + (v === 'vol' ? 'par vol' : 'au débit') + ' : une plonge lave d’une seule façon.'
+        ? 'Les ' + this.equipesDePlonge(a).length + ' équipes de la plonge lavent maintenant ' + (v === 'vol' ? 'par vol' : 'au débit') + '.'
         // Entrer dans le genre « Chaîne manuelle », ou en sortir (évolution 42) : la notification le dit, avec « Annuler ».
         : champ === 'type' && (v === CHOIX_CHAINE) !== estChaine(a) ? direGenre(a, v)
         : 'Enregistré.', el);
@@ -2125,9 +2122,8 @@
           }
           this.fondreDispos(etat); etat = valider(etat);
         }
-        this.changer(() => { this.state = etat; }, 'Équipes importées : ' + etat.ateliers.length + (etat.ateliers.length > 1 ? ' équipes' : ' équipe')
-          + ', avec les chemins du fichier, à la place des précédents.'
-          + (ajouts.length ? (ajouts.length > 1 ? ' Commandes ajoutées : ' : ' Commande ajoutée : ') + ajouts.join(', ') + '.' : '') + direGardes(gardes));
+        this.changer(() => { this.state = etat; }, etat.ateliers.length + (etat.ateliers.length > 1 ? ' équipes importées' : ' équipe importée')
+          + (ajouts.length ? ', ' + ajouts.length + (ajouts.length > 1 ? ' commandes ajoutées' : ' commande ajoutée') : '') + '.' + direGardes(gardes));
       } catch (err) { this.rendre('Import refusé — ' + err.message); }
       finally { e.target.value = ''; }
     }
@@ -3124,7 +3120,7 @@
       const E = root.OrlyEchanges, T = root.OrlyTableur;
       T.telecharger('ory-cases-' + new Date().toISOString().slice(0, 10) + '.xlsx',
         T.ecrireClasseur(E.recapCasesVersClasseur(this.state, { services: this.a.services(), classes: this.classes, resultat: this.resultat })));
-      this.rendre('Équipes exportées : modifiez jour, heure, personnes ou commandes dans Excel, puis « Importer ».');
+      this.rendre('Équipes exportées : modifiez-les dans Excel, puis « Importer ».');
     }
 
     async importerRecapCases(e) {
