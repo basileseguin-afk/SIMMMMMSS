@@ -40,7 +40,7 @@ const VolsExemple=require('./vols-exemple.cjs');
    await attendre(300);
    assert.equal(await actif(),'u-plan');
    assert.equal(await edition(),true,V+'la page ouvre l’édition');
-   assert.equal(await page.locator('#ariane-partie').textContent(),version==='v1'?'L’unité':'Équipes');
+   assert.equal(await page.locator('#ariane-partie').textContent(),version==='v1'?'Régler':'Équipes');
    assert.equal(await page.locator('#view-title').textContent(),'Plan de l’unité');
    // (Version 1, évolution 22 d : plus de bouton « Problèmes » ; l'entrée « Contrôles » attend, comme le reste du menu.)
    assert.equal(await page.locator(version==='v1'?'#menu [data-entree="mu-pas"]':'#btn-problemes').isDisabled(),true,V+'le menu attend la fin de l’édition');

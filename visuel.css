@@ -232,13 +232,15 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
 @media (max-width:1180px){.sauve-quand{display:none}}
 /* D'où vient la journée (évolution 30 d), à côté de l'état de sauvegarde : quelques mots, qui mènent à « Programme des
    vols ». Sans point : ce n'est pas un état à surveiller. « aucun vol » se lit plus fort, sans couleur d'alerte ; sur
-   une barre étroite, seule la date se retire. */
+   une barre étroite, seule la date se retire. Un lien comme les autres (règle 13, évolution 46 e) : l'encre du texte,
+   souligné d'un trait fin ; l'accent au survol et au focus. */
 .vols-origine{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:0;border-radius:99px;background:none;
-  font:inherit;font-size:var(--ds-t-13);color:var(--ds-texte-3);cursor:pointer;white-space:nowrap;
+  font:inherit;font-size:var(--ds-t-13);color:var(--ds-lien);cursor:pointer;white-space:nowrap;
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:var(--ds-bordure-forte);
   transition:background var(--ds-t-rapide),color var(--ds-t-rapide)}
-.vols-origine:hover{background:var(--ds-survol);color:var(--ds-texte-1)}
-.vols-origine:focus-visible{outline:none;box-shadow:var(--ds-focus)}
 .vols-origine[data-etat="aucun"],.vols-origine[data-etat="fixes"]{color:var(--ds-texte-1);font-weight:var(--ds-g-moyen)}
+.vols-origine:is(:hover,:focus-visible){background:var(--ds-survol);color:var(--ds-accent-texte);text-decoration-color:currentColor}
+.vols-origine:focus-visible{outline:none;box-shadow:var(--ds-focus)}
 @media (max-width:1180px){.vols-origine-quand{display:none}}
 
 /* Le haut d'une page : plus de bandeau ni d'ombre derrière le titre, qui se pose sur le fond de la page. */
@@ -457,11 +459,11 @@ body[data-sous="v-programme"] #view-vols:has(>.pa-carte[open])>#vols-jour{min-he
 button.se-afaire-nom,.pg-replier{padding-block:2px;margin-block:-1px}
 /* La bulle d'aide « ? » : 24 px, sans pousser sa ligne. */
 .aide>summary{width:24px;height:24px;margin-block:-3px}
-/* Les curseurs (l'heure rejouée, la vitesse, le décalage des horaires) et les deux heures d'un ETP de « Période ». */
+/* Les curseurs (l'heure rejouée, la vitesse, le décalage des horaires). (`.pc-base input`, les deux heures d'un ETP de
+   l'ancienne section de « Période », ne visait plus rien depuis la retouche 50b.1 : retirée, évolution 46 e.) */
 .lecteur .pr-temps #sim-curseur{height:24px;margin-block:-4px}
 #vitesse{height:24px;margin-block:-2px}
 #shift{height:24px;margin-block:0}
-.pc-base input{height:24px;min-height:24px;margin-block:-2px}
 
 /* « Dans l'ordre », sur la fiche d'une équipe : un lot trop long pour la ligne passe à la ligne entre deux commandes,
    jamais au milieu d'une (la pastille et sa classe restent ensemble), et rien n'est coupé à droite. */

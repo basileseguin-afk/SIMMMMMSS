@@ -74,15 +74,16 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   assert.equal(await page.locator('#menu > .menu-liste .menu-accueil:first-child [data-vers-partie=accueil]').count(),1,'l’accueil, en tête du menu');
   assert.equal(await page.locator('#menu [data-sous-onglet]:not(:visible)').count(),0,'toutes les entrées se voient');
   assert.equal(await page.locator('#menu [data-sous-onglet] svg.ico').count(),13,'un pictogramme par entrée');
-  // Chaque entrée ouvre sa page, ou la première de son groupe ; le fil d'Ariane dit l'espace, le titre la page ou le groupe.
+  // Chaque entrée ouvre sa page, ou la première de son groupe ; le fil d'Ariane dit le groupe du menu (évolution 46 e :
+  // « Régler », que le menu montre, plutôt que « L’unité » ou « Simulation », qu'il ne montre pas), le titre la page ou le groupe.
   const attendues=[['j-chiffres','Lire','Synthèse'],['j-plan','Lire','En direct'],['at-planning','Lire','Planning des équipes'],['groupe:details','Lire','Détails',['at-repas','v-departs','j-stocks','j-details']],
-    ['j-comparer','Lire','Comparer deux essais'],['mu-commandes','Commandes','Commandes'],['v-programme','Vols','Programme des vols'],['v-planche','Vols','Planche retour'],
+    ['j-comparer','Lire','Comparer deux essais'],['mu-commandes','Régler','Commandes'],['v-programme','Régler','Programme des vols'],['v-planche','Régler','Planche retour'],
     // « Services et équipes » : une seule page depuis l'évolution 22 (b), sans onglets internes.
-    ['mu-services','L’unité','Services et équipes'],
+    ['mu-services','Régler','Services et équipes'],
     // « Chemins » : une seule page depuis l'évolution 22 (c), sans onglets internes ; « Liens entre services » n'est
     // jamais au menu. « Contrôles » : une seule page depuis l'évolution 22 (d) — deux pages et un panneau en un.
-    ['mu-flux','L’unité','Chemins'],
-    ['rg-simulation','Simulation','Réglages de la simulation'],['rg-calage','Simulation','Calage'],['mu-pas','Simulation','Contrôles']];
+    ['mu-flux','Régler','Chemins'],
+    ['rg-simulation','Régler','Réglages de la simulation'],['rg-calage','Régler','Calage'],['mu-pas','Régler','Contrôles']];
   for(const [cle,espace,titre,pages] of attendues){
     await page.locator(`#menu [data-entree="${cle}"]`).click();await attendre();
     assert.equal(await courant(),cle);

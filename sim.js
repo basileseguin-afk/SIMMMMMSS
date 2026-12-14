@@ -1716,6 +1716,15 @@ function partieAffichee(pg){
   const O=window.OrlyOnglets;if(!pg||!O)return null;
   return (lectureSeule&&pg.lisible&&O.PARTIES.find(p=>p.bloc==='lire'))||O.PARTIES.find(p=>p.id===pg.partie)||null;
 }
+/** Le groupe du menu d'une partie (évolution 46 e) : son bloc (« Lire », « Régler ») et la première page du bloc ; une
+ *  partie hors des blocs (« Fichiers ») est son propre groupe. Le fil d'Ariane, le surtitre et « Aller à… » ne nomment que
+ *  ce que le menu montre (décision du PROMPT 40.1) : pas « L'unité », « Simulation », qui ne sont pas au menu. */
+function groupeDuMenu(partie){
+  const O=window.OrlyOnglets;if(!partie||!O)return null;
+  const bloc=partie.bloc&&(O.BLOCS||[]).find(b=>b.id===partie.bloc);
+  if(!bloc)return {nom:partie.nom,premiere:O.pagesDe(partie.id)[0]||null};
+  return {nom:bloc.nom,premiere:O.PARTIES.filter(p=>p.bloc===bloc.id).flatMap(p=>O.pagesDe(p.id)).find(Boolean)||null};
+}
 /** On demande une page fermée, ou un geste verrouillé : la page le dit. */
 function direVerrou(id){
   const pg=id&&window.OrlyOnglets?OrlyOnglets.page(id):null;
@@ -2085,28 +2094,29 @@ function allerPartie(p){
   if(p==='accueil'){showView('accueil');return;}
   if(Sim.onglets)Sim.onglets.ouvrir(p);
 }
-/* Où l'on est (refonte du 08/10) : le fil d'Ariane de la barre du haut — la
- * partie, qui mène à sa première page, puis le nom de la page — et, sous lui,
- * une phrase qui dit ce qu'on voit. Sur l'accueil, le titre suffit. */
+/* Où l'on est (refonte du 08/10) : le fil d'Ariane de la barre du haut — le
+ * groupe du menu (« Lire », « Régler », évolution 46 e), qui mène à sa première
+ * page, puis le nom de la page — et, sous lui, une phrase qui dit ce qu'on voit.
+ * Sur l'accueil, le titre suffit. */
 function afficherTitre(){
   const O=window.OrlyOnglets, accueil=activeView==='accueil', id=document.body.dataset.sous;
-  const pg=!accueil&&O&&id?O.page(id):null, partie=partieAffichee(pg);
+  const pg=!accueil&&O&&id?O.page(id):null, partie=partieAffichee(pg), groupe=groupeDuMenu(partie);
   // Une page d'un groupe (« Détails », évolution 15 c) : le groupe en titre ; ses onglets internes disent laquelle.
   // « En direct », ouverte à plat par son nom (évolution 23 a) : le titre le dit.
   const aPlat=!!pg&&pg.id==='j-plan'&&document.body.dataset.direct==='plat'&&O.PAR_NOM&&O.PAR_NOM['j-plan:plat'];
   const titre=aPlat?aPlat.nom:pg&&pg.groupe&&O.GROUPES?O.GROUPES[pg.groupe].nom:pg?pg.nom:'';
   document.getElementById('view-title').textContent=accueil?'Accueil':titre;
-  // Au-dessus de la page (15/10) : la partie en surtitre, le nom de la page en grand.
+  // Au-dessus de la page (15/10) : le groupe du menu en surtitre, comme le fil, le nom de la page en grand.
   const surtitre=document.getElementById('tete-partie'),grand=document.getElementById('tete-titre');
-  if(surtitre)surtitre.textContent=partie?partie.nom:'';
+  if(surtitre)surtitre.textContent=groupe?groupe.nom:'';
   if(grand)grand.textContent=titre;
   const lien=document.getElementById('ariane-partie'),sep=document.querySelector('#ariane .ariane-sep');
-  const premiere=partie?O.pagesDe(partie.id)[0]:null;
+  const premiere=groupe?groupe.premiere:null;
   if(lien){
     // Il ne répète pas un mot (correction 24 f) : « Fichiers », pas « Fichiers › Fichiers ».
-    const redit=!!premiere&&!accueil&&partie.nom===titre;
+    const redit=!!premiere&&!accueil&&groupe.nom===titre;
     lien.hidden=!premiere||redit;if(sep)sep.hidden=!premiere||redit;
-    if(premiere){lien.textContent=partie.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+partie.nom+' : '+premiere.nom;}
+    if(premiere){lien.textContent=groupe.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+groupe.nom+' : '+premiere.nom;}
   }
   // « Période » (évolution 39 b) : sa phrase dit la période — « Mars 2031 : 31 journées de vols, du 01/03 au 31/03. »
   const phrase=pg&&pg.id==='j-periode'&&Sim.periode?Sim.periode.phrase():null;
@@ -2352,8 +2362,9 @@ function elementsPalette(){
   out.push({groupe:'Pages',nom:'Accueil',ico:'maison',mots:'guide commencer démarrer',faire:()=>{allerPartie('accueil');ici();}});
   // Une page d'un groupe se dit avec lui (« Détails › Commandes ») ; son ancien nom se cherche toujours (évolution 15 c).
   // Le nom court de son entrée au menu (« Retours ») et le nom de sa partie d'avant (« Résultats ») se cherchent aussi (évolution 22 a).
+  // À côté, le groupe du menu (« Lire », « Régler », évolution 46 e) ; le nom de sa partie (« L'unité ») se cherche encore.
   if(O)for(const p of O.PARTIES)for(const pg of O.pagesDe(p.id))if(pg)out.push({groupe:'Pages',nom:(pg.groupe&&O.GROUPES?O.GROUPES[pg.groupe].nom+' › ':'')+pg.nom,
-    indice:pageFermee(pg.id)?OrlyLectureSeule.MOT:(partieAffichee(pg)||p).nom,ico:pg.ico,mots:[pg.court,pg.ancien,p.ancien].filter(Boolean).join(' '),faire:()=>vers(pg.id)});
+    indice:pageFermee(pg.id)?OrlyLectureSeule.MOT:groupeDuMenu(partieAffichee(pg)||p).nom,ico:pg.ico,mots:[pg.court,pg.ancien,p.ancien,p.nom].filter(Boolean).join(' '),faire:()=>vers(pg.id)});
   // Une page qu'une autre a reprise (évolution 22 b) se cherche toujours par son nom, et par celui d'encore avant : elle
   // mène à la page qui l'a reprise, au bon endroit dedans.
   if(O&&O.ANCIENNES)for(const [id,a] of Object.entries(O.ANCIENNES)){const pg=O.page(a.vers);if(!pg)continue;
@@ -5212,6 +5223,9 @@ function direGroupeDesVols(liste,charge,groupe){
     :(charge?(pl?'chargés':'chargé'):(pl?'prêts':'prêt'))+(groupe==='late'?' en retard':' à l’heure');
   return qui+' '+etat;
 }
+/** Le handling charge-t-il chacun de ces départs (évolution 46 e) ? Alors ils sont « chargés » ; sinon, « prêts » : un vol
+ *  que personne ne charge n'est pas dit chargé (règle 24). La ligne du haut, elle, ne compte que les vols du handling. */
+const chargesParLeHandling=liste=>liste.length>0&&liste.every(d=>!!d.handling);
 /** Le groupe que montre la liste : celui qu'on a choisi, sinon « en retard » s'il y en a, sinon « à l'heure » ; et, quand
  *  aucun vol n'est à l'heure non plus, « pas chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
  *  départs fixes (évolution 27 c) : le choix non plus. */
@@ -5229,9 +5243,11 @@ function renderFlights() {
   // Une classe que personne ne fabrique ne sera jamais prête : ce n'est pas un
   // retard à attendre, c'est un atelier à décrire. On le dit tel quel.
   const orphelines = d => d.classes.filter(c => c.etat.absente);
+  // Un vol que le handling charge est à l'heure comme le compte la ligne du haut (évolution 46 e) : le verdict du calcul
+  // (`aHeure`), pas son retard arrondi à la minute.
   const etatDe = d => orphelines(d).length ? 'orphan'
     : d.fin == null || d.fin > t ? (t > d.echeance ? 'overdue' : 'pending')
-    : d.retard > 0 ? 'late' : 'ready';
+    : (d.handling ? !d.handling.aHeure : d.retard > 0) ? 'late' : 'ready';
   const mot = { ready: 'Prêt à l’heure', late: 'Prêt en retard', overdue: 'En retard',
     pending: 'Pas encore prêt', orphan: 'Commandes sans équipe' };
   const tous = departsSuivis(), groupe = search ? null : groupeDesVols(tous, etatDe);
@@ -5253,7 +5269,7 @@ function renderFlights() {
       + '<span class="puce-classe" data-cab="' + escapeHTML(k) + '"></span>' + escapeHTML(nomCab(k))
       + (etat === 'sans' ? '<span class="sr-only"> : pas encore d’équipe</span>' : '') + '</span>';
   };
-  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, lignes.some(d => d.handling), groupe) + '</td></tr>' : '';
+  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, chargesParLeHandling(lignes), groupe) + '</td></tr>' : '';
   const html = fixes + lignes.map(d => {
     const e = etatDe(d);
     return '<tr class="vol-' + e + '"><td class="vol-heure">' + hh(d.depart) + '</td>'
@@ -5518,7 +5534,10 @@ function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   const heures = []; if (Number.isFinite(t0) && Number.isFinite(t1)) for (let h = t0; h <= t1 && heures.length < 400; h += 60) heures.push(h);
   const pas = [1, 2, 3, 4, 6, 12].find(k => W / Math.max(1, heures.length - 1) * k >= 44) || 12;
   // Évolution 15 (c) : les mêmes mots que la Synthèse — un vol que le handling charge est « chargé », sinon « prêt ».
-  const pret = tous.some(d => d.handling) ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
+  // Évolution 46 (e) : « chargés » seulement si le handling charge chaque vol compté ; leur nombre à l'heure est alors celui
+  // de la ligne du haut (« Vols chargés à l'heure N sur M »). Sinon, des vols que personne ne charge : « prêts ».
+  const pret = chargesParLeHandling(tous.filter(d => !d.fixe).length ? tous.filter(d => !d.fixe) : tous)
+    ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
   // Retouche 45b.1 (b) : la carte du handling est sous la liste ; un lien y mène, près des compteurs, s'il y a un handling.
   const handling = !!(Sim.ateliers && Sim.ateliers.state.ateliers.some(a => a.type === 'handling'));
   box.innerHTML = '<div class="vf-comptes">'

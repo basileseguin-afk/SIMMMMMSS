@@ -82,7 +82,7 @@ const lisse=t=>String(t).replace(/[\u00a0\u202f]/g,' ').replace(/\u2011/g,'-');
   let r=await registre();
   assert.deepEqual(r.map(p=>[p.niveau,lisse(p.titre).slice(0,64)]),AVANT,'les avis de l’unité fictive, et leur niveau, sont ceux d’avant');
   assert.equal(await page.locator('#view-title').textContent(),'Contrôles');
-  assert.equal(await page.locator('#ariane-partie').textContent(),'Simulation');
+  assert.equal(await page.locator('#ariane-partie').textContent(),'Régler','le fil nomme le groupe du menu (évolution 46 e)');
   // Évolution 43 (b) : les colonnes comptent les points ; chaque point dit son constat (avant : un point par avis, son titre).
   assert.deepEqual(await page.locator(`${C} .ct-niveau`).evaluateAll(s=>s.map(x=>[x.dataset.ctNiveau,x.querySelector('h3 span').textContent,+x.querySelector('.ct-n').textContent])),
     [['bloquant','Bloquant',1],['corriger','À corriger',4],['information','Information',4]]);
