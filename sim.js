@@ -4324,6 +4324,10 @@ const PARTIES = [
   // L'entrée n'existe qu'à des horaires qui ne sont pas les défauts ; absente d'une sauvegarde (une sauvegarde d'avant, ou
   // des horaires par défaut), elle est retirée à la restauration : les défauts reviennent. « Exporter sans les vols » la garde.
   { cle:'ory-horaires-vols-v1', nom:'horaires des vols',        valider:r => window.OrlyHorairesVols.lireEnveloppe(r), siAbsente:'retirer' },
+  // Les shifts des équipes Robot (évolution 47, PROMPT 56) : le premier shift reste dans les champs de l'équipe, les suivants
+  // ici. L'entrée n'existe que si une équipe a des shifts ; absente d'une sauvegarde (une sauvegarde d'avant), elle est
+  // retirée à la restauration : chaque équipe a un seul shift, elle-même.
+  { cle:'ory-shifts-v1',    nom:'shifts des équipes',      valider:r => window.OrlyShifts.lireEnveloppe(r), siAbsente:'retirer' },
   // Les calages gardés (évolution 32 e) : des paramètres, aucune donnée d'activité ; « Exporter sans les vols » les garde.
   // Absents d'une sauvegarde, ils sont retirés : ils ont été appris sur une autre unité.
   { cle:'ory-calages-v1',   nom:'calages gardés',          valider:r => window.OrlyCalagesGardes.valider(r), siAbsente:'retirer' },

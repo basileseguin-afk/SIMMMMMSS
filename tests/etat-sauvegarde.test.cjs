@@ -137,9 +137,10 @@ test('la page de secours rend toutes les entrées de « Tout sauvegarder », dan
   const sim = lire('sim.js'), secours = lire('secours.html');
   const bloc = sim.slice(sim.indexOf('const PARTIES = ['), sim.indexOf('function sauvegardeComplete'));
   const duSite = [...bloc.matchAll(/\{\s*cle:\s*'([^']+)'/g)].map(x => x[1]);
-  // Neuf parties, les horaires des vols (évolution 38), puis les calages gardés et les mois appris (évolution 32 f).
-  assert.equal(duSite.length, 12, 'les parties de la sauvegarde : ' + duSite.join(' '));
-  assert.deepEqual(duSite.slice(9), ['ory-horaires-vols-v1', 'ory-calages-v1', 'ory-apprentissage-v1']);
+  // Neuf parties, les horaires des vols (évolution 38), les shifts des équipes Robot (évolution 47), puis les calages gardés
+  // et les mois appris (évolution 32 f).
+  assert.equal(duSite.length, 13, 'les parties de la sauvegarde : ' + duSite.join(' '));
+  assert.deepEqual(duSite.slice(9), ['ory-horaires-vols-v1', 'ory-shifts-v1', 'ory-calages-v1', 'ory-apprentissage-v1']);
   const liste = secours.match(/var PARTIES = \[([^\]]+)\]/);
   assert.ok(liste, 'la page de secours a sa liste');
   assert.deepEqual([...liste[1].matchAll(/'([^']+)'/g)].map(x => x[1]), duSite);
@@ -147,6 +148,7 @@ test('la page de secours rend toutes les entrées de « Tout sauvegarder », dan
   // La version 2 (gelée) garde sa page de secours.
   assert.equal(lire('v2/secours.html').includes('ory-couleurs-compagnies-v1'), false);
   assert.equal(lire('v2/secours.html').includes('ory-horaires-vols-v1'), false);
+  assert.equal(lire('v2/secours.html').includes('ory-shifts-v1'), false);
 });
 
 test('la page charge etat-sauvegarde.js après stockage.js et avant sim.js ; la version 2 et les pages hors application ne le chargent pas', () => {
