@@ -2531,7 +2531,25 @@
     return niveau;
   }
 
+  /*
+   * L'AIDE DES SHIFTS (évolution 47 c). Le temps libre des shifts d'une équipe Robot (sa ligne n'a pas besoin d'eux)
+   * aide les équipes que « Qui peut aider qui » leur ouvre, comme un renfort. Une équipe aidée dont l'effectif se
+   * calcule l'est sur son travail moins l'aide prévue pendant sa présence (personnes-heures × efficacité), jamais sous
+   * 1 ni sous son minimum. L'aide prévue se mesure en jouant d'abord la journée sans la compter (premier passage) ; la
+   * journée se rejoue ensuite une fois, avec ces effectifs et l'aide réelle (second passage). Pas de troisième passage.
+   * Sans équipe à shifts, ou sans renforts : un seul passage, la journée d'avant.
+   */
   function jouerJournee(p) {
+    const opts = p || {};
+    const aide = !!(opts.renforts && opts.renforts.actif === true)
+      && (opts.ateliers || []).some(a => a && a.type === 'robot' && Array.isArray(a.shifts) && a.shifts.length > 1);
+    if (!aide || opts._aidePrevue) return jouerUneFois(opts);
+    // (Le premier passage ne fait que mesurer : il n'écrit pas dans ce que l'appelant suit des lavages.)
+    const premier = jouerUneFois({ ...opts, _suiviLavage: undefined }), prevue = premier.ok ? premier._aideDesShifts : null;
+    return prevue && prevue.size ? jouerUneFois({ ...opts, _aidePrevue: prevue }) : premier;
+  }
+
+  function jouerUneFois(p) {
     const opts = p || {};
     const bareme = opts.bareme ? normaliserBareme(opts.bareme).bareme : BAREME_DEMO;
     const rendement = opts.rendement === undefined ? RENDEMENT_DEMO : opts.rendement;
@@ -2882,7 +2900,17 @@
         message: (a.nom || a.id) + ' : Postes de travail (' + max + ') sous le minimum pour tourner (' + mini + '). Le plafond n’est pas appliqué : augmentez les postes de travail, ou baissez le minimum.' });
       const postes = max !== null && (mini === null || max >= mini) && n > max ? max : null;
       if (postes !== null) n = postes;
-      effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}) };
+      // Une équipe à la main que les shifts d'une équipe Robot aident (évolution 47 c, second passage) : son travail moins
+      // l'aide prévue pendant sa présence, jamais sous 1 ni sous son minimum ; `sansAide`, l'effectif qu'elle aurait sans elle.
+      const prevue = opts._aidePrevue && a.type === 'manuel' ? opts._aidePrevue.get(a.id) : null;
+      let sansAide = null;
+      if (prevue && n > 0 && prevue.minutes > 0) {
+        const reste = Math.max(0, 1 - prevue.minutes * rendement / (ici + avant));
+        const k = Math.min(n, Math.max(effectifPour(ici * reste, avant * reste, poste, rendement) || 0, 1, borne && mini !== null ? mini : 1));
+        if (k < n) { sansAide = n; n = k; }
+      }
+      effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}),
+        ...(sansAide !== null ? { sansAide, aidePrevue: { minutes: prevue.minutes, equipes: [...prevue.equipes] } } : {}) };
       a.personnes = n;
     }
     // Une chaîne manuelle sous son minimum pour tourner (évolution 42) : seule, elle ne tourne pas, ses commandes ne se
@@ -3649,10 +3677,13 @@
     const pretable = a => ((a.type === 'manuel' && !sansMinutes(a)) || a.type === 'robot') && a.personnes > 0
       && (a.lots || []).some(l => classesDuLot(l).length);
     const aidants = [], receveurs = new Map();
+    // L'aide que les shifts d'une équipe Robot ont donnée (évolution 47 c) : équipe aidée → { minutes efficaces, équipes Robot }.
+    const aideDesShifts = new Map();
     // Les chaînes manuelles sous leur minimum que des renforts y ont amenées (évolution 45 b).
     const chainesArmees = new Set();
     if (REN) {
-      const preteurs = ateliers.filter(pretable);
+      // (Les shifts d'une équipe Robot, évolution 47 c, prêtent leur temps libre : voir `preterLeShift`.)
+      const preteurs = ateliers.filter(a => pretable(a) || (a.shift && a.personnes > 0));
       for (const a of ateliers) {
         // Une équipe à shifts (évolution 47) n'en reçoit pas : sa ligne passe d'un shift à l'autre.
         if (a.shift) continue;
@@ -3779,6 +3810,7 @@
       if (m > 0) {
         h.parts.set(R.id, (h.parts.get(R.id) || 0) + m);
         h.sup += minutesAidees(h, Math.max(h.depuis, h.finPresence), a);
+        if (h.shift) noterLAideDuShift(h, R, a);
       }
       R.aides.splice(R.aides.indexOf(h), 1);
       h.aide = null; h.libre = part ? Infinity : t;
@@ -3822,18 +3854,53 @@
         // En heures sup, un renfort n'en commence pas d'autre (correction du banc d'essai : on ne paie personne à attendre).
         const libres = aidants.filter(h => !h.aide && h.libre <= t + 1e-9 && t + REN.delai < h.fin - 1e-9 && t < h.finPresence - 1e-9);
         if (!libres.length) return;
-        const cands = [...receveurs.values()].filter(R => !R.fini && t >= R.debutPoste - 1e-9 && t + REN.delai < R.finPoste - 1e-9 && placeLibre(R, t) && aRisque(R, t))
-          .map(R => ({ R, e: echeanceDe(R, t), r: resteDe(R, t) }))
-          .sort((x, y) => x.e - y.e || y.r - x.r || String(x.R.id).localeCompare(String(y.R.id)));
+        // Le temps libre d'un shift (évolution 47 c) aide aussi une équipe à la main qui a du travail, pas seulement en retard.
+        const deShifts = libres.some(h => h.shift);
+        const cands = [...receveurs.values()].filter(R => !R.fini && t >= R.debutPoste - 1e-9 && t + REN.delai < R.finPoste - 1e-9 && placeLibre(R, t))
+          .map(R => ({ R, risque: aRisque(R, t) })).filter(x => x.risque || (deShifts && aDuTravail(x.R, t)))
+          .map(x => ({ ...x, e: echeanceDe(x.R, t), r: resteDe(x.R, t) }))
+          // (Une équipe en retard d'abord, quand des shifts aident aussi celles qui ne le sont pas.)
+          .sort((x, y) => (deShifts ? y.risque - x.risque : 0) || x.e - y.e || y.r - x.r || String(x.R.id).localeCompare(String(y.R.id)));
         let choix = null;
-        for (const { R } of cands) {
-          const h = libres.filter(x => x.de !== R.a && peutAider(x.service, R.a))
+        for (const { R, risque } of cands) {
+          const h = libres.filter(x => x.de !== R.a && peutAider(x.service, R.a) && (risque || x.shift))
             .sort((x, y) => (memeService(y.service, R.service) - memeService(x.service, R.service)) || x.libre - y.libre || x.rang - y.rang)[0];
           if (h) { choix = { R, h }; break; }
         }
         if (!choix) return;
         affecter(choix.h, choix.R, t);
       }
+    }
+    /** Une équipe à la main a-t-elle du travail devant elle (évolution 47 c) : des commandes à faire, pendant son poste. */
+    const aDuTravail = (R, t) => R.a.type === 'manuel' && resteDe(R, t) > 1e-9;
+    /** L'aide qu'une personne d'un shift a donnée à une équipe, pendant sa présence, en minutes × efficacité (évolution 47 c). */
+    function noterLAideDuShift(h, R, a) {
+      const utile = minutesAidees(h, Math.max(h.debut, R.debutPoste), Math.min(a, R.finPresence));
+      if (!(utile > 0)) return;
+      if (!aideDesShifts.has(R.id)) aideDesShifts.set(R.id, { minutes: 0, equipes: new Set() });
+      const x = aideDesShifts.get(R.id);
+      x.minutes += utile * h.efficacite;
+      x.equipes.add(h.de.shift.equipe);
+    }
+    /**
+     * Le temps libre d'un shift (évolution 47 c) : de `S.libre.de` à la fin de sa présence, ses personnes sont des
+     * renforts, comme celles d'une équipe qui a fini ses lots (`preter`). Ses pauses restent les siennes : ses arrêts, et
+     * ses pauses de régime pas encore prises, à leur heure.
+     */
+    function preterLeShift(S) {
+      if (!REN || !S.libre || !(S.a.personnes > 0) || !(S.libre.de + REN.delai < S.finPresence - 1e-9)) return;
+      const fin = REN.versHeuresSup && SUP > 0 && Number.isFinite(S.finPresence) ? S.finPresence + SUP : S.finPresence;
+      const pauses = S.fixes.map(p => ({ de: p.de, a: p.a }));
+      let avant = 0;
+      for (const x of S.seuils) { if (!S.prises.has(x.apres)) { const de = S.debut + x.apres + avant; pauses.push({ de, a: de + x.duree }); } avant += x.duree; }
+      pauses.sort((x, y) => x.de - y.de || x.a - y.a);
+      const lancer = () => {
+        for (let i = 0; i < S.a.personnes; i++) aidants.push({ id: S.id + '#' + (i + 1), de: S.a, service: S.a.service, libre: S.libre.de, fin, finPresence: S.finPresence,
+          pauses, aide: null, depuis: null, debut: null, efficacite: 0, rang: aidants.length, parts: new Map(), sup: 0, shift: true });
+        repartir();
+      };
+      if (S.libre.de <= env.maintenant + 1e-9) lancer();
+      else env.processus(function* () { yield env.delai(S.libre.de - env.maintenant); lancer(); }, S.a.nom + ' (libre)');
     }
     /** Une équipe a fini ses lots avant la fin de sa présence : ses personnes deviennent des renforts. */
     function preter(a, t, prises) {
@@ -4135,7 +4202,9 @@
     /** Le shift ne tient plus la ligne : ses personnes se comptent (calculé), et il est libre de `de` à la fin de sa présence. */
     function devenirLibre(G, S, de) {
       figerLeShift(G, S);
-      if (de < S.finPresence - 1e-9) S.libre = { de, a: S.finPresence };
+      if (!(de < S.finPresence - 1e-9)) return;
+      S.libre = { de, a: S.finPresence };
+      preterLeShift(S);
     }
     /** La passation : le shift `O` laisse la ligne au suivant ; ses pauses dues, puis sa grande pause, puis il est libre. */
     function passer(G, O, t) {
@@ -5487,7 +5556,7 @@
     const aHeure = suivies.filter(c => c.aHeure).length;
     const retards = suivies.filter(c => c.retard != null).map(c => c.retard);
 
-    return {
+    const resultat = {
       ok: true,
       anomalies,
       classes,
@@ -5537,6 +5606,9 @@
       ...(lavages.size ? { saleFinal } : {}),
       finDe
     };
+    // L'aide des shifts (évolution 47 c), pour le second passage : hors du résultat qu'on lit ou qu'on garde.
+    if (aideDesShifts.size) Object.defineProperty(resultat, '_aideDesShifts', { value: aideDesShifts });
+    return resultat;
   }
 
   /**
