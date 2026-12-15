@@ -193,7 +193,7 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .se-sh-pers .champ-unite>input{width:4.8em;max-width:none}
 /* Les personnes du premier shift : l'« Effectif » et les « Personnes » de l'équipe, rangés côte à côte. */
 #mu-services .se-equipe .se-sh-p1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-#mu-services .se-equipe .se-sh-p1 select[data-at-champ="effectif"]{width:10em;min-width:10em}
+#mu-services .se-equipe .se-sh-p1 select[data-at-champ="effectif"]{width:auto;min-width:10em}
 #mu-services .se-equipe .se-sh-p1 .champ-unite>input{width:4.8em;max-width:none}
 #mu-services .se-equipe .se-sh-p1 .at-pers-calc small{display:block}
 #mu-services .se-equipe .se-sh-jour{color:var(--ds-texte-1);font-variant-numeric:tabular-nums;min-width:8em}

@@ -1,6 +1,6 @@
 /* Évolution 47 (d) — le robot à shifts dans la page, sur l'unité fictive, à 1 366 × 768.
  *   1. La fiche du Robot (`rb`), les renforts de l'unité actifs : « Ses shifts », une rangée (l'équipe elle-même, ses
- *      champs) ; « + Ajouter un shift » en pose un second, nommé et calculé ; son nom, ses personnes saisies se règlent ;
+ *      champs, son choix d'effectif lu en entier) ; « + Ajouter un shift » en pose un second, nommé et calculé ; son nom, ses personnes saisies se règlent ;
  *      « Retirer » l'ôte ; Ctrl+Z défait chaque geste jusqu'à l'équipe d'avant, ↷ refait ; « Ligne finie : ses personnes
  *      vont aider … » et le lien « Qui peut aider qui : Réglages → », qui mène aux renforts.
  *   2. Le Planning, partout (test 4 du prompt) : la chaîne « Montage EST » (`mo2`, 3 personnes dès 09:30, minimum 4, les
@@ -55,6 +55,16 @@ const deuxShifts = s => { s.contenu['ory-shifts-v1'] = { schema: 'ory-shifts', v
     assert.equal(await page.locator('#mu-services .mu-equipe-tete [data-at-champ="debut"]').count(), 0, 'plus dans l’en-tête');
     const phrase = await page.locator('#mu-services .se-sh-aide').textContent();
     assert.match(phrase, /^Ligne finie : ses personnes vont aider .+\. Qui peut aider qui : Réglages →$/, phrase);
+    // Le choix d'effectif de l'équipe, dans la première rangée, se lit en entier (rien de coupé).
+    const choix = await page.evaluate(() => {
+      const sel = document.querySelector('#mu-services .se-sh-p1 select[data-at-champ="effectif"]');
+      const cs = getComputedStyle(sel), ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
+      // La place du texte : la largeur du choix, moins ses marges et la flèche du choix (une vingtaine de pixels).
+      const texte = sel.options[sel.selectedIndex].text, place = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 20;
+      return { texte, tient: ctx.measureText(texte).width <= place };
+    });
+    assert.ok(choix.tient, '« ' + choix.texte + ' » se lit en entier');
 
     await page.locator('#mu-services [data-sh-ajouter="rb"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#mu-services .se-shifts tr[data-sh-rangee]').length === 2);
