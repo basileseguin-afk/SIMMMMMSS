@@ -5,6 +5,59 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-15 — Prompt 56 : évolution 47, le robot à shifts
+
+Une seule équipe Robot, avec ses shifts ; la ligne prend les commandes à la
+suite et ne s'arrête pas à la passation ; le temps libre de ses personnes aide
+les autres services, et le calcul de ces services compte sur cette aide
+(`CAHIER_DES_CHARGES.md` M31). Sans robot à shifts, la journée est celle
+d'avant, à l'octet, y compris deux équipes de robot non réunies (leur relais,
+M27). `v2/` et les jumeaux ne changent pas.
+
+- **(a) Une équipe Robot, ses shifts.** Chaque shift : son heure, son jour
+  (J-1 ou J), ses personnes (calculées ou saisies) ; rangés par heure
+  d'arrivée, six au plus. Le premier reste dans les champs de l'équipe ; les
+  suivants vont dans une entrée nouvelle, `ory-shifts-v1`, qui n'existe que
+  si une équipe a des shifts (`shifts.js`, nouveau ; `ateliers.js`,
+  `moteur/journee.js`, `sim.js` : une partie de plus de la sauvegarde,
+  `secours.html`, `index.html`). Tests : `shifts` (nouveau),
+  `etat-sauvegarde` (13 parties).
+- **(b) La ligne prend le travail à la suite** (`moteur/production.js` :
+  `deplierLesShifts`, `tenirLaLigne`, `figerLeShift`,
+  `finirLesLignesAShifts`). Une grille, une ligne, vol par vol ; à la
+  passation, le shift qui part prend sa grande pause ; une pause sans shift
+  pour la tenir l'arrête ; un shift calculé se compte sur son travail, entre
+  minimum et postes. Tests : `robot-shifts` (nouveau).
+- **(c) Le temps libre aide** (`moteur/production.js` : `preterLeShift`, deux
+  passages `jouerJournee` → `jouerUneFois`). Une équipe aidée calculée se
+  calcule sur son travail moins l'aide prévue ; un effectif saisi ne change
+  pas ; pas de troisième passage. Tests : `robot-shifts-aide` (nouveau).
+- **(d) Les pages.** La fiche du Robot (`fiche-robot.js`, nouveau ;
+  `services-page.js`, `services-page.css`) : « Ses shifts », « + Ajouter un
+  shift », « Ligne finie : ses personnes vont aider … ». Le Planning
+  (`planning-ensemble.js`, `planning-vue.js`, `planning-vue.css`) : un rang par
+  shift, la pause hachurée, l'aide, « ligne finie » ; partout, l'arrêt d'une
+  ligne sous son minimum coupe la barre (« Arrêtée de … à … : N personnes pour
+  un minimum de M »), le panneau nomme les renforts, un nom long va à la
+  ligne. La Synthèse (`synthese-vue.js`, `synthese-vue.css`) : « matin 2 ·
+  après-midi 2 », « ligne finie à … », « 5 (6 sans le robot) », « reçoit … ».
+  Tests : `robot-shifts-pages`, `robot-shifts-browser` (nouveaux) ;
+  `planning-ensemble-browser` (un nom long va à la ligne, entier, au lieu de
+  « … » et de son infobulle).
+- **(e) « Contrôles » réunit deux équipes de robot d'une ligne** en une
+  équipe à shifts (`robots-reunir.js`, nouveau ; `ateliers.js`, `sim.js`,
+  `controles-constats.js`) : un point d'information et le geste « Réunir en
+  une équipe » ; des réglages différents, le point sans bouton ; « Annuler »
+  et Ctrl+Z rendent les équipes d'avant. La signature du calage compte les
+  shifts : un calage en place est à refaire (`moteur/apprendre.js`). Tests :
+  `robots-reunir`, `robots-reunir-browser` (nouveaux).
+- **Documents** : `CAHIER_DES_CHARGES.md` (M31, M27 dit ce qu'il garde, la
+  section « Le robot à shifts »), `decisions.md` (les décisions de (a) à (e),
+  « shift »), `MODELE_ATELIERS.md`, `BANC_ESSAI.md` (§ 2 et § 5), `README.md`.
+  Le classeur des équipes ne change pas (`FORMATS_EXCEL.md` non plus).
+
+---
+
 ## 2026-12-14 — Prompt 46c : évolution 46, les mots, suite
 
 Aucun calcul ne change ; le format de la sauvegarde non plus ; `moteur/`,

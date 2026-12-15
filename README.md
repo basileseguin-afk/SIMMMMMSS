@@ -774,7 +774,14 @@ le rouge ne sert qu’aux retards.
         réglages », un badge ⚡ qui dit si elle travaille aujourd’hui.
         « Plus de réglages », replié (sans repli depuis l’évolution 35) : certains jours ⚡, l’ordre à la main,
         les pauses, les arrêts, les heures propres, la ligne robot ; sa ligne
-        dit ce qui y est réglé (« ⚡ certains jours · 1 pause »). Un service qui sert tout le monde se règle en une fiche
+        dit ce qui y est réglé (« ⚡ certains jours · 1 pause »). **Le robot à
+        shifts** (évolution 47) : la fiche d’une équipe Robot a « Ses shifts »
+        (chacun son heure, son jour, ses personnes ; « + Ajouter un shift »),
+        une seule grille ; la ligne passe d’un shift au suivant sans
+        s’arrêter, et le temps libre de ses personnes aide les autres
+        services (« 5 (6 sans le robot) ») ; deux équipes de robot d’une
+        ligne se réunissent en une par « Contrôles » (« Réunir en une
+        équipe »). Un service qui sert tout le monde se règle en une fiche
         (horaires, vagues) et une grille « Qui en a besoin ? » ; la plonge et
         le handling n’ont rien à cocher. **La plonge se règle sur l’arrivée
         des retours**, pas sur le départ des vols : chaque équipe de plonge

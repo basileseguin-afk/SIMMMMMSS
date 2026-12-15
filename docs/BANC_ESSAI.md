@@ -860,6 +860,56 @@ du service du robot, la carte « Où ça coince »). Chacune est vérifiée (sa
 taille, ce qu'elle montre, la page qui tient sur la largeur) et gardée hors
 du dépôt (`ORY_CAPTURES`).
 
+### Le robot à shifts : la ligne d'un shift au suivant (évolution 47 b)
+
+Une équipe Robot qui a plusieurs shifts (`ory-shifts-v1`, `shifts.js`) n'a
+qu'une grille de commandes et qu'une ligne. Le moteur fait de chaque shift une
+équipe du calcul (`deplierLesShifts` : le premier est l'équipe, les suivants
+« <équipe>-s2 »…, avec `shift` : son équipe, son rang d'arrivée, son nom, et
+un nom de ligne « Robot · matin ») ; une seule boucle tient leur ligne
+(`tenirLaLigne`). La règle est sans réglage ; elle ne joue que pour une équipe
+qui a au moins deux shifts.
+
+- **L'ordre.** La ligne prend les commandes de l'équipe dans l'ordre de ses
+  lots (en ordre souple, la première prête ; une commande entamée se
+  continue), vol par vol, dans l'ordre des départs, comme l'avance du relais :
+  un vol ne commence que si sa commande est prête et son matériel là.
+  L'enchaînement par compagnie (évolution 31) ne joue pas sur cette ligne.
+- **Qui la tient.** Le dernier shift arrivé qui ne l'a pas encore passée, avec
+  son minimum de personnes. Le shift qui arrive la prend au premier vol fini
+  après son arrivée : un vol entamé se finit toujours, par le shift qui l'a
+  commencé. Le shift qui arrive reprend au premier vol non fait.
+- **La passation.** La ligne ne s'arrête pas. Le shift qui part prend sa
+  grande pause (la plus longue de son régime) à cette heure-là, et ne la prend
+  pas avant quand un shift armé arrive pendant sa présence ; ses autres pauses
+  ne changent pas. Une pause qui tombe pendant que la ligne tourne, sans autre
+  shift pour la tenir, l'arrête : les personnes partent, la ligne ne produit
+  pas (`arret` du lot).
+- **Les personnes.** Un shift saisi garde son nombre ; un shift calculé se
+  compte, quand il ne tient plus la ligne (`figerLeShift`), sur le travail
+  autour de la ligne pendant les vols qu'il a faits (le barème du service),
+  entre le minimum et les postes de travail (§ 10). Le minimum qui arme la
+  ligne vaut pendant ce temps : le calcul ne revient pas en arrière.
+- **Les heures sup.** Après la fin de sa présence, le shift qui tient la ligne
+  n'enchaîne que des vols prêts, sans attendre ni pause, jusqu'à la fin de ses
+  heures sup ; il ne commence pas un vol qu'il ne finirait pas avant.
+- **Le journal.** Une commande, une ligne, avec ses `parts` (quel shift a fait
+  quels vols, de quand à quand) ; chaque shift est crédité de sa part. Une
+  vue de shift porte `ligneFinie`, l'heure où la ligne a fini.
+- **Ne changent pas** : une équipe Robot d'un seul shift, deux équipes de robot
+  d'une ligne non réunies (leur relais), les renforts vers d'autres équipes,
+  les autres types d'équipe ; une unité sans robot à shifts rend la journée
+  d'avant, à l'octet. Un shift ne reçoit pas de renfort.
+
+Vérifications : `tests/robot-shifts.test.cjs` (un rang par shift, chacun à
+son heure ; la passation sans arrêt et la grande pause du shift qui part ; une
+pause sans shift pour la tenir ; un shift arrivé la veille ; un vol entamé fini
+par son shift, ses heures sup ; un shift calculé entre minimum et postes ; un
+shift sous son minimum ; sans shifts ou avec un seul, la journée d'avant à
+l'octet ; un shift illisible bloque la journée) ;
+`tests/shifts.test.cjs` (l'entrée de sauvegarde) ; `tests/robots-reunir.test.cjs`
+(sur la grande unité fictive, deux robots réunis).
+
 ## 3. Le handling 24 h/24 : des tournées qui chargent puis déchargent
 
 Le handling travaille jour et nuit. Il charge les vols au départ et décharge
@@ -1418,6 +1468,42 @@ options du banc ; Excel) ;
 `tests/renforts-browser.cjs` (le réglage, la matrice, les postes de travail, la
 Synthèse, l'enregistrement) ; `tests/non-regression.test.cjs` (réglés mais
 désactivés, matrice et postes saisis : la même journée).
+
+### Le temps libre des shifts aide (évolution 47 c)
+
+Pour les shifts d'une équipe Robot, « temps libre = aide » (décision du
+11/12) : une personne d'un shift est libre quand la ligne n'a pas besoin
+d'elle — pendant le recouvrement, une fois sa pause de passation prise, et
+après la ligne finie, jusqu'à la fin de sa présence. Ses pauses restent des
+pauses ; l'attente d'un amont, d'une ligne ou d'un matériel n'est pas du
+temps libre. Il faut que les renforts soient permis (`renforts.actif`).
+
+- **Qui elle aide** : les équipes que « Qui peut aider qui » lui ouvre, avec
+  l'efficacité et le délai des renforts, dès qu'une équipe aidée a du travail,
+  pas seulement en retard (`preterLeShift`). La répartition suit celle des
+  renforts : d'abord les équipes qui risquent de finir après leur présence,
+  puis celles qui ont du travail devant elles.
+- **Deux passages** (`jouerJournee`). Le premier joue la journée sans compter
+  l'aide et mesure l'aide prévue de chaque équipe aidée (personnes-minutes ×
+  efficacité, pendant sa présence). Le second rejoue la journée : une équipe
+  aidée dont l'effectif est calculé se calcule sur son travail moins cette aide,
+  jamais sous 1 ni sous son minimum (`effectifs[id].sansAide`, `aidePrevue`) ;
+  un effectif saisi ne change pas, l'aide le fait seulement aller plus vite.
+  Il n'y a pas de troisième passage : une aide plus tardive que prévu se lit
+  dans le résultat (retard, heures sup). Sans renforts permis, ou sans équipe
+  à shifts, un seul passage : la journée d'avant, à l'octet.
+- **Ce qu'il rend**, hors du résultat qu'on lit ou qu'on garde (des relevés
+  non énumérables : le JSON du résultat ne change pas) : `aidesDonnees` et
+  `aidesRecues` sur les vues (qui a aidé qui, de quand à quand), pour le
+  Planning et la Synthèse ; les pages disent « 5 (6 sans le robot) ».
+
+Vérifications : `tests/robot-shifts-aide.test.cjs` (le temps libre aide le
+montage, calculé sur l'aide prévue : « 5 (6 sans le robot) » ; sans renforts
+permis ou sans « Qui peut aider qui », rien ne baisse ; un effectif saisi ne
+baisse pas ; attendre l'amont n'est pas du temps libre ; jamais sous une
+personne ; sans équipe à shifts, les renforts d'avant) ;
+`tests/robots-reunir.test.cjs` (la grande unité fictive : « 7 (8 sans le
+robot) », sans aide permise rien ne baisse).
 
 ## 6. La plonge : un shift de nuit qui ne s'ouvre que s'il reste du sale
 
