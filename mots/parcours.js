@@ -1945,11 +1945,11 @@
       this.a.changer(etat => {
         const q = etat.parcours.find(x => x.id === p.id);
         q.liens = q.liens.filter(l => !(l.de === de && l.vers === vers));
-      }, 'Lien retiré : ' + this.nom(de) + ' ne livre plus ' + this.nom(vers) + '. Vous pouvez annuler.');
+      }, 'Lien retiré : ' + this.nom(de) + ' ne livre plus ' + this.nom(vers) + '.');
     }
 
     refusPartage(p) {
-      return 'C’est le chemin « ' + p.nom + ' », partagé : « Modifier ce chemin » (pour toutes ses commandes) ou « lui faire sa variante ».';
+      return '« ' + p.nom + ' » est partagé : « Modifier ce chemin » ou « lui faire sa variante ».';
     }
 
     /* Ce qui vient de se passer se dit deux fois : dans la ligne d'état de la
@@ -2304,7 +2304,7 @@
           const v = nouveauType(x, p.nom + ' · ' + etiquette(cmd), p);
           assignerType(x, cmd, v.id);
           this.copierDisposition(pid, v.id);
-        }, lib + ' a sa variante du chemin « ' + p.nom + ' » : modifiez-la ici, elle ne touche qu’elle.');
+        }, lib + ' a sa variante du chemin « ' + p.nom + ' », pour elle seule.');
       }
       // Un flux partagé ne se modifie pas depuis le chemin d'une commande.
       if (this.cmd && this.partage(etat, p) && ['relier-depuis', 'lien-retirer', 'noeud-retirer', 'besoin', 'parcours-retirer'].includes(action))
@@ -2319,7 +2319,7 @@
         const id = uid();
         this.cmd = null; this.actif = id; this.sel = null; this.svc = '';
         return this.a.changer(x => { x.parcours.push({ id, nom: 'Nouveau modèle', noeuds: [], liens: [], prepa: true }); },
-          'Modèle créé : ajoutez ses services, puis reliez-les. Il sert aux commandes sans chemin des classes qui le choisissent.');
+          'Modèle créé : il sert aux commandes sans chemin de ses classes.');
       }
       if (action === 'types') {
         const t = parcoursTypes(this.a.services().map(x => x.id));
@@ -2332,10 +2332,10 @@
         let res = null;
         this.depuis = undefined; this.svc = '';
         this.a.changer(x => { res = creerChemin(x, cible, source, memes, null, { nomDe: s => this.nom(s), classes }); },
-          'Chemin de ' + this.lib(cible) + ' créé : chaque service a son équipe. Cliquez un service pour régler la sienne (personnes, heure, temps par vol).');
+          'Chemin de ' + this.lib(cible) + ' créé : chaque service a son équipe.');
         if (res) this.copierDisposition(source, res.chemin.id);
-        if (res && res.cases) this.dire('Chemin de ' + this.lib(cible) + ' créé, dans les mêmes équipes que ' + this.lib(commandeDu(this.a.etat(), source) || '')
-          + ' (' + res.cases + (res.cases > 1 ? ' équipes' : ' équipe') + ', à la suite). Réglez-les en cliquant les services.');
+        if (res && res.cases) this.dire('Chemin de ' + this.lib(cible) + ' créé, dans les équipes de ' + this.lib(commandeDu(this.a.etat(), source) || '')
+          + ' (' + res.cases + (res.cases > 1 ? ' équipes' : ' équipe') + ').');
         return;
       }
       if (action === 'dupliquer') {
@@ -2351,7 +2351,7 @@
             faits.push(c);
           }
         }, (cibles.length > 1 ? cibles.length + ' chemins créés' : 'Chemin créé') + ' : ' + cibles.map(etiquette).join(', ')
-          + (memes ? ', dans les mêmes équipes, à la suite de ' + etiquette(source) : '') + '.');
+          + (memes ? ', dans les équipes de ' + etiquette(source) : '') + '.');
         return;
       }
       // Supprimer se fait tout de suite : la notification porte « Annuler » (08/10).
@@ -2369,13 +2369,13 @@
           x.parcours = x.parcours.filter(y => y.id !== pid);
           for (const c of Object.keys(x.parcoursCabine)) if (x.parcoursCabine[c] === pid) delete x.parcoursCabine[c];
           for (const c of Object.keys(x.parcoursClasse)) if (x.parcoursClasse[c] === pid) delete x.parcoursClasse[c];
-        }, this.cmd ? 'Chemin de ' + this.lib(this.cmd) + ' supprimé : les équipes qui ne préparaient qu’elle partent avec lui ; elle suit de nouveau le modèle de sa classe.'
-          : 'Modèle « ' + (p ? p.nom : '') + ' » supprimé : les commandes sans chemin qui le suivaient retombent sur les liens de l’unité.');
+        }, this.cmd ? 'Chemin de ' + this.lib(this.cmd) + ' et ses équipes propres supprimés ; retour au modèle.'
+          : 'Modèle « ' + (p ? p.nom : '') + ' » supprimé : ses commandes retombent sur les liens de l’unité.');
       }
       if (action === 'besoin') {
         const cmd = this.cmd;
         return this.a.changer(x => { ajouterBesoin(x, trouver(x), s, cmd, y => this.nom(y), classes); },
-          this.nom(s) + ' sert ' + (cmd ? this.lib(cmd) : 'ce modèle') + ' : son équipe est partagée par toutes les commandes.');
+          this.nom(s) + ' sert ' + (cmd ? this.lib(cmd) : 'ce modèle') + ' : son équipe sert toutes les commandes.');
       }
       if (action === 'noeud-retirer') {
         this.sel = null; if (this.svc === s) this.svc = '';
@@ -2395,7 +2395,7 @@
           // Les équipes de ce service lâchent toutes les commandes qui n'y passent plus
           // (un modèle suivi par plusieurs commandes) : elles ne restent pas cochées.
           liberer(x, s, classes);
-        }, this.nom(s) + ' quitte ce chemin, avec ses liens' + (cmd ? ' et l’équipe de ' + this.lib(cmd) + ' dans ce service' : ' ; ses équipes ne préparent plus ces commandes') + '. Vous pouvez annuler.');
+        }, this.nom(s) + ' quitte ce chemin' + (cmd ? ', avec l’équipe de ' + this.lib(cmd) + ' dans ce service' : ' ; ses équipes ne préparent plus ces commandes') + '.');
       }
     }
 
@@ -2426,8 +2426,8 @@
         // Le chemin qu'elle suit, choisi dans la liste (05/10).
         const cmd = el.dataset.pcSuit, pid = el.value, lib = this.lib(cmd), etat = this.a.etat();
         const q = (etat.parcours || []).find(x => x.id === pid), avec = q && !q.type ? commandeDu(etat, q.id) : null;
-        const msg = !q ? lib + ' suit de nouveau le chemin de sa classe.' : lib + ' suit maintenant « ' + q.nom + ' ».'
-          + (avec && avec !== cmd ? ' C’était le chemin à part de ' + this.lib(avec) + ' : c’est maintenant un chemin partagé, le modifier change pour les deux.' : '');
+        const msg = !q ? lib + ' reprend le chemin de sa classe.' : lib + ' suit maintenant « ' + q.nom + ' ».'
+          + (avec && avec !== cmd ? ' Chemin partagé avec ' + this.lib(avec) + '.' : '');
         return setTimeout(() => this.a.changer(x => { choisirChemin(x, cmd, pid); }, msg), 0);
       }
       if (el.dataset.qf === 'incompletes') { this.incompletes = el.checked; return this.filtrer(); }
@@ -2452,7 +2452,7 @@
           q.noeuds.push(v); this.sel = null; this.svc = '';
           if (this.cmd) donnerCases(etat, this.cmd, q, [v], y => this.nom(y), this.a.classes());
         }
-      }, champ === 'noeud-ajout' ? this.nom(v) + ' ajouté au chemin, avec son équipe : tirez un trait depuis ou vers lui, cliquez-le pour régler son équipe.' : 'Chemin enregistré.'), 0);
+      }, champ === 'noeud-ajout' ? this.nom(v) + ' ajouté au chemin, avec son équipe.' : 'Chemin enregistré.'), 0);
     }
 
     /** La case de la commande dans ce service : aucune, une existante (à la suite), ou une nouvelle. */
@@ -2472,7 +2472,7 @@
       }
       const a = this.atelier(v);
       return this.a.changer(etat => { affecter(etat, s, [cmd], v, classes); },
-        lib + ' rejoint l’équipe « ' + (a ? a.nom : '') + ' », à la suite de ses commandes. Changez l’ordre dans l’équipe si besoin.');
+        lib + ' rejoint l’équipe « ' + (a ? a.nom : '') + ' », à la suite de ses commandes.');
     }
   }
 

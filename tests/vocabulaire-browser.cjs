@@ -117,7 +117,7 @@ const relever=(page,flux)=>page.evaluate(flux=>{
       await page.locator('#at-import').setInputFiles({name:nom,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(T.ecrireClasseur(f))});
       await page.waitForTimeout(600);
       const statut=await page.locator('#at-status').textContent();
-      assert.match(statut,/Équipes importées : \d+ équipes/,nom+' s’importe : '+statut);
+      assert.match(statut,/^\d+ équipes importées/,nom+' s’importe : '+statut);
       return etatDe();
     };
     const depart=await etatDe();

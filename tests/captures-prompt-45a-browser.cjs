@@ -1,7 +1,7 @@
 /* PROMPT 45a (évolution 33) — les captures de contrôle des fournisseurs réglés commande par commande, sur l'unité fictive
  * (tests/plan-rejoue-fictif.cjs) et un programme daté fictif de deux jours, en thème clair et sombre, à 1 366 × 768 :
  *   — la fiche d'une commande : « Se fournit chez », une case décochée, le mot « pas comme son chemin » ;
- *   — la notification de la case : « … pour cette commande seule », « Annuler » et « Faire pareil pour les N autres
+ *   — la notification de la case : « NORD · Économie seule … », « Annuler » et « Faire pareil pour les N autres
  *     commandes de … » ;
  *   — la notification « pour toutes » : combien de commandes ont changé, avec « Annuler » ;
  *   — « Chemins » : sans entrée « Fournisseurs », la ligne « Fournisseurs de ce chemin » et son lien vers la fiche.
@@ -88,7 +88,8 @@ const net=t=>String(t||'').replace(/[  ]/g,' ').replace(/\s+/g,' ').trim();
 
     /* ---- la notification de la case --------------------------------------------------------------------------- */
     const n1=page.locator('#notifs .notif[data-cle="cases"]');
-    assert.match(net(await n1.locator('.notif-texte').innerText()),/pour cette commande seule\.$/,V+'la notification le dit');
+    // Évolution 46 (a) : moins de 12 mots ; « seule » dit que le choix ne vaut que pour cette commande.
+    assert.match(net(await n1.locator('.notif-texte').innerText()),/^NORD · Économie seule ne se fournit plus chez /,V+'la notification le dit');
     const pareil=net(await n1.locator('[data-cf-pareil]').innerText());
     assert.match(pareil,new RegExp('^Faire pareil pour les \\d+ autres commandes de '+noms.prepa+'$'),V+pareil);
     assert.equal(await n1.locator('[data-cf-pareil]').isVisible(),true,V+'le lien se voit en entier');
@@ -105,7 +106,7 @@ const net=t=>String(t||'').replace(/[  ]/g,' ').replace(/\s+/g,' ').trim();
     await fiche.locator('tr[data-cf-etape="prepa"] input[data-cf-fournisseur="magasin"]').click();await attendre(700);   // décoche
     await page.locator('#notifs .notif[data-cle="cases"] [data-cf-pareil]').click();await attendre(800);
     const n2=net(await page.locator('#notifs .notif[data-cle="cases"] .notif-texte').innerText());
-    assert.match(n2,new RegExp('^\\d+ commandes de « '+noms.prepa+' » ont changé : elles ne se fournissent plus chez « '+noms.magasin+' »\\.$'),V+n2);
+    assert.match(n2,new RegExp('^\\d+ commandes de « '+noms.prepa+' » ne se fournissent plus chez « '+noms.magasin+' »\\.$'),V+n2);   // moins de 12 mots (évolution 46 a)
     assert.equal(await page.locator('#notifs .notif[data-cle="cases"] .notif-annuler').count(),1,V+'avec « Annuler »');
     await capturer('notification-pour-toutes',true);
     // Défait : la journée revient à son départ, pour « Chemins ».

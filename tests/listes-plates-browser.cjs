@@ -75,7 +75,9 @@ const LISTE=sel=>{const l=document.querySelector(sel),R=l.getBoundingClientRect(
    for(let i=1;i<rangs.length;i++)if(rangs[i].suit)assert.ok(Math.abs(rangs[i].haut-rangs[i-1].bas)<=0.6,nom+' : « '+rangs[i].nom+' » touche la rangée d’avant ('+rangs[i-1].bas+' → '+rangs[i].haut+')');
    if(id==='mu-services'){
     assert.ok(rangs.filter(r=>/\b/.test(r.nom)&&r.pastille).length>=min,nom+' : chaque service garde sa pastille d’état');
-    assert.deepEqual([...new Set(rangs.map(r=>r.hauteur))].filter(h=>h!==59&&h!==78),[],nom+' : la hauteur des rangées est celle d’avant (59 px ; 78 px avec une chaîne) — '+rangs.map(r=>r.hauteur).join(' '));
+    // Évolution 46 (c) : la mention « Prépa + Montage, d’un bloc » va à la ligne plutôt que d'être coupée (98 px sur deux lignes).
+    assert.deepEqual([...new Set(rangs.map(r=>r.hauteur))].filter(h=>h!==59&&h!==78&&h!==98),[],nom+' : la hauteur des rangées est celle d’avant (59 px ; 78 px avec une chaîne, 98 px quand sa mention va à la ligne) — '+rangs.map(r=>r.hauteur).join(' '));
+    assert.ok(rangs.every(r=>r.hauteur===59||r.chaine),nom+' : seule une rangée avec une chaîne est plus haute — '+rangs.map(r=>r.nom+' '+r.hauteur).join(', '));
    }
    if(id==='rg-simulation')assert.deepEqual([...new Set(rangs.map(r=>r.hauteur))],[35],nom+' : toutes les rangées à 35 px, la choisie comprise — '+rangs.map(r=>r.hauteur).join(' '));
    // Choisir une autre rangée : le fond et le trait la suivent.

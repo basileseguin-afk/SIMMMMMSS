@@ -695,7 +695,7 @@
           if (P.arcsDuParcours(t).some(a => a.from === de && a.to === vers)) return u.nom(de) + ' livre déjà ' + u.nom(vers) + '.';
           if (PC.creeBoucle(t, de, vers)) return 'Impossible : ' + u.nom(vers) + ' livre déjà ' + u.nom(de) + ' (directement ou par d’autres services).';
           // Un fournisseur qui reçoit d'un autre service n'en est plus un : la page le dit.
-          const devient = u.estFournisseur(vers) ? ' ' + u.nom(vers) + ' reçoit maintenant d’un autre service : ce n’est plus un fournisseur, mais une étape comme les autres.' : '';
+          const devient = u.estFournisseur(vers) ? ' ' + u.nom(vers) + ' n’est plus un fournisseur.' : '';
           u.changerFlux(y => { y.liens.push({ de, vers }); }, u.nom(de) + ' livre maintenant ' + u.nom(vers) + ', dans « ' + t.nom + ' ».' + devient);
           return '';
         },
@@ -721,12 +721,12 @@
       const p = this.cheminChoisi();
       if (v === '+' && p && !this.at.state.ateliers.some(a => a.service === service)) return this.at.changer(() => {
         PC.donnerCases(this.at.state, cmd, p, [service], s => this.nom(s), classes);
-      }, 'Équipe créée à l’étape ' + nom + ' : réglez son heure et ses personnes dans sa fiche (son nom y mène).');
+      }, 'Équipe créée à l’étape ' + nom + ' : à régler dans sa fiche.');
       if (v === '+') return this.at.changer(() => {
         const st = this.at.state, cree = PC.nouvelleEquipe(st, service, nom, [], classes);
         cree.nom = PC.nomLibre(st, nom + ' ' + lib);
         PC.affecter(st, service, [cmd], cree.id, classes);
-      }, 'Équipe créée pour ' + lib + ' : réglez son heure et ses personnes dans sa fiche (son nom y mène).');
+      }, 'Équipe créée pour ' + lib + ' : à régler dans sa fiche.');
       const a = (this.etat.ateliers || []).find(e => e.id === v);
       return this.at.changer(() => { PC.affecter(this.at.state, service, [cmd], v, classes); },
         lib + ' rejoint l’équipe « ' + (a ? a.nom : '') + ' », à la suite de ses commandes.');
@@ -747,7 +747,7 @@
           st.parcours = st.parcours.filter(y => y.id !== p.id);
           for (const c of Object.keys(st.parcoursCabine || {})) if (st.parcoursCabine[c] === p.id) delete st.parcoursCabine[c];
           for (const c of Object.keys(st.parcoursClasse || {})) if (st.parcoursClasse[c] === p.id) delete st.parcoursClasse[c];
-        }, 'Chemin « ' + p.nom + ' » supprimé' + (cmd ? ' : ' + PC.etiquette(cmd) + ' suit de nouveau le chemin de sa classe.' : '.'));
+        }, 'Chemin « ' + p.nom + ' » supprimé' + (cmd ? ' : ' + PC.etiquette(cmd) + ' reprend le chemin de sa classe.' : '.'));
         this.fluxChoisi = null; return this.rendreFlux();
       }
     }
@@ -828,7 +828,7 @@
         }
         if (el.dataset.muFluxAjout !== undefined && el.value) {
           const s = el.value, o = this.options();
-          return void this.changerFlux(y => { PC.insererService(st, y, s, o); }, this.nom(s) + ' entre dans « ' + p.nom + ' », à sa place ; ajustez les flèches si besoin.');
+          return void this.changerFlux(y => { PC.insererService(st, y, s, o); }, this.nom(s) + ' entre dans « ' + p.nom + ' », à sa place.');
         }
       });
       // « Créer » (PROMPT 45c e) : unite.js crée le chemin et le choisit ; la fiche du nouveau chemin vient à la place des

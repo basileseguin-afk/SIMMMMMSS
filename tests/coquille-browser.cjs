@@ -57,7 +57,9 @@ const VolsExemple=require('./vols-exemple.cjs');
    // à un clic de plus, par ses onglets internes. « Terminer » ramène du plan à la page d'avant.
    if(v1){
     const entrees=await page.evaluate(()=>OrlyOnglets.entrees().filter(o=>!OrlyOnglets.partieDe(o.id).bas).map(o=>({cle:o.groupe?'groupe:'+o.groupe:o.id,
-      titre:o.groupe?o.nom:OrlyOnglets.page(o.id).nom,espace:OrlyOnglets.partieDe(o.id).nom,pages:o.groupe?o.pages:[o.id]})));
+      titre:o.groupe?o.nom:OrlyOnglets.page(o.id).nom,pages:o.groupe?o.pages:[o.id],
+      // Le fil d'Ariane dit le groupe du menu (évolution 46 e), pas la partie.
+      espace:(OrlyOnglets.BLOCS.find(b=>b.id===OrlyOnglets.partieDe(o.id).bloc)||OrlyOnglets.partieDe(o.id)).nom})));
     // (Évolution 23 a : « Plan » n'est plus au menu — onze entrées dans les deux blocs, contre douze. Évolution 26 c :
     // « Commandes » — douze.)
     // (Évolution 32 : « Calage » — treize.)
@@ -119,7 +121,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    // La partie, dans le fil d'Ariane, mène à sa première page.
    await nav.aller(page,'at-recap');
    await page.locator('#ariane-partie').click();await attendre();
-   assert.equal(await actif(),'mu-services',V+'l’espace (v1), la partie (v2) mène à sa première page');
+   // (Évolution 46 e : en v1, le fil nomme le groupe du menu, « Régler », qui mène à sa première page, « Commandes ».)
+   assert.equal(await actif(),v1?'mu-commandes':'mu-services',V+'le groupe du menu (v1), la partie (v2) mène à sa première page');
    // Au clavier, les entrées se suivent en colonne : bas et haut, le focus suit.
    await page.locator('#sous-onglets [data-sous-onglet=mu-services]').focus();await page.keyboard.press('ArrowDown');await attendre();
    if(v1){

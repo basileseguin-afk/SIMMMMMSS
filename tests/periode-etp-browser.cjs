@@ -73,7 +73,7 @@ async function avecCalage(page, U, bilan) {
   const E = await page.evaluate(() => { const n = s => String(s || '').replace(/\s+/g, ' ').trim();
     return { ligne: n(document.querySelector('#pv-periode .pv-ch-cale').textContent), legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(s => n(s.textContent)),
       nom: document.querySelector('#pv-periode svg.pvg-personnes').getAttribute('aria-label') }; });
-  assert.match(E.ligne, new RegExp('^d’après les heures réelles : \\d+ ETP \\((\\d+ à \\d+|chaque jour)\\)(, calage partiel)?$'), U + 'la seconde ligne, en ETP : ' + E.ligne);
+  assert.match(E.ligne, /^d’après les heures réelles : \d+ ETP(, calage partiel)?$/, U + 'la seconde ligne, en ETP, sans plage (évolution 46 b) : ' + E.ligne);
   assert.ok(mots(E.ligne) < 12, U + 'la seconde ligne, sous 12 mots l’unité comprise : ' + mots(E.ligne));
   assert.ok(E.legende.includes('d’après les heures réelles (ETP)'), U + 'la légende de la courbe des personnes : ' + E.legende.join(' | '));
   assert.match(E.nom, / ; d’après les heures réelles, \d+ ETP en moyenne, fourchette/, U + 'le nom de la courbe des personnes');

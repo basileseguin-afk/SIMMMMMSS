@@ -84,7 +84,10 @@ const VolsExemple=require('./vols-exemple.cjs');
    const notif=page.locator('#notifs .notif').last();
    // La notification met des espaces insécables avant « : » et dans les guillemets.
    const texte=async l=>(await l.innerText()).replace(/\u00a0/g,' ');
-   assert.match(await texte(notif.locator('.notif-texte')),/« Plonge matin » ajoutée, de \d\d:\d\d à \d\d:\d\d : elle lave comme « Plonge » \(mêmes tunnels, mêmes temps par vol\)/);
+   assert.match(await texte(notif.locator('.notif-texte')),version==='v1'
+     // Évolution 46 (a) : la version 1 le dit en moins de 12 mots ; la version 2, gelée, garde sa phrase.
+     ?/^« Plonge matin » ajoutée, de \d\d:\d\d à \d\d:\d\d : comme « Plonge », mêmes tunnels\.$/
+     :/« Plonge matin » ajoutée, de \d\d:\d\d à \d\d:\d\d : elle lave comme « Plonge » \(mêmes tunnels, mêmes temps par vol\)/);
    assert.equal(await notif.locator('.notif-annuler').count(),1,V+'avec « Annuler »');
    // (v1, PROMPT 45c d : la note, longue, est derrière le « ? » de la page : nav.note la lit.)
    assert.match(await nav.note(page,page.locator(`[data-at="${a.id}"] .at-relais`)),/Les tunnels du même nom que ceux de « Plonge » sont les mêmes machines/);

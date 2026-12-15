@@ -470,7 +470,7 @@
           if (m.dataset.mode === 'compagnie') this.etat.detail[m.dataset.service] = 'compagnie';
           else delete this.etat.detail[m.dataset.service];
         }, m.dataset.mode === 'compagnie'
-          ? 'Saisie par compagnie × classe : une ligne par compagnie, une colonne par classe.'
+          ? 'Saisie par compagnie × classe.'
           : 'Saisie par classe : les valeurs propres à une compagnie sont conservées.');
         const p = e.target.closest('[data-rg-action="propre-retirer"]');
         if (p) return this.changer(() => { delete this.etat.bareme[p.dataset.service][p.dataset.cle]; },
@@ -926,7 +926,7 @@
           routes: this.a.routes ? this.a.routes(classes) : new Map(),
           sansBareme: new Set(this.a.sansBareme ? this.a.sansBareme() : []) }));
       T.telecharger('ory-bareme-' + new Date().toISOString().slice(0, 10) + '.xlsx', octets);
-      this.rendre('Temps par vol exportés : remplissez la colonne « Heures par vol », puis « Importer ».');
+      this.rendre('Temps par vol exportés : remplissez « Heures par vol », puis « Importer ».');
     }
 
     async importer(e) {
@@ -952,7 +952,7 @@
         }
         const n = Object.values(lu.bareme).reduce((k, t) => k + Object.keys(t).length, 0);
         this.converti = false;
-        this.changer(() => { this.etat = lu; }, 'Temps par vol importés : ' + n + (n > 1 ? ' valeurs' : ' valeur') + ', à la place des temps par vol en place.');
+        this.changer(() => { this.etat = lu; }, 'Temps par vol importés : ' + n + (n > 1 ? ' valeurs' : ' valeur') + ', à la place des précédents.');
       } catch (err) {
         this.rendre('Import refusé — ' + err.message + '\nLes temps par vol en place sont conservés.');
       } finally { e.target.value = ''; }

@@ -49,12 +49,9 @@
       <p class="pv-ch-contexte">${esc(contexte)}</p>${plus}</div>`;
   /** « de 3 à 5 », « chaque jour » : la plage d'une suite de personnes ({ min, max }). */
   const plage = p => (p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max);
-  /** « 3 à 5 », « chaque jour » : la même plage, sans « de », pour la seconde ligne du premier chiffre (évolution 44 b 3). */
-  const plageCourte = p => (p.min === p.max ? 'chaque jour' : p.min + ' à ' + p.max);
   /**
    * Un calage qui ne couvre qu'une partie des services (RETOUCHE 51.1 a 6) le dit, et la seconde ligne reste sous 12 mots
-   * (la règle 8 compte une phrase longue dès 12 ; « d'après les heures réelles : 3 ETP (3 à 5) » en a 9, l'unité comprise,
-   * évolution 44 b 3) : « calage partiel » ; au survol, le compte et les services qui manquent, trois au plus (évolution 44
+   * (la règle 8 compte une phrase longue dès 12, évolution 44 b 3) : « calage partiel » ; au survol, le compte et les services qui manquent, trois au plus (évolution 44
    * d) : « Le calage couvre 2 services sur 10 ; aucun de ses groupes ne relie A, B, C et 5 autres. ». `c` :
    * PL.couverture(…) ; rien s'il les couvre tous.
    */
@@ -62,12 +59,12 @@
   const surTout = c => (c && c.partiel ? ' title="' + esc('Le calage couvre ' + (c.couverts ? pluriel(c.couverts, 'service', 'services') : 'aucun service') + ' sur ' + nombre(c.total, 0)
     + (c.manquent && c.manquent.length ? ' ; aucun de ses groupes ne relie ' + PL().manquentEnMots(c.manquent) : '') + '.') + '"' : '');
   /**
-   * La seconde ligne du premier chiffre, avec un calage utilisé (RETOUCHE 51.1 a 2) : « d'après les heures réelles : 3 ETP
-   * (3 à 5) », en ETP comme tout nombre du calage (évolution 44 b), et sa couverture si elle est partielle ; sa marque est
-   * celle du prévu calé.
+   * La seconde ligne du premier chiffre, avec un calage utilisé (RETOUCHE 51.1 a 2) : « d'après les heures réelles : 3 ETP »,
+   * en ETP comme tout nombre du calage (évolution 44 b), et sa couverture si elle est partielle ; sa marque est celle du
+   * prévu calé. Sans plage : la fourchette du calage ne se lit que dans la bulle d'un jour, « (fourchette 3 à 5) »
+   * (évolution 46 b).
    */
-  const ligneDuCale = (k, c) => `<p class="pv-ch-cale"${surTout(c)}><span class="pv-marque pv-m-cale" aria-hidden="true"></span>d’après les heures réelles : <b>${nombre(k.moyenne, 0)}</b> ETP
-      (${esc(plageCourte(k))})${esc(partiel(c))}</p>`;
+  const ligneDuCale = (k, c) => `<p class="pv-ch-cale"${surTout(c)}><span class="pv-marque pv-m-cale" aria-hidden="true"></span>d’après les heures réelles : <b>${nombre(k.moyenne, 0)}</b> ETP${esc(partiel(c))}</p>`;
 
   /**
    * Les quatre chiffres (évolution 39 c 1) : « Personnes par jour », « Jour le plus chargé », « Heures sup », « Commandes en

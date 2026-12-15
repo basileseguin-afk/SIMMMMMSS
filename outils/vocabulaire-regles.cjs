@@ -100,7 +100,34 @@ const parFichier = {
     [' à la chaîne</span>', ', d’un bloc</span>'],
     [' à la chaîne · ', ', d’un bloc · '],
     ['Chemins › Flux de production', 'L’unité › Chemins'],
-    ['Ouvrir les flux de production', 'Ouvrir les chemins de production']
+    ['Ouvrir les flux de production', 'Ouvrir les chemins de production'],
+    // Évolution 46 (a) : une notification fait moins de 12 mots ; elle dit ce qui vient de se passer, et l'effet qu'on ne
+    // voit pas sur la page ; ce qu'il reste à faire, la page le montre (la fiche ouverte, un champ « à saisir »).
+    ['= (ses ', ', la première de ses '],
+    ['= équipes n’en font plus qu’une, la première)', ' équipes'],
+    ['. Donnez ses personnes et son heure, puis cochez ses compagnies.', '.'],
+    [' relié au handling dans ses chemins : donnez ses heures par vol, puis cochez les compagnies dans ses équipes.', ' relié au handling dans ses chemins.'],
+    [' Ce que ses équipes préparaient est effacé : leur grille change de colonnes.', ' Ce que préparaient ses équipes est effacé.'],
+    ['Équipe ajoutée : donnez son heure et ses personnes, puis cochez ce qu’elle prépare.', 'Équipe ajoutée.'],
+    ['= : elle lave comme « ', ' : comme « '],
+    ['= » (mêmes tunnels, ', ' », '],
+    ['=mêmes temps par vol', 'mêmes tunnels'],
+    ['=mêmes débits', 'mêmes tunnels'],
+    ['=). Réglez son heure et son effectif.', '.'],
+    [' », à sa place (d’après les autres chemins) ; ouvrez-le pour ajuster les flèches.', ' », à sa place.'],
+    ['. Chaque classe a son flux ; « Annuler » revient en arrière.', '. Chaque classe a son flux.'],
+    [' reprennent le flux de leur classe.', ' reprennent celui de leur classe.'],
+    [' sort du flux : ceux qui le livraient livrent ceux qu’il livrait.', ' sort du flux : ses voisins se livrent directement.'],
+    [' ne suivent plus aucun flux : ouvrez celui qu’elles doivent suivre (à gauche) et cochez « ', ' ne suivent plus aucun flux : cochez « '],
+    [' suit de nouveau le flux de sa classe.', ' reprend le flux de sa classe.'],
+    ['= C’était le chemin à part de ', ' Chemin partagé avec '],
+    [' : c’est maintenant un flux partagé, le modifier change pour les deux.', '.'],
+    [' », à sa place ; ajustez les flèches si besoin.', ' », à sa place.'],
+    [', à sa place : ses commandes se cochent maintenant ici.', ', à sa place.'],
+    ['Équipe hors tunnel ajoutée : donnez son heure, puis ses personnes ou ses heures par vol.', 'Équipe hors tunnel ajoutée.'],
+    ['rangé à côté de lui dans ', 'à côté dans '],
+    ['les chemins qui ont les deux l’ont déjà à côté', 'déjà à côté'],
+    [' ; l’étape d’après attend les deux. « Annuler » revient en arrière.', '.']
   ],
   'parcours.js': [
     ['une <b>case</b> : l’équipe qui y fait ce travail', 'une <b>équipe</b> : celle qui y fait ce travail'],
@@ -114,7 +141,27 @@ const parFichier = {
     ['aria-label="Fermer la case"', 'aria-label="Fermer"'],
     // Évolution 45 (c) : « + Prépa, d’un bloc » ; le champ de la fiche d'une équipe est « Fait aussi l’étape d’avant ? ».
     ['= à la chaîne', ', d’un bloc'],
-    ['décochez « à la chaîne » dans cette case.', 'choisissez « Non » à « Fait aussi l’étape d’avant ? » dans cette équipe.']
+    ['décochez « à la chaîne » dans cette case.', 'choisissez « Non » à « Fait aussi l’étape d’avant ? » dans cette équipe.'],
+    // Évolution 46 (a) : une notification fait moins de 12 mots (voir unite.js).
+    ['=C’est le flux « ', '« '],
+    [' », partagé : « Modifier ce flux » (pour toutes ses commandes) ou « lui faire sa variante ».', ' » est partagé : « Modifier ce flux » ou « lui faire sa variante ».'],
+    [' » : modifiez-la ici, elle ne touche qu’elle.', ' », pour elle seule.'],
+    ['Modèle créé : ajoutez ses services, puis reliez-les. Il sert aux commandes sans chemin des classes qui le choisissent.', 'Modèle créé : il sert aux commandes sans chemin de ses classes.'],
+    [' créé : chaque service a sa case. Cliquez un service pour régler la sienne (personnes, heure, heures de travail).', ' créé : chaque service a sa case.'],
+    [' créé, dans les mêmes cases que ', ' créé, dans les cases de '],
+    [', à la suite). Réglez-les en cliquant les services.', ').'],
+    [', dans les mêmes cases, à la suite de ', ', dans les cases de '],
+    [' supprimé : les cases qui ne préparaient qu’elle partent avec lui ; elle suit de nouveau le modèle de sa classe.', ' et ses cases propres supprimés ; retour au modèle.'],
+    [' » supprimé : les commandes sans chemin qui le suivaient retombent sur les liens de l’unité.', ' » supprimé : ses commandes retombent sur les liens de l’unité.'],
+    [' : sa case est partagée par toutes les commandes.', ' : sa case sert toutes les commandes.'],
+    [' quitte ce chemin, avec ses liens', ' quitte ce chemin'],
+    ['= et la case de ', ', avec la case de '],
+    ['=. Vous pouvez annuler.', '.'],
+    [' suit de nouveau le flux de sa classe.', ' reprend le flux de sa classe.'],
+    ['= C’était le chemin à part de ', ' Chemin partagé avec '],
+    [' : c’est maintenant un flux partagé, le modifier change pour les deux.', '.'],
+    [' ajouté au chemin, avec sa case : tirez un trait depuis ou vers lui, cliquez-le pour régler sa case.', ' ajouté au chemin, avec sa case.'],
+    [' », à la suite de ses commandes. Changez l’ordre dans la case si besoin.', ' », à la suite de ses commandes.']
   ],
   'reglages.js': [
     ['Changer une case donne à cette compagnie × classe sa valeur propre', 'Changer une cellule donne à cette compagnie × classe sa valeur propre'],
@@ -138,14 +185,17 @@ const parFichier = {
     ['Barème exporté : remplissez', 'Temps par vol exportés : remplissez'],
     ['Fichier de barème attendu', 'Fichier de temps par vol attendu'],
     ['Barème importé :', 'Temps par vol importés :'],
-    [', à la place du barème en place.', ', à la place des temps par vol en place.'],
+    [', à la place du barème en place.', ', à la place des précédents.'],
     ['Le barème en place est conservé.', 'Les temps par vol en place sont conservés.'],
     ['Heures de travail exportées', 'Temps par vol exportés'],
     ['Heures de travail lues', 'Temps par vol lus'],
     ['Heures de travail importées', 'Temps par vol importés'],
     ['Les heures de travail en place sont conservées.', 'Les temps par vol en place sont conservés.'],
     ['Toutes les heures de travail, d’un coup d’œil', 'Tous les temps par vol, d’un coup d’œil'],
-    ['Robot : des plateaux à un débit, pas des heures de travail', 'Robot : des plateaux à un débit, pas des temps par vol']
+    ['Robot : des plateaux à un débit, pas des heures de travail', 'Robot : des plateaux à un débit, pas des temps par vol'],
+    // Évolution 46 (a) : une notification fait moins de 12 mots ; la page montre la grille qui vient de changer.
+    ['Saisie par compagnie × classe : une ligne par compagnie, une colonne par classe.', 'Saisie par compagnie × classe.'],
+    [' la colonne « Heures par vol », puis « Importer ».', ' « Heures par vol », puis « Importer ».']
   ],
   'temps.js': [
     ['« Les cases › + Case hors chemin »', '« Équipes une par une › + Équipe hors chemin »'],
@@ -161,14 +211,26 @@ const parFichier = {
     ['une seconde salle d’atelier', 'une seconde salle d’un service'],
     ['dans l’onglet « Ateliers »', 'dans « Équipes »'],
     ['Elle apparaît dans les chemins, les cases et Équipes', 'Elle apparaît dans les chemins et dans Équipes'],
-    ['ni dans les chemins ni dans les cases', 'ni dans les chemins ni dans Équipes']
+    ['ni dans les chemins ni dans les cases', 'ni dans les chemins ni dans Équipes'],
+    // Évolution 46 (a) : une notification fait moins de 12 mots.
+    ['Choisissez une zone, ou dessinez-en une nouvelle : un local, ou une zone de production rattachée à un service.', 'Choisissez une zone, ou dessinez-en une nouvelle.'],
+    ['Glissez la zone ou une poignée. Double-cliquez son nom dans la liste pour zoomer.', 'Zone choisie : glissez-la, ou une poignée.'],
+    ['Un service du plan d’origine ne se supprime pas : retirez-le de l’unité depuis Équipes › Services et équipes (on peut l’y remettre).', 'Service du plan d’origine : retirez-le dans « Services et équipes ».']
   ],
   'flow-center.js': [
     ['Créez des ateliers de travail', 'Créez des équipes'],
     ['le graphe ne porte donc aucun parcours', 'le graphe ne porte donc aucun chemin'],
     // Évolution 45 (c) : « d’un bloc » (ce module ne prend pas les règles générales).
     ['à la chaîne → ', 'd’un bloc → '],
-    [' à la chaîne · ', ', d’un bloc · ']
+    [' à la chaîne · ', ', d’un bloc · '],
+    // Évolution 46 (a) : une notification fait moins de 12 mots ; la liste montre les emplacements absents.
+    ['Flux et règles humaines exportés. Les emplacements sont référencés par leurs identifiants du plan.', 'Flux et règles humaines exportés.'],
+    ['Flux importés, à la place des précédents. Les emplacements absents sont signalés dans la liste.', 'Flux importés, à la place des précédents.']
+  ],
+  // Évolution 46 (a) : notifications.js, commun avec la version 2, prend une copie pour sa phrase de plus de 12 mots ; seule
+  // cette règle s'y applique (pas les règles générales).
+  'notifications.js': [
+    ['Plus rien à annuler ici : d’autres modifications ont suivi. Annuler, en haut, les reprend une à une.', 'Plus rien à annuler ici : d’autres modifications ont suivi.']
   ],
   // « Comparer deux essais » : le total des heures travaillées dans la journée n'est pas un temps par vol.
   'comparaison.js': [
@@ -243,7 +305,7 @@ const brutes = {
 };
 
 // Le registre des problèmes (problemes.js) n'en est plus : la version 1 a le sien, avis.js, en trois niveaux (évolution 19 d).
-const communs = ['unite.js', 'parcours.js', 'reglages.js', 'echanges.js', 'flow-center.js', 'plan-editor.js', 'temps.js', 'comparaison.js', 'simulation.js'];
-const sansGenerales = ['flow-center.js'];
+const communs = ['unite.js', 'parcours.js', 'reglages.js', 'echanges.js', 'flow-center.js', 'plan-editor.js', 'temps.js', 'comparaison.js', 'simulation.js', 'notifications.js'];
+const sansGenerales = ['flow-center.js', 'notifications.js'];
 
 module.exports = { communs, sansGenerales, brutes, parFichier, generales, mot, groupe };

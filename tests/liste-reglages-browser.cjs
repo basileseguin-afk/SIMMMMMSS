@@ -101,8 +101,8 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   assert.deepEqual(faite.find(c=>c.nom==='SOLO'),{nom:'SOLO',classes:['BC']},'une compagnie que seuls les réglages nomment');
   for(const nom of EXEMPLE)assert.equal(faite.some(c=>c.nom===nom),false,nom+' : seul le programme d’exemple la porte');
   assert.deepEqual(faite.find(c=>c.nom==='EST').classes,['YC','CREW'],'la classe retirée n’y est pas');
-  assert.match(await page.locator('.notifs .notif').filter({hasText:'Votre liste des compagnies est faite'}).last().textContent(),
-    /8 compagnies, 20 commandes\. Dans les vols d’exemple, seules ses commandes comptent\./);
+  assert.match(await page.locator('.notifs .notif').filter({hasText:'Liste faite :'}).last().textContent(),
+    /8 compagnies, 20 commandes\. Vols d’exemple\s: seules elles comptent\./);
   assert.equal((await lePoint()).n,0,'le point s’en va');
   assert.equal(await page.locator('#btn-annuler').isDisabled(),false);
   await page.locator('#btn-annuler').click();await attendre(700);
@@ -115,7 +115,7 @@ const POINT='#mu-pas [data-ct-niveau=information] .ct-point';
   const sansListe=await exporter('avant.json');
   assert.equal((await lePoint()).titre,'Votre liste des compagnies n’est pas encore faite : 10 compagnies trouvées dans vos réglages.');
   await (await lePoint()).locator.locator('[data-ct-action=faire-liste]').click();await attendre(700);
-  assert.match(await page.locator('.notifs .notif').filter({hasText:'Votre liste des compagnies est faite'}).last().textContent(),/Le résultat ne change pas\./);
+  assert.match(await page.locator('.notifs .notif').filter({hasText:'Liste faite :'}).last().textContent(),/Le résultat ne change pas\./);
   const apres=await liste(),vols=UI.parseFlights(CSV,{eta:true,spmlParCabine:true,date:true});
   for(const c of apres){
     const r=REGLAGES.find(x=>x.nom===c.nom);

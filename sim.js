@@ -267,7 +267,7 @@ function enregistrerVols() {
   direVolsCharges();
   if (r.ok) { if (window.OrlyNotif) OrlyNotif.fermer('vols-non-enregistres'); return; }
   OrlyVolsEnregistres.retirer(localStorage, CLE_VOLS);
-  toast('Ces vols ne sont pas enregistrés : ils seront perdus à la fermeture. Exportez une sauvegarde.', { cle: 'vols-non-enregistres', ton: 'retard', annulable: false });
+  toast('Vols non enregistrés, perdus à la fermeture : exportez une sauvegarde.', { cle: 'vols-non-enregistres', ton: 'retard', annulable: false });
 }
 /* L'historique des vols : ce qui était en place avant chaque pas (l'entrée, d'où venaient les vols, le jour affiché). */
 const PAS_DE_VOLS_GARDES = 10;
@@ -302,7 +302,8 @@ function relireLExport() {
   try { Sim.dataCourante = programmeDeLEntree(entreeVols); erreurVols = null; }
   catch (err) {
     erreurVols = 'Avec ces règles d’import, les vols enregistrés ne se lisent plus : ' + err.message + ' Les vols affichés sont ceux d’avant ce changement.';
-    toast(erreurVols);
+    // La page dit la raison (`erreurVols`) ; la notification, en moins de 12 mots (évolution 46 a), ce qui vient d'arriver.
+    toast('Vols enregistrés illisibles avec ces règles : ceux d’avant restent.');
   }
 }
 /** « Retirer les vols » : 0 vol ; ↶ les rend. Rien ne charge les vols d'exemple à leur place. */
@@ -599,7 +600,7 @@ function actionService(action,id){
     // là où on le voit (un service du plan d'origine se retire, et se remet).
     const z=Sim.editor.state.zones.find(v=>v.id===id);if(!z)return;
     Promise.resolve(z.kind==='service'?Sim.editor.retirer(id,true):Sim.editor.supprimer(id)).then(fait=>{
-      if(fait)toast('« '+nomLisible(z.nom)+' » supprimé'+(z.kind==='service'?' : on peut le remettre depuis le bas de la liste, dans L’unité › Services et équipes.':'.'),{parDefaut:true});
+      if(fait)toast('« '+nomLisible(z.nom)+' » supprimé'+(z.kind==='service'?' : il se remet depuis « Services et équipes ».':'.'),{parDefaut:true});
       renderServices();});
   }
 }
@@ -672,7 +673,7 @@ function initServices(){
     if(rp){const sel=box.querySelector('[data-svc-vers="'+CSS.escape(rp.dataset.svcRemplacer)+'"]');if(sel&&sel.value)effacerService(rp.dataset.svcRemplacer,sel.value);return;}
     const cv=e.target.closest('[data-svc-convertir]');
     if(cv){const id=cv.dataset.svcConvertir,sel=box.querySelector('[data-svc-parent="'+CSS.escape(id)+'"]');
-      if(Sim.editor.convertir(id,sel?sel.value:null)){toast('« '+Sim.editor.state.zones.find(z=>z.id===id).nom+' » est maintenant un service : il apparaît dans les chemins et les équipes.');renderServices();}
+      if(Sim.editor.convertir(id,sel?sel.value:null)){toast('« '+Sim.editor.state.zones.find(z=>z.id===id).nom+' » est maintenant un service, dans les chemins et les équipes.');renderServices();}
       return;}
     const ra=e.target.closest('[data-svc-rattacher]');
     if(ra){const id=ra.dataset.svcRattacher,sel=box.querySelector('[data-svc-orpheline="'+CSS.escape(id)+'"]');
@@ -1304,8 +1305,8 @@ function completerCommande(id){
 function faireMaListe(){
   const at=Sim.ateliers;if(!at||at.compagnies||!window.OrlyCompagnies)return false;
   const liste=listeDesReglages(),n=liste.reduce((k,c)=>k+c.classes.length,0);
-  return at.changer(()=>{at.state.compagnies=liste;},'Votre liste des compagnies est faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
-    +n+(n>1?' commandes':' commande')+(programmeDExemple()?'. Dans les vols d’exemple, seules ses commandes comptent.':'. Le résultat ne change pas.'));
+  return at.changer(()=>{at.state.compagnies=liste;},'Liste faite : '+liste.length+(liste.length>1?' compagnies, ':' compagnie, ')
+    +n+(n>1?' commandes':' commande')+(programmeDExemple()?'. Vols d’exemple : seules elles comptent.':'. Le résultat ne change pas.'));
 }
 /* Le dernier réglage changé, et son heure (évolution 22 d) : « Contrôles » le dit. Un historique qui avance (les équipes et
  * les chemins, les temps par vol, les liens, le plan) est un réglage changé ; ce que la page annonce dans le même geste dit
@@ -1508,8 +1509,8 @@ function cheminDeLaCommande(cmd,pid){
   if(!at||!PC||lectureSeule)return 'Paramétrage verrouillé.';
   const q=(at.state.parcours||[]).find(x=>x.id===pid),avec=q&&!q.type?PC.commandeDu(at.state,q.id):null;
   at.changer(()=>{PC.choisirChemin(at.state,cmd,pid);},
-    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' suit de nouveau le chemin de sa classe.')
-    +(avec&&avec!==cmd?' C’était le chemin à part de '+PC.etiquette(avec)+' : c’est maintenant un chemin partagé, le modifier change pour les deux.':''));
+    PC.etiquette(cmd)+(q?' suit maintenant « '+q.nom+' ».':' reprend le chemin de sa classe.')
+    +(avec&&avec!==cmd?' Chemin partagé avec '+PC.etiquette(avec)+'.':''));
   return '';
 }
 /**
@@ -1525,7 +1526,7 @@ function fournisseurDeLaCommande(cmd,s,f,oui,ids){
   if(!F.reglerCommande(JSON.parse(JSON.stringify(at.state)),cmd,s,f,oui))return '';
   const noms=nomsDesServices(),nom=x=>noms[x]||x;
   at.changer(()=>{F.reglerCommande(at.state,cmd,s,f,oui);},
-    MoteurProduction.libelleClasse(cmd)+(oui?' se fournit chez « ':' ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' », pour cette commande seule.');
+    MoteurProduction.libelleClasse(cmd)+(oui?' seule se fournit chez « ':' seule ne se fournit plus chez « ')+nom(f)+' » à l’étape « '+nom(s)+' ».');
   const autres=F.commandesDe(at.state,s,ids||[]).filter(x=>x!==cmd),n=autres.length;
   const notif=n&&document.querySelector('#notifs .notif[data-cle="cases"]'),fermer=notif&&notif.querySelector('.notif-fermer');
   if(!fermer)return '';
@@ -1543,10 +1544,10 @@ function fournisseurPourToutes(s,f,oui,ids){
   if(!at||!F||!F.reglerPourToutes||lectureSeule)return 'Paramétrage verrouillé.';
   const noms=nomsDesServices(),nom=x=>noms[x]||x;
   const n=F.reglerPourToutes(JSON.parse(JSON.stringify(at.state)),s,f,oui,ids||[]).changees.length;
-  const qui=n>1?n+' commandes de « '+nom(s)+' » ont changé : elles':'1 commande de « '+nom(s)+' » a changé : elle';
+  const qui=n>1?n+' commandes de « '+nom(s)+' »':'1 commande de « '+nom(s)+' »',verbe=n>1?' se fournissent':' se fournit';
   at.changer(()=>{F.reglerPourToutes(at.state,s,f,oui,ids||[]);},
-    !n?'Aucune commande de « '+nom(s)+' » ne change : toutes '+(oui?'se fournissaient déjà':'ne se fournissaient déjà plus')+' chez « '+nom(f)+' ».'
-      :qui+(oui?' se fourni'+(n>1?'ssent':'t')+' maintenant chez « ':' ne se fourni'+(n>1?'ssent':'t')+' plus chez « ')+nom(f)+' ».');
+    !n?'Aucune commande de « '+nom(s)+' » ne change : c’était déjà fait.'
+      :qui+(oui?verbe+' maintenant chez « ':' ne'+verbe+' plus chez « ')+nom(f)+' ».');
   return '';
 }
 /** L'équipe d'une étape « à compléter » : le geste de « Chemins » (la commande rejoint l'équipe, à la suite de ses commandes). */
@@ -1561,7 +1562,7 @@ function copierUneCommande(source,cible){
   if(!at||!rg||!CF||lectureSeule)return 'Paramétrage verrouillé.';
   const r=CF.copier({etat:at.state,bareme:rg.etat.bareme,complet:rg.baremeComplet(),detail:rg.etat.detail},source,cible);
   if(JSON.stringify([r.bareme,r.detail])!==JSON.stringify([rg.etat.bareme,rg.etat.detail]))rg.changer(()=>{rg.etat.bareme=r.bareme;rg.etat.detail=r.detail;},'');
-  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' prend le chemin, les équipes et les temps par vol de '+P.libelleClasse(source)+'.');
+  at.changer(()=>{at.state=r.etat;},P.libelleClasse(cible)+' copie '+P.libelleClasse(source)+' : chemin, équipes, temps par vol.');
   return '';
 }
 /** Les commandes que montre « Commandes » : celles de la journée ; sans liste, sur le programme d'exemple, seulement celles
@@ -1715,6 +1716,15 @@ const pageFermee=id=>lectureSeule&&!!window.OrlyLectureSeule&&OrlyLectureSeule.f
 function partieAffichee(pg){
   const O=window.OrlyOnglets;if(!pg||!O)return null;
   return (lectureSeule&&pg.lisible&&O.PARTIES.find(p=>p.bloc==='lire'))||O.PARTIES.find(p=>p.id===pg.partie)||null;
+}
+/** Le groupe du menu d'une partie (évolution 46 e) : son bloc (« Lire », « Régler ») et la première page du bloc ; une
+ *  partie hors des blocs (« Fichiers ») est son propre groupe. Le fil d'Ariane, le surtitre et « Aller à… » ne nomment que
+ *  ce que le menu montre (décision du PROMPT 40.1) : pas « L'unité », « Simulation », qui ne sont pas au menu. */
+function groupeDuMenu(partie){
+  const O=window.OrlyOnglets;if(!partie||!O)return null;
+  const bloc=partie.bloc&&(O.BLOCS||[]).find(b=>b.id===partie.bloc);
+  if(!bloc)return {nom:partie.nom,premiere:O.pagesDe(partie.id)[0]||null};
+  return {nom:bloc.nom,premiere:O.PARTIES.filter(p=>p.bloc===bloc.id).flatMap(p=>O.pagesDe(p.id)).find(Boolean)||null};
 }
 /** On demande une page fermée, ou un geste verrouillé : la page le dit. */
 function direVerrou(id){
@@ -2085,28 +2095,29 @@ function allerPartie(p){
   if(p==='accueil'){showView('accueil');return;}
   if(Sim.onglets)Sim.onglets.ouvrir(p);
 }
-/* Où l'on est (refonte du 08/10) : le fil d'Ariane de la barre du haut — la
- * partie, qui mène à sa première page, puis le nom de la page — et, sous lui,
- * une phrase qui dit ce qu'on voit. Sur l'accueil, le titre suffit. */
+/* Où l'on est (refonte du 08/10) : le fil d'Ariane de la barre du haut — le
+ * groupe du menu (« Lire », « Régler », évolution 46 e), qui mène à sa première
+ * page, puis le nom de la page — et, sous lui, une phrase qui dit ce qu'on voit.
+ * Sur l'accueil, le titre suffit. */
 function afficherTitre(){
   const O=window.OrlyOnglets, accueil=activeView==='accueil', id=document.body.dataset.sous;
-  const pg=!accueil&&O&&id?O.page(id):null, partie=partieAffichee(pg);
+  const pg=!accueil&&O&&id?O.page(id):null, partie=partieAffichee(pg), groupe=groupeDuMenu(partie);
   // Une page d'un groupe (« Détails », évolution 15 c) : le groupe en titre ; ses onglets internes disent laquelle.
   // « En direct », ouverte à plat par son nom (évolution 23 a) : le titre le dit.
   const aPlat=!!pg&&pg.id==='j-plan'&&document.body.dataset.direct==='plat'&&O.PAR_NOM&&O.PAR_NOM['j-plan:plat'];
   const titre=aPlat?aPlat.nom:pg&&pg.groupe&&O.GROUPES?O.GROUPES[pg.groupe].nom:pg?pg.nom:'';
   document.getElementById('view-title').textContent=accueil?'Accueil':titre;
-  // Au-dessus de la page (15/10) : la partie en surtitre, le nom de la page en grand.
+  // Au-dessus de la page (15/10) : le groupe du menu en surtitre, comme le fil, le nom de la page en grand.
   const surtitre=document.getElementById('tete-partie'),grand=document.getElementById('tete-titre');
-  if(surtitre)surtitre.textContent=partie?partie.nom:'';
+  if(surtitre)surtitre.textContent=groupe?groupe.nom:'';
   if(grand)grand.textContent=titre;
   const lien=document.getElementById('ariane-partie'),sep=document.querySelector('#ariane .ariane-sep');
-  const premiere=partie?O.pagesDe(partie.id)[0]:null;
+  const premiere=groupe?groupe.premiere:null;
   if(lien){
     // Il ne répète pas un mot (correction 24 f) : « Fichiers », pas « Fichiers › Fichiers ».
-    const redit=!!premiere&&!accueil&&partie.nom===titre;
+    const redit=!!premiere&&!accueil&&groupe.nom===titre;
     lien.hidden=!premiere||redit;if(sep)sep.hidden=!premiere||redit;
-    if(premiere){lien.textContent=partie.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+partie.nom+' : '+premiere.nom;}
+    if(premiere){lien.textContent=groupe.nom;lien.dataset.page=premiere.id;lien.title='Aller à la première page de '+groupe.nom+' : '+premiere.nom;}
   }
   // « Période » (évolution 39 b) : sa phrase dit la période — « Mars 2031 : 31 journées de vols, du 01/03 au 31/03. »
   const phrase=pg&&pg.id==='j-periode'&&Sim.periode?Sim.periode.phrase():null;
@@ -2352,8 +2363,9 @@ function elementsPalette(){
   out.push({groupe:'Pages',nom:'Accueil',ico:'maison',mots:'guide commencer démarrer',faire:()=>{allerPartie('accueil');ici();}});
   // Une page d'un groupe se dit avec lui (« Détails › Commandes ») ; son ancien nom se cherche toujours (évolution 15 c).
   // Le nom court de son entrée au menu (« Retours ») et le nom de sa partie d'avant (« Résultats ») se cherchent aussi (évolution 22 a).
+  // À côté, le groupe du menu (« Lire », « Régler », évolution 46 e) ; le nom de sa partie (« L'unité ») se cherche encore.
   if(O)for(const p of O.PARTIES)for(const pg of O.pagesDe(p.id))if(pg)out.push({groupe:'Pages',nom:(pg.groupe&&O.GROUPES?O.GROUPES[pg.groupe].nom+' › ':'')+pg.nom,
-    indice:pageFermee(pg.id)?OrlyLectureSeule.MOT:(partieAffichee(pg)||p).nom,ico:pg.ico,mots:[pg.court,pg.ancien,p.ancien].filter(Boolean).join(' '),faire:()=>vers(pg.id)});
+    indice:pageFermee(pg.id)?OrlyLectureSeule.MOT:groupeDuMenu(partieAffichee(pg)||p).nom,ico:pg.ico,mots:[pg.court,pg.ancien,p.ancien,p.nom].filter(Boolean).join(' '),faire:()=>vers(pg.id)});
   // Une page qu'une autre a reprise (évolution 22 b) se cherche toujours par son nom, et par celui d'encore avant : elle
   // mène à la page qui l'a reprise, au bon endroit dedans.
   if(O&&O.ANCIENNES)for(const [id,a] of Object.entries(O.ANCIENNES)){const pg=O.page(a.vers);if(!pg)continue;
@@ -3374,7 +3386,7 @@ function reprendreLeCalageDAvant(){
   }catch(e){return;}
   const c=r.id?OrlyCalagesGardes.utilise(localStorage):null;
   // Sa propre clé : la notification d'une restauration, qui suit au même chargement, ne la remplace pas.
-  if(c)toast('Votre calage d’avant est gardé sous le nom « '+c.nom+' » : refaites-le pour avoir son verdict.',{cle:'calage-reprise',annulable:false});
+  if(c)toast('Calage d’avant gardé sous « '+c.nom+' » : à refaire pour son verdict.',{cle:'calage-reprise',annulable:false});
 }
 /** Le prévu de la journée affichée par le calage utilisé (la Synthèse), ou null : aucun calage, ou rien à prévoir. */
 function prevuDuJourCale(){return Sim.calagePage?Sim.calagePage.prevuDuJour():null;}
@@ -4247,7 +4259,7 @@ function comparerRetours() {
   } finally { sa.state.materiel = m; sa.calculer(); }
   majCompare();
   allerPage('j-comparer');
-  toast(m.actif ? 'Essai A : retours J+1 · essai B : planche retour' : 'Essais retenus — cochez « Matériel en boucle » pour suivre ce que lave la plonge');
+  toast(m.actif ? 'Essai A : retours J+1 · essai B : planche retour' : 'Essais retenus : cochez « Matériel en boucle » pour suivre la plonge.');
 }
 /** Les réponses des deux essais retenus, ou null s'il en manque un (la carte « Ce que change l'essai » de la Synthèse). */
 function essaisRetenus() {
@@ -4373,13 +4385,14 @@ function sauvegardeComplete({ sansVols = false } = {}) {
   return true;   // le fichier est parti (« Remettre l'outil à zéro » le demande, PROMPT 45a f)
 }
 
-/** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit. */
-const VOLS_GARDES = 'Cette sauvegarde ne contient pas de vols : les vols chargés sont gardés.';
+/** Après la restauration d'une sauvegarde sans vols par-dessus des vols chargés : ce que la notification dit (moins de 12
+ *  mots, évolution 46 a ; la question de la restauration dit la même phrase). */
+const VOLS_GARDES = 'Vols chargés gardés : la sauvegarde n’en a pas.';
 const CLE_VOLS_GARDES = 'ory-ui-vols-gardes';   // une préférence d'affichage (`ory-ui-…`), le temps du rechargement
 /** Ce qu'une sauvegarde sans vols ni mois appris laisse au navigateur (évolution 32 f) : une phrase, pour les uns, les autres, ou les deux. */
 function phraseGardes(vols, mois) {
-  if (vols && mois) return 'Cette sauvegarde ne contient ni vols ni mois passés : les vols chargés et les mois passés sont gardés.';
-  if (mois) return 'Cette sauvegarde ne contient pas de mois passés : les mois passés sont gardés.';
+  if (vols && mois) return 'Vols chargés et mois passés gardés : la sauvegarde n’en a pas.';
+  if (mois) return 'Mois passés gardés : la sauvegarde n’en a pas.';
   return vols ? VOLS_GARDES : '';
 }
 /** Au démarrage, après une telle restauration : la notification, une fois (« 1 » : les vols, comme avant ; « mois » ; « vols-mois »). */
@@ -5211,6 +5224,9 @@ function direGroupeDesVols(liste,charge,groupe){
     :(charge?(pl?'chargés':'chargé'):(pl?'prêts':'prêt'))+(groupe==='late'?' en retard':' à l’heure');
   return qui+' '+etat;
 }
+/** Le handling charge-t-il chacun de ces départs (évolution 46 e) ? Alors ils sont « chargés » ; sinon, « prêts » : un vol
+ *  que personne ne charge n'est pas dit chargé (règle 24). La ligne du haut, elle, ne compte que les vols du handling. */
+const chargesParLeHandling=liste=>liste.length>0&&liste.every(d=>!!d.handling);
 /** Le groupe que montre la liste : celui qu'on a choisi, sinon « en retard » s'il y en a, sinon « à l'heure » ; et, quand
  *  aucun vol n'est à l'heure non plus, « pas chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
  *  départs fixes (évolution 27 c) : le choix non plus. */
@@ -5228,9 +5244,11 @@ function renderFlights() {
   // Une classe que personne ne fabrique ne sera jamais prête : ce n'est pas un
   // retard à attendre, c'est un atelier à décrire. On le dit tel quel.
   const orphelines = d => d.classes.filter(c => c.etat.absente);
+  // Un vol que le handling charge est à l'heure comme le compte la ligne du haut (évolution 46 e) : le verdict du calcul
+  // (`aHeure`), pas son retard arrondi à la minute.
   const etatDe = d => orphelines(d).length ? 'orphan'
     : d.fin == null || d.fin > t ? (t > d.echeance ? 'overdue' : 'pending')
-    : d.retard > 0 ? 'late' : 'ready';
+    : (d.handling ? !d.handling.aHeure : d.retard > 0) ? 'late' : 'ready';
   const mot = { ready: 'Prêt à l’heure', late: 'Prêt en retard', overdue: 'En retard',
     pending: 'Pas encore prêt', orphan: 'Commandes sans équipe' };
   const tous = departsSuivis(), groupe = search ? null : groupeDesVols(tous, etatDe);
@@ -5252,7 +5270,7 @@ function renderFlights() {
       + '<span class="puce-classe" data-cab="' + escapeHTML(k) + '"></span>' + escapeHTML(nomCab(k))
       + (etat === 'sans' ? '<span class="sr-only"> : pas encore d’équipe</span>' : '') + '</span>';
   };
-  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, lignes.some(d => d.handling), groupe) + '</td></tr>' : '';
+  const fixes = groupe && lignes.some(d => d.fixe) ? '<tr class="vol-groupe"><td colspan="5">' + direGroupeDesVols(lignes, chargesParLeHandling(lignes), groupe) + '</td></tr>' : '';
   const html = fixes + lignes.map(d => {
     const e = etatDe(d);
     return '<tr class="vol-' + e + '"><td class="vol-heure">' + hh(d.depart) + '</td>'
@@ -5297,8 +5315,8 @@ function migrerRobot(){
   let faites=[];
   at.migrer(()=>{faites=OrlyParcours.remplacerEtape(at.state,'prepa',z.id,presentes,at.classes,nomLisible(z.nom),nomDeService);
     at.state.migrations=[...(at.state.migrations||[]),'robot-eco'];},'');
-  if(faites.length)at.rendre('Robot : il remplace le Montage sur le chemin de '+faites.map(MoteurProduction.libelleClasse).join(', ')
-    +'. Une seule équipe Robot les prépare, à régler (débit par commande, personnes) dans L’unité › Services et équipes ou dans le tableau des minutes. « Annuler » revient en arrière.');
+  // (Évolution 46 a : moins de 12 mots ; la notification porte « Annuler », la fiche du Robot dit ce qu'il reste à régler.)
+  if(faites.length)at.rendre('Robot : il remplace le Montage sur le chemin de '+faites.map(MoteurProduction.libelleClasse).join(', ')+'.');
 }
 
 
@@ -5347,7 +5365,7 @@ function migrerSansQrDl(){
     n=avant!==JSON.stringify(st);
     st.migrations=[...(st.migrations||[]),'sans-qr-dl'];
   },'');
-  if(n)at.rendre('QR et DL retirées de la simulation : leurs équipes cochées et leurs réglages sont partis. « Annuler » revient en arrière.');
+  if(n)at.rendre('QR et DL retirées de la simulation, avec leurs réglages.');
 }
 
 /* L'armement (retour d'usage du 02/10 : « intègre pour moi l'armement sur tous
@@ -5372,7 +5390,7 @@ function migrerCfDepart(){
   if(!vers)return;
   let n=0;
   at.migrer(()=>{n=OrlyParcours.separerHandling(at.state,'handling',vers);},'');
-  if(n)at.rendre('Le handling a maintenant son service à lui : CF départ food est le service des checkeurs (ajoutez-y leurs équipes). « Annuler » revient en arrière.');
+  if(n)at.rendre('Handling : son propre service ; CF départ food reste aux checkeurs.');
 }
 function migrerArmement(){
   const at=Sim.ateliers;if(!at)return;
@@ -5388,7 +5406,7 @@ function migrerArmement(){
     let n=0;
     at.migrer(()=>{n=OrlyParcours.delierHandling(at.state,armements.map(s=>s.id),handlings);
       at.state.migrations=[...(at.state.migrations||[]),'handling-seul'];},'');
-    if(n)at.rendre('Handling : '+n+(n>1?' flèches retirées':' flèche retirée')+' depuis les étapes des repas (CF food…) ; il n’est relié qu’à l’armement. « Annuler » revient en arrière.');
+    if(n)at.rendre('Handling : '+n+(n>1?' flèches retirées':' flèche retirée')+' ; il n’est relié qu’à l’armement.');
     return;
   }
   let n=0;
@@ -5402,7 +5420,7 @@ function migrerArmement(){
     n=OrlyParcours.integrerArmement(st,armements.map(s=>s.id),handlings);
     st.migrations=[...(st.migrations||[]),'armement-handling','handling-seul'];
   },'');
-  at.rendre(armements.map(s=>s.nom).join(', ')+' : intégré à '+n+(n>1?' chemins':' chemin')+', en branche à part, relié seulement au handling ; une équipe par compagnie. « Annuler » revient en arrière.');
+  at.rendre(armements.map(s=>s.nom).join(', ')+' : intégré à '+n+(n>1?' chemins':' chemin')+', relié seulement au handling.');
 }
 
 /* Le handling, là où l'on regarde les vols : s'il n'y en a pas, un vol est
@@ -5517,7 +5535,10 @@ function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   const heures = []; if (Number.isFinite(t0) && Number.isFinite(t1)) for (let h = t0; h <= t1 && heures.length < 400; h += 60) heures.push(h);
   const pas = [1, 2, 3, 4, 6, 12].find(k => W / Math.max(1, heures.length - 1) * k >= 44) || 12;
   // Évolution 15 (c) : les mêmes mots que la Synthèse — un vol que le handling charge est « chargé », sinon « prêt ».
-  const pret = tous.some(d => d.handling) ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
+  // Évolution 46 (e) : « chargés » seulement si le handling charge chaque vol compté ; leur nombre à l'heure est alors celui
+  // de la ligne du haut (« Vols chargés à l'heure N sur M »). Sinon, des vols que personne ne charge : « prêts ».
+  const pret = chargesParLeHandling(tous.filter(d => !d.fixe).length ? tous.filter(d => !d.fixe) : tous)
+    ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
   // Retouche 45b.1 (b) : la carte du handling est sous la liste ; un lien y mène, près des compteurs, s'il y a un handling.
   const handling = !!(Sim.ateliers && Sim.ateliers.state.ateliers.some(a => a.type === 'handling'));
   box.innerHTML = '<div class="vf-comptes">'

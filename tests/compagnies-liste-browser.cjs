@@ -63,7 +63,7 @@ const pointsInfo=page=>page.$$eval('#mu-pas [data-ct-niveau=information] .ct-poi
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.compagnies),LISTE,'la liste des réglages et du programme : classes ajoutées comprises, classes retirées exclues');
   assert.equal(await page.evaluate(RESULTAT),resultatAvant,'« En faire ma liste » ne change pas le résultat');
   assert.ok(!(await pointsInfo(page)).some(t=>/pas encore faite/.test(t)),'le point s’en va');
-  const notif=page.locator('.notifs .notif').filter({hasText:'Votre liste des compagnies est faite'});
+  const notif=page.locator('.notifs .notif').filter({hasText:'Liste faite :'});
   assert.equal(await notif.count(),1,'une notification le dit');
   assert.match(await notif.textContent(),/5 compagnies, 17 commandes\. Le résultat ne change pas\./);
   await notif.getByRole('button',{name:'Annuler'}).click();await page.waitForTimeout(500);

@@ -77,7 +77,7 @@ class PlanEditor{
  status(text){document.getElementById('pe-status').textContent=text;}
  setActive(active){
   this.cancel();this.active=active;this.tool='select';this.space=false;document.body.classList.toggle('plan-editing',active);document.getElementById('plan-editor-toolbar').hidden=!active;
-  document.getElementById('panneau-edition').hidden=!active;const calques=document.getElementById('pe-calques');if(calques)calques.hidden=!active;this.render();this.status(active?'Choisissez une zone, ou dessinez-en une nouvelle : un local, ou une zone de production rattachée à un service.':'Plan enregistré dans ce navigateur.');
+  document.getElementById('panneau-edition').hidden=!active;const calques=document.getElementById('pe-calques');if(calques)calques.hidden=!active;this.render();this.status(active?'Choisissez une zone, ou dessinez-en une nouvelle.':'Plan enregistré dans ce navigateur.');
  }
  buildUI(){
   // Le plan de l'unité a sa page (refonte, étape 5) : à gauche les calques (les
@@ -152,7 +152,7 @@ class PlanEditor{
   });
  }
  setTool(tool){this.cancel();this.tool=tool;this.vertex=null;this.render();}
- select(id){this.cancel();this.selected=id;this.vertex=null;this.tool='select';this.render();if(this.zone)this.status(this.zone.locked?'Zone verrouillée : déverrouillez-la pour modifier sa géométrie.':'Glissez la zone ou une poignée. Double-cliquez son nom dans la liste pour zoomer.');}
+ select(id){this.cancel();this.selected=id;this.vertex=null;this.tool='select';this.render();if(this.zone)this.status(this.zone.locked?'Zone verrouillée : déverrouillez-la pour modifier sa géométrie.':'Zone choisie : glissez-la, ou une poignée.');}
  change(fn,message){this.cancel();const before=clone(this.state);try{fn();this.state=validatePlan(this.state,this.originals);this.commit(before,message);}catch(e){this.state=before;this.render();this.status(e.message+' Modification annulée.');}}
  commit(before,message){
   try{this.state=validatePlan(this.state,this.originals);}catch(e){this.state=before;this.render();this.status(e.message+' Modification annulée.');return;}
@@ -258,7 +258,7 @@ class PlanEditor{
   },seconde?'Seconde salle créée : déplacez-la, puis décrivez ses équipes dans « Équipes ».'
           :'Copie créée comme annotation : elle ne crée aucun service.');
  }
- remove(){if(!this.zone)return;if(this.zone.kind==='service'){this.status('Un service du plan d’origine ne se supprime pas : retirez-le de l’unité depuis L’unité › Services et équipes (on peut l’y remettre).');return;}if(this.zone.locked){this.status('Déverrouillez la zone avant de la supprimer.');return;}this.supprimer(this.zone.id);}
+ remove(){if(!this.zone)return;if(this.zone.kind==='service'){this.status('Service du plan d’origine : retirez-le dans « Services et équipes ».');return;}if(this.zone.locked){this.status('Déverrouillez la zone avant de la supprimer.');return;}this.supprimer(this.zone.id);}
  /* Supprimer une zone (pas un service du plan d'origine). La page prévient
     d'abord si elle porte des équipes (avantSuppression : vrai, faux, ou une
     question, c'est-à-dire une promesse), puis les fait passer dans son parent.

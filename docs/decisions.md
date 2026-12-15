@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-11.
+Dernière mise à jour : 2026-12-14.
 
 ## 1. Conduite du projet
 
@@ -168,6 +168,7 @@ Dernière mise à jour : 2026-12-11.
 - 2026-12-09 — « Contrôles » : un point dit son constat, en une phrase de moins de douze mots, sans conseil ; un même constat ne se répète pas : les objets qu'il touche font un seul point, compté (seul, l'objet est nommé). Son « ? » ouvre un panneau à côté de la page : le conseil (quoi faire, et pourquoi) et la liste de ses objets, chacun avec son lien, ses gestes et « C'est voulu ». Le bouton du point mène au premier objet. La pastille du menu compte les points de « Bloquant » et « À corriger ».
 - 2026-12-10 — « Calage » : le calage se calcule, il n'apprend pas. Le bouton de la page est « Calculer un calage » ; la page dit « Calcule sur … », « Calculé sur N jours », « mois passés » ; sa barre de progression prend la couleur de l'état « au travail ».
 - 2026-12-11 — « Période » lit toute la période : elle ne porte pas la barre « Journée de vols ». Son en-tête dit l'état de la période ; le jour choisi reste choisi sur les autres pages, et les liens de « Période » vers une journée y mènent, la barre montrant ce jour (évolution 44 a).
+- 2026-12-14 — Le fil d'Ariane nomme le groupe du menu (« Lire », « Régler »), jamais une partie que le menu ne montre pas ; son lien mène à la première page du groupe. « Fichiers », seul dans son groupe, se nomme seul. « Aller à… » dit le même groupe (évolution 46 e).
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
@@ -192,6 +193,8 @@ Dernière mise à jour : 2026-12-11.
 - 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8. (remplacée le 2026-12-08)
 - 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget. (remplacée le 2026-12-08)
 - 2026-12-08 — Règle 8 de la charte : 150 mots au plus hors tableaux et listes ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus, sans compter les gestes d'une rangée de tableau ou de liste ni les étapes d'un schéma ; 7 colonnes au plus par tableau. Trois exceptions : la grille de tous les temps, dense par rôle ; la Synthèse, à huit colonnes ; la vue « Étapes » de « Détails › Commandes », une colonne par service. Les exceptions de « Contrôles » et de « Planche retour » disparaissent : la règle générale les couvre. Une liste, pour la mesure, est une liste plate au sens de la règle 11 (un seul cadre, des rangées) ; les phrases longues d'une rangée ne comptent pas comme phrases d'explication. Cette ligne remplace celles du 2026-11-26 (budget d'une page) et du 2026-12-07 (« Contrôles », « Étapes », « Planche retour »).
+- 2026-12-14 — Une notification dit ce qui a changé en moins de douze mots, sur toute page (évolution 46 a).
+- 2026-12-14 — La grille du Planning est un tableau (rôle `table`) : une rangée par équipe, son nom en en-tête de rangée, ses barres dans une cellule ; un groupe de rangées par service, son nom en en-tête. Ses noms d'équipe et de service ne comptent pas dans le budget de mots de la règle 8 ; la navigation de barre en barre au clavier, le panneau d'une barre et la légende restent (évolution 46 d).
 
 ## 8. Visuel
 
@@ -207,8 +210,9 @@ Dernière mise à jour : 2026-12-11.
 - 2026-11-25 — Un état, une couleur, partout : au travail bleu, attend ocre, en retard rouge, a fini gris ; jamais la couleur seule, toujours avec un mot ou une forme.
 - 2026-11-25 — Le logo et le nom de la société ne vont pas dans le dépôt : ils seront un réglage de l'utilisateur. [À CONFIRMER]
 - 2026-11-25 — Le numéro de version est au bas du menu. [À CONFIRMER]
-- 2026-12-10 — « Période » : une couleur pour un sens, la même dans les quatre vues : le calcul (les personnes, le calcul tel quel du calage) garde le bleu de la page, `--ds-d1` ; le prévu calé et sa fourchette prennent `--ds-d3`, qui ne sert à rien d'autre sur la page, le même dans la vue d'ensemble, « Jour par jour » et « Avant et après calage » (RETOUCHE 51.1) ; le jour le plus chargé, « au-dessus de la moyenne » et ce que le calage ajoute en `--ds-d4` ; les heures sup en `--ds-d6` ; les retards, la couleur du retard ; « sans souci », « à l'heure » et « tient », celle de « à l'heure » ; « en dessous de la moyenne » et ce que le calage retire, un gris de texte ; le réel des mois passés, la couleur du texte. Les jours du calendrier ont trois teintes pâles, des jetons des deux thèmes (`--ds-jour-sans-souci`, `--ds-jour-heures-sup`, `--ds-jour-retards`) ; jamais un dégradé de rouge pour une quantité ; les nombres restent en couleur de texte, la couleur va à une marque à côté.
+- 2026-12-10 — « Période » : une couleur pour un sens, la même dans les quatre vues : le calcul (les personnes, le simulé du calage, aux temps par vol) garde le bleu de la page, `--ds-d1` ; le prévu calé et sa fourchette prennent `--ds-d3`, qui ne sert à rien d'autre sur la page, le même dans la vue d'ensemble, « Jour par jour » et « Avant et après calage » (RETOUCHE 51.1) ; le jour le plus chargé, « au-dessus de la moyenne » et ce que le calage ajoute en `--ds-d4` ; les heures sup en `--ds-d6` ; les retards, la couleur du retard ; « sans souci », « à l'heure » et « tient », celle de « à l'heure » ; « en dessous de la moyenne » et ce que le calage retire, un gris de texte ; le réel des mois passés, la couleur du texte. Les jours du calendrier ont trois teintes pâles, des jetons des deux thèmes (`--ds-jour-sans-souci`, `--ds-jour-heures-sup`, `--ds-jour-retards`) ; jamais un dégradé de rouge pour une quantité ; les nombres restent en couleur de texte, la couleur va à une marque à côté.
 - 2026-12-11 — « Période » : les verdicts prennent les couleurs d'état de la page « Calage » (`.ca-etat` : « tient », « ne tient pas », « à refaire »), avec leurs mots, dans l'en-tête comme dans les critères d'« Avant et après calage », dans les deux thèmes ; la marque (✓, ✗) reste : jamais la couleur seule (évolution 44 c).
+- 2026-12-14 — Toute barre de progression prend `--ds-travail`, la couleur de l'état « au travail » (« Calage », « Période »), dans les deux thèmes.
 
 ## 9. Vocabulaire
 

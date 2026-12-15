@@ -20,6 +20,9 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 .se-nouveau{max-width:420px;margin:0}
 .se-nouveau-gestes{margin:4px 0 0}
 .se-liste .mu-svc{flex:none}
+/* « Prépa + Montage, d’un bloc » sous un service (évolution 45 c) va à la ligne plutôt que d'être coupé (évolution 46 c) ;
+   son infobulle reste. unite.css, commun avec la version 2, la garde sur une ligne : la règle est ici. */
+.se-liste .mu-svc-chaine{white-space:normal;overflow:visible;text-overflow:clip}
 .se-vers-supprimes{flex:none;align-self:flex-start;margin-top:8px;padding:4px 2px;font-size:var(--ds-t-13);text-align:left}
 .se-vers-supprimes.actif{font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 

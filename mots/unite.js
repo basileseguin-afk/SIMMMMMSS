@@ -473,7 +473,7 @@
         if (Object.keys(par).length) st.paralleles = par; else delete st.paralleles;
       }, '')) return;
       this.at.rendre(x ? this.nom(service) + ' travaille en même temps que ' + this.nom(x) + ' : '
-        + (n ? 'rangé à côté de lui dans ' + pl(n, 'chemin') : 'les chemins qui ont les deux l’ont déjà à côté') + ' ; l’étape d’après attend les deux. « Annuler » revient en arrière.'
+        + (n ? 'à côté dans ' + pl(n, 'chemin') : 'déjà à côté') + '.'
         : this.nom(service) + ' n’est plus en parallèle : les chemins restent tels quels.');
     }
 
@@ -848,8 +848,8 @@
           delete a.fusion; delete a.condition; delete a.minutes;
           st.ateliers = st.ateliers.filter(x => x.service !== service || x === a);
           a.lots = this.at.lotsAtelier(a);
-        }, this.nom(service) + ' : une seule équipe' + (cases.length > 1 ? ' (ses ' + cases.length + ' équipes n’en font plus qu’une, la première)' : '')
-          + '. Donnez ses personnes et son heure, puis cochez ses compagnies.');
+        }, this.nom(service) + ' : une seule équipe' + (cases.length > 1 ? ', la première de ses ' + cases.length + ' équipes' : '')
+          + '.');
       }
       if (avant === 'atelier' && v !== 'atelier') {
         this.at.changer(() => { for (const a of this.at.state.ateliers) if (a.service === service) { delete a.parCompagnie; delete a.compagnies; delete a.effectif; } }, '');
@@ -860,7 +860,7 @@
       if (v === 'categories' || avant === 'categories') {
         // Vers « par compagnie », ses équipes gardent leurs compagnies ; dans l'autre sens, leur grille repart de zéro.
         const efface = avant === 'categories' && cases.some(a => a.lots.some(l => l.length))
-          ? ' Ce que ses équipes préparaient est effacé : leur grille change de colonnes.' : '';
+          ? ' Ce que préparaient ses équipes est effacé.' : '';
         delete this.natures[service];
         return this.at.changer(() => {
           const st = this.at.state;
@@ -881,7 +881,7 @@
             for (const p of st.parcours || []) if (P.servicesDuParcours(p).includes(service)) PC.retirerService(p, service);
             this.natures[service] = v;
           }
-        }, v === 'categories' ? this.nom(service) + ' travaille par compagnie, relié au handling dans ses chemins : donnez ses heures par vol, puis cochez les compagnies dans ses équipes.'
+        }, v === 'categories' ? this.nom(service) + ' travaille par compagnie, relié au handling dans ses chemins.'
           : this.nom(service) + ' : ' + NATURES.find(x => x.id === v).nom.toLowerCase() + '.' + efface);
       }
       if (!cases.length) { this.natures[service] = v; this.rendreServices(); return; }
@@ -895,7 +895,7 @@
       if (nature === 'lavage' && this.etat.ateliers.some(x => x.service === service && x.type === 'lavage')) return this.ajouterRelevePlonge(service);
       let a;
       this.at.changer(() => { a = PC.equipeNeuve(this.at.state, service, this.nom(service), nature); this.at.state.ateliers.push(a); },
-        preparent(nature) ? 'Équipe ajoutée : donnez son heure et ses personnes, puis cochez ce qu’elle prépare.' : 'C’est en place : réglez ses horaires.');
+        preparent(nature) ? 'Équipe ajoutée.' : 'C’est en place : réglez ses horaires.');
       const el = a && root.document.querySelector(`[data-at="${CSS.escape(a.id)}"] input`);
       if (el) el.focus();
     }
@@ -923,7 +923,7 @@
       const quand = t => { const j = Math.floor(t / 1440); return (j ? jourEcrit(j) + ' ' : '') + P.hhmm(t - j * 1440); };
       const ok = this.at.changer(() => { this.at.state.ateliers.push(a); },
         '« ' + a.nom + ' » ajoutée, ' + (Number.isFinite(presence) ? 'de ' + quand(t0) + ' à ' + quand(t0 + presence) : 'à partir de ' + quand(t0))
-        + ' : elle lave comme « ' + modele.nom + ' » (mêmes tunnels, ' + (a.parVol ? 'mêmes temps par vol' : 'mêmes débits') + '). Réglez son heure et son effectif.');
+        + ' : comme « ' + modele.nom + ' », ' + (a.parVol ? 'mêmes tunnels' : 'mêmes tunnels') + '.');
       if (!ok) return;
       this.at.ouvert = a.id;
       if (this.rendreServices) this.rendreServices(); else this.at.rendre();
@@ -1089,7 +1089,7 @@
       const [pid, svc] = cle.split('|'), st = this.at.state, o = this.options();
       const p = (st.parcours || []).find(x => x.id === pid); if (!p) return;
       this.at.changer(() => { const x = st.parcours.find(q => q.id === pid); if (x) { x.liens = x.liens || []; x.noeuds = x.noeuds || []; PC.insererService(st, x, svc, o); } },
-        this.nom(svc) + ' entre dans « ' + p.nom + ' », à sa place (d’après les autres chemins) ; ouvrez-le pour ajuster les flèches.');
+        this.nom(svc) + ' entre dans « ' + p.nom + ' », à sa place.');
     }
 
     lierCarte() {
@@ -1375,7 +1375,7 @@
           let r;
           this.at.changer(() => { r = PC.regrouper(st, this.at.classes, o.nomDe); }, '');
           this.fluxChoisi = null;
-          PC.annoncer(r ? pl(r.commandes, 'commande') + ' regroupées : ' + pl(r.types, 'chemin créé', 'chemins créés') + '. Chaque classe a son chemin ; « Annuler » revient en arrière.' : '');
+          PC.annoncer(r ? pl(r.commandes, 'commande') + ' regroupées : ' + pl(r.types, 'chemin créé', 'chemins créés') + '. Chaque classe a son chemin.' : '');
           return this.rendreFlux();
         }
         case 'dupliquer': {
@@ -1390,14 +1390,14 @@
           this.at.changer(() => {
             for (const c of cmds) delete st.parcoursClasse[c.id];
             st.parcours = st.parcours.filter(p => p.id !== t.id);
-          }, 'Chemin « ' + t.nom + ' » supprimé.' + (cmds.length ? ' Ses ' + pl(cmds.length, 'commande') + ' reprennent le chemin de leur classe.' : ''));
+          }, 'Chemin « ' + t.nom + ' » supprimé.' + (cmds.length ? ' Ses ' + pl(cmds.length, 'commande') + ' reprennent celui de leur classe.' : ''));
           this.fluxChoisi = null; return this.rendreFlux();
         }
         case 'retirer-service': {
           this.fluxSel = null;
           const svc = el.dataset.service; let parties = [];
           this.changerFlux(x => { PC.retirerService(x, svc); parties = PC.liberer(this.at.state, svc, this.at.classes); },
-            this.nom(svc) + ' sort du chemin : ceux qui le livraient livrent ceux qu’il livrait.');
+            this.nom(svc) + ' sort du chemin : ses voisins se livrent directement.');
           if (parties.length) this.at.rendre(this.nom(svc) + ' sort du chemin ; ses équipes ne préparent plus '
             + (parties.length > 6 ? pl(parties.length, 'commande') : parties.map(c => PC.etiquette(c)).join(', ')) + '.');
           return;
@@ -1435,15 +1435,15 @@
             PC.nettoyerTypes(st);
           }, 'Les ' + nom + ' suivent maintenant « ' + t.nom + ' » (sauf leurs exceptions).');
           else this.at.changer(() => { delete st.parcoursCabine[cab]; PC.nettoyerTypes(st); },
-            'Les ' + nom + ' ne suivent plus aucun chemin : ouvrez celui qu’elles doivent suivre (à gauche) et cochez « ' + nom + ' ».');
+            'Les ' + nom + ' ne suivent plus aucun chemin : cochez « ' + nom + ' ».');
         } else if (el.dataset.muCmdChemin !== undefined) {
           // Qui suit quel chemin : le chemin de cette commande, choisi dans la liste.
           const cmd = el.dataset.muCmdChemin, pid = el.value, q = (st.parcours || []).find(x => x.id === pid);
           const avec = q && !q.type ? PC.commandeDu(st, q.id) : null;
           this.quiSuitOuvert = true;
           this.at.changer(() => { PC.choisirChemin(st, cmd, pid); },
-            PC.etiquette(cmd) + (q ? ' suit maintenant « ' + q.nom + ' ».' : ' suit de nouveau le chemin de sa classe.')
-            + (avec && avec !== cmd ? ' C’était le chemin à part de ' + PC.etiquette(avec) + ' : c’est maintenant un chemin partagé, le modifier change pour les deux.' : ''));
+            PC.etiquette(cmd) + (q ? ' suit maintenant « ' + q.nom + ' ».' : ' reprend le chemin de sa classe.')
+            + (avec && avec !== cmd ? ' Chemin partagé avec ' + PC.etiquette(avec) + '.' : ''));
         } else if (el.dataset.muFluxChemin !== undefined && el.value) {
           this.chemin(el.value);
         } else if (el.dataset.muFluxAjouterCmd !== undefined && el.value && t) {
@@ -1451,7 +1451,7 @@
           this.at.changer(() => { PC.assignerType(st, cmd, t.id); PC.nettoyerTypes(st); }, PC.etiquette(cmd) + ' suit maintenant « ' + t.nom + ' ».');
         } else if (el.dataset.muFluxAjout !== undefined && el.value && t) {
           const s = el.value, o = this.options();
-          this.changerFlux(x => { PC.insererService(st, x, s, o); }, this.nom(s) + ' entre dans « ' + t.nom + ' », à sa place ; ajustez les flèches si besoin.');
+          this.changerFlux(x => { PC.insererService(st, x, s, o); }, this.nom(s) + ' entre dans « ' + t.nom + ' », à sa place.');
         } else if (el.dataset.muFluxNom && t) {
           const v = el.value.trim();
           if (!v) { const garde = el.defaultValue; el.value = garde; this.rendreFlux(); this.refuserAuChamp(el, 'Un chemin a besoin d’un nom : il garde « ' + garde + ' ».'); return; }
@@ -1508,7 +1508,7 @@
         else if (el.dataset.muFluxIci) {
           const svc = el.dataset.muFluxIci, t = PC.types(this.etat).find(x => x.id === el.value); if (!t) return;
           this.at.changer(() => { PC.changerFlux(this.at.state, t.id, svc, true, this.options()); },
-            this.nom(svc) + ' entre dans « ' + t.nom + ' », à sa place : ses commandes se cochent maintenant ici.');
+            this.nom(svc) + ' entre dans « ' + t.nom + ' », à sa place.');
         }
         else if (el.dataset.muNom) {
           const v = el.value.trim();
@@ -1567,13 +1567,13 @@
             const ts = PC.types(this.etat).filter(x => !P.servicesDuParcours(x).includes(id));
             if (!ts.length) return;
             this.at.changer(() => { for (const x of ts) PC.changerFlux(this.at.state, x.id, id, true, this.options()); },
-              this.nom(id) + ' entre dans ' + ts.map(x => '« ' + x.nom + ' »').join(', ') + ', à sa place : ses commandes se cochent maintenant ici.');
+              this.nom(id) + ' entre dans ' + ts.map(x => '« ' + x.nom + ' »').join(', ') + ', à sa place.');
             return;
           }
           case 'appui': {
             let a;
             this.at.changer(() => { a = PC.equipeNeuve(this.at.state, id, this.nom(id), 'appui'); this.at.state.ateliers.push(a); },
-              'Équipe hors tunnel ajoutée : donnez son heure, puis ses personnes ou ses heures par vol.');
+              'Équipe hors tunnel ajoutée.');
             this.at.ouvert = a ? a.id : this.at.ouvert;
             return this.rendreServices ? this.rendreServices() : this.at.rendre();
           }

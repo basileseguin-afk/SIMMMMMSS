@@ -556,11 +556,13 @@
     /** « Ajouter des mois » : le fichier choisi est lu, et ce qu'il apporte se montre ; rien n'est écrit. */
     async lireFichier(fichier) {
       const p = this.panneau; if (!p || p.genre !== 'ajouter' || !fichier) return;
-      p.lecture = true; p.erreur = null; p.lu = null; p.fichier = fichier.name; this.rendre();
+      p.lecture = true; p.erreur = null; p.lu = null; p.export = false; p.fichier = fichier.name; this.rendre();
       try {
         const feuilles = await T().lireFichier(fichier, MAX_FICHIER), o = { fichier: fichier.name, importeLe: new Date().toISOString() };
         const sauvegarde = this.a.sauvegarde();
-        p.lu = estUnExport(feuilles) ? MA().lireExport(feuilles, { ...o, regles: root.OrlyWinrest.reglesDeLaSauvegarde(sauvegarde) }) : MA().lireClasseur(feuilles, o);
+        // Un export de vols n'est pas un classeur : la légende de ce qu'il apporte le dit (évolution 46 e).
+        p.export = estUnExport(feuilles);
+        p.lu = p.export ? MA().lireExport(feuilles, { ...o, regles: root.OrlyWinrest.reglesDeLaSauvegarde(sauvegarde) }) : MA().lireClasseur(feuilles, o);
         if (!p.lu.mois.length) { p.erreur = 'Ce fichier n’apporte aucun mois : ni vol daté, ni heure.'; p.lu = null; }
       } catch (e) { p.erreur = 'Fichier refusé : ' + String(e.message || e).replace(/[.\s]*$/, '') + '. Rien n’a été ajouté.'; p.lu = null; }
       p.lecture = false;
@@ -822,7 +824,7 @@
       const ec = MA().ecarteesDe(p.lu), apports = apportsDuFichier(p.lu, this.mois().entree);
       return this.tete('Ajouter des mois') + `<div class="ca-p-corps">
         <p class="ca-fichier"><b>${esc(p.fichier)}</b> ${choisir('Choisir un autre fichier', false)}</p>
-        <div class="ca-p-liste"><table class="ca-table ca-petite"><caption>Ce classeur apporte</caption><thead><tr><th scope="col">Mois</th><th scope="col">Vols</th><th scope="col">Heures réelles</th><th scope="col">Ce qu’il fait</th></tr></thead>
+        <div class="ca-p-liste"><table class="ca-table ca-petite"><caption>${p.export ? 'Ce fichier apporte' : 'Ce classeur apporte'}</caption><thead><tr><th scope="col">Mois</th><th scope="col">Vols</th><th scope="col">Heures réelles</th><th scope="col">Ce qu’il fait</th></tr></thead>
           <tbody>${apports.map(x => `<tr><th scope="row">${esc(majuscule(nomDuMois(x.mois)))}</th><td>${x.vols}</td><td>${x.heures}</td><td>${esc(x.fait)}</td></tr>`).join('')}</tbody></table></div>
         ${ec.length ? `<div class="ca-p-liste"><table class="ca-table ca-petite" data-ca-ecartees><caption>${pluriel(ec.length, 'case écartée', 'cases écartées')}</caption>
           <thead><tr><th scope="col">Jour</th><th scope="col">Secteur · rôle</th><th scope="col">Pourquoi</th></tr></thead>

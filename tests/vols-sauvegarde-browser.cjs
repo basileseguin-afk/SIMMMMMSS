@@ -24,7 +24,7 @@ const URL_SECOURS=pathToFileURL(path.resolve(__dirname,'../secours.html')).href;
 const OPTIONS={headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-gpu','--disable-software-rasterizer','--no-zygote','--single-process']}:{})};
 const CLE='ory-vols-v1';
 /** Ce que dit la restauration d'un fichier sans vols par-dessus des vols (l'espace avant « : » est insécable à l'écran). */
-const GARDES=/Cette sauvegarde ne contient pas de vols\s: les vols chargés sont gardés\./;
+const GARDES=/Vols chargés gardés\s: la sauvegarde n’en a pas\./;   // moins de 12 mots (évolution 46 a)
 
 /** La journée calculée, telle que la page la tient : ses indicateurs, ses commandes, ses lots. */
 const resultat=page=>page.evaluate(()=>{const r=Sim.ateliers.resultat;return JSON.stringify({indicateurs:r.indicateurs,parClasse:r.parClasse,lots:(r.lots||[]).length});});

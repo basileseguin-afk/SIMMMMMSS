@@ -31,7 +31,7 @@ const DIT=()=>{const b=document.getElementById('vols-origine'),s=document.getEle
 /** Dans la page : l'allure du mot, et sa place dans la barre. */
 const ALLURE=()=>{const b=document.getElementById('vols-origine'),s=document.getElementById('etat-sauvegarde'),c=getComputedStyle(b),r=b.getBoundingClientRect(),
   haut=document.querySelector('header.haut'),h=haut.getBoundingClientRect(),rs=s.getBoundingClientRect(),q=b.querySelector('.vols-origine-quand');
-  return {texte:c.color,taille:parseFloat(c.fontSize),hauteur:Math.round(r.height),fond:getComputedStyle(haut).backgroundColor,lu:b.innerText,
+  return {texte:c.color,poids:+c.fontWeight,taille:parseFloat(c.fontSize),hauteur:Math.round(r.height),fond:getComputedStyle(haut).backgroundColor,lu:b.innerText,
     quand:q?getComputedStyle(q).display:'absent',defile:document.documentElement.scrollWidth>innerWidth,deborde:haut.scrollWidth>haut.clientWidth,
     dansLaBarre:r.left>=h.left&&r.right<=h.right,aCote:Math.round(r.left-rs.right),memeLigne:Math.abs((r.top+r.bottom)/2-(rs.top+rs.bottom)/2)<=1,
     uneLigne:r.height<=30,point:!!b.querySelector('[class*=point]')};};
@@ -135,8 +135,10 @@ const ALLURE=()=>{const b=document.getElementById('vols-origine'),s=document.get
     assert.ok(contraste(a.texte,a.fond)>=4.5,nom+' : 4,5:1 pour le mot ('+contraste(a.texte,a.fond).toFixed(2)+')');
     assert.deepEqual([a.defile,a.deborde,a.dansLaBarre,a.memeLigne,a.uneLigne,a.point],[false,false,true,true,true,false],nom+' : dans la barre, sur une ligne, sans point — '+JSON.stringify(a));
   }
-  assert.notEqual(allure.aucun.texte,allure.exemple.texte,'« aucun vol » se lit plus fort que les deux autres');
-  assert.equal(allure.importe.texte,allure.exemple.texte);
+  // (Évolution 46 e : le mot est un lien, à l'encre des liens dans ses trois états ; « aucun vol » se lit plus fort par
+  // son poids. Avant, une encre plus pâle pour les deux autres.)
+  assert.ok(allure.aucun.poids>allure.exemple.poids,'« aucun vol » se lit plus fort que les deux autres ('+allure.aucun.poids+' contre '+allure.exemple.poids+')');
+  assert.equal(allure.importe.texte,allure.exemple.texte);assert.equal(allure.importe.poids,allure.exemple.poids);
   // Une barre étroite : seule la date se retire.
   await page.locator('#btn-theme').click();await page.waitForFunction(()=>document.documentElement.dataset.theme!=='sombre');
   await page.locator('#btn-annuler').click();await page.waitForFunction(()=>Sim.dataCourante.length===0);

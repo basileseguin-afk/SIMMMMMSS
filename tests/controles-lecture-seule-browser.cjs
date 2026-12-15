@@ -89,7 +89,7 @@ const C='#mu-pas';
   assert.equal(await page.locator(C+' .ct-raison').count(),0);
   assert.deepEqual(await menu(),[['accueil',false,[]],['lire',false,['Synthèse','En direct','Planning','Détails','Comparer']],['regler',false,['Commandes','Services et équipes','Chemins','Programme des vols','Planche retour','Réglages','Calage','Contrôles']]]);   // (évolution 26 f : l'ordre du travail ; évolution 32 : « Calage »)
   assert.equal(pastilleAvant[2],'regler');
-  assert.deepEqual(await tete(),['Simulation','Contrôles','Simulation','rg-simulation']);
+  assert.deepEqual(await tete(),['Régler','Contrôles','Régler','mu-commandes']);
 
   /* ---- 1. en lecture seule : « Contrôles » reste au menu, sous « Lire », avec sa pastille -------------------------- */
   await bascule.click();await attendre(400);
@@ -221,7 +221,7 @@ const C='#mu-pas';
   assert.deepEqual(await lire(),pageAvant);
   assert.deepEqual(await boutons(),boutonsAvant,'arrêtée : aucun bouton grisé, aucune raison');
   assert.equal(await page.locator('#menu').innerHTML(),menuAvant,'le menu d’avant, à l’octet près');
-  assert.deepEqual(await tete(),['Simulation','Contrôles','Simulation','rg-simulation']);
+  assert.deepEqual(await tete(),['Régler','Contrôles','Régler','mu-commandes']);
   // Les boutons marchent de nouveau : « Régler dans Chemins » y mène, « C'est voulu » retient le choix.
   await page.locator(C+' [data-ct-page="mu-flux"]').first().click();await attendre(400);
   assert.equal(await sous(),'mu-flux');

@@ -537,7 +537,7 @@
       if (k === 'couvre') {
         const premier = (services[0] || {}).id;
         if ((el.value === 'services' || el.value === 'encadrement') && !premier) { this.page.panneau.refus = 'Aucun service dans l’unité : rien à couvrir.'; return this.page.rendre(); }
-        return this.changerGroupe('Ce que couvre le groupe a changé : les calages sont à refaire.', g => {
+        return this.changerGroupe('Couverture du groupe changée : les calages sont à refaire.', g => {
           for (const x of ['services', 'encadrement', 'chauffeurs', 'hors']) delete g[x];
           if (el.value === 'services') g.services = [premier]; else if (el.value === 'encadrement') g.encadrement = premier;
           else if (el.value === 'camion' || el.value === 'vl') g.chauffeurs = el.value; else g.hors = true;

@@ -299,23 +299,24 @@ function sauvegarde(){
     const f=path.join(dossier,nom);await dl.saveAs(f);
     await page.evaluate(()=>{document.getElementById('at-status').textContent='';});
     await page.locator('#at-import').setInputFiles(f);
-    await page.waitForFunction(()=>/Équipes importées|Import refusé/.test(document.getElementById('at-status').textContent));
+    await page.waitForFunction(()=>/équipes? importées?|Import refusé/.test(document.getElementById('at-status').textContent));
     return page.locator('#at-status').textContent();};
   //    Par vol : le débit des tunnels et le plafond ne jouent pas ; le classeur les porte, ils reviennent tels quels.
   const parVol=await plonge();
   assert.deepEqual(parVol,{parVol:true,plafond:400,debits:[300,300],vitesses:[1,1.5],durees:{'*':30,NORD:45}});
   let statut=await parExcel('par-vol.xlsx');
-  assert.match(statut,/^Équipes importées : \d+ équipes/,statut);
+  assert.match(statut,/^\d+ équipes importées/,statut);
   assert.deepEqual(await plonge(),parVol,'par vol : rien ne se perd par Excel');
-  assert.doesNotMatch(statut,/gardés? de la page/,'le classeur porte tout : rien à reprendre de la page');
+  assert.doesNotMatch(statut,/hors classeur/,'le classeur porte tout : rien à reprendre de la page');
   //    Au débit : les durées par compagnie ne jouent pas, et le classeur ne les porte pas — l'import garde celles de la page.
   await (await ouvrir('pl1')).locator('[data-at-champ="plonge-mode"]').selectOption('debit');await attendre();
   const auDebit=await plonge();
   assert.deepEqual(auDebit,{...parVol,parVol:false},'au débit, les durées sont gardées dans la page');
   statut=await parExcel('au-debit.xlsx');
-  assert.match(statut,/^Équipes importées : \d+ équipes/,statut);
+  assert.match(statut,/^\d+ équipes importées/,statut);
   assert.deepEqual(await plonge(),auDebit,'au débit : les durées masquées sont toujours là après l’import');
-  assert.match(statut,/réglages? qui ne jouen?t pas ici (sont gardés|est gardé) de la page, le classeur ne les portant pas \(.*temps pour laver un vol, par compagnie/,statut);
+  // Évolution 46 (a) : la notification fait moins de 12 mots ; elle compte les réglages gardés, sans les nommer.
+  assert.match(statut,/\d+ réglages? hors classeur gardés?\./,statut);
   fiche=await ouvrir('pl1');
   l=await ligne(fiche);
   assert.deepEqual(l.lignes.map(x=>[x[0],x[1]]),[['Temps pour laver un vol, par compagnie','toutes compagnies : 30 min ; NORD : 45 min'],['Vitesse de « T2 »','× 1,5']],'la ligne les montre toujours');

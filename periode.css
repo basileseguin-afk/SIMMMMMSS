@@ -7,8 +7,10 @@
    ========================================================================== */
 
 /* ---- Le bandeau : une ligne sous le titre de la page, sur toute sa largeur -- */
-/* Sur une ligne (correction 24 e) : le libellé, ‹, la liste, ›, une étiquette d'état courte, « La période → ». */
-.periode-bandeau{grid-column:1/-1;display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);
+/* Sur une ligne quand elle a la place (correction 24 e) : le libellé, ‹, la liste, ›, une étiquette d'état courte,
+   « La période → ». Plus étroite (le panneau d'un point de « Contrôles » ouvert, évolution 46 c), elle va à la ligne :
+   « La période → » passe dessous, toujours à droite ; le choix du jour garde sa largeur, rien n'est coupé ni caché. */
+.periode-bandeau{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-4);
   margin-top:var(--ds-e-2);padding:4px 10px;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);
   background:var(--ds-surface-2);font-size:var(--ds-t-13);color:var(--ds-texte-2)}
 .periode-bandeau[hidden]{display:none}
@@ -125,12 +127,6 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
   body[data-sous="j-plan"]:not(.sans-en-ce-moment) .periode-bandeau{padding-left:0;padding-right:0;border-color:transparent;background:none;column-gap:10px}
   body[data-sous="j-plan"]:not(.sans-en-ce-moment) .pj-jour{gap:4px}
   body[data-sous="j-plan"]:not(.sans-en-ce-moment) .pj-mot{padding:0 8px}
-}
-@media (max-width:1340px){
-  body[data-sous="j-plan"]:not(.sans-en-ce-moment) .periode-bandeau{flex-wrap:wrap}
-}
-@media (max-width:860px){
-  .periode-bandeau{flex-wrap:wrap}
 }
 @media (max-width:700px){
   .journee-periode{padding:12px 16px}

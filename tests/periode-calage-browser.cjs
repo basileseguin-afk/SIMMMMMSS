@@ -150,7 +150,7 @@ function classeur(dossier){
   assert.deepEqual(c.politique,calage.politique);
   assert.match(c.nom,/^Calage du \d+(er)? \S+ 2026 au \d+(er)? \S+ 2026$/);
   assert.deepEqual(await lire(CLE_REGLAGES),{correspondance:AF.CORRESPONDANCE,decisions:{}},'la politique quitte « ory-calage-v1 » ; le reste y reste');
-  assert.equal(await notifs(),net('Votre calage d’avant est gardé sous le nom « '+c.nom+' » : refaites-le pour avoir son verdict.'));
+  assert.equal(await notifs(),net('Calage d’avant gardé sous « '+c.nom+' » : à refaire pour son verdict.'));   // moins de 12 mots (évolution 46 a)
   await simuler();
   assert.deepEqual(await ligne(),{etat:'a-refaire',texte:'Calage utilisé : '+c.nom+' → à refaire'});
   await nav.recharger(page);
@@ -169,7 +169,7 @@ function classeur(dossier){
   assert.equal(restaure.utilise,restaure.calages[0].id);
   assert.equal(restaure.calages[0].nom,c.nom);
   assert.equal((await lire(CLE_REGLAGES)).politique,undefined,'la politique quitte « ory-calage-v1 »');
-  assert.match(await notifs(),/Votre calage d’avant est gardé sous le nom « Calage du /);
+  assert.match(await notifs(),/Calage d’avant gardé sous « Calage du /);
 
   assert.deepEqual(erreurs,[],'aucune erreur dans la page');
   console.log('periode-calage-browser : ok — sans calage, « Aucun calage : le calcul tel quel → » et son lien ; un calage utilisé : sa ligne, le réel des mois passés sur la courbe ('+reel.length+' jours), l’effectif prévu de la période, de son classeur et de la Synthèse, ceux du module ; « à refaire » ; la reprise, une fois, rien ne revient après la suppression ; une sauvegarde d’avant restaurée ; le budget de la page dans les trois états');

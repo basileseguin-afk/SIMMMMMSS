@@ -103,7 +103,8 @@ const A_PLAT='En direct, à plat';
   assert.equal(await page.evaluate(()=>{for(let i=0;i<localStorage.length;i++)if(/plat/.test(localStorage.getItem(localStorage.key(i))||'')&&/^ory-ui-|^ory-menu/.test(localStorage.key(i)))return localStorage.key(i);return null;}),null,'le choix « à plat » n’est retenu nulle part');
 
   /* ---- la page du plan : par « Aller à… » ---------------------------------------------------------------------- */
-  assert.match(await allerA('Plan de l’unité'),/Plan de l’unité.*L’unité/);
+  // (Évolution 46 e : « Aller à… » dit le groupe du menu, « Régler », plus la partie « L’unité ».)
+  assert.match(await allerA('Plan de l’unité'),/Plan de l’unité.*Régler/);
   assert.deepEqual([(await ici()).sous,(await ici()).edition,(await ici()).titre],['u-plan',true,'Plan de l’unité'],'la page du plan s’ouvre, en modification');
   assert.equal(await visible('#view-plan'),true);
   await page.locator('#edit-done').click();await attendre(400);
