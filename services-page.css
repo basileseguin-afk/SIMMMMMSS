@@ -181,3 +181,22 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 .se-equipe .se-sous-titre{margin:0 0 6px;font-size:var(--ds-t-13);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 .se-equipe .se-sous-titre .mu-regles{margin-left:8px;font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
 .se-equipe .se-arrets>.se-sous-titre{margin-bottom:4px}
+/* La fiche d'un robot (évolution 47 d) : « Ses shifts », un tableau ; ses champs à la largeur de leur colonne ; « Ce jour-là »,
+   du texte calculé (règle 14) ; « Ligne finie : … » et son lien, une ligne. */
+#mu-services .se-equipe .se-shifts{margin:10px 0 12px}
+#mu-services .se-equipe .se-shifts-table td,#mu-services .se-equipe .se-shifts-table th{vertical-align:middle;padding:6px}
+#mu-services .se-equipe .se-shifts-table .se-sh-nom{width:7em;max-width:100%}
+#mu-services .se-equipe .se-shifts-table input[data-heure]{width:5em}
+#mu-services .se-equipe .se-sh-pers{display:inline-flex;align-items:center;gap:6px}
+#mu-services .se-equipe .se-shifts-table select[data-at-champ="jour"],#mu-services .se-equipe .se-shifts-table select[data-sh-champ="jour"]{width:4.6em;min-width:4.6em}
+#mu-services .se-equipe .se-sh-pers select{width:6em;min-width:6em}
+#mu-services .se-equipe .se-sh-pers .champ-unite>input{width:4.8em;max-width:none}
+/* Les personnes du premier shift : l'« Effectif » et les « Personnes » de l'équipe, rangés côte à côte. */
+#mu-services .se-equipe .se-sh-p1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#mu-services .se-equipe .se-sh-p1 select[data-at-champ="effectif"]{width:10em;min-width:10em}
+#mu-services .se-equipe .se-sh-p1 .champ-unite>input{width:4.8em;max-width:none}
+#mu-services .se-equipe .se-sh-p1 .at-pers-calc small{display:block}
+#mu-services .se-equipe .se-sh-jour{color:var(--ds-texte-1);font-variant-numeric:tabular-nums;min-width:8em}
+#mu-services .se-equipe .se-sh-ajout{margin:6px 0 0}
+#mu-services .se-equipe .se-sh-aide{margin:8px 0 0;color:var(--ds-texte-2)}
+#mu-services .se-equipe .se-sh-aide .lien-discret{margin-left:6px}

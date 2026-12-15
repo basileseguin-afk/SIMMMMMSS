@@ -200,8 +200,81 @@
     const mots = nm && fx ? ' fixes ou non mesurés' : nm ? (s ? ' non mesurés' : ' non mesuré') : (s ? ' fixes' : ' fixe');
     return '<td class="num">' + esc(nombre(l.besoin)) + (l.fixes > EPS ? '<small>+ ' + esc(nombre(l.fixes)) + mots + '</small>' : '') + '</td>';
   }
+  /* ---- le robot à shifts et l'aide de son temps libre (évolution 47 d) ------------------------------------------ */
+
+  /** « matin », « après-midi » : le nom d'un shift dans une phrase (un sigle garde ses capitales), comme au Planning. */
+  const minuscule = n => (n.length > 1 && n[1] !== n[1].toUpperCase() ? n.charAt(0).toLocaleLowerCase('fr') + n.slice(1) : n);
+  /** Les vues du résultat (`r`) des équipes d'une ligne (ses `equipes`, par leur identifiant). */
+  const vuesDe = (l, r) => { const ids = new Set((l.equipes || []).map(e => e.id)); return ((r && r.ateliers) || []).filter(v => ids.has(v.id)); };
+  /**
+   * Les équipes à shifts d'une ligne, chacune : { nom, shifts: « matin 4 · après-midi 6 », finie (l'heure où sa ligne a
+   * fini, ou null) } — dans l'ordre de leurs shifts.
+   */
+  function robotsAShifts(l, r) {
+    const groupes = new Map();
+    for (const v of vuesDe(l, r).filter(x => x.shift)) {
+      const g = groupes.get(v.shift.equipe) || { nom: v.shift.nomEquipe, vues: [] };
+      g.vues.push(v); groupes.set(v.shift.equipe, g);
+    }
+    return [...groupes.values()].map(g => {
+      const vues = g.vues.sort((p, q) => p.shift.rang - q.shift.rang), finie = vues.map(v => v.ligneFinie).find(fini);
+      return { nom: g.nom, shifts: vues.map(v => minuscule(String(v.shift.nom)) + ' ' + nombre(v.personnes)).join(' · '),
+        finie: fini(finie) ? finie : null };
+    });
+  }
+  /** L'aide qu'une vue reçoit du temps libre des robots à shifts : { personnes (au plus en même temps), des }, ou null. */
+  function aideDesShifts(v, r) {
+    const shifts = new Set(((r && r.ateliers) || []).filter(x => x.shift).map(x => x.id));
+    const x = (v.aidesRecues || []).filter(h => shifts.has(h.de) && fini(h.debut) && fini(h.fin) && h.fin > h.debut + EPS);
+    if (!x.length) return null;
+    const pts = x.flatMap(h => [[h.debut, 1], [h.fin, -1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    let n = 0, m = 0;
+    for (const [, d] of pts) { n += d; m = Math.max(m, n); }
+    return { personnes: m, des: Math.min(...x.map(h => h.debut)) };
+  }
+  /** « sans le robot » ; l'aide prévue de deux robots ou plus : « sans l'aide ». */
+  const motSansAide = e => ((((e && e.aidePrevue) || {}).equipes || []).length > 1 ? 'sans l’aide' : 'sans le robot');
+  /**
+   * Les équipes aidées d'une ligne : { nom, personnes, sansAide (ou null), mot, recue ({ personnes, des } ou null) } — celles
+   * dont l'effectif calculé compte l'aide prévue des robots (`r.effectifs`), et celles qui en reçoivent.
+   */
+  function equipesAidees(l, r) {
+    return vuesDe(l, r).map(v => {
+      const e = (r.effectifs || {})[v.id], sansAide = e && Number.isInteger(e.sansAide) && e.sansAide > (+v.personnes || 0) ? e.sansAide : null;
+      return { id: v.id, nom: v.nom, personnes: +v.personnes || 0, sansAide, mot: motSansAide(e), recue: aideDesShifts(v, r) };
+    }).filter(x => x.sansAide !== null || x.recue);
+  }
+  /** Sous les présents d'une ligne : ses shifts (« matin 4 · après-midi 6 ») ; ses équipes aidées (« 5 pers. (6 sans le robot) », « reçoit 6 pers. dès 15:25 »). */
+  function motsDesShifts(l, r) {
+    if (!r) return '';
+    const robots = robotsAShifts(l, r), aidees = equipesAidees(l, r), plusieurs = (l.equipes || []).length > 1;
+    return robots.map(g => '<small class="sy-shifts">' + esc((robots.length > 1 ? g.nom + ' : ' : '') + g.shifts) + '</small>').join('')
+      + aidees.map(x => '<small class="sy-aidee">' + esc((plusieurs ? x.nom + ' ' : '') + (x.sansAide !== null ? nombre(x.personnes) + ' pers. (' + nombre(x.sansAide) + ' ' + x.mot + ')' : ''))
+        + (x.recue ? (x.sansAide !== null ? ' · ' : '') + esc('reçoit ' + nombre(x.recue.personnes) + ' pers. dès ' + heure(x.recue.des)) : '') + '</small>').join('');
+  }
+  /** Sous la fin d'une ligne : « ligne finie à 15:25 », l'heure où la ligne d'un robot à shifts a fini. */
+  function motsDeLaLigneFinie(l, r) {
+    if (!r) return '';
+    const robots = robotsAShifts(l, r).filter(g => g.finie !== null);
+    return robots.map(g => '<small class="sy-finie">' + esc((robots.length > 1 ? g.nom + ' : ' : '') + 'ligne finie à ' + heure(g.finie)) + '</small>').join('');
+  }
+  /**
+   * Les présents de l'unité sans l'aide des robots (en équivalents temps plein) : ceux d'une équipe aidée comptés avec son
+   * effectif sans l'aide prévue. Null si aucune équipe n'en compte.
+   */
+  function presentsSansAide(rep, r) {
+    if (!r || !r.effectifs) return null;
+    let plus = 0, mots = new Set();
+    for (const s of rep.personnes.services) for (const e of s.equipes || []) {
+      const x = r.effectifs[e.id], v = (r.ateliers || []).find(y => y.id === e.id), n = v ? +v.personnes || 0 : 0;
+      if (!x || !Number.isInteger(x.sansAide) || !(x.sansAide > n) || !(n > 0)) continue;
+      plus += (x.sansAide - n) * (+e.presents || 0) / n; mots.add(motSansAide(x));
+    }
+    return plus > EPS ? { presents: Math.round((rep.personnes.total.presents + plus) * 10) / 10, mot: mots.size > 1 ? 'sans l’aide' : [...mots][0] } : null;
+  }
+
   /** Les présents d'une ligne ; un handling à chauffeurs le dit : ce sont eux que comptent aussi le matin et l'après-midi. */
-  const casePresents = l => '<td class="num">' + esc(nombre(l.presents)) + (l.chauffeurs ? '<small>chauffeurs</small>' : '') + '</td>';
+  const casePresents = (l, r) => '<td class="num">' + esc(nombre(l.presents)) + (l.chauffeurs ? '<small>chauffeurs</small>' : '') + motsDesShifts(l, r) + '</td>';
   /** Ce qui n'est pas compté, ligne par ligne : les personnes saisies à l'équipe d'un handling à chauffeurs. */
   const horsCompte = ls => ls.filter(l => l.chauffeurs && l.horsCompte > EPS).map(l => l.nom + ' : les présents sont ses chauffeurs ; '
     + (l.horsCompte >= 2 ? 'les ' + nombre(l.horsCompte) + ' personnes saisies à l’équipe ne sont pas comptées.' : 'la personne saisie à l’équipe n’est pas comptée.'));
@@ -241,7 +314,7 @@
    * travaillent — ou, quand une équipe dépasse, cette équipe, avec sa propre fin et son propre horaire — puis ses heures sup
    * (personnes × heures), dans la même case : le tableau tient sur la largeur d'un écran de 1 366 px.
    */
-  function caseDeLaFin(l, ton) {
+  function caseDeLaFin(l, ton, r) {
     const f = l.fin, e = f && f.equipeQuiDepasse;
     const sous = !f || f.finHoraire == null ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>';
     const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous : f && f.finHoraire != null ? '<span class="sy-sur">pas fini</span>' : '—';
@@ -260,7 +333,7 @@
       + esc(qui) + ' avance ' + n + (n > 1 ? ' vols' : ' vol') + ' de ' + esc(pour) + '</small>'; }).join('');
     // Signalée pour ce seul reste, la case n'a pas de seuil à dépasser : un lecteur d'écran entend « à signaler ».
     const depasse = f && f.depasse >= REP().DEPASSEMENT_MIN - EPS;
-    return '<td class="sy-fin"' + marque(ton, fin + hs + reste + relais, x && !x.absorbe && !depasse ? 'à signaler : ' : undefined) + '</td>';
+    return '<td class="sy-fin"' + marque(ton, fin + hs + reste + relais + motsDeLaLigneFinie(l, r), x && !x.absorbe && !depasse ? 'à signaler : ' : undefined) + '</td>';
   }
 
   /** Les colonnes du tableau « Service par service » (évolution 29 a) : huit, dans cet ordre (la charte, règle 8). */
@@ -270,7 +343,7 @@
    * l'amont vers l'aval. Le pic au travail, les personnes sans travail et l'attente d'un arrivage ont quitté la rangée : ils
    * se lisent dans le panneau du service, qu'ouvre un clic (ou Entrée) sur la rangée. L'aide passe derrière son « ? ».
    */
-  function tableau(rep, ordre) {
+  function tableau(rep, ordre, r) {
     const ls = lignes(rep, ordre), max = Math.max(0, ...ls.map(l => Math.abs(l.ecart)));
     if (!ls.length) return '<p class="mini-note">Aucun service n’a de personne ni de travail ce jour-là.</p>';
     const jour = mot => (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '');
@@ -278,9 +351,9 @@
       const t = tons(l, rep.seuils);
       return '<tr data-service="' + esc(l.service) + '" data-jour="' + l.jour + '" tabindex="0" aria-controls="sy-panneau"><th scope="row"><span class="sy-nom">' + esc(l.nom) + '</span>' + jour(l.mot)
         + '<span class="sr-only"> : ouvrir son détail</span></th>'
-        + caseBesoin(l) + casePresents(l) + caseEcart(l, t.ecart, max)
+        + caseBesoin(l) + casePresents(l, r) + caseEcart(l, t.ecart, max)
         + '<td class="num">' + moitie(l.matin) + '</td><td class="num">' + moitie(l.apresMidi) + '</td>'
-        + caseOccupation(l, t.occupation) + caseDeLaFin(l, t.fin) + '</tr>';
+        + caseOccupation(l, t.occupation) + caseDeLaFin(l, t.fin, r) + '</tr>';
     };
     const titres = { Matin: 'Avant 13:00 du jour de travail : au travail au plus / présents', 'Après-midi': 'À partir de 13:00 : au travail au plus / présents',
       'Fin et heures sup': 'La fin du dernier lot ; dessous, l’horaire des équipes qui travaillent ce jour-là (ou l’équipe qui le dépasse), puis les heures sup, en personnes × heures' };
@@ -539,18 +612,21 @@
   }
   /**
    * Les quatre chiffres de la page, dans leur ordre : { cle, titre, valeur (HTML), precision (une ligne courte), ton }.
-   * Les mêmes réponses que les phrases et les cartes du panneau « Tout le détail ».
+   * Les mêmes réponses que les phrases et les cartes du panneau « Tout le détail ». Avec le résultat (`r`), les personnes
+   * de la journée se disent aussi sans l'aide des robots à shifts : « 28 (30 sans le robot) » (évolution 47 d).
    */
-  function chiffres(rep) {
+  function chiffres(rep, r) {
     const c = rep.comptes, n = compteRetards(rep.exceptions), t = rep.personnes.total, hs = heuresSup(rep), oc = ouCaCoince(rep);
     const retards = [n.vols ? pluriel(n.vols, 'vol', 'vols') : null, n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : null].filter(Boolean);
     const suivis = c && c.vols && c.vols.suivis;
     const mot = oc ? REP().motDeLaLigne({ service: oc.g.service, jour: oc.g.jour || 0 }, rep.coince.services || []) : null;
     const att = oc && fini(oc.g.attenteMax) && oc.g.attenteMax > EPS ? oc.g.attenteMax : 0;
+    // Évolution 47 (d) : le total, aussi sans l'aide du temps libre des robots à shifts.
+    const sa = presentsSansAide(rep, r);
     return [
       { cle: 'vols', titre: 'Vols chargés à l’heure', valeur: esc(suivis ? c.vols.aHeure + ' sur ' + c.vols.suivis : '—'),
         precision: retards.length ? retards.join(' et ') + ' en retard' : 'rien ne part en retard', ton: retards.length ? 'retard' : 'ok' },
-      { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)),
+      { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)) + (sa ? '<span class="sy-sur"> (' + esc(nombre(sa.presents) + ' ' + sa.mot) + ')</span>' : ''),
         precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
       { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: esc(hs.total > EPS ? duree(hs.total) : 'aucune'),
         precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
@@ -561,8 +637,8 @@
   }
   /** Un bouton « ? » : il ouvre l'aide de son bloc dans le panneau (pas une section à déplier : la charte, règle 8). */
   const boutonAide = (quoi, nom) => '<button type="button" class="btn btn-sm sy-aide-btn" data-sy="' + quoi + '" aria-pressed="false" aria-controls="sy-panneau" aria-label="' + esc(nom) + '" title="' + esc(nom) + '">?</button>';
-  function blocDesChiffres(rep) {
-    return '<div class="sy-chiffres-bloc"><dl class="sy-chiffres">' + chiffres(rep).map(c => '<div class="sy-chiffre" data-chiffre="' + c.cle + '"' + (c.ton ? ' data-ton="' + c.ton + '"' : '')
+  function blocDesChiffres(rep, r) {
+    return '<div class="sy-chiffres-bloc"><dl class="sy-chiffres">' + chiffres(rep, r).map(c => '<div class="sy-chiffre" data-chiffre="' + c.cle + '"' + (c.ton ? ' data-ton="' + c.ton + '"' : '')
       + '><dt>' + esc(c.titre) + '</dt><dd class="sy-chiffre-v">' + c.valeur + '</dd><dd class="sy-chiffre-p">' + esc(c.precision) + '</dd></div>').join('') + '</dl>'
       + boutonAide('aide-chiffres', 'Comment lire ces chiffres') + '</div>';
   }
@@ -751,11 +827,11 @@
     if (!rep) { box.innerHTML = '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
     const k = o.resultat && o.resultat.indicateurs;
     box.innerHTML = probleme(k, o.horsListe)
-      + '<div class="sy-page"><div class="sy-principal">' + blocDesChiffres(rep)
+      + '<div class="sy-page"><div class="sy-principal">' + blocDesChiffres(rep, o.resultat)
       + '<section class="sy-bloc sy-services" aria-labelledby="sy-titre-services"><div class="sy-bloc-tete"><h4 id="sy-titre-services">Service par service</h4>'
       + boutonAide('aide-tableau', 'Comment lire ce tableau')
       + '<button type="button" class="btn btn-sm sy-tout" data-sy="detail" aria-pressed="false" aria-controls="sy-panneau">Tout le détail</button></div>'
-      + '<div class="sy-zone page-zone">' + tableau(rep, o.ordre) + '</div></section></div>'
+      + '<div class="sy-zone page-zone">' + tableau(rep, o.ordre, o.resultat) + '</div></section></div>'
       + '<aside class="sy-panneau" id="sy-panneau" tabindex="-1" aria-labelledby="sy-p-titre" hidden></aside></div>';
     const page = box.querySelector('.sy-page');
     ecouter(box, page);
@@ -791,7 +867,8 @@
   }
 
   const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
-    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail };
+    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail,
+    motSansAide };
   if (enNode) module.exports = api;
   else root.OrlySyntheseVue = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

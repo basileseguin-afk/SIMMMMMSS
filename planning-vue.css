@@ -63,6 +63,9 @@
 .pg-ex.arrete{width:8px;height:8px;border-radius:1px;background:var(--ds-surface-1);border:1.5px solid var(--ds-texte-1)}
 .pg-ex.maintenant{width:2px;height:12px;border-radius:1px;background:var(--ds-texte-1)}
 .pg-ex.sup{height:12px;background:none;border:1.5px dashed var(--ds-texte-2);border-radius:3px;box-sizing:border-box}
+.pg-ex.pauseeq{background:repeating-linear-gradient(45deg,var(--ds-texte-3) 0 1.2px,transparent 1.2px 3.5px);box-shadow:inset 0 0 0 1px var(--ds-texte-3)}
+.pg-ex.aide{background:color-mix(in srgb,var(--ds-travail) 14%,transparent);border:1px dashed var(--ds-travail);box-sizing:border-box}
+.pg-ex.finie{width:2px;height:12px;border-radius:1px;background:var(--ds-texte-1)}
 
 /* Le cadre, et le panneau à côté quand il est ouvert : plus large pour le tableau des équipes. */
 .pg-corps{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ds-e-3);min-width:0;align-items:start}
@@ -83,6 +86,7 @@
 .pg-defs{position:absolute}
 #pg-motif line{stroke:var(--ds-sur-travail);stroke-opacity:.4;stroke-width:2}
 #pg-hachure line{stroke:var(--ds-texte-4);stroke-width:1.5}
+#pg-hachure-pause line{stroke:var(--ds-texte-3);stroke-width:1.2}
 
 /* L'axe : collant en haut ; son coin, collant aussi à gauche. */
 .pg-axe{position:sticky;top:0;z-index:4;display:flex;height:40px;background:var(--ds-surface-1);border-bottom:1px solid var(--ds-bordure-forte)}
@@ -120,12 +124,15 @@
 .pg-trait.retard{stroke:var(--ds-retard)}
 
 /* Une équipe : son nom collant à gauche (entier au survol), ses personnes ; ses barres. Les heures en filigrane. */
-.pg-ligne{display:flex;height:28px}
-.pg-nom{position:sticky;left:0;z-index:3;flex:none;width:var(--pg-noms,184px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 var(--ds-e-2) 0 24px;
-  background:var(--ds-surface-1);border-right:1px solid var(--ds-bordure-forte);font-size:var(--ds-t-13);color:var(--ds-texte-1);min-width:0}
-.pg-nom-texte{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pg-nom-service{flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ds-t-12);color:var(--ds-texte-3)}
-.pg-pers{flex:none;margin-left:auto;font-size:var(--ds-t-12);color:var(--ds-texte-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Un nom trop long va à la ligne, jamais « … » (évolution 47 d) : la rangée grandit avec lui. */
+.pg-ligne{display:flex;min-height:28px}
+.pg-nom{position:sticky;left:0;z-index:3;flex:none;width:var(--pg-noms,184px);box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:2px var(--ds-e-2) 2px 24px;
+  background:var(--ds-surface-1);border-right:1px solid var(--ds-bordure-forte);font-size:var(--ds-t-13);line-height:1.2;color:var(--ds-texte-1);min-width:0}
+.pg-nom-texte{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.pg-nom-service{flex:0 2 auto;min-width:0;overflow-wrap:anywhere;font-size:var(--ds-t-12);color:var(--ds-texte-3)}
+.pg-pers{flex:none;margin-left:auto;font-size:var(--ds-t-12);color:var(--ds-texte-3);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+/* L'aide reçue, sous ses personnes : « + 6 du robot ». */
+.pg-recu{display:block;color:var(--ds-texte-2)}
 .pg-ligne+.pg-ligne{box-shadow:inset 0 1px 0 var(--ds-bordure)}
 .pg-barres,.pg .ch-mini{flex:none;display:block;overflow:visible;background-image:repeating-linear-gradient(to right,var(--ds-bordure) 0 1px,transparent 1px var(--pg-pas));
   background-position:var(--pg-decalage) 0}
@@ -154,6 +161,15 @@
 .pg .ds-graphique .pg-lot[data-info]:hover{opacity:1}
 .pg-lot:hover .pg-seg{fill:color-mix(in srgb,var(--ds-travail) 82%,var(--ds-texte-1))}
 .pg-lot:focus-visible .pg-seg{stroke:var(--ds-texte-1);stroke-width:2}
+/* La ligne d'un robot à shifts (évolution 47 d) : la pause d'un shift, hachurée dans l'autre sens que « sans travail » ;
+ * l'aide, une bande claire au bord pointillé (« aide … »), ou un trait en haut de la ligne d'une équipe aidée ; le repère
+ * « ligne finie ». */
+.pg-pause{fill:url(#pg-hachure-pause);stroke:var(--ds-texte-3);stroke-width:1}
+.pg-aide rect,rect.pg-aide{fill:color-mix(in srgb,var(--ds-travail) 14%,transparent);stroke:var(--ds-travail);stroke-width:1;stroke-dasharray:3 2}
+rect.pg-aide.recue{fill:var(--ds-travail);stroke:none}
+.pg .pg-aide-mot,.pg .pg-finie-mot{fill:var(--ds-texte-1);font-size:var(--ds-t-12);font-weight:var(--ds-g-moyen);pointer-events:none}
+.pg-finie line{stroke:var(--ds-texte-1);stroke-width:2;stroke-linecap:round}
+.pg .ds-graphique .pg-pause[data-info]:hover,.pg .ds-graphique .pg-aide[data-info]:hover,.pg .ds-graphique .pg-finie[data-info]:hover{opacity:1}
 /* Avant le premier lot : l'équipe est là, sans travail — une bande hachurée, discrète. */
 .pg-avant{fill:url(#pg-hachure);stroke:var(--ds-bordure);stroke-width:1}
 .pg .ds-graphique .pg-avant[data-info]:hover{opacity:1;stroke:var(--ds-texte-3)}

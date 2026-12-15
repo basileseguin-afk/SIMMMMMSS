@@ -843,10 +843,21 @@
       const min = enTete && enTete.querySelector('[data-at-champ="personnesMin"]'), max = bloc.querySelector('details.mu-plus .at-champs > label [data-at-champ="personnesMax"]');
       if (min && max) { const l = max.closest('label'); l.classList.add('mu-eq-pers'); min.closest('label').after(l); }
       if (enTete && a && a.type === 'manuel' && a.tapis === true) this.bornesDeLaChaineEnTete(enTete, bloc, a);
+      // Une équipe Robot (évolution 47 d) : « Ses shifts », puis où vont ses personnes, la ligne finie (fiche-robot.js).
+      if (a && a.type === 'robot' && root.OrlyFicheRobot) root.OrlyFicheRobot.poser(bloc, enTete, a, this.contexteDuRobot());
       const aide = [];
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
+    }
+
+    /** Ce que la fiche d'un robot lit (fiche-robot.js) : l'état, le calcul, « Qui peut aider qui », les renforts. */
+    contexteDuRobot() {
+      const at = this.at, J = root.OrlyJournee, zones = ((at.a && at.a.unite ? at.a.unite() : null) || {}).zones || [];
+      const rf = root.Sim && root.Sim.reglages && root.Sim.reglages.etat ? root.Sim.reglages.etat.renforts : null;
+      return { etat: this.etat, resultat: at.resultat, calcule: x => at.robotCalcule(x),
+        ateliers: this.etat.ateliers || [], polyvalence: this.etat.polyvalence || {}, renforts: !!(rf && rf.actif === true),
+        familles: J && J.famillesDeLUnite ? J.famillesDeLUnite(this.a.services(), zones) : {}, nom: id => this.nom(id) };
     }
 
     /**
@@ -912,8 +923,10 @@
       const q = bloc.querySelector(':scope > .mu-question');
       if (q) {
         const dit = q.querySelector('small');
-        if (dit) aide.push({ titre: 'Ce qu’elle prépare', html: 'Cochez ses commandes une à une ; ' + A.esc(A.net(dit.textContent).replace(/^cochez ; /, '')) + '.' });
-        q.textContent = 'Ce qu’elle prépare : cochez ses commandes.';
+        // Un robot : « Ce qu'il prépare » (évolution 47 d).
+        const titre = a && a.type === 'robot' ? 'Ce qu’il prépare' : 'Ce qu’elle prépare';
+        if (dit) aide.push({ titre, html: 'Cochez ses commandes une à une ; ' + A.esc(A.net(dit.textContent).replace(/^cochez ; /, '')) + '.' });
+        q.textContent = titre + ' : cochez ses commandes.';
       }
       // « Dans l'ordre : » : une ligne de texte, sans rien à cliquer ; l'ordre entier, derrière le « ? ».
       const o = bloc.querySelector(':scope > .mu-ordre');
@@ -956,10 +969,19 @@
         if (t.dataset.sePanneau) { this.panneau = t.dataset.sePanneau; this.equipeOuverte = null; return void this.rendreServices(); }
         if (t.dataset.seResultats && this.a.resultats) this.a.resultats(t.dataset.seResultats);
       });
-      // L'effectif de ses équipes, sur sa ligne (PROMPT 45c c).
+      // L'effectif de ses équipes, sur sa ligne (PROMPT 45c c) ; un champ d'un shift (évolution 47 d).
       d.addEventListener('change', e => {
         const el = e.target.closest && e.target.closest('#mu-services [data-se-effectif]');
         if (el) this.choisirEffectif(el.dataset.seEffectif, el.value);
+        const sh = e.target.closest && e.target.closest('#mu-services [data-sh-champ]');
+        if (sh && root.OrlyFicheRobot) root.OrlyFicheRobot.regler(this.at, sh, this.at.resultat);
+      });
+      // « + Ajouter un shift », « Retirer » (évolution 47 d) : tout se défait.
+      d.addEventListener('click', e => {
+        const t = e.target.closest && e.target.closest('#mu-services [data-sh-ajouter], #mu-services [data-sh-retirer]');
+        if (!t || !root.OrlyFicheRobot) return;
+        if (t.dataset.shAjouter) root.OrlyFicheRobot.ajouter(this.at, t.dataset.shAjouter);
+        else root.OrlyFicheRobot.retirer(this.at, t.dataset.shEquipe, t.dataset.shId);
       });
       // L'onglet vaut pour la visite : quitter la page remet la fiche au premier (elle n'est pas forcément redessinée).
       if (typeof root.MutationObserver === 'function') new root.MutationObserver(r => {

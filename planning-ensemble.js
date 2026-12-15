@@ -190,8 +190,82 @@
 
   /* ---- la colonne des noms ---------------------------------------------------------- */
 
-  /** « 2 pers. », le nombre de personnes d'une équipe. */
-  const motsDesPersonnes = a => nombre(+a.personnes || 0) + ' pers.';
+  /**
+   * « 2 pers. », le nombre de personnes d'une équipe. Une équipe aidée par le temps libre d'un robot à shifts (évolution
+   * 47 c) : « 5 pers. (6 sans le robot) » — ses personnes calculées, l'aide prévue déduite, et sans elle ; aidée par deux
+   * robots ou plus : « (6 sans l'aide) ». `r` : le résultat (ses `effectifs`).
+   */
+  const motsDesPersonnes = (a, r) => {
+    const n = +a.personnes || 0, e = r && r.effectifs && r.effectifs[a.id];
+    return nombre(n) + ' pers.' + (e && Number.isInteger(e.sansAide) && e.sansAide > n ? ' (' + nombre(e.sansAide) + ' ' + motSansAide(e) + ')' : '');
+  };
+  /** « sans le robot » ; l'aide de deux robots ou plus : « sans l'aide » — les mots de la Synthèse. */
+  const motSansAide = e => SV().motSansAide(e);
+
+  /* ---- l'aide et les arrêts (évolution 47 d) ------------------------------------------ */
+
+  /**
+   * Les relevés de l'aide d'une équipe (le moteur les garde hors du résultat qu'on lit ou qu'on garde) : celle qu'elle a
+   * reçue (`aidesRecues`), ou donnée (`donnees` : `aidesDonnees`) — une entrée par personne, { personne, de, nom, robot,
+   * vers, debut, fin } ; seules celles qui ont duré. [] sans relevé (un résultat relu d'un fichier, par exemple).
+   */
+  const aidesDe = (v, donnees) => ((v && v[donnees ? 'aidesDonnees' : 'aidesRecues']) || []).filter(x => fini(x.debut) && fini(x.fin) && x.fin > x.debut + EPS);
+  /** Les morceaux de temps que des relevés couvrent, réunis : [{ de, a }], dans l'ordre. */
+  function couverts(liste) {
+    const out = [];
+    for (const x of liste.slice().sort((p, q) => p.debut - q.debut)) {
+      const d = out[out.length - 1];
+      if (d && x.debut <= d.a + EPS) d.a = Math.max(d.a, x.fin); else out.push({ de: x.debut, a: x.fin });
+    }
+    return out;
+  }
+  /** Le plus de personnes présentes en même temps parmi des relevés. */
+  function auPlus(liste) {
+    const pts = liste.flatMap(x => [[x.debut, 1], [x.fin, -1]]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    let n = 0, m = 0;
+    for (const [, d] of pts) { n += d; m = Math.max(m, n); }
+    return m;
+  }
+  const noms = l => [...new Set(l)];
+  /**
+   * L'aide qu'une équipe donne, en morceaux : [{ de, a, personnes, vers }] — `vers` : les services aidés (leurs ids), dans
+   * l'ordre où l'aide y arrive. `aidees` : les vues de l'unité (le service de chaque équipe aidée).
+   */
+  function aideDonnee(v, aidees) {
+    const x = aidesDe(v, true), service = id => ((aidees || []).find(a => a.id === id) || {}).service || id;
+    return couverts(x).map(m => {
+      const dans = x.filter(h => h.debut < m.a - EPS && h.fin > m.de + EPS);
+      return { ...m, personnes: auPlus(dans), vers: noms(dans.slice().sort((p, q) => p.debut - q.debut).map(h => service(h.vers))) };
+    });
+  }
+  /** L'aide qu'une équipe reçoit : { personnes (au plus en même temps), des (la première arrivée), noms, robot }, ou null. */
+  function aideRecue(v) {
+    const x = aidesDe(v);
+    if (!x.length) return null;
+    return { personnes: auPlus(x), des: Math.min(...x.map(h => h.debut)), noms: noms(x.map(h => h.nom)), robot: x.every(h => h.robot) };
+  }
+  /** « + 6 du robot » ; d'autres équipes : « + 6 en renfort ». */
+  const motsDeLAideRecue = x => (x ? '+ ' + nombre(x.personnes) + (x.robot ? ' du robot' : ' en renfort') : '');
+  /** Les renforts présents pendant un lot : { n (personnes distinctes), noms (leurs équipes) }. */
+  function renfortsDuLot(l, a) {
+    const x = aidesDe(a).filter(h => h.debut < finDe(l) - EPS && h.fin > l.debut + EPS);
+    return { n: new Set(x.map(h => h.personne)).size, noms: noms(x.map(h => h.nom)) };
+  }
+  /** Les arrêts d'une ligne sous son minimum pendant un lot ou avant lui (le moteur les garde hors du résultat). */
+  const arretsDuLot = l => ((l && l.arrets) || []).filter(x => fini(x.de) && fini(x.a) && x.a > x.de + EPS);
+  /** « Arrêtée de 10:30 à 10:57 : 3 personnes pour un minimum de 4 ». */
+  const motsDeLArret = x => 'Arrêtée de ' + P().hhmm(x.de) + ' à ' + P().hhmm(x.a) + ' : ' + personnes(x.personnes) + ' pour un minimum de ' + nombre(x.minimum);
+  /**
+   * L'attente de l'amont d'un lot (la bande fine) : son attente, moins ses arrêts sous le minimum, qui y sont comptés — sauf
+   * sur un lot qui n'a pas pu tourner (`arretsHorsAttente`) : son attente ne les compte pas.
+   */
+  const attenteAmont = l => Math.max(0, (+l.attente || 0) - (l.arretsHorsAttente ? 0 : arretsDuLot(l).reduce((n, x) => n + (x.a - x.de), 0)));
+  /** La ligne d'un robot à shifts a fini : l'heure, sur la ligne du shift qui a fait son dernier vol ; sinon null. */
+  function ligneFinieSur(a) {
+    if (!a || !a.shift || !fini(a.ligneFinie)) return null;
+    const tient = (a.lots || []).some(l => (l.parts || []).some(p => p.atelier === a.id && Math.abs(p.fin - a.ligneFinie) < 1e-6));
+    return tient ? a.ligneFinie : null;
+  }
   /**
    * La largeur de la colonne des noms : celle du texte le plus long, de 160 à 260 px. `textes` : [{ texte, taille, marge }] —
    * `marge` : ce qui entoure le texte (retrait, pastille, personnes) ; `mesurer(texte, taille)` rend une largeur en pixels.
@@ -233,8 +307,15 @@
 
   /** « 2 personnes », « 1 personne ». */
   const personnes = n => nombre(+n || 0) + (+n >= 2 ? ' personnes' : ' personne');
-  /** « De 06:00 à 09:10, 2 personnes » : le lot tel que l'équipe l'a tenu, et ses personnes. */
-  const motsDuLot = (l, a) => 'De ' + P().hhmm(l.debut) + ' à ' + P().hhmm(finDe(l)) + ', ' + personnes(a.personnes);
+  /**
+   * « De 06:00 à 09:10, 2 personnes » : le lot tel que l'équipe l'a tenu, et ses personnes ; aidée, ses renforts nommés
+   * (évolution 47 d) : « De 10:00 à 11:15, 3 personnes + 2 renforts (Robot) ».
+   */
+  const motsDuLot = (l, a) => {
+    const R = renfortsDuLot(l, a);
+    return 'De ' + P().hhmm(l.debut) + ' à ' + P().hhmm(finDe(l)) + ', ' + personnes(a.personnes)
+      + (R.n ? ' + ' + nombre(R.n) + (R.n > 1 ? ' renforts' : ' renfort') + ' (' + R.noms.join(', ') + ')' : '');
+  };
 
   /**
    * Ce qu'un lot a attendu, sa bande fine (`attente`) : de `debut − attente` à `debut`. Le service attendu : celui du lot d'un
@@ -243,15 +324,17 @@
    * attente.
    */
   function attenteDuLot(l, a, r) {
-    if (!(l.attente >= 0.5) || !fini(l.debut)) return null;
+    // L'amont seul (évolution 47 d) : un arrêt sous le minimum se dit à part.
+    const attente = attenteAmont(l);
+    if (!(attente >= 0.5) || !fini(l.debut)) return null;
     const de = l.debut - l.attente, cl = new Set(l.classes || []);
     let amont = null;
     if (!l.retourVol && cl.size) for (const x of (r && r.lots) || []) {
       if (x.service === a.service || x.dispo || !fini(x.fin) || x.fin > l.debut + EPS || !(x.classes || []).some(c => cl.has(c))) continue;
       if (!amont || x.fin > amont.fin + EPS) amont = x;
     }
-    return { de, a: l.debut, minutes: l.attente, service: amont && amont.fin > de + EPS ? amont.service : null, lavage: !!l.retourVol,
-      materiel: Math.min(l.attente, +l.attenteMateriel || 0) };
+    return { de, a: de + attente, minutes: attente, service: amont && amont.fin > de + EPS ? amont.service : null, lavage: !!l.retourVol,
+      materiel: Math.min(attente, +l.attenteMateriel || 0) };
   }
   /** « Attend Cuisine 20 min, de 07:20 à 07:40 » ; « Le retour attend 5 min avant son lavage, de … à … ». */
   function motsDeLAttente(x, nomService) {
@@ -279,7 +362,8 @@
 
   const api = { MARGE, PX_HEURE_JOUR, PX_HEURE_SIX, NOMS_MIN, NOMS_MAX, SANS_LOT, estUnLot, lotsDe, jourDeLEquipe, nombre, motDuJour, joursAvecLots, jourAOuvrir, jourAMontrer, cadreDuJour,
     pxParHeure, lignes, heureDuJour, resume, motsDuPic, phraseDuResume, avantLePremierLot, motsDAvant, motsDesPersonnes, largeurDesNoms, escalier,
-    ORDRE_CABINES, trierCabines, cabinesDe, cabinesDuLot, personnes, motsDuLot, attenteDuLot, motsDeLAttente, heuresSupDe, motsDesSup };
+    ORDRE_CABINES, trierCabines, cabinesDe, cabinesDuLot, personnes, motsDuLot, attenteDuLot, motsDeLAttente, heuresSupDe, motsDesSup,
+    motSansAide, aidesDe, couverts, auPlus, aideDonnee, aideRecue, motsDeLAideRecue, renfortsDuLot, arretsDuLot, motsDeLArret, attenteAmont, ligneFinieSur };
   if (enNode) module.exports = api;
   else root.OrlyPlanningEnsemble = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

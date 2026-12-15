@@ -2156,6 +2156,30 @@
   }
 
   /*
+   * CE QUE LES PAGES MONTRENT EN PLUS (évolution 47 d). Le Planning et la Synthèse disent qui a aidé qui, et quand, et
+   * quand une ligne s'est arrêtée sous son minimum. Ces relevés sont gardés sur les vues et les lignes du journal sans
+   * être énumérables : le résultat qu'on lit, qu'on compare ou qu'on garde (son JSON) ne change pas d'un octet.
+   *  - `aidesRecues` (vue de l'équipe aidée), `aidesDonnees` (vue de l'équipe qui aide) : une entrée par personne prêtée,
+   *    { personne, de, nom, robot, vers, debut, fin } — `de` : l'équipe (ou le shift) qui prête, `nom` : le nom de son
+   *    équipe (« Robot », pas « Robot · matin »), `robot` : vrai pour une équipe Robot ; de `debut` (après le délai des
+   *    renforts) à `fin`.
+   *  - `arrets` (ligne du journal d'un robot ou d'une chaîne manuelle) : { de, a, personnes, minimum } — la ligne arrêtée,
+   *    ses personnes (renforts présents compris) sous son minimum. Ils sont comptés dans son `attente`, sauf sur une ligne
+   *    qui n'a pas pu tourner : celle-là porte aussi `arretsHorsAttente`. Sur la ligne d'un relais, ceux de chaque part.
+   */
+  function horsDuResultat(o, cle) {
+    if (!Object.prototype.hasOwnProperty.call(o, cle)) Object.defineProperty(o, cle, { value: [], configurable: true, writable: true });
+    return o[cle];
+  }
+  /** Un arrêt sous le minimum, de `de` à `a` : collé au précédent s'il le prolonge avec les mêmes personnes. */
+  function noterArret(liste, de, a, personnes, minimum) {
+    if (!(a > de + 1e-9)) return;
+    const d = liste[liste.length - 1];
+    if (d && Math.abs(d.a - de) < 1e-9 && d.personnes === personnes) d.a = a;
+    else liste.push({ de, a, personnes, minimum });
+  }
+
+  /*
    * LES COMMANDES QUI NE VOLENT PAS CE JOUR-LÀ (correction du banc d'essai).
    * Une équipe a dans ses lots les commandes de toutes les compagnies qu'elle
    * sert ; un jour où l'une ne vole pas, sa commande n'existe pas ce jour-là.
@@ -3813,6 +3837,7 @@
         if (h.shift) noterLAideDuShift(h, R, a);
       }
       R.aides.splice(R.aides.indexOf(h), 1);
+      if (h.trace) { h.trace.fin = Math.max(h.trace.debut, Math.min(t, h.fin)); h.trace = null; }
       h.aide = null; h.libre = part ? Infinity : t;
     }
     /** Une personne rejoint une équipe : elle y travaille après le délai (déplacement, lavage des mains, tenue). */
@@ -3820,6 +3845,12 @@
       h.aide = R; h.depuis = t; h.debut = t + REN.delai;
       h.efficacite = memeService(h.service, R.service) ? REN.efficacite : REN.autre;
       R.aides.push(h);
+      // Qui aide qui, et quand (évolution 47 d) : hors du résultat qu'on lit ou qu'on garde.
+      const vers = parId.get(R.id), de = parId.get(h.de.id);
+      if (vers && de) {
+        h.trace = { personne: h.id, de: h.de.id, nom: h.de.shift ? h.de.shift.nomEquipe : h.de.nom, robot: h.de.type === 'robot', vers: R.id, debut: h.debut, fin: Infinity };
+        horsDuResultat(vers, 'aidesRecues').push(h.trace); horsDuResultat(de, 'aidesDonnees').push(h.trace);
+      }
       // Vers le handling : un chauffeur de plus, de n'importe quel véhicule, jusqu'à la fin de sa présence.
       if (R.a.type === 'handling') { const s = suivis24h.get(R.id); if (s && s.ajouterChauffeur) s.ajouterChauffeur(h); }
       else if ((R.enTache || R.attend) && R.proc && !R.proc.declenche && env.processusActif !== R.proc) R.proc.interrompre('renfort');
@@ -3930,13 +3961,15 @@
     function* tacheAvecRenforts(R, o) {
       const n = R.a.personnes;
       let rho = 1, cumul = o.cumul, arret = 0, fait = 0, aide = false, reprise = -Infinity, attenteRenfort = 0;
+      // Les arrêts d'un robot ou d'une chaîne sous son minimum, renforts présents compris (évolution 47 d).
+      const arrets = [], sousMinimum = o.robot || R.chaine;
       // Les pauses prises pendant la tâche (évolution 12) : celles des morceaux faits, et la fin d'une pause coupée par un changement d'effectif.
       const pauses = [], pause = (de, a) => { if (a > de + 1e-9) pauses.push({ de, a }); };
       R.enTache = true;
       try {
         for (let garde = 0; garde < 100000; garde++) {
           const t0 = env.maintenant;
-          if (t0 >= o.finPoste - 1e-9) return { fin: o.finPoste, arret, cumul, fait, tronque: true, aide, attenteRenfort, pauses };
+          if (t0 >= o.finPoste - 1e-9) return { fin: o.finPoste, arret, cumul, fait, tronque: true, aide, attenteRenfort, pauses, arrets };
           const ap = apport(R, t0);
           let dRest;
           // Calculée à 0 personne, sans travail (correction 10) : sa commande se fait en temps nul, sans attendre de renfort.
@@ -3959,16 +3992,16 @@
           if (res && !interrompu && t1 >= res.fin - 1e-9) {
             for (const x of copie) o.prises.add(x);
             pause(t0, debut); pauses.push(...res.pauses);
-            return { fin: res.fin, arret: arret + (debut - t0) + res.arret, cumul: res.cumul, fait: fait + res.fait, tronque: res.tronque, aide, attenteRenfort, pauses };
+            return { fin: res.fin, arret: arret + (debut - t0) + res.arret, cumul: res.cumul, fait: fait + res.fait, tronque: res.tronque, aide, attenteRenfort, pauses, arrets };
           }
-          if (!res) { attenteRenfort += t1 - t0; continue; }
+          if (!res) { attenteRenfort += t1 - t0; if (sousMinimum) noterArret(arrets, t0, t1, n + ap.personnes, R.mini); continue; }
           if (t1 <= debut + 1e-9) { pause(t0, t1); arret += t1 - t0; continue; }   // encore en pause
           const p = executerJusqua({ depart: debut, duree: dRest, cumul, prises: o.prises, pauses: o.pauses, regime: o.regime, finPoste: o.finPoste }, t1);
           pause(t0, debut); pauses.push(...p.pauses);
           arret += (debut - t0) + p.arret; cumul = p.cumul; fait += p.fait;
           rho *= Math.max(0, 1 - p.fait / dRest);
           reprise = p.reprise > t1 + 1e-9 ? p.reprise : -Infinity;
-          if (rho <= 1e-9) return { fin: t1, arret, cumul, fait, tronque: false, aide, attenteRenfort, pauses };
+          if (rho <= 1e-9) return { fin: t1, arret, cumul, fait, tronque: false, aide, attenteRenfort, pauses, arrets };
         }
         throw new Error('Trop de changements d’effectif pour achever une tâche.');
       } finally { R.enTache = false; R.segment = null; }
@@ -4131,6 +4164,8 @@
       const fait = sommeDe(rl.parts, x => x.travail);
       Object.assign(rl, { fin: l.fin, impossible: l.impossible, attente: l.attente || 0, arret: sommeDe(rl.parts, x => x.arret) });
       for (const k of ['attenteMateriel', 'attenteLigne', 'renfort']) if (k in l) rl[k] = l[k];
+      // Les arrêts sous le minimum de chaque part (évolution 47 d), hors du résultat comme ceux d'un lot.
+      if (l.arrets && l.arrets.length) horsDuResultat(rl, 'arrets').push(...l.arrets);
       if (l.horsPoste) rl.horsPoste = true; else delete rl.horsPoste;
       if (l.impossible) rl.fait = fait; else { delete rl.fait; rl.duree = fait; }
       v.lots.push(rl);
@@ -5075,6 +5110,7 @@
           const { lots, duree, detail, base } = travailDuLot(a, ids, rel);
           // Pas assez de monde (un robot sous son minimum, une équipe sans personne) : une équipe qui
           // peut recevoir des renforts les attend, avant de prendre du matériel ou sa ligne.
+          const arretsAvant = [];
           if (!Number.isFinite(duree) && R) {
             // Un robot, une chaîne manuelle (évolution 45 b) : son minimum, renforts présents compris ; sinon, un renfort.
             const t0 = env.maintenant, arme = () => (a.type === 'robot' || R.chaine ? robotArme(R, env.maintenant) : apport(R, env.maintenant).personnes > 0);
@@ -5082,14 +5118,20 @@
             const finAttente = sansAttente ? finPresence : finPoste;
             try {
               while (!arme() && env.maintenant < finAttente - 1e-9) {
-                const u = Math.min(prochainChangement(R, env.maintenant), finAttente);
+                const u = Math.min(prochainChangement(R, env.maintenant), finAttente), u0 = env.maintenant;
+                const gens = a.personnes + apport(R, u0).personnes;
                 try { yield Number.isFinite(u) ? env.delai(Math.max(0, u - env.maintenant)) : env.evenement('attente d’un renfort'); }
                 catch (e) { if (!(e instanceof Noyau.Interruption)) throw e; }
+                // Un robot, une chaîne sous son minimum : la ligne est arrêtée (évolution 47 d).
+                if (a.type === 'robot' || R.chaine) noterArret(arretsAvant, u0, env.maintenant, gens, R.mini);
               }
             } finally { R.attend = false; }
             if (!arme()) {
-              poser({ atelier: a.id, service: a.service, nom, classes: ids, debut: t0,
-                fin: null, duree: null, attente, arret: 0, impossible: true, ...detail, pret: pretA }, rel);
+              const l = { atelier: a.id, service: a.service, nom, classes: ids, debut: t0,
+                fin: null, duree: null, attente, arret: 0, impossible: true, ...detail, pret: pretA };
+              // Son attente ne compte pas l'arrêt (le résultat d'avant) : les pages ne l'en retirent pas.
+              if (arretsAvant.length) { horsDuResultat(l, 'arrets').push(...arretsAvant); Object.defineProperty(l, 'arretsHorsAttente', { value: true, configurable: true }); }
+              poser(l, rel);
               return;
             }
             // Une chaîne que des renforts amènent à son minimum a tourné ce jour-là (évolution 45 b).
@@ -5150,6 +5192,7 @@
             const ligne = { atelier: a.id, service: a.service, nom, classes: ids,
               debut: debutLot, fin: null, duree: Number.isFinite(duree) ? duree : null, attente, arret,
               fait: t.fait, impossible: true, horsPoste: true, ...detail, pret: pretA };
+            if (arretsAvant.length || (t.arrets && t.arrets.length)) horsDuResultat(ligne, 'arrets').push(...arretsAvant, ...(t.arrets || []));
             poser(ligne, rel);
             vue.attente += attente; vue.arret += arret; vue.travail += t.fait;
             return;   // l'équipe est partie : les lots suivants non plus
@@ -5167,6 +5210,7 @@
           const ligne = { atelier: a.id, service: a.service, nom, classes: ids,
             debut: debutLot, fin: env.maintenant, duree: Number.isFinite(duree) ? duree : t.fait, attente, attenteMateriel: attenteMat,
             arret, impossible: false, ...detail, ...(t.aide ? { renfort: true, fait: t.fait } : {}), pret: pretA };
+          if (arretsAvant.length || (t.arrets && t.arrets.length)) horsDuResultat(ligne, 'arrets').push(...arretsAvant, ...(t.arrets || []));
           poser(ligne, rel);
           vue.travail += aidee ? t.fait : duree; vue.attente += attente; vue.arret += arret;
           vue.fin = env.maintenant;
