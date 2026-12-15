@@ -109,7 +109,11 @@
       ? Object.fromEntries(Object.entries(at.encadrement).map(([k, x]) => [k, x && typeof x === 'object' ? { personnes: x.personnes, presence: x.presence } : x])) : undefined;
     const plan = c['orly-plan-v3'] && Array.isArray(c['orly-plan-v3'].zones)
       ? c['orly-plan-v3'].zones.map(z => (z && typeof z === 'object' ? { id: z.id, nom: z.nom, kind: z.kind, retire: !!z.retire, parent: z.parent ?? null } : z)) : null;
-    const unite = { modele: c['ory-modele-v1'] ?? null, flux: c['orly-flows-v1'] ?? null, plan, ateliers: { ...at, ateliers: equipes, ...(encadrement ? { encadrement } : {}) },
+    // Les shifts des équipes Robot (évolution 47) comptent avec les équipes ; sans leur entrée, la signature d'avant.
+    const entree = c['ory-shifts-v1'] && typeof c['ory-shifts-v1'] === 'object' ? c['ory-shifts-v1'].equipes : null;
+    const shifts = entree && typeof entree === 'object' && Object.keys(entree).length ? entree : null;
+    const unite = { modele: c['ory-modele-v1'] ?? null, flux: c['orly-flows-v1'] ?? null, plan,
+      ateliers: { ...at, ateliers: equipes, ...(encadrement ? { encadrement } : {}), ...(shifts ? { shifts } : {}) },
       options: { delaiChargement: J().delaiDe(o), decalage: +o.decalage || 0, enchainer: enchainer !== false, ...(Object.keys(autres).length ? { autres } : {}) } };
     const { modele, ateliers, ...reste } = unite;
     const parties = {

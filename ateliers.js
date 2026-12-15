@@ -26,6 +26,8 @@
   const CM = () => (enNode ? require('./chaine-manuelle.js') : root.OrlyChaineManuelle);
   // Les shifts d'une équipe Robot (évolution 47) : gardés dans leur propre entrée (shifts.js) ; sans ce module, aucun.
   const SH = () => (enNode ? require('./shifts.js') : root.OrlyShifts || null);
+  // Réunir deux équipes de robot de la même ligne en une, à shifts (évolution 47 e) : un point de « Contrôles » et son geste.
+  const RR = () => (enNode ? require('./robots-reunir.js') : root.OrlyRobotsReunir || null);
   /** Le choix « Chaîne manuelle » de la fiche : une équipe qui prépare, marquée `tapis` (décision du 10/12). */
   const CHOIX_CHAINE = 'chaine-manuelle';
   const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
@@ -1658,6 +1660,14 @@
         case 'fantome-effacer':
           if (this.a.effacerService) this.a.effacerService(data.service, null);
           return;
+        // Évolution 47 (e) : réunir les équipes de robot d'une ligne (`data.service` : sa clé, « service|jour ») en une à
+        // shifts ; le geste passe par l'historique : « Annuler » et Ctrl+Z rendent les équipes d'avant.
+        case 'robots-reunir': {
+          if (!RR()) return;
+          const calcule = x => this.robotCalcule(x), g = RR().lignes(this.state, calcule).find(x => x.cle === data.service);
+          const message = g ? '« ' + g.nom + ' » : ' + g.equipes.length + ' équipes réunies, ' + g.shifts + ' shifts.' : '';
+          return this.changer(() => { RR().reunir(this.state, data.service, calcule); }, message);
+        }
         case 'oublier-copie':
           try { localStorage.removeItem(CLE + '-avant-fonte'); } catch (e) { /* rien */ }
           return this.rendre('Copie d’avant la fusion oubliée.');
@@ -2283,6 +2293,8 @@
       if (copie && copie.etat) out.push({ niveau: 'information', cle: 'avant-fonte', page: 'mu-pas',
         titre: 'Une copie de l’organisation d’avant la fusion (légumerie, magasin…) est gardée dans ce navigateur.', detail: '',
         gestes: [{ action: 'avant-fonte', texte: 'Revenir à l’organisation d’avant la fusion' }, { action: 'oublier-copie', texte: 'Oublier cette copie' }] });
+      // Deux équipes de robot ou plus sur la même ligne (évolution 47 e) : réunissables en une à shifts, par un geste.
+      if (RR() && SH()) for (const g of RR().lignes(this.state, x => this.robotCalcule(x))) out.push(RR().point(g, nomDe));
       return out;
     }
 

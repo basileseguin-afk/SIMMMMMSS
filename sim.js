@@ -1220,7 +1220,8 @@ function gesteControlesSeul(action,valeur,p){
   if(GESTES_ANCIENS.has(action)&&Sim.ateliers&&!lectureSeule){Sim.ateliers.action(action,null,{service:valeur});return true;}
   return false;
 }
-const GESTES_ANCIENS=new Set(['handling-convertir','dispo-partager','separer','boutiques','avant-fonte','oublier-copie']);
+// Évolution 47 (e) : « Réunir en une équipe », deux équipes de robot sur la même ligne (robots-reunir.js).
+const GESTES_ANCIENS=new Set(['handling-convertir','dispo-partager','separer','boutiques','avant-fonte','oublier-copie','robots-reunir']);
 /* L'IMPORT RATTACHE (évolution 26 e) : les gestes d'un code que l'import n'a pas su rattacher. */
 /** « L'ajouter » : le panneau d'ajout de « Commandes », le nom rempli, et les classes de ses vols cochées. */
 function ajouterDepuisLImport(code){
