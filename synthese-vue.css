@@ -73,6 +73,9 @@
 .sy-table small.sy-lendemain{white-space:normal;max-width:24ch}
 /* La ligne d'un robot (évolution 21) : qui avance le travail de l'équipe suivante. */
 .sy-table small.sy-avance{white-space:normal;max-width:24ch}
+/* Le robot à shifts (évolution 47 d) : ses shifts et ses équipes aidées sous les présents, l'heure où sa ligne finit sous
+ * la fin ; sur deux lignes au besoin, dans la largeur de la colonne. */
+.sy-table small.sy-shifts,.sy-table small.sy-aidee{white-space:normal;max-width:18ch}
 /* Le récapitulatif des équipes dit la même chose, équipe par équipe (ateliers.css, commun avec la version 2, n'est pas
    touché) : un nom d'équipe long passe à la ligne. */
 .rc-quand.rc-relais,.mini-note.rc-avance{white-space:normal}

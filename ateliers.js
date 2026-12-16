@@ -24,6 +24,10 @@
   const CO = () => root.OrlyCompagnies || (enNode ? require('./compagnies.js') : null);
   // La chaîne manuelle (évolution 42) : son genre, et son passage par le classeur des équipes.
   const CM = () => (enNode ? require('./chaine-manuelle.js') : root.OrlyChaineManuelle);
+  // Les shifts d'une équipe Robot (évolution 47) : gardés dans leur propre entrée (shifts.js) ; sans ce module, aucun.
+  const SH = () => (enNode ? require('./shifts.js') : root.OrlyShifts || null);
+  // Réunir deux équipes de robot de la même ligne en une, à shifts (évolution 47 e) : un point de « Contrôles » et son geste.
+  const RR = () => (enNode ? require('./robots-reunir.js') : root.OrlyRobotsReunir || null);
   /** Le choix « Chaîne manuelle » de la fiche : une équipe qui prépare, marquée `tapis` (décision du 10/12). */
   const CHOIX_CHAINE = 'chaine-manuelle';
   const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
@@ -557,6 +561,9 @@
     // s'écarte de son chemin, réglé dans sa fiche. Le calcul le lit en assemblant ses arguments (moteur/journee.js). Ce qui
     // ne change plus rien part : une commande sans chemin, une étape sortie du sien, un choix redevenu celui du chemin.
     const fournisseursCommandes = FOURNISSEURS && FOURNISSEURS.lireCommandes ? FOURNISSEURS.lireCommandes(brut.fournisseursCommandes, { parcours, parcoursCabine, parcoursClasse }) : {};
+    // Les shifts des équipes Robot (évolution 47) : gardés à part (« ory-shifts-v1 », shifts.js), tenus ici le temps de la
+    // page pour qu'un geste se défasse avec le reste ; seules les équipes Robot qui existent les gardent. Sans eux, rien.
+    const shifts = SH() ? SH().desEquipes(brut.shifts, ateliers) : {};
     return { schema: 'ory-ateliers', version: 1, ateliers, exclues, ajoutees, materiel,
       parcours, parcoursCabine, parcoursClasse, ...(Object.keys(categories).length ? { categories } : {}),
       ...(Object.keys(effectifs).length ? { effectifs } : {}), ...(Object.keys(encadrement).length ? { encadrement } : {}),
@@ -566,7 +573,8 @@
       ...(Object.keys(attentes).length ? { attentes } : {}), ...(Object.keys(rayonnages).length ? { rayonnages } : {}),
       ...(Object.keys(postes).length ? { postes } : {}), ...(sansChargement.length ? { sansChargement } : {}),
       ...(Object.keys(fournisseurs).length ? { fournisseurs } : {}),
-      ...(Object.keys(fournisseursCommandes).length ? { fournisseursCommandes } : {}), ...(compagnies ? { compagnies } : {}) };
+      ...(Object.keys(fournisseursCommandes).length ? { fournisseursCommandes } : {}), ...(compagnies ? { compagnies } : {}),
+      ...(Object.keys(shifts).length ? { shifts } : {}) };
   }
   /** Les fournisseurs et leurs clients (fournisseurs.js, évolution 24 a) ; sans ce module, la page d'avant. */
   function fournisseursModule() { return root.OrlyFournisseurs || (enNode ? require('./fournisseurs.js') : null); }
@@ -656,6 +664,11 @@
         const brut = localStorage.getItem(CLE);
         if (brut) {
           const lu = JSON.parse(brut);
+          // Les shifts des équipes Robot (évolution 47), dans leur entrée : relus avec les équipes. Abîmée, l'entrée est
+          // laissée de côté, et on le dit.
+          const sh = SH() ? SH().lire(localStorage) : null;
+          if (sh && Object.keys(sh.equipes).length) lu.shifts = sh.equipes;
+          if (sh && sh.abimee) alerte = 'Shifts non chargés : ' + sh.erreur;
           this.state = valider(lu);
           if (lu && lu.parcours === undefined) {
             // (Évolution 46 a : une notification fait moins de 12 mots ; « Chemins » montre à quelles classes ils servent.)
@@ -1359,7 +1372,12 @@
     }
 
     enregistrer() {
-      try { localStorage.setItem(CLE, JSON.stringify(this.state)); }
+      // Les shifts des équipes Robot (évolution 47) ont leur entrée (shifts.js) : l'entrée des équipes reste celle d'avant.
+      try {
+        const { shifts, ...equipes } = this.state;
+        localStorage.setItem(CLE, JSON.stringify(equipes));
+        if (SH()) SH().ecrire(localStorage, shifts || {});
+      }
       catch { this.a.notify('Enregistrement impossible : exportez vos équipes.'); }
     }
 
@@ -1642,6 +1660,14 @@
         case 'fantome-effacer':
           if (this.a.effacerService) this.a.effacerService(data.service, null);
           return;
+        // Évolution 47 (e) : réunir les équipes de robot d'une ligne (`data.service` : sa clé, « service|jour ») en une à
+        // shifts ; le geste passe par l'historique : « Annuler » et Ctrl+Z rendent les équipes d'avant.
+        case 'robots-reunir': {
+          if (!RR()) return;
+          const calcule = x => this.robotCalcule(x), g = RR().lignes(this.state, calcule).find(x => x.cle === data.service);
+          const message = g ? '« ' + g.nom + ' » : ' + g.equipes.length + ' équipes réunies, ' + g.shifts + ' shifts.' : '';
+          return this.changer(() => { RR().reunir(this.state, data.service, calcule); }, message);
+        }
         case 'oublier-copie':
           try { localStorage.removeItem(CLE + '-avant-fonte'); } catch (e) { /* rien */ }
           return this.rendre('Copie d’avant la fusion oubliée.');
@@ -2267,6 +2293,8 @@
       if (copie && copie.etat) out.push({ niveau: 'information', cle: 'avant-fonte', page: 'mu-pas',
         titre: 'Une copie de l’organisation d’avant la fusion (légumerie, magasin…) est gardée dans ce navigateur.', detail: '',
         gestes: [{ action: 'avant-fonte', texte: 'Revenir à l’organisation d’avant la fusion' }, { action: 'oublier-copie', texte: 'Oublier cette copie' }] });
+      // Deux équipes de robot ou plus sur la même ligne (évolution 47 e) : réunissables en une à shifts, par un geste.
+      if (RR() && SH()) for (const g of RR().lignes(this.state, x => this.robotCalcule(x))) out.push(RR().point(g, nomDe));
       return out;
     }
 

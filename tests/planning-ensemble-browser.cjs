@@ -27,7 +27,8 @@
  *      la limite d'une commande ne dépasse pas la fenêtre : au-delà, une
  *      flèche au bord droit, avec la limite au survol ;
  *   8. « Plein écran » recouvre le menu et l'en-tête ; Échap en sort ;
- *   9. aucun nom coupé sans infobulle ; la colonne des noms fait 260 px au plus.
+ *   9. aucun nom coupé sans infobulle (un nom d'équipe trop long va à la ligne : évolution 47 d) ; la colonne des noms fait
+ *      260 px au plus.
  * Aucune donnée de l'unité : tout est fictif. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const nav=require('./nav.cjs');
@@ -269,7 +270,8 @@ const ORDRE=PV.ordreDesServices(R,J.args.parcours),JOUR=E.lignes(R,0,ORDRE,id=>i
     assert.ok(noms.textes.length>100);
     const coupes=noms.textes.filter(t=>t.coupe);
     for(const t of coupes)assert.ok(t.bulle.includes(t.texte),V+'« '+t.texte+' » est coupé : son infobulle le dit en entier — « '+t.bulle+' »');
-    assert.ok(coupes.some(t=>/renfort du samedi/.test(t.texte)),V+'le nom long est coupé, avec son infobulle');
+    // Évolution 47 (d) : un nom d'équipe trop long va à la ligne, entier, jamais « … » (il était coupé, avec son infobulle).
+    assert.ok(noms.textes.some(t=>/renfort du samedi/.test(t.texte)&&!t.coupe),V+'le nom long va à la ligne, entier');
     assert.ok(noms.textes.filter(t=>/ pers\.$/.test(t.texte)).every(t=>!t.coupe),V+'le nombre de personnes n’est jamais coupé');
     // Une ancienne préférence de pliage, laissée par une version d'avant, ne change rien.
     await page.evaluate(()=>localStorage.setItem('ory-ui-planning-deplies','["quais"]'));

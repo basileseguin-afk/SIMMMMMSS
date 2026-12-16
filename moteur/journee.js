@@ -387,6 +387,10 @@
     synchroniser(etat, classes);
     // Un robot que le calcul a fait (évolution 9) part de son effectif saisi : un jour où il ne se calcule pas, c'est lui qui vaut.
     for (const a of etat.ateliers || []) if (a.type === 'robot' && Number.isInteger(a.personnesSaisies)) a.personnes = a.personnesSaisies;
+    // Ses shifts (évolution 47) : une équipe Robot qui en a au moins deux les porte (`shifts`, la liste gardée, shifts.js) ;
+    // une équipe d'un seul shift n'en porte pas : c'est l'équipe d'avant, champ par champ.
+    const shifts = etat.shifts && typeof etat.shifts === 'object' ? etat.shifts : null;
+    if (shifts) for (const a of etat.ateliers || []) if (a.type === 'robot' && Array.isArray(shifts[a.id]) && shifts[a.id].length > 1) a.shifts = clone(shifts[a.id]);
     // Les fournisseurs propres à une commande (évolution 33) : son chemin à elle, dans les arguments ; sans exception, rien.
     const chemins = cheminsDuCalcul(etat);
     return {
@@ -492,6 +496,11 @@
         const a = equipeVisee(brut.ateliers, cle);
         brut.ateliers[brut.ateliers.indexOf(a)] = fondre(a, force);
       }
+    }
+    // Les shifts des équipes Robot (évolution 47) : leur entrée (« ory-shifts-v1 », shifts.js), relue avec les équipes.
+    if (c['ory-shifts-v1'] !== undefined) {
+      const SH = module_('OrlyShifts', '../shifts.js');
+      brut = { ...brut, shifts: partie('shifts des équipes', () => SH.lireEnveloppe(clone(c['ory-shifts-v1']))) };
     }
     const etat = partie('ateliers de travail', () => A.valider(brut));
     verifierForce(etat, forceAteliers, 'ateliers');

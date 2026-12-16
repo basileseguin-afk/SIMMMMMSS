@@ -1653,7 +1653,8 @@
    * `arretsLigne` : les arrêts de la machine ([{de, a}], chaque jour) ; ceux
    * de toutes les cases de la ligne s'appliquent à toutes.
    */
-  const cleLigne = a => (a.lignePropre ? 'robot:' + a.id : 'robot:' + a.service);
+  // Les shifts d'une équipe (évolution 47) tiennent la ligne de leur équipe : sa machine, si elle a la sienne.
+  const cleLigne = a => (a.lignePropre ? 'robot:' + (a.shift ? a.shift.equipe : a.id) : 'robot:' + a.service);
   function arretsDeLigne(robots) {
     const out = [];
     for (const r of robots) for (const x of (Array.isArray(r.arretsLigne) ? r.arretsLigne : [])) {
@@ -2104,6 +2105,81 @@
   }
 
   /*
+   * LES SHIFTS D'UNE ÉQUIPE ROBOT (évolution 47). Une équipe Robot qui a plusieurs shifts (`shifts`, la liste gardée,
+   * shifts.js) devient ici une équipe par shift. La première est l'équipe elle-même, avec ses commandes ; les suivantes
+   * ont son service, son débit, son minimum, ses postes de travail, ses pauses et son régime, et leurs heure, jour et
+   * personnes (`personnes` null : calculé), sans commande. Chacune porte `shift` : son équipe, son rang d'arrivée, son
+   * nom ; et son nom de ligne, « Robot · matin ». Une seule ligne les tient (`tenirLaLigne`). La liste se lit telle que
+   * shifts.js la garde ; une liste d'un seul shift, ou absente, ne change rien. Rend équipe → ses shifts, par arrivée.
+   */
+  function deplierLesShifts(ateliers, anomalies) {
+    const groupes = new Map();
+    // Un shift a un identifiant à lui : ni celui d'une autre équipe, ni celui d'un autre shift.
+    const ids = new Set(ateliers.map(x => x.id));
+    const minuscule = n => (n.length > 1 && n[1] !== n[1].toUpperCase() ? n.charAt(0).toLocaleLowerCase('fr') + n.slice(1) : n);
+    const nomDe = (s, defaut) => (s && typeof s.nom === 'string' && s.nom.trim() ? s.nom.trim() : defaut);
+    for (let i = 0; i < ateliers.length; i++) {
+      const a = ateliers[i];
+      if (a.type !== 'robot' || !Array.isArray(a.shifts)) continue;
+      const liste = a.shifts;
+      delete a.shifts;
+      if (liste.length < 2) continue;
+      const base = a.nom;
+      const suivants = [];
+      for (const s of liste.slice(1)) {
+        const saisi = !!s && Number.isInteger(s.personnes) && s.personnes >= 0, id = s && String(s.id || '');
+        let lu = true;
+        try { minutes(s && s.debut); } catch (e) { lu = false; }
+        if (!id || ids.has(id) || !lu || !(s.jour === 0 || s.jour === -1) || !(saisi || s.personnes === null)) {
+          anomalies.push({ code: 'shift', atelier: a.id, message: base + ' : un shift se lit mal (« ' + nomDe(s, '?') + ' ») : ouvrez sa fiche pour le corriger.' });
+          continue;
+        }
+        ids.add(id);
+        const nom = nomDe(s, 'Shift');
+        const x = { ...a, id, nom: base + ' · ' + minuscule(nom), debut: s.debut, jour: s.jour, personnes: saisi ? s.personnes : a.personnes,
+          effectif: saisi ? 'fixe' : 'calcule', lots: [], shift: { equipe: a.id, rang: 0, nom, nomEquipe: base, calcule: !saisi } };
+        for (const k of ['personnesSaisies', 'condition', 'arretsLigne', 'effectifFixe']) delete x[k];
+        suivants.push(x);
+      }
+      const nom = nomDe(liste[0], 'Matin');
+      a.shift = { equipe: a.id, rang: 0, nom, nomEquipe: base, calcule: false };
+      a.nom = base + ' · ' + minuscule(nom);
+      // (Une heure d'équipe illisible est déjà une anomalie qui bloque la journée.)
+      const arrivee = x => { try { return minutes(x.debut) + (x.jour || 0) * MINUTES_PAR_JOUR; } catch (e) { return 0; } };
+      const groupe = [a].concat(suivants).map((x, k) => ({ x, k, t: arrivee(x) })).sort((p, q) => p.t - q.t || p.k - q.k).map(p => p.x);
+      groupe.forEach((x, rang) => { x.shift.rang = rang; });
+      ateliers.splice(i + 1, 0, ...suivants);
+      i += suivants.length;
+      groupes.set(a.id, groupe);
+    }
+    return groupes;
+  }
+
+  /*
+   * CE QUE LES PAGES MONTRENT EN PLUS (évolution 47 d). Le Planning et la Synthèse disent qui a aidé qui, et quand, et
+   * quand une ligne s'est arrêtée sous son minimum. Ces relevés sont gardés sur les vues et les lignes du journal sans
+   * être énumérables : le résultat qu'on lit, qu'on compare ou qu'on garde (son JSON) ne change pas d'un octet.
+   *  - `aidesRecues` (vue de l'équipe aidée), `aidesDonnees` (vue de l'équipe qui aide) : une entrée par personne prêtée,
+   *    { personne, de, nom, robot, vers, debut, fin } — `de` : l'équipe (ou le shift) qui prête, `nom` : le nom de son
+   *    équipe (« Robot », pas « Robot · matin »), `robot` : vrai pour une équipe Robot ; de `debut` (après le délai des
+   *    renforts) à `fin`.
+   *  - `arrets` (ligne du journal d'un robot ou d'une chaîne manuelle) : { de, a, personnes, minimum } — la ligne arrêtée,
+   *    ses personnes (renforts présents compris) sous son minimum. Ils sont comptés dans son `attente`, sauf sur une ligne
+   *    qui n'a pas pu tourner : celle-là porte aussi `arretsHorsAttente`. Sur la ligne d'un relais, ceux de chaque part.
+   */
+  function horsDuResultat(o, cle) {
+    if (!Object.prototype.hasOwnProperty.call(o, cle)) Object.defineProperty(o, cle, { value: [], configurable: true, writable: true });
+    return o[cle];
+  }
+  /** Un arrêt sous le minimum, de `de` à `a` : collé au précédent s'il le prolonge avec les mêmes personnes. */
+  function noterArret(liste, de, a, personnes, minimum) {
+    if (!(a > de + 1e-9)) return;
+    const d = liste[liste.length - 1];
+    if (d && Math.abs(d.a - de) < 1e-9 && d.personnes === personnes) d.a = a;
+    else liste.push({ de, a, personnes, minimum });
+  }
+
+  /*
    * LES COMMANDES QUI NE VOLENT PAS CE JOUR-LÀ (correction du banc d'essai).
    * Une équipe a dans ses lots les commandes de toutes les compagnies qu'elle
    * sert ; un jour où l'une ne vole pas, sa commande n'existe pas ce jour-là.
@@ -2479,7 +2555,25 @@
     return niveau;
   }
 
+  /*
+   * L'AIDE DES SHIFTS (évolution 47 c). Le temps libre des shifts d'une équipe Robot (sa ligne n'a pas besoin d'eux)
+   * aide les équipes que « Qui peut aider qui » leur ouvre, comme un renfort. Une équipe aidée dont l'effectif se
+   * calcule l'est sur son travail moins l'aide prévue pendant sa présence (personnes-heures × efficacité), jamais sous
+   * 1 ni sous son minimum. L'aide prévue se mesure en jouant d'abord la journée sans la compter (premier passage) ; la
+   * journée se rejoue ensuite une fois, avec ces effectifs et l'aide réelle (second passage). Pas de troisième passage.
+   * Sans équipe à shifts, ou sans renforts : un seul passage, la journée d'avant.
+   */
   function jouerJournee(p) {
+    const opts = p || {};
+    const aide = !!(opts.renforts && opts.renforts.actif === true)
+      && (opts.ateliers || []).some(a => a && a.type === 'robot' && Array.isArray(a.shifts) && a.shifts.length > 1);
+    if (!aide || opts._aidePrevue) return jouerUneFois(opts);
+    // (Le premier passage ne fait que mesurer : il n'écrit pas dans ce que l'appelant suit des lavages.)
+    const premier = jouerUneFois({ ...opts, _suiviLavage: undefined }), prevue = premier.ok ? premier._aideDesShifts : null;
+    return prevue && prevue.size ? jouerUneFois({ ...opts, _aidePrevue: prevue }) : premier;
+  }
+
+  function jouerUneFois(p) {
     const opts = p || {};
     const bareme = opts.bareme ? normaliserBareme(opts.bareme).bareme : BAREME_DEMO;
     const rendement = opts.rendement === undefined ? RENDEMENT_DEMO : opts.rendement;
@@ -2573,6 +2667,7 @@
     // calculent : sans ce réglage (calage, anciens appels), le barème s'applique.
     const reglesEffectif = Array.isArray(opts.effectifCalcule) || Array.isArray(opts.effectifImpose);
     const sansMinutes = a => reglesEffectif && a.type === 'manuel' && !dependDesVols(a);
+    const groupesShifts = deplierLesShifts(ateliers, anomalies);
 
     // Quels services fabriquent quelle classe. C'est ce qui définit le parcours
     // réel, et c'est sur lui seul qu'un cycle est bloquant : le graphe des flux
@@ -2799,7 +2894,8 @@
     };
     for (const a of ateliers) {
       // `effectifFixe` : une équipe dont on essaie un autre effectif (« et avec une personne de plus ? »).
-      if (!(a.type === 'manuel' || a.type === 'robot') || !calculee(a)) continue;
+      // Un shift d'une équipe Robot (évolution 47) se calcule sur le travail qu'il fait : après la journée (`figerLeShift`).
+      if (!(a.type === 'manuel' || a.type === 'robot') || !calculee(a) || a.shift) continue;
       let poste;
       try { poste = minutesDuPoste(a, opts.regime); } catch (e) { continue; }   // heure invalide : déjà signalée
       const lots = (a.lots || []).flatMap(classesDuLot).map(id => parClasse.get(id)).filter(Boolean);
@@ -2828,7 +2924,17 @@
         message: (a.nom || a.id) + ' : Postes de travail (' + max + ') sous le minimum pour tourner (' + mini + '). Le plafond n’est pas appliqué : augmentez les postes de travail, ou baissez le minimum.' });
       const postes = max !== null && (mini === null || max >= mini) && n > max ? max : null;
       if (postes !== null) n = postes;
-      effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}) };
+      // Une équipe à la main que les shifts d'une équipe Robot aident (évolution 47 c, second passage) : son travail moins
+      // l'aide prévue pendant sa présence, jamais sous 1 ni sous son minimum ; `sansAide`, l'effectif qu'elle aurait sans elle.
+      const prevue = opts._aidePrevue && a.type === 'manuel' ? opts._aidePrevue.get(a.id) : null;
+      let sansAide = null;
+      if (prevue && n > 0 && prevue.minutes > 0) {
+        const reste = Math.max(0, 1 - prevue.minutes * rendement / (ici + avant));
+        const k = Math.min(n, Math.max(effectifPour(ici * reste, avant * reste, poste, rendement) || 0, 1, borne && mini !== null ? mini : 1));
+        if (k < n) { sansAide = n; n = k; }
+      }
+      effectifs[a.id] = { personnes: n, saisi: a.personnes, hommeMinutes: ici + avant, poste, rendement, ...(postes !== null ? { plafond: postes } : {}),
+        ...(sansAide !== null ? { sansAide, aidePrevue: { minutes: prevue.minutes, equipes: [...prevue.equipes] } } : {}) };
       a.personnes = n;
     }
     // Une chaîne manuelle sous son minimum pour tourner (évolution 42) : seule, elle ne tourne pas, ses commandes ne se
@@ -2876,6 +2982,25 @@
     for (let i = anomalies.length - 1; i >= 0; i--) {
       const x = anomalies[i];
       if (effectifs[x.atelier] && (x.code === 'personnes' || x.code === 'sans-personne' || x.code === 'robot-arret')) anomalies.splice(i, 1);
+    }
+    // Les shifts d'une équipe Robot (évolution 47) : calculés ou saisis ; un shift calculé tient la ligne (son minimum)
+    // le temps de la journée, et ses personnes se comptent après elle, sur le travail qu'il a fait.
+    for (const [id, groupe] of groupesShifts) {
+      const equipe = groupe.find(x => x.id === id), mini = equipe.personnesMin === undefined ? 1 : equipe.personnesMin;
+      const lots = (equipe.lots || []).flatMap(classesDuLot).map(c => parClasse.get(c)).filter(Boolean);
+      const suit = robotSuitLeBareme({ ...equipe, effectif: 'calcule' }, lots);
+      for (const x of groupe) {
+        x.shift.calcule = x === equipe ? calculee(x) && robotSuitLeBareme(x, lots) : x.shift.calcule && suit;
+        x.shift.saisi = x.personnes;
+        if (x.shift.calcule) x.personnes = Math.max(1, mini);
+        else if (x !== equipe && x.personnes < mini) anomalies.push({ code: 'robot-arret', atelier: x.id,
+          message: x.nom + ' : ' + x.personnes + (x.personnes > 1 ? ' personnes' : ' personne') + ' pour un minimum de ' + mini + ' : ce shift ne tient pas la ligne.' });
+      }
+      if (!equipe.shift.calcule) continue;
+      for (let i = anomalies.length - 1; i >= 0; i--) {
+        const x = anomalies[i];
+        if (x.atelier === id && (x.code === 'personnes' || x.code === 'sans-personne' || x.code === 'robot-arret')) anomalies.splice(i, 1);
+      }
     }
 
     // Une mise à disposition sert TOUT : on ne lui fait pas énumérer les
@@ -3097,6 +3222,8 @@
       // Les pauses que l'équipe a vraiment prises, de leur début à leur fin (évolution 12) : placées en exécutant ses lots.
       pausesPrises: [] }));
     const parId = new Map(suivi.map(s => [s.id, s]));
+    // Un shift d'une équipe Robot (évolution 47) se lit comme tel : son équipe, son rang d'arrivée, son nom.
+    for (const [id, groupe] of groupesShifts) for (const x of groupe) parId.get(x.id).shift = { equipe: id, rang: x.shift.rang, nom: x.shift.nom };
 
     // Les équipes d'une plonge par vol, service par service : elles se partagent les retours.
     const plongesParVol = new Map();
@@ -3107,7 +3234,8 @@
 
     // Les lignes robot : un lot à la fois sur chaque machine, dans l'ordre des demandes.
     const lignes = new Map();
-    for (const a of ateliers) if (a.type === 'robot') {
+    // (Une équipe à shifts, évolution 47 : la ligne compte l'équipe, pas chacun de ses shifts.)
+    for (const a of ateliers) if (a.type === 'robot' && !(a.shift && a.shift.equipe !== a.id)) {
       const k = cleLigne(a);
       if (!lignes.has(k)) lignes.set(k, { libre: true, file: [], robots: [] });
       lignes.get(k).robots.push(a);
@@ -3122,8 +3250,10 @@
     // L'équipe suivante de chaque robot : sur sa ligne, le même jour de travail, celle dont le poste commence juste
     // après le sien (à la même heure, la première de la liste). Une équipe sous condition qui ne vient pas n'est plus là.
     const suivanteDe = new Map();
+    // Une équipe à shifts (évolution 47) n'est pas dans un relais : ses shifts se suivent sur sa ligne.
     for (const l of lignes.values()) for (const a of l.robots) {
-      const d = parId.get(a.id).debut, apres = l.robots.filter(x => x !== a && (x.jour || 0) === (a.jour || 0) && parId.get(x.id).debut > d + 1e-9);
+      if (a.shift) continue;
+      const d = parId.get(a.id).debut, apres = l.robots.filter(x => x !== a && !x.shift && (x.jour || 0) === (a.jour || 0) && parId.get(x.id).debut > d + 1e-9);
       const b = apres.reduce((m, x) => (!m || parId.get(x.id).debut < parId.get(m.id).debut - 1e-9 ? x : m), null);
       if (b) suivanteDe.set(a.id, b);
     }
@@ -3571,11 +3701,16 @@
     const pretable = a => ((a.type === 'manuel' && !sansMinutes(a)) || a.type === 'robot') && a.personnes > 0
       && (a.lots || []).some(l => classesDuLot(l).length);
     const aidants = [], receveurs = new Map();
+    // L'aide que les shifts d'une équipe Robot ont donnée (évolution 47 c) : équipe aidée → { minutes efficaces, équipes Robot }.
+    const aideDesShifts = new Map();
     // Les chaînes manuelles sous leur minimum que des renforts y ont amenées (évolution 45 b).
     const chainesArmees = new Set();
     if (REN) {
-      const preteurs = ateliers.filter(pretable);
+      // (Les shifts d'une équipe Robot, évolution 47 c, prêtent leur temps libre : voir `preterLeShift`.)
+      const preteurs = ateliers.filter(a => pretable(a) || (a.shift && a.personnes > 0));
       for (const a of ateliers) {
+        // Une équipe à shifts (évolution 47) n'en reçoit pas : sa ligne passe d'un shift à l'autre.
+        if (a.shift) continue;
         // Un handling dont le moteur calcule les chauffeurs (§ 4) n'en reçoit pas : son plan les compte déjà au plus juste.
         if (a.type === 'handling' ? !(a.handling24h === true && plan24 && creneauxDe(a).length && !(a.chauffeurs && a.chauffeurs.mode === 'calcules'))
           : !((a.type === 'manuel' || a.type === 'robot') && (a.lots || []).some(l => classesDuLot(l).length))) continue;
@@ -3699,8 +3834,10 @@
       if (m > 0) {
         h.parts.set(R.id, (h.parts.get(R.id) || 0) + m);
         h.sup += minutesAidees(h, Math.max(h.depuis, h.finPresence), a);
+        if (h.shift) noterLAideDuShift(h, R, a);
       }
       R.aides.splice(R.aides.indexOf(h), 1);
+      if (h.trace) { h.trace.fin = Math.max(h.trace.debut, Math.min(t, h.fin)); h.trace = null; }
       h.aide = null; h.libre = part ? Infinity : t;
     }
     /** Une personne rejoint une équipe : elle y travaille après le délai (déplacement, lavage des mains, tenue). */
@@ -3708,6 +3845,12 @@
       h.aide = R; h.depuis = t; h.debut = t + REN.delai;
       h.efficacite = memeService(h.service, R.service) ? REN.efficacite : REN.autre;
       R.aides.push(h);
+      // Qui aide qui, et quand (évolution 47 d) : hors du résultat qu'on lit ou qu'on garde.
+      const vers = parId.get(R.id), de = parId.get(h.de.id);
+      if (vers && de) {
+        h.trace = { personne: h.id, de: h.de.id, nom: h.de.shift ? h.de.shift.nomEquipe : h.de.nom, robot: h.de.type === 'robot', vers: R.id, debut: h.debut, fin: Infinity };
+        horsDuResultat(vers, 'aidesRecues').push(h.trace); horsDuResultat(de, 'aidesDonnees').push(h.trace);
+      }
       // Vers le handling : un chauffeur de plus, de n'importe quel véhicule, jusqu'à la fin de sa présence.
       if (R.a.type === 'handling') { const s = suivis24h.get(R.id); if (s && s.ajouterChauffeur) s.ajouterChauffeur(h); }
       else if ((R.enTache || R.attend) && R.proc && !R.proc.declenche && env.processusActif !== R.proc) R.proc.interrompre('renfort');
@@ -3742,18 +3885,53 @@
         // En heures sup, un renfort n'en commence pas d'autre (correction du banc d'essai : on ne paie personne à attendre).
         const libres = aidants.filter(h => !h.aide && h.libre <= t + 1e-9 && t + REN.delai < h.fin - 1e-9 && t < h.finPresence - 1e-9);
         if (!libres.length) return;
-        const cands = [...receveurs.values()].filter(R => !R.fini && t >= R.debutPoste - 1e-9 && t + REN.delai < R.finPoste - 1e-9 && placeLibre(R, t) && aRisque(R, t))
-          .map(R => ({ R, e: echeanceDe(R, t), r: resteDe(R, t) }))
-          .sort((x, y) => x.e - y.e || y.r - x.r || String(x.R.id).localeCompare(String(y.R.id)));
+        // Le temps libre d'un shift (évolution 47 c) aide aussi une équipe à la main qui a du travail, pas seulement en retard.
+        const deShifts = libres.some(h => h.shift);
+        const cands = [...receveurs.values()].filter(R => !R.fini && t >= R.debutPoste - 1e-9 && t + REN.delai < R.finPoste - 1e-9 && placeLibre(R, t))
+          .map(R => ({ R, risque: aRisque(R, t) })).filter(x => x.risque || (deShifts && aDuTravail(x.R, t)))
+          .map(x => ({ ...x, e: echeanceDe(x.R, t), r: resteDe(x.R, t) }))
+          // (Une équipe en retard d'abord, quand des shifts aident aussi celles qui ne le sont pas.)
+          .sort((x, y) => (deShifts ? y.risque - x.risque : 0) || x.e - y.e || y.r - x.r || String(x.R.id).localeCompare(String(y.R.id)));
         let choix = null;
-        for (const { R } of cands) {
-          const h = libres.filter(x => x.de !== R.a && peutAider(x.service, R.a))
+        for (const { R, risque } of cands) {
+          const h = libres.filter(x => x.de !== R.a && peutAider(x.service, R.a) && (risque || x.shift))
             .sort((x, y) => (memeService(y.service, R.service) - memeService(x.service, R.service)) || x.libre - y.libre || x.rang - y.rang)[0];
           if (h) { choix = { R, h }; break; }
         }
         if (!choix) return;
         affecter(choix.h, choix.R, t);
       }
+    }
+    /** Une équipe à la main a-t-elle du travail devant elle (évolution 47 c) : des commandes à faire, pendant son poste. */
+    const aDuTravail = (R, t) => R.a.type === 'manuel' && resteDe(R, t) > 1e-9;
+    /** L'aide qu'une personne d'un shift a donnée à une équipe, pendant sa présence, en minutes × efficacité (évolution 47 c). */
+    function noterLAideDuShift(h, R, a) {
+      const utile = minutesAidees(h, Math.max(h.debut, R.debutPoste), Math.min(a, R.finPresence));
+      if (!(utile > 0)) return;
+      if (!aideDesShifts.has(R.id)) aideDesShifts.set(R.id, { minutes: 0, equipes: new Set() });
+      const x = aideDesShifts.get(R.id);
+      x.minutes += utile * h.efficacite;
+      x.equipes.add(h.de.shift.equipe);
+    }
+    /**
+     * Le temps libre d'un shift (évolution 47 c) : de `S.libre.de` à la fin de sa présence, ses personnes sont des
+     * renforts, comme celles d'une équipe qui a fini ses lots (`preter`). Ses pauses restent les siennes : ses arrêts, et
+     * ses pauses de régime pas encore prises, à leur heure.
+     */
+    function preterLeShift(S) {
+      if (!REN || !S.libre || !(S.a.personnes > 0) || !(S.libre.de + REN.delai < S.finPresence - 1e-9)) return;
+      const fin = REN.versHeuresSup && SUP > 0 && Number.isFinite(S.finPresence) ? S.finPresence + SUP : S.finPresence;
+      const pauses = S.fixes.map(p => ({ de: p.de, a: p.a }));
+      let avant = 0;
+      for (const x of S.seuils) { if (!S.prises.has(x.apres)) { const de = S.debut + x.apres + avant; pauses.push({ de, a: de + x.duree }); } avant += x.duree; }
+      pauses.sort((x, y) => x.de - y.de || x.a - y.a);
+      const lancer = () => {
+        for (let i = 0; i < S.a.personnes; i++) aidants.push({ id: S.id + '#' + (i + 1), de: S.a, service: S.a.service, libre: S.libre.de, fin, finPresence: S.finPresence,
+          pauses, aide: null, depuis: null, debut: null, efficacite: 0, rang: aidants.length, parts: new Map(), sup: 0, shift: true });
+        repartir();
+      };
+      if (S.libre.de <= env.maintenant + 1e-9) lancer();
+      else env.processus(function* () { yield env.delai(S.libre.de - env.maintenant); lancer(); }, S.a.nom + ' (libre)');
     }
     /** Une équipe a fini ses lots avant la fin de sa présence : ses personnes deviennent des renforts. */
     function preter(a, t, prises) {
@@ -3783,13 +3961,15 @@
     function* tacheAvecRenforts(R, o) {
       const n = R.a.personnes;
       let rho = 1, cumul = o.cumul, arret = 0, fait = 0, aide = false, reprise = -Infinity, attenteRenfort = 0;
+      // Les arrêts d'un robot ou d'une chaîne sous son minimum, renforts présents compris (évolution 47 d).
+      const arrets = [], sousMinimum = o.robot || R.chaine;
       // Les pauses prises pendant la tâche (évolution 12) : celles des morceaux faits, et la fin d'une pause coupée par un changement d'effectif.
       const pauses = [], pause = (de, a) => { if (a > de + 1e-9) pauses.push({ de, a }); };
       R.enTache = true;
       try {
         for (let garde = 0; garde < 100000; garde++) {
           const t0 = env.maintenant;
-          if (t0 >= o.finPoste - 1e-9) return { fin: o.finPoste, arret, cumul, fait, tronque: true, aide, attenteRenfort, pauses };
+          if (t0 >= o.finPoste - 1e-9) return { fin: o.finPoste, arret, cumul, fait, tronque: true, aide, attenteRenfort, pauses, arrets };
           const ap = apport(R, t0);
           let dRest;
           // Calculée à 0 personne, sans travail (correction 10) : sa commande se fait en temps nul, sans attendre de renfort.
@@ -3812,16 +3992,16 @@
           if (res && !interrompu && t1 >= res.fin - 1e-9) {
             for (const x of copie) o.prises.add(x);
             pause(t0, debut); pauses.push(...res.pauses);
-            return { fin: res.fin, arret: arret + (debut - t0) + res.arret, cumul: res.cumul, fait: fait + res.fait, tronque: res.tronque, aide, attenteRenfort, pauses };
+            return { fin: res.fin, arret: arret + (debut - t0) + res.arret, cumul: res.cumul, fait: fait + res.fait, tronque: res.tronque, aide, attenteRenfort, pauses, arrets };
           }
-          if (!res) { attenteRenfort += t1 - t0; continue; }
+          if (!res) { attenteRenfort += t1 - t0; if (sousMinimum) noterArret(arrets, t0, t1, n + ap.personnes, R.mini); continue; }
           if (t1 <= debut + 1e-9) { pause(t0, t1); arret += t1 - t0; continue; }   // encore en pause
           const p = executerJusqua({ depart: debut, duree: dRest, cumul, prises: o.prises, pauses: o.pauses, regime: o.regime, finPoste: o.finPoste }, t1);
           pause(t0, debut); pauses.push(...p.pauses);
           arret += (debut - t0) + p.arret; cumul = p.cumul; fait += p.fait;
           rho *= Math.max(0, 1 - p.fait / dRest);
           reprise = p.reprise > t1 + 1e-9 ? p.reprise : -Infinity;
-          if (rho <= 1e-9) return { fin: t1, arret, cumul, fait, tronque: false, aide, attenteRenfort, pauses };
+          if (rho <= 1e-9) return { fin: t1, arret, cumul, fait, tronque: false, aide, attenteRenfort, pauses, arrets };
         }
         throw new Error('Trop de changements d’effectif pour achever une tâche.');
       } finally { R.enTache = false; R.segment = null; }
@@ -3984,10 +4164,326 @@
       const fait = sommeDe(rl.parts, x => x.travail);
       Object.assign(rl, { fin: l.fin, impossible: l.impossible, attente: l.attente || 0, arret: sommeDe(rl.parts, x => x.arret) });
       for (const k of ['attenteMateriel', 'attenteLigne', 'renfort']) if (k in l) rl[k] = l[k];
+      // Les arrêts sous le minimum de chaque part (évolution 47 d), hors du résultat comme ceux d'un lot.
+      if (l.arrets && l.arrets.length) horsDuResultat(rl, 'arrets').push(...l.arrets);
       if (l.horsPoste) rl.horsPoste = true; else delete rl.horsPoste;
       if (l.impossible) rl.fait = fait; else { delete rl.fait; rl.duree = fait; }
       v.lots.push(rl);
       return rl;
+    }
+
+    /* ---- la ligne à shifts (évolution 47) ------------------------------- */
+    /*
+     * LA LIGNE À SHIFTS. Les shifts d'une équipe Robot (`deplierLesShifts`) tiennent une seule ligne. Elle prend les
+     * commandes de l'équipe dans l'ordre de ses lots (en ordre souple, la première prête ; une commande entamée se
+     * continue), vol par vol, dans l'ordre des départs, comme l'avance du relais (évolution 21) : un vol ne commence que
+     * si sa commande est prête et son matériel là. Un vol entamé se finit toujours, par le shift qui l'a commencé.
+     *
+     * Le shift qui la tient : le dernier arrivé qui ne l'a pas encore passée, avec son minimum de personnes. À l'arrivée
+     * du suivant (au premier vol fini), celui-ci la prend : la ligne continue. Le shift qui part prend alors sa grande
+     * pause (la plus longue de son régime) à cette heure-là, au lieu de son heure habituelle, et ne la prend pas avant
+     * (`differee`) ; puis il est libre jusqu'à la fin de sa présence. Ses autres pauses ne changent pas : une pause du
+     * shift qui tient la ligne, sans autre shift pour la tenir, arrête la ligne. La ligne finie, ses shifts présents sont
+     * libres. Le temps passé à attendre l'amont, la ligne ou le matériel n'est pas libre.
+     *
+     * Après la fin de sa présence, le shift qui la tient n'enchaîne que des vols prêts, sans attendre ni pause, jusqu'à la
+     * fin de ses heures sup : il ne commence pas un vol qu'il ne finirait pas avant. Ses heures sup sont les siennes.
+     * Une commande : une ligne de journal, avec ses parts (`parts`) : quel shift a fait quels vols, de quand à quand.
+     */
+    const lignesAShifts = new Set();   // leurs lignes de journal (heures sup : jamais coupées au plafond)
+    const lignesJouees = [];           // l'état de chaque ligne à shifts, pour la finir après la journée
+    /** Les vols d'un lot de l'équipe `b` pour la ligne à shifts ; un lot qui ne se compte pas en vols : un seul morceau. */
+    const unitesDeLaLigne = (b, ids) => {
+      const parVol = c => travailDans(b, c, bareme, SPML) / Math.max(1, c.vols.length);
+      const us = unitesDuLot(b, ids);
+      if (us) return us.map(u => ({ ...u, hm: parVol(parClasse.get(u.id)) }));
+      const w = travailDuLot(b, ids);
+      return [{ id: null, vol: null, pax: w.detail.plateaux, cabine: null, minutes: w.base, lots: w.lots,
+        hm: w.lots.reduce((n, c) => n + travailDans(b, c, bareme, SPML), 0) }];
+    };
+    function etatDeLaLigne(groupe) {
+      const equipe = groupe.find(x => x.shift.equipe === x.id), k = cleLigne(equipe);
+      const mini = equipe.personnesMin === undefined ? 1 : equipe.personnesMin;
+      const shifts = groupe.map(a => {
+        const v = parId.get(a.id), reg = normaliserRegime(a.regime, opts.regime);
+        const finPresence = reg.actif ? v.debut + reg.presence : Infinity;
+        const grande = reg.seuils.reduce((m, x) => (!m || x.duree >= m.duree ? x : m), null);
+        return { a, id: a.id, v, rang: a.shift.rang, debut: v.debut, finPresence, finPoste: reg.actif ? finPresence + SUP : Infinity,
+          seuils: reg.seuils, grande, fixes: pausesDe(a), prises: new Set(), cumul: 0, pauseFin: -Infinity, dues: [],
+          passe: false, parti: false, libre: null, fige: false, hm: 0, vols: 0, arme: a.personnes >= mini, differee: false };
+      }).sort((x, y) => x.rang - y.rang);
+      for (const S of shifts) S.differee = !!S.grande && shifts.some(T => T.rang > S.rang && T.arme && T.debut < S.finPresence - 1e-9);
+      const lots = (equipe.lots || []).map(classesDuLot).filter(ids => ids.length)
+        .map((ids, rang) => ({ rang, ids, unites: unitesDeLaLigne(equipe, ids), faits: 0, ligne: null, attente: 0, manque: 0 }));
+      return { equipe, k, mini, shifts, lots, stops: lignes.get(k).arrets, enCours: null, dernier: null, vientDeFinir: null, fin: null,
+        souple: equipe.ordreSouple === true || (equipe.ordreSouple !== false && SOUPLE) };
+    }
+    // Ce qu'attend une commande de la ligne : ses fournisseurs ; une mise à disposition ouverte depuis l'arrivée du shift.
+    const attendusDeLaLigne = (G, ids) => ids.flatMap(id => amontsDe(G.equipe.service, id).map(s => livraison(s, id)));
+    const ouverteA = (G, ids, depuis) => (boutiques.size ? Math.max(-Infinity, ...[...new Set(ids.flatMap(id => amontsDe(G.equipe.service, id)))]
+      .filter(x => boutiques.has(x)).map(x => prochaineOuverture(boutiques.get(x), depuis))) : -Infinity);
+    const pretPourLaLigne = (G, ids, S) => attendusDeLaLigne(G, ids).every(ev => ev.declenche) && ouverteA(G, ids, S.debut) <= env.maintenant + 1e-9;
+    const pretDuLotDeLaLigne = (G, ids, S) => {
+      const livres = ids.flatMap(id => amontsDe(G.equipe.service, id).map(s => livreA.get(cle(s, id)))).filter(Number.isFinite);
+      const o = ouverteA(G, ids, S.debut), tous = livres.concat(Number.isFinite(o) ? [o] : []);
+      return tous.length ? Math.max(...tous) : null;
+    };
+    /** Une pause d'un shift, de `de` pendant `duree` minutes, pas au-delà de sa présence : rend sa fin. */
+    function pauseDuShift(S, de, duree) {
+      const a = Math.min(de + duree, S.finPresence);
+      if (a > de + 1e-9) { S.v.pausesPrises.push({ de, a }); S.v.arret += a - de; }
+      return Math.max(de, a);
+    }
+    /** Le shift ne tient plus la ligne : ses personnes se comptent (calculé), et il est libre de `de` à la fin de sa présence. */
+    function devenirLibre(G, S, de) {
+      figerLeShift(G, S);
+      if (!(de < S.finPresence - 1e-9)) return;
+      S.libre = { de, a: S.finPresence };
+      preterLeShift(S);
+    }
+    /** La passation : le shift `O` laisse la ligne au suivant ; ses pauses dues, puis sa grande pause, puis il est libre. */
+    function passer(G, O, t) {
+      O.passe = true;
+      if (t >= O.finPresence - 1e-9) { O.parti = true; figerLeShift(G, O); return; }
+      const durees = O.dues.splice(0);
+      if (O.grande && !O.prises.has(O.grande.apres)) { O.prises.add(O.grande.apres); durees.push(O.grande.duree); }
+      let u = Math.max(t, O.pauseFin);
+      for (const d of durees) u = pauseDuShift(O, u, d);
+      O.pauseFin = u;
+      devenirLibre(G, O, u);
+    }
+    /** À l'instant t : qui part (sa présence finie, sauf le shift qui enchaîne ses vols en heures sup), qui passe la ligne. */
+    function relever(G, t) {
+      const enchaine = SUP > 0 ? G.vientDeFinir : null;
+      G.vientDeFinir = null;
+      for (const S of G.shifts) if (!S.parti && t >= S.finPresence - 1e-9 && S !== enchaine) { S.parti = true; figerLeShift(G, S); }
+      const N = G.shifts.slice().reverse().find(S => S.arme && !S.parti && !S.passe && t >= S.debut - 1e-9);
+      if (N) for (const O of G.shifts) if (O.rang < N.rang && !O.passe && !O.parti) passer(G, O, t);
+      // Les pauses qu'un vol a reportées à sa fin (en heures sup, aucune : il part dès qu'il devrait s'arrêter).
+      for (const S of G.shifts) {
+        if (S.parti || S.passe || !S.dues.length || t < S.pauseFin - 1e-9) continue;
+        if (t >= S.finPresence - 1e-9) { S.dues.length = 0; continue; }
+        let u = t;
+        while (S.dues.length) u = pauseDuShift(S, u, S.dues.shift());
+        S.pauseFin = u;
+      }
+    }
+    /** Le shift qui tient la ligne à l'instant t : le dernier arrivé qui ne l'a pas passée, avec son minimum, hors de ses pauses. */
+    const tenant = (G, t) => G.shifts.slice().reverse().find(S => S.arme && !S.parti && !S.passe && t >= S.debut - 1e-9 && t >= S.pauseFin - 1e-9) || null;
+    /** Le prochain instant où la ligne peut changer de main : une arrivée, une fin de pause, une fin de présence. */
+    function prochaineReleve(G, t) {
+      let m = Infinity;
+      const voir = u => { if (u > t + 1e-9 && u < m) m = u; };
+      for (const S of G.shifts) if (!S.parti) { voir(S.debut); voir(S.pauseFin); voir(S.finPresence); }
+      return m;
+    }
+    /** Avant un vol : un arrêt de la ligne, une pause à heure fixe ou de régime du shift en cours ou due. Rend true s'il s'arrête. */
+    function pauseAvantVol(G, S, t) {
+      const dans = q => t >= q.de - 1e-9 && t < q.a - 1e-9;
+      const q = G.stops.find(dans) || S.fixes.find(dans);
+      const s = q ? null : S.seuils.find(x => S.cumul >= x.apres && !S.prises.has(x.apres) && !(S.differee && x === S.grande));
+      if (!q && !s) return false;
+      if (t >= S.finPresence - 1e-9) { S.parti = true; figerLeShift(G, S); return true; }
+      if (s) S.prises.add(s.apres);
+      S.pauseFin = pauseDuShift(S, t, q ? q.a - t : s.duree);
+      return true;
+    }
+    /** La commande que la ligne prend : celle qu'elle a entamée ; sinon la suivante de sa liste (en ordre souple, la première prête), si elle est prête. */
+    function lotAPrendre(G, S, restent) {
+      const entame = G.enCours == null ? null : restent.find(y => y.rang === G.enCours);
+      if (entame) return entame;
+      const x = G.souple ? restent.find(y => pretPourLaLigne(G, y.ids, S)) : restent[0];
+      return x && pretPourLaLigne(G, x.ids, S) ? x : null;
+    }
+    /** L'amont n'est pas prêt : la ligne l'attend, jusqu'à la prochaine relève. Rend false s'il n'y a plus rien à attendre. */
+    function* attendreLAmont(G, S, restent, t) {
+      const evs = [], m = prochaineReleve(G, t);
+      if (Number.isFinite(m)) evs.push(env.delai(m - t));
+      for (const y of (G.souple ? restent : restent.slice(0, 1))) {
+        const att = attendusDeLaLigne(G, y.ids);
+        if (!att.every(ev => ev.declenche)) evs.push(env.tousDe(att));
+        else { const o = ouverteA(G, y.ids, S.debut); if (Number.isFinite(o) && o > t) evs.push(env.delai(o - t)); }
+      }
+      if (!evs.length) return false;
+      yield env.unDe(evs);
+      attendu(G, S, restent[0], t);
+      return true;
+    }
+    /** Le temps que la ligne a attendu (l'amont, le matériel, la machine) : l'attente du shift, et celle de la commande pas encore commencée. */
+    function attendu(G, S, x, t) {
+      const d = env.maintenant - t;
+      S.v.attente += d;
+      if (x && !x.ligne) x.attente += d;
+    }
+    /** La ligne de journal d'une commande, créée à son premier vol, et la part du shift qui y travaille. */
+    function ligneDeLaCommande(G, x, S, t) {
+      if (!x.ligne) {
+        const plateaux = sommeDe(x.unites, y => y.pax), heures = sommeDe(x.unites, y => y.minutes) / 60;
+        x.ligne = { atelier: G.equipe.id, service: G.equipe.service, nom: x.ids.join(' + '), classes: x.ids, debut: t, fin: null, duree: heures * 60,
+          attente: x.attente, arret: 0, impossible: true, fait: 0, plateaux, debit: plateaux && heures ? Math.round(plateaux / heures) : G.equipe.debit,
+          pret: pretDuLotDeLaLigne(G, x.ids, S), parts: [] };
+        journal.push(x.ligne); lignesAShifts.add(x.ligne);
+      }
+      const rl = x.ligne;
+      let p = rl.parts[rl.parts.length - 1];
+      if (!p || p.atelier !== S.id) {
+        p = { atelier: S.id, debut: t, fin: t, travail: 0, arret: 0, plateaux: 0, vols: [] };
+        rl.parts.push(p);
+        if (!S.v.lots.includes(rl)) S.v.lots.push(rl);
+      }
+      return { rl, p };
+    }
+    /** Un vol fini : le travail du shift, la commande (finie : livrée à l'aval), les pauses dues pendant le vol, prises à sa fin. */
+    function apresLeVol(G, S, x, u, t, f, rl, p) {
+      const ecart = t - p.fin;   // entre deux vols de sa part : une pause, une attente
+      S.cumul += u.minutes; S.hm += u.hm; S.vols++;
+      S.v.travail += u.minutes; S.v.arret += f.arret; S.v.fin = f.fin;
+      S.v.pausesPrises.push(...pausesTraversees(t, f.fin, G.stops));
+      p.arret += ecart + f.arret; p.fin = f.fin; p.travail += u.minutes; p.plateaux += u.pax;
+      if (u.vol != null && !p.vols.includes(u.vol)) p.vols.push(u.vol);
+      rl.arret = sommeDe(rl.parts, y => y.arret);
+      const reste = x.unites.slice(x.faits), fl = fusionDe(G.equipe);
+      if (!reste.length) { rl.fin = f.fin; rl.impossible = false; rl.duree = sommeDe(rl.parts, y => y.travail); delete rl.fait; }
+      else rl.fait = sommeDe(rl.parts, y => y.travail);
+      for (const id of x.ids) {
+        if (reste.some(y => y.id === id)) continue;
+        livrer(G.equipe.service, id);
+        if (fl && fusionPar.get(cle(fl, id)) === G.equipe.service) livrer(fl, id);
+      }
+      for (const q of S.fixes) {
+        if (!(q.de > t + 1e-9 && q.de < f.fin - 1e-9)) continue;
+        const du = q.a - q.de - sommeDe(G.stops, s => Math.max(0, Math.min(s.a, q.a, f.fin) - Math.max(s.de, q.de, t)));
+        if (du > 1e-9) S.dues.push(du);
+      }
+      for (const s of S.seuils) if (S.cumul >= s.apres && !S.prises.has(s.apres) && !(S.differee && s === S.grande)) { S.prises.add(s.apres); S.dues.push(s.duree); }
+    }
+    /** La ligne a fini ses commandes : ses shifts présents (et ceux qui arrivent) prennent leurs pauses dues, puis sont libres. */
+    function ligneFinie(G, t) {
+      for (const S of G.shifts) {
+        S.v.ligneFinie = t;
+        if (S.parti || S.passe) continue;
+        S.passe = true;
+        const durees = S.dues.splice(0);
+        if (S.differee && S.grande && !S.prises.has(S.grande.apres) && S.cumul >= S.grande.apres) { S.prises.add(S.grande.apres); durees.push(S.grande.duree); }
+        let u = Math.max(t, S.debut, S.pauseFin);
+        for (const d of durees) u = pauseDuShift(S, u, d);
+        S.pauseFin = u;
+        devenirLibre(G, S, u);
+      }
+    }
+    /** Le vol suivant d'une commande, s'il se fait maintenant ; sinon, ce qui le retient, attendu jusqu'à la prochaine relève. */
+    function* unVol(G, S, x, t) {
+      const u = x.unites[x.faits], f = finAvecPauses(t, u.minutes, G.stops), sup = t >= S.finPresence - 1e-9;
+      // Il ne le finirait pas avant la fin de ses heures sup : il ne le commence pas ; la ligne attend le shift suivant.
+      if (!(f.fin <= S.finPoste + 1e-9)) {
+        if (sup) { S.parti = true; figerLeShift(G, S); return; }
+        const m = prochaineReleve(G, t);
+        if (Number.isFinite(m)) yield env.delai(m - t); else { S.parti = true; figerLeShift(G, S); }
+        return;
+      }
+      // Son matériel : il attend le prochain propre, sans prendre de place dans la file de ceux qui en attendent.
+      const besoin = mat.actif && G.equipe.materiel === 'consomme' ? besoinMateriel(u.lots || [{ cabine: u.cabine, vols: [u] }], mat) : 0;
+      if (besoin > 0 && (attenteurs.length || stock.propre < besoin)) {
+        if (sup) { S.parti = true; figerLeShift(G, S); return; }
+        x.manque = besoin;
+        const ev = env.evenement('matériel propre'), m = prochaineReleve(G, t);
+        reveilsPropre.push(ev);
+        yield Number.isFinite(m) ? env.unDe([ev, env.delai(m - t)]) : ev;
+        if (!ev.declenche) reveilsPropre.splice(reveilsPropre.indexOf(ev), 1);
+        attendu(G, S, x, t);
+        return;
+      }
+      // Sa machine, qu'une autre équipe peut tenir : après une attente, tout se revérifie.
+      if (!lignes.get(G.k).libre) {
+        if (sup) { S.parti = true; figerLeShift(G, S); return; }
+        if (yield* prendreLigne(G.k, prochaineReleve(G, t))) rendreLigne(G.k);
+        attendu(G, S, x, t);
+        return;
+      }
+      yield* prendreLigne(G.k);
+      if (besoin > 0) { stock.propre -= besoin; stock.consommees += besoin; stock.minPropre = Math.min(stock.minPropre, stock.propre); }
+      x.faits++; x.manque = 0;
+      G.enCours = x.faits < x.unites.length ? x.rang : null;
+      const { rl, p } = ligneDeLaCommande(G, x, S, t);
+      yield env.delai(f.fin - t);
+      rendreLigne(G.k);
+      apresLeVol(G, S, x, u, t, f, rl, p);
+      G.vientDeFinir = S;
+    }
+    /** La ligne à shifts, de l'arrivée du premier shift à sa dernière commande, ou au départ du dernier. */
+    function* tenirLaLigne(G) {
+      const premier = Math.min(...G.shifts.map(S => S.debut));
+      if (env.maintenant < premier) yield env.delai(premier - env.maintenant);
+      for (let garde = 0; garde < 200000; garde++) {
+        const t = env.maintenant;
+        relever(G, t);
+        const restent = G.lots.filter(x => x.faits < x.unites.length);
+        if (!restent.length) { ligneFinie(G, t); G.fin = t; return; }
+        const S = tenant(G, t);
+        if (!S) {
+          const m = prochaineReleve(G, t);
+          if (!Number.isFinite(m)) { G.fin = t; return; }
+          yield env.delai(m - t); continue;
+        }
+        G.dernier = S;
+        const x = lotAPrendre(G, S, restent);
+        if (!x) {
+          if (t >= S.finPresence - 1e-9) { S.parti = true; figerLeShift(G, S); continue; }
+          if (!(yield* attendreLAmont(G, S, restent, t))) { G.fin = t; return; }
+          continue;
+        }
+        if (pauseAvantVol(G, S, t)) continue;
+        yield* unVol(G, S, x, t);
+      }
+      throw new Error('Trop d’étapes pour tenir la ligne à shifts.');
+    }
+    function lancerLigneAShifts(groupe) {
+      const G = etatDeLaLigne(groupe);
+      lignesJouees.push(G);
+      env.processus(tenirLaLigne(G), G.equipe.nom);
+    }
+    /**
+     * Les personnes d'un shift calculé (évolution 47) : le travail autour de la ligne pendant les vols qu'il a faits (les
+     * minutes par vol du barème de son service), ÷ son poste, au moins le minimum dès qu'il a travaillé, au plus ses
+     * postes de travail. Comptées quand il ne tient plus la ligne : son travail ne change plus.
+     */
+    function figerLeShift(G, S) {
+      if (S.fige) return;
+      S.fige = true;
+      if (!S.a.shift.calcule) return;
+      const poste = minutesDuPoste(S.a, opts.regime);
+      let n = effectifPour(S.hm, 0, poste, rendement);
+      if (n == null) return;
+      if (n === 0 && S.vols > 0) n = 1;
+      if (n > 0) n = Math.max(n, G.mini);
+      const max = n > 0 && Number.isInteger(S.a.personnesMax) && S.a.personnesMax >= Math.max(1, G.mini) ? S.a.personnesMax : null;
+      const plafond = max !== null && n > max ? max : null;
+      if (plafond !== null) n = plafond;
+      effectifs[S.id] = { personnes: n, saisi: S.a.shift.saisi, hommeMinutes: S.hm, poste, rendement, ...(plafond !== null ? { plafond } : {}) };
+      S.a.personnes = n; S.v.personnes = n;
+    }
+    /** Après la journée : les commandes pas finies d'une ligne à shifts, et les personnes de ses shifts calculés. */
+    function finirLesLignesAShifts() {
+      for (const G of lignesJouees) {
+        const S = G.dernier || G.shifts[G.shifts.length - 1];
+        const fin = G.fin != null ? G.fin : Math.max(...G.shifts.map(T => (Number.isFinite(T.finPresence) ? T.finPresence : T.debut)));
+        for (const x of G.lots) if (x.faits < x.unites.length) commandePasFinie(G, S, x, fin);
+        for (const T of G.shifts) figerLeShift(G, T);
+      }
+    }
+    /** Une commande que la ligne n'a pas finie : coupée (son poste, son matériel), ou jamais commencée (prête, mais personne n'a pu la faire). */
+    function commandePasFinie(G, S, x, fin) {
+      const cause = x.manque > 0 ? { sansMateriel: true, besoin: x.manque } : G.shifts.some(T => T.arme) ? { horsPoste: true } : {};
+      if (x.manque > 0) anomalies.push({ code: 'materiel', atelier: G.equipe.id, classes: x.ids, cause: 'materiel', case: G.equipe.nom,
+        message: x.ids.join(' + ') + ' dans « ' + nom(G.equipe.service) + ' » : ' + Math.round(x.manque) + ' unités de matériel propre manquent et ne sont jamais arrivées.' });
+      if (x.ligne) { Object.assign(x.ligne, { impossible: true, fait: sommeDe(x.ligne.parts, y => y.travail), ...cause }); return; }
+      // Son amont ne l'a jamais livrée : rien ne la montre ici (« ne prépare jamais », plus bas, dit qui elle attend).
+      if (!attendusDeLaLigne(G, x.ids).every(ev => ev.declenche)) return;
+      const plateaux = sommeDe(x.unites, y => y.pax), heures = sommeDe(x.unites, y => y.minutes) / 60;
+      const rl = { atelier: G.equipe.id, service: G.equipe.service, nom: x.ids.join(' + '), classes: x.ids, debut: fin, fin: null, duree: heures * 60,
+        attente: x.attente, arret: 0, impossible: true, ...cause, plateaux, debit: plateaux && heures ? Math.round(plateaux / heures) : G.equipe.debit,
+        pret: pretDuLotDeLaLigne(G, x.ids, S) };
+      journal.push(rl); lignesAShifts.add(rl); S.v.lots.push(rl);
     }
 
     for (const a of ateliers) {
@@ -4008,6 +4504,8 @@
       const prises = new Set();   // pauses de régime déjà prises dans ce poste
       let cumul = 0;              // travail effectif depuis le début du poste
       vue.finPoste = Number.isFinite(finPoste) ? finPoste : null;
+      // Les shifts d'une équipe Robot (évolution 47) : une seule ligne, lancée avec l'équipe.
+      if (a.shift) { if (a.shift.equipe === a.id) lancerLigneAShifts(groupesShifts.get(a.id)); continue; }
       // Une équipe d'appui est présente à ses heures ; elle ne fait rien attendre.
       if (a.type === 'appui') {
         vue.appui = true;
@@ -4612,6 +5110,7 @@
           const { lots, duree, detail, base } = travailDuLot(a, ids, rel);
           // Pas assez de monde (un robot sous son minimum, une équipe sans personne) : une équipe qui
           // peut recevoir des renforts les attend, avant de prendre du matériel ou sa ligne.
+          const arretsAvant = [];
           if (!Number.isFinite(duree) && R) {
             // Un robot, une chaîne manuelle (évolution 45 b) : son minimum, renforts présents compris ; sinon, un renfort.
             const t0 = env.maintenant, arme = () => (a.type === 'robot' || R.chaine ? robotArme(R, env.maintenant) : apport(R, env.maintenant).personnes > 0);
@@ -4619,14 +5118,20 @@
             const finAttente = sansAttente ? finPresence : finPoste;
             try {
               while (!arme() && env.maintenant < finAttente - 1e-9) {
-                const u = Math.min(prochainChangement(R, env.maintenant), finAttente);
+                const u = Math.min(prochainChangement(R, env.maintenant), finAttente), u0 = env.maintenant;
+                const gens = a.personnes + apport(R, u0).personnes;
                 try { yield Number.isFinite(u) ? env.delai(Math.max(0, u - env.maintenant)) : env.evenement('attente d’un renfort'); }
                 catch (e) { if (!(e instanceof Noyau.Interruption)) throw e; }
+                // Un robot, une chaîne sous son minimum : la ligne est arrêtée (évolution 47 d).
+                if (a.type === 'robot' || R.chaine) noterArret(arretsAvant, u0, env.maintenant, gens, R.mini);
               }
             } finally { R.attend = false; }
             if (!arme()) {
-              poser({ atelier: a.id, service: a.service, nom, classes: ids, debut: t0,
-                fin: null, duree: null, attente, arret: 0, impossible: true, ...detail, pret: pretA }, rel);
+              const l = { atelier: a.id, service: a.service, nom, classes: ids, debut: t0,
+                fin: null, duree: null, attente, arret: 0, impossible: true, ...detail, pret: pretA };
+              // Son attente ne compte pas l'arrêt (le résultat d'avant) : les pages ne l'en retirent pas.
+              if (arretsAvant.length) { horsDuResultat(l, 'arrets').push(...arretsAvant); Object.defineProperty(l, 'arretsHorsAttente', { value: true, configurable: true }); }
+              poser(l, rel);
               return;
             }
             // Une chaîne que des renforts amènent à son minimum a tourné ce jour-là (évolution 45 b).
@@ -4687,6 +5192,7 @@
             const ligne = { atelier: a.id, service: a.service, nom, classes: ids,
               debut: debutLot, fin: null, duree: Number.isFinite(duree) ? duree : null, attente, arret,
               fait: t.fait, impossible: true, horsPoste: true, ...detail, pret: pretA };
+            if (arretsAvant.length || (t.arrets && t.arrets.length)) horsDuResultat(ligne, 'arrets').push(...arretsAvant, ...(t.arrets || []));
             poser(ligne, rel);
             vue.attente += attente; vue.arret += arret; vue.travail += t.fait;
             return;   // l'équipe est partie : les lots suivants non plus
@@ -4704,6 +5210,7 @@
           const ligne = { atelier: a.id, service: a.service, nom, classes: ids,
             debut: debutLot, fin: env.maintenant, duree: Number.isFinite(duree) ? duree : t.fait, attente, attenteMateriel: attenteMat,
             arret, impossible: false, ...detail, ...(t.aide ? { renfort: true, fait: t.fait } : {}), pret: pretA };
+          if (arretsAvant.length || (t.arrets && t.arrets.length)) horsDuResultat(ligne, 'arrets').push(...arretsAvant, ...(t.arrets || []));
           poser(ligne, rel);
           vue.travail += aidee ? t.fait : duree; vue.attente += attente; vue.arret += arret;
           vue.fin = env.maintenant;
@@ -4739,6 +5246,8 @@
     }, 'mesure du sale');
 
     env.executer();
+    // Les lignes à shifts (évolution 47) : leurs commandes pas finies, et les personnes de leurs shifts calculés.
+    finirLesLignesAShifts();
 
     // Une chaîne manuelle que des renforts ont amenée à son minimum, ne serait-ce qu'une part de la journée (évolution
     // 45 b), a tourné : elle n'est plus « à l'arrêt ». La journée montre ses arrêts.
@@ -5068,7 +5577,8 @@
         || (a.type === 'handling' && (creneauxDe(a).length || a.handling24h === true))) { v.heuresSup = 0; continue; }
       // (Une commande du robot passée en relais, évolution 21 : coupée, elle l'est pour l'équipe qui y travaillait alors —
       // celle de sa dernière part, si elle y a travaillé ; le travail de l'équipe d'avant ne compte pas pour elle.)
-      const coupeePour = l => { const p = Array.isArray(l.parts) ? l.parts[l.parts.length - 1] : null; return p ? p.atelier === v.id && p.travail > 0 : l.fait > 0; };
+      // (Une ligne à shifts, évolution 47, ne commence pas un vol qu'elle ne finirait pas : jamais coupée au plafond.)
+      const coupeePour = l => { if (lignesAShifts.has(l)) return false; const p = Array.isArray(l.parts) ? l.parts[l.parts.length - 1] : null; return p ? p.atelier === v.id && p.travail > 0 : l.fait > 0; };
       const coupee = v.lots.some(l => l.horsPoste && coupeePour(l)) ? v.debutPoste + v.presence + SUP : -Infinity;
       const fin = Math.max(v.fin ?? -Infinity, coupee);
       v.heuresSup = Number.isFinite(fin) ? Math.max(0, Math.min(SUP, fin - (v.debutPoste + v.presence))) : 0;
@@ -5090,7 +5600,7 @@
     const aHeure = suivies.filter(c => c.aHeure).length;
     const retards = suivies.filter(c => c.retard != null).map(c => c.retard);
 
-    return {
+    const resultat = {
       ok: true,
       anomalies,
       classes,
@@ -5140,6 +5650,9 @@
       ...(lavages.size ? { saleFinal } : {}),
       finDe
     };
+    // L'aide des shifts (évolution 47 c), pour le second passage : hors du résultat qu'on lit ou qu'on garde.
+    if (aideDesShifts.size) Object.defineProperty(resultat, '_aideDesShifts', { value: aideDesShifts });
+    return resultat;
   }
 
   /**

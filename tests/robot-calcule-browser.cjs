@@ -82,7 +82,10 @@ const VolsExemple=require('./vols-exemple.cjs');
   // 3. « Constant (saisi) » : son effectif saisi revient ; « comme le service » : calculé à nouveau.
   await fiche(id);
   const choix=page.locator(`[data-at="${id}"] [data-at-champ=effectif]`).first();
-  assert.match(await choix.locator('option[value=""]').innerText(),/Comme le service \(calculé s’il a des temps par vol\)/);
+  // (Retouche 56.1 b : dans « Ses shifts », le libellé court ; la phrase entière, en infobulle et dans l'aide du champ.)
+  assert.equal(await choix.locator('option[value=""]').innerText(),'comme le service');
+  assert.match(await choix.locator('option[value=""]').getAttribute('title'),/^Comme le service \(calculé s’il a des temps par vol\)$/);
+  assert.match(await choix.getAttribute('title'),/comme le service \(calculé s’il a des temps par vol\)/);
   await choix.selectOption('fixe');await attendre();
   a=await robot();
   assert.deepEqual([a.effectif,a.personnes,a.personnesSaisies],['fixe',5,undefined],'constant : ses 5 personnes saisies');

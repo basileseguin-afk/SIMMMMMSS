@@ -169,6 +169,12 @@ classeur ; l'import la relit, et un nom seul ambigu est signalé avec la clé à
 | Postes de travail | équipe qui prépare ou robot (version 1, banc d'essai — [`BANC_ESSAI.md`](BANC_ESSAI.md), § 5) : ses postes de travail ; les renforts ne la portent pas au-delà. Pour un robot ou une chaîne manuelle (évolution 42) dont l'effectif est calculé, ils plafonnent aussi cet effectif, de son minimum à ce maximum (évolution 21 b, `BANC_ESSAI.md` § 10) ; un maximum sous le minimum ne s'applique pas, et un avis « à corriger » le dit. Vide = pas de limite. La colonne n'est écrite que si une équipe en a ; sans elle, l'import garde ceux du site |
 | Ordre des lots | équipe qui prépare ou robot (version 1, banc d'essai — [`BANC_ESSAI.md`](BANC_ESSAI.md), § 8) : `souple` (un lot prêt n'attend pas un lot en retard) ou `strict` (l'ordre de la liste) ; vide = le réglage général. La colonne n'est écrite que si une équipe a le sien ; sans elle, l'import garde celui du site |
 
+**Une équipe Robot à shifts** (version 1, évolution 47) : le classeur porte son
+premier shift, l'équipe elle-même (ses colonnes ici, son heure d'arrivée et son
+jour dans la feuille « Horaires ») ; ses shifts suivants ne s'y écrivent pas : ils
+restent dans la sauvegarde (son entrée `ory-shifts-v1`). Le classeur ne change
+pas de format.
+
 ### Feuille « Fabrications »
 
 Ce que fait chaque atelier, **dans l'ordre**. Une ligne par lot.

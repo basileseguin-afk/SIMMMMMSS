@@ -607,6 +607,31 @@ l'équipe. Deux équipes ne font pas deux robots.
 Le temps passé à attendre la ligne s'ajoute à l'attente du lot
 (`attenteLigne`) ; la fiche le dit (« Attend la ligne 60 min »).
 
+**Les shifts** (version 1, évolution 47 ; `shifts.js`, `CAHIER_DES_CHARGES.md`
+M31). Une équipe Robot peut avoir plusieurs shifts, six au plus : chacun son
+heure d'arrivée, son jour (J-1 ou J) et ses personnes (calculées ou saisies),
+chacun la durée de présence de l'équipe. Le premier est l'équipe elle-même ;
+les suivants sont gardés à part :
+
+| Champ | Sens |
+|---|---|
+| `ory-shifts-v1` → `equipes[id]` | la liste de ses shifts, par heure d'arrivée : `[{ nom }, { id, nom, debut, jour, personnes }, …]` ; le premier élément ne porte que le nom du premier shift |
+| `personnes` d'un shift suivant | un nombre saisi, ou `null` : calculé |
+
+Dans le calcul, chaque shift est une équipe (`<équipe>-s2`…, avec `shift` :
+son équipe, son rang, son nom), sans commande à elle : **une seule ligne** les
+tient. Elle prend les commandes de l'équipe dans l'ordre de ses lots, vol par
+vol ; le shift qui arrive la prend au premier vol fini, et celui qui part prend
+alors sa grande pause ; une pause sans autre shift pour tenir la ligne
+l'arrête. Une commande est une ligne du journal avec ses `parts`. Les
+personnes d'un shift calculé se comptent sur le travail qu'il a fait, entre le
+minimum et les postes de travail. Le temps libre de ses personnes aide les
+autres services comme un renfort (« Qui peut aider qui ») ; une équipe aidée
+calculée se calcule sur son travail moins l'aide prévue (deux passages de la
+journée). Une équipe à shifts n'est pas dans un relais (M27) ; deux équipes de
+robot d'une ligne ne deviennent une équipe à shifts que par le geste « Réunir
+en une équipe » de « Contrôles » (`robots-reunir.js`).
+
 ### La mise à disposition
 
 Un magasin, des appros, tout service qui se contente de **sortir du matériel ou

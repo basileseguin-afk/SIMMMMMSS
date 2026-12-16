@@ -230,7 +230,12 @@
     'par-vagues': { fixe: p => court(p.titre, 'Des mises à disposition servent par vagues.'),
       conseil: 'Fermées, l’étape d’après attend leur ouverture. Ouvrez-les plutôt de telle à telle heure : elles servent à l’instant où l’on vient ; leurs heures se changent ensuite dans chaque équipe.' },
     'avant-fonte': { fixe: () => 'Une copie de l’organisation d’avant la fusion est gardée.',
-      conseil: 'Elle est gardée dans ce navigateur. Vous pouvez revenir à cette organisation, ou oublier la copie.' }
+      conseil: 'Elle est gardée dans ce navigateur. Vous pouvez revenir à cette organisation, ou oublier la copie.' },
+    // ---- deux équipes de robot sur la même ligne (robots-reunir.js, évolution 47 e) -------------------------------------------
+    'robots-ligne': { objet: 'noms', un: (s, p) => String(p.titre || ''), compte: n => pl(n, 'ligne de robot a', 'lignes de robot ont') + ' des équipes réunissables.',
+      conseil: 'Pour en faire une équipe à shifts, cliquez « Réunir en une équipe » : elles en deviennent les shifts, par heure d’arrivée, avec leurs personnes ; leurs commandes s’ajoutent. Rien ne se réunit tout seul ; « Annuler » ou Ctrl+Z rendent les équipes d’avant.' },
+    'robots-ecart': { objet: 'noms', un: (s, p) => String(p.titre || ''), compte: n => pl(n, 'ligne de robot a', 'lignes de robot ont') + ' des équipes aux réglages différents.',
+      conseil: 'Réglez-les pareil d’abord : débit, minimum pour tourner, postes de travail. Rien n’est choisi à votre place ; ensuite, elles se réunissent en une équipe à shifts.' }
   };
 
   /** La sorte d'un avis du calcul que le calcul ne laisse pas passer : le champ d'une équipe sur lequel il s'arrête. */

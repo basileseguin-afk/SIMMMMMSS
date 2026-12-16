@@ -31,8 +31,9 @@
  *    commande, un petit trait au bout de la barre de son dernier lot — une
  *    flèche au bord droit quand elle est après la fenêtre ; les heures
  *    supplémentaires d'une équipe, un cadre en pointillé sur sa ligne ;
- *  — la légende tient en une ligne : les classes, l'attente, les heures
- *    supplémentaires à l'écran ; tous les signes, et comment lire la page,
+ *  — la légende, sous les boutons : les classes, l'attente, les heures
+ *    supplémentaires à l'écran ; étroite, elle va à la ligne entre ses
+ *    entrées (retouche 56.1 c) ; tous les signes, et comment lire la page,
  *    derrière « ? » ;
  *  — un clic sur une barre met sa commande en évidence et ouvre son panneau,
  *    à côté : l'équipe et la commande, l'heure et les personnes, ses
@@ -206,10 +207,23 @@
    * `de.arrete` portent l'heure de l'arrêt, seulement alors.
    */
   function lotTenu(l, a, nomEquipe) {
+    const t = partTenue(l, a, nomEquipe);
+    // Ses arrêts sous le minimum (évolution 47 d), gardés hors du résultat : la part les garde aussi.
+    if (t && t !== l && l.arrets && !t.arrets) Object.defineProperty(t, 'arrets', { value: l.arrets });
+    return t;
+  }
+  function partTenue(l, a, nomEquipe) {
     if (!Array.isArray(l.parts)) return l;
     const i = l.parts.findIndex(p => p.atelier === a.id), n = l.parts.length;
     if (i < 0) return null;
     const p = l.parts[i], nom = id => (nomEquipe ? nomEquipe(id) : id) || id, dernier = i === n - 1;
+    // La ligne d'un robot à shifts (évolution 47) : le shift tient sa part de la commande ; qui l'a commencée avant lui, qui
+    // la reprend après lui, et quand. Sa bande d'attente n'est que sur la première part.
+    if (a.shift && !l.retourVol) {
+      const avant = i ? l.parts[i - 1] : null, apres = dernier ? null : l.parts[i + 1];
+      return { ...l, debut: p.debut, fin: p.fin, duree: p.travail, arret: p.arret, attente: i ? 0 : l.attente,
+        passation: { vols: (p.vols || []).length, de: avant ? { nom: nom(avant.atelier), vols: (avant.vols || []).length } : null, vers: apres ? { nom: nom(apres.atelier), a: apres.debut } : null } };
+    }
     // Une commande de robot en relais (évolution 21) : la première équipe avance des vols de la suivante, qui reprend au
     // premier vol non fait. `robot` : les vols de cette part ; qui a avancé avant elle (`de`), pour qui elle avance
     // (`pour`), qui reprend après elle et quand (`vers`, si la suivante y a travaillé).
@@ -260,9 +274,15 @@
     return P().enClair(l.nom) + '\n' + P().hhmm(l.debut) + ' → ' + P().hhmm(l.fin) + ' (' + dl(l.duree)
       + (l.arret ? ', dont ' + dl(l.arret) + ' d’arrêt' : '') + ')'
       + (l.fusion ? '\nD’un bloc : ' + nomSvc(l.fusion) + ' ' + dl(l.minutesFusion || 0) + ' + ' + nomSvc(a.service) + ' ' + dl(l.minutesIci || 0) + ' de travail' : '')
-      + '\nAttente : ' + (l.attente >= 0.5 ? dl(l.attente) : 'aucune')
+      + '\nAttente : ' + (E().attenteAmont(l) >= 0.5 ? dl(E().attenteAmont(l)) : 'aucune')
+      + E().arretsDuLot(l).map(x => '\n' + E().motsDeLArret(x)).join('')
       + (m == null ? '' : m < -0.5 ? '\nRetard : ' + dl(-m) : '\nMarge : ' + dl(Math.max(0, m)))
-      + (l.relais ? motsDuRelais(l.relais) : '');
+      + (l.relais ? motsDuRelais(l.relais) : '') + (l.passation ? motsDeLaPassation(l.passation) : '');
+  }
+  /** La part d'un shift (évolution 47) : « Commencée par Robot · matin (3 vols) », « Reprise par Robot · après-midi à 11:45 ». */
+  function motsDeLaPassation(x) {
+    const vols = k => k + (k > 1 ? ' vols' : ' vol');
+    return (x.de ? '\nCommencée par ' + x.de.nom + ' (' + vols(x.de.vols) + ')' : '') + (x.vers ? '\nReprise par ' + x.vers.nom + ' à ' + P().hhmm(x.vers.a) : '');
   }
 
   /* ---- l'axe ---------------------------------------------------------------------- */
@@ -317,7 +337,10 @@
     ['travail', 'travail', 'Barre pleine : l’équipe prépare.', '.pg-lot .pg-seg'],
     ['attente', 'attend l’amont', 'Bande fine devant la barre : le lot attend le service d’avant.', '.at-pl-attente'],
     ['avant', 'sans travail', 'Bande hachurée : l’équipe est là, sans travail, avant son premier lot. Au survol : sa durée, et ce qu’elle attendait.', '.pg-avant'],
-    ['pause', 'pause', 'Un trou dans la barre : une pause prise.', '.pg-lot.troue'],
+    ['pause', 'pause', 'Un trou dans la barre : une pause prise, ou la ligne arrêtée sous son minimum de personnes (au clic : de quand à quand).', '.pg-lot.troue'],
+    ['pauseeq', 'pause de l’équipe', 'Des hachures sur la ligne d’un shift du robot : sa pause, sur la ligne ou hors d’elle ; à la passation, il prend la plus longue.', '.pg-pause'],
+    ['aide', 'aide donnée ou reçue', 'Une bande claire au bord pointillé : les personnes de l’équipe, libres, aident ailleurs (« aide … »). Un trait en haut de la ligne d’une équipe : l’aide qu’elle reçoit. Au survol : qui, combien, de quand à quand.', '.pg-aide'],
+    ['finie', 'ligne finie', 'Un trait « ligne finie » : l’heure où la ligne du robot a fini toutes ses commandes.', '.pg-finie'],
     ['motif', 'robot, lavage', 'Un motif : le robot, ou le lavage.', '.pg-lot .pg-motif'],
     ['chaine', 'd’un bloc', 'Une encoche : deux étapes faites d’un bloc, par une même équipe.', '.pg-lot.chaine'],
     ['retard', 'en retard', 'Contour et alerte : le lot finit après la limite de sa commande.', '.pg-lot.retard'],
@@ -328,8 +351,8 @@
     ['maintenant', 'heure rejouée', 'Le trait vertical : l’heure où en est le rejeu.', '.pg-maintenant:not([hidden])'],
     ['sup', 'heures sup', 'Un cadre en pointillé sur la ligne d’une équipe : ses heures supplémentaires, après la fin de sa présence. Au survol : de quand à quand, combien.', '.pg-sup']
   ];
-  /** La légende sur une ligne (évolution 29 c) : les classes, l'attente, les heures supplémentaires. */
-  const EN_LIGNE = ['attente', 'avant', 'sup'];
+  /** Les signes de la légende sous les boutons (évolution 29 c) : l'attente, les heures supplémentaires, ceux du robot à shifts. */
+  const EN_LIGNE = ['attente', 'avant', 'pauseeq', 'aide', 'sup'];
   const MOT_CLASSE = 'Le trait sous une barre : les classes de ses commandes, chacune à sa couleur.';
   /** Les signes présents à l'écran ; les classes des barres dessinées, dans l'ordre de la légende. */
   function signesALEcran(cadre) {
@@ -339,7 +362,7 @@
   const nomDeClasse = c => (P().nomCabine ? P().nomCabine(c) : c) || c;
   const etiquette = c => `<span class="pa-classe pg-classe" data-cab="${esc(c)}" title="${esc(MOT_CLASSE)}">${esc(nomDeClasse(c))}</span>`;
   const cle = ([cls, mot, titre]) => `<span class="pg-cle" data-signe="${cls}" title="${esc(titre)}"><i class="pg-ex ${cls}" aria-hidden="true"></i>${esc(mot)}</span>`;
-  /** La légende : sur une ligne, sous les boutons — les classes, l'attente et les heures sup à l'écran. */
+  /** La légende, sous les boutons — les classes, l'attente et les heures sup à l'écran ; à la ligne au besoin (retouche 56.1 c). */
   function direLegende(box) {
     const p = box.querySelector('.pg-legende'), cadre = box.querySelector('.pg-cadre');
     if (!p || !cadre) return;
@@ -354,7 +377,8 @@
     if (l.dispo) return `<rect class="at-pl-dispo" x="${(x(l.debut) - 3).toFixed(1)}" y="${y - 1}" width="6" height="${h + 2}" rx="2" data-info="Disponible à partir de ${P().hhmm(l.debut)}"/>`;
     if (l.fin == null) return `<rect class="at-pl-bloque" x="${x(l.debut).toFixed(1)}" y="${y}" width="10" height="${h}" rx="3" data-info="${esc(P().enClair(l.nom))} : ne tourne pas"/>`;
     const motif = a.type === 'robot' || a.type === 'lavage', retard = enRetard(l, par), x0 = x(l.debut), x1 = Math.max(x0 + BARRE_MIN, x(l.fin));
-    const pauses = (a.pausesPrises || []).filter(p => p.a > l.debut && p.de < l.fin);
+    // Une pause prise, ou la ligne arrêtée sous son minimum (évolution 47 d) : un trou dans la barre.
+    const pauses = (a.pausesPrises || []).concat(E().arretsDuLot(l)).filter(p => p.a > l.debut && p.de < l.fin);
     const morceaux = segments(l.debut, l.fin, x1 - x0 >= 6 ? pauses : []).map(([d, f]) => [x(d), Math.max(x(d) + 1, x(f))]);
     if (!morceaux.length) morceaux.push([x0, x1]);
     morceaux[morceaux.length - 1][1] = Math.max(morceaux[morceaux.length - 1][1], x1);
@@ -363,7 +387,9 @@
       ? `<path class="pg-seg" d="M${d.toFixed(1)} ${y + h}V${y + 3}q0-3 3-3h1l3 5 3-5H${(f - 3).toFixed(1)}q3 0 3 3v${h - 6}q0 3-3 3H${(d + 3).toFixed(1)}q-3 0-3-3z"/>`
       : `<rect class="pg-seg" x="${d.toFixed(1)}" y="${y}" width="${(f - d).toFixed(1)}" height="${h}" rx="${Math.min(3, (f - d) / 2).toFixed(1)}"/>`)
       + (motif ? `<rect class="pg-motif" x="${d.toFixed(1)}" y="${y}" width="${(f - d).toFixed(1)}" height="${h}" rx="${Math.min(3, (f - d) / 2).toFixed(1)}"/>` : '');
-    const att = l.attente >= 0.5 ? `<rect class="at-pl-attente" x="${x(l.debut - l.attente).toFixed(1)}" y="${y + 6}" width="${Math.max(1, x0 - x(l.debut - l.attente)).toFixed(1)}" height="${h - 12}" rx="2"/>` : '';
+    // La bande fine : l'attente de l'amont seule (évolution 47 d) ; un arrêt sous le minimum n'en est pas.
+    const amont = E().attenteAmont(l), a0 = x(l.debut - l.attente);
+    const att = amont >= 0.5 ? `<rect class="at-pl-attente" x="${a0.toFixed(1)}" y="${y + 6}" width="${Math.max(1, Math.min(x0, x(l.debut - l.attente + amont)) - a0).toFixed(1)}" height="${h - 12}" rx="2"/>` : '';
     // L'étiquette, dans le plus large morceau, si elle y tient : la commande en clair, sinon son code.
     const large = morceaux.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p)), place = large[1] - large[0] - (retard ? 16 : 0);
     const DS = root.OrlyDS, mot = DS ? [P().enClair(l.nom), String(l.nom).replace(/^Vol /, '')].find(s => s && DS.largeurTexte(s, 12) + 10 <= place) || '' : '';
@@ -410,17 +436,65 @@
    * lecteur d'écran lit l'équipe, puis ses barres.
    */
   function ligne(a, v, r, service) {
-    const fu = (a.lots.find(l => l.fusion) || {}).fusion, pers = E().motsDesPersonnes(a), nom = a.nom + (fu ? ' +' + v.nomSvc(fu) : '');
-    const titre = a.nom + ' — ' + pers + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
+    const fu = (a.lots.find(l => l.fusion) || {}).fusion, pers = E().motsDesPersonnes(a, r), nom = a.nom + (fu ? ' +' + v.nomSvc(fu) : '');
+    // L'aide reçue (évolution 47 d) : « + 6 du robot », sous ses personnes.
+    const recue = E().aideRecue(a), recu = recue ? E().motsDeLAideRecue(recue) : '';
+    const titre = a.nom + ' — ' + pers + (recu ? ' ' + recu : '') + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
     const av = v.avant.get(a.id), x0 = av ? Math.max(0, v.x(av.de)) : 0, x1 = av ? Math.min(v.L, v.x(av.a)) : 0;
     const bande = av && x1 - x0 >= 2 ? `<rect class="pg-avant" x="${x0.toFixed(1)}" y="7" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 14}" rx="2" data-de="${av.de}" data-a="${av.a}" data-info="${esc(E().motsDAvant(av))}"/>` : '';
     // Ses heures supplémentaires (évolution 29 c) : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup.
     const hs = E().heuresSupDe(a), s0 = hs ? Math.max(0, v.x(hs.de)) : 0, s1 = hs ? Math.min(v.L, v.x(hs.a)) : 0;
     const sup = hs && s1 - s0 >= 1 ? `<rect class="pg-sup" x="${(s0 + 0.5).toFixed(1)}" y="2.5" width="${Math.max(1, s1 - s0 - 1).toFixed(1)}" height="${HAUT_LIGNE - 5}" rx="3" data-de="${hs.de}" data-a="${hs.a}" data-info="${esc('Heures sup : ' + E().motsDesSup(hs))}"/>` : '';
     return `<div class="pg-ligne" role="row" data-equipe="${esc(a.id)}" data-service="${esc(a.service)}"><div class="pg-nom" role="rowheader" title="${esc(titre)}"><span class="pg-nom-texte">${esc(nom)}</span>${
-      service ? `<small class="pg-nom-service">${esc(service)}</small>` : ''}<small class="pg-pers">${esc(pers)}</small></div>
+      service ? `<small class="pg-nom-service">${esc(service)}</small>` : ''}<small class="pg-pers">${esc(pers)}${recu ? `<span class="pg-recu">${esc(recu)}</span>` : ''}</small></div>
       <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="cell">${sup}${bande}${
-      a.lots.map((l, i) => { const t = lotTenu(l, a, v.nomEquipe); return t ? barre(t, r.lots.indexOf(l) >= 0 ? r.lots.indexOf(l) : 'x' + i, a, v) : ''; }).join('')}</svg></div>`;
+      pausesDuShift(a, v)}${aideDeLaLigne(a, v, r, recue)}${
+      a.lots.map((l, i) => { const t = lotTenu(l, a, v.nomEquipe); return t ? barre(t, r.lots.indexOf(l) >= 0 ? r.lots.indexOf(l) : 'x' + i, a, v) : ''; }).join('')}${finieDuShift(a, v)}</svg></div>`;
+  }
+
+  /** Un shift d'un robot (évolution 47 d) : ses pauses, hachurées — celle de la passation tombe hors de ses barres. */
+  function pausesDuShift(a, v) {
+    if (!a.shift) return '';
+    return (a.pausesPrises || []).map(p => {
+      const x0 = Math.max(0, v.x(p.de)), x1 = Math.min(v.L, v.x(p.a));
+      return x1 - x0 >= 1 ? `<rect class="pg-pause" x="${x0.toFixed(1)}" y="5" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 10}" rx="2" data-info="${
+        esc('Pause de l’équipe : de ' + P().hhmm(p.de) + ' à ' + P().hhmm(p.a))}"/>` : '';
+    }).join('');
+  }
+
+  /**
+   * L'aide (évolution 47 d) : sur la ligne d'une équipe qui aide, une bande claire au bord pointillé, « aide Prépa,
+   * Montage » ; sur celle d'une équipe aidée, un trait en haut de sa ligne, de quand à quand elle reçoit de l'aide.
+   */
+  function aideDeLaLigne(a, v, r, recue) {
+    const DS = root.OrlyDS, out = [], fin = E().ligneFinieSur(a);
+    // Son mot ne passe pas sur celui de « ligne finie » : il se pose après.
+    const apres = fin !== null && DS ? v.x(fin) + 12 + DS.largeurTexte('ligne finie 00:00', 12) : -Infinity;
+    for (const m of E().aideDonnee(a, r.ateliers)) {
+      const x0 = Math.max(0, v.x(m.de)), x1 = Math.min(v.L, v.x(m.a));
+      if (x1 - x0 < 1) continue;
+      const mot = 'aide ' + m.vers.map(id => v.nomSvc(id)).join(', ');
+      const dit = 'Aide ' + m.vers.map(id => v.nomSvc(id)).join(', ') + ' : ' + E().personnes(m.personnes) + ', de ' + P().hhmm(m.de) + ' à ' + P().hhmm(m.a);
+      const xm = Math.max(x0 + 5, apres), tient = DS && xm + DS.largeurTexte(mot, 12) + 5 <= x1;
+      out.push(`<g class="pg-aide" data-info="${esc(dit)}"><rect x="${x0.toFixed(1)}" y="5" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 10}" rx="2"/>${
+        tient ? `<text class="pg-aide-mot" x="${xm.toFixed(1)}" y="18">${esc(mot)}</text>` : ''}</g>`);
+    }
+    if (recue) for (const m of E().couverts(E().aidesDe(a))) {
+      const x0 = Math.max(0, v.x(m.de)), x1 = Math.min(v.L, v.x(m.a));
+      if (x1 - x0 < 1) continue;
+      out.push(`<rect class="pg-aide recue" x="${x0.toFixed(1)}" y="1" width="${(x1 - x0).toFixed(1)}" height="3" data-info="${
+        esc('Aide reçue, ' + E().motsDeLAideRecue(recue) + ' : de ' + P().hhmm(m.de) + ' à ' + P().hhmm(m.a))}"/>`);
+    }
+    return out.join('');
+  }
+
+  /** Le repère « ligne finie HH:MM » (évolution 47 d), sur la ligne du shift qui a fait le dernier vol. */
+  function finieDuShift(a, v) {
+    const t = E().ligneFinieSur(a);
+    if (t === null) return '';
+    const xt = v.x(t), mot = 'ligne finie ' + P().hhmm(t);
+    return `<g class="pg-finie" data-info="${esc('Ligne finie à ' + P().hhmm(t) + ' : la ligne a fait toutes ses commandes')}"><line x1="${xt.toFixed(1)}" y1="2" x2="${xt.toFixed(1)}" y2="${HAUT_LIGNE - 2}"/>${
+      xt + 100 <= v.L ? `<text class="pg-finie-mot" x="${(xt + 4).toFixed(1)}" y="11">${esc(mot)}</text>` : ''}</g>`;
   }
 
   /**
@@ -488,7 +562,8 @@
     const minuits = R.jours.filter(j => j.de === j.j * JOUR && j.de > v.t0).map(j => `<i class="pg-minuit" aria-hidden="true" style="left:${(v.noms + v.x(j.de)).toFixed(1)}px"></i>`).join('');
     return `<div class="pg-toile" role="table" aria-label="Les équipes, une rangée chacune" style="width:${v.noms + v.L}px;--pg-noms:${v.noms}px;--pg-pas:${(R.pas / 60 * v.pxh).toFixed(2)}px;--pg-decalage:${v.x(Math.ceil(v.t0 / R.pas) * R.pas).toFixed(2)}px">
       <svg class="pg-defs" width="0" height="0" aria-hidden="true"><defs><pattern id="pg-motif" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6"/></pattern>
-        <pattern id="pg-hachure" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5"/></pattern></defs></svg>
+        <pattern id="pg-hachure" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5"/></pattern>
+        <pattern id="pg-hachure-pause" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4"/></pattern></defs></svg>
       <div class="pg-axe" role="row"><div class="pg-coin" role="columnheader"><span class="pg-coin-mot">Équipes</span><span class="pg-periode" role="status" aria-label="La période visible"></span></div>${axe(v)}<span class="pg-maintenant-heure" aria-hidden="true" hidden></span></div>
       ${corps}${minuits}<i class="pg-maintenant" aria-hidden="true" hidden></i></div>`;
   }
@@ -636,7 +711,7 @@
     const att = EN.attenteDuLot(t, a, r), dejaDit = premier && att && av.attendait && Math.abs(att.de - av.de) < 1;
     const g = v.lignes.services.find(x => x.service === a.service);
     return { id: a.id, equipe: a.nom, service: v.nomSvc(a.service), commande: P().enClair(t.nom), quand: EN.motsDuLot(t, a),
-      attentes: [...(premier ? EN.motsDAvant(av).split('\n') : []), ...(att && !dejaDit ? [EN.motsDeLAttente(att, v.nomSvc)] : [])],
+      attentes: [...(premier ? EN.motsDAvant(av).split('\n') : []), ...(att && !dejaDit ? [EN.motsDeLAttente(att, v.nomSvc)] : []), ...EN.arretsDuLot(t).map(EN.motsDeLArret)],
       sup: EN.motsDesSup(EN.heuresSupDe(a)), info: info(t, a, { parClasse: v.par, nomService: v.nomSvc }), jour: g ? resumesDe(g, v).phrase : '' };
   }
   const titreDuPanneau = (titre, sous) => `<div class="pg-p-tete"><div class="pg-p-noms"><h3 class="pg-p-titre" id="pg-p-titre">${esc(titre)}</h3>${
@@ -947,7 +1022,7 @@
     if (etat.choix && !r.lots.some(l => porte(l, etat.choix))) etat.choix = null;
     const mot = E().motDuJour, onglet = x => `<button type="button" class="btn btn-sm pg-onglet" data-pg-jour="${x.jour}" aria-pressed="false" title="${esc(mot(x.jour) + ' : ' + pluriel(x.equipes, 'équipe y travaille', 'équipes y travaillent') + ', ' + pluriel(x.lots, 'lot', 'lots'))}">${
       esc(mot(x.jour))}<span class="pg-compte">${x.equipes}</span></button>`;
-    // La barre : le jour, le zoom ; « Tableau des équipes », « Plein écran », « ? ». La légende, sur une ligne. Le cadre, et
+    // La barre : le jour, le zoom ; « Tableau des équipes », « Plein écran », « ? ». La légende, à la ligne au besoin. Le cadre, et
     // le panneau à côté (fermé à l'ouverture).
     box.innerHTML = `<div class="pg-barre">
       <div class="pg-jours" role="group" aria-label="Le jour de travail affiché">${jours.map(onglet).join('')}</div>
