@@ -58,9 +58,13 @@ test('relue avec les équipes : seules les équipes Robot qui existent gardent l
   assert.throws(() => SH.desEquipes({ rb: [{ nom: 'Matin' }, SUIVANT({ id: 'mo' })] }, ateliers), /à la fois une équipe et un shift/);
 });
 
-test('les noms par défaut suivent l’heure d’arrivée : Matin, Après-midi, Nuit ; un nom pris reçoit un numéro', () => {
+test('les noms par défaut suivent l’heure d’arrivée, pas le jour : Matin, Après-midi, Nuit ; un nom pris reçoit un numéro', () => {
   assert.deepEqual(['05:00', '12:00', '19:59', '20:00', '02:00'].map(h => SH.nomParDefaut(h, 0)), ['Matin', 'Après-midi', 'Après-midi', 'Nuit', 'Nuit']);
   assert.equal(SH.nomParDefaut('22:00', -1), 'Nuit');
+  // La veille n'est pas la nuit (retouche 56.1 a) : seule l'heure compte.
+  assert.deepEqual(['03:59', '04:00', '06:00', '11:59', '13:30', '19:59', '20:00'].map(h => SH.nomParDefaut(h, -1)),
+    ['Nuit', 'Matin', 'Matin', 'Matin', 'Après-midi', 'Après-midi', 'Nuit']);
+  assert.equal(SH.nomParDefaut('30:00', 0), 'Matin', 'une heure du lendemain se lit à son heure');
   assert.equal(SH.nomParDefaut('06:00', 0, ['Matin', 'matin 2']), 'Matin 3');
 });
 

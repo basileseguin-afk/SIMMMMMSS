@@ -128,6 +128,21 @@ test('réunir : les shifts par heure d’arrivée avec leurs personnes, les comm
   assert.equal(propre.ateliers.find(a => a.id === 'rb').condition, undefined);
 });
 
+test('deux équipes la veille, à 06:00 et à 13:30, réunies : « Matin » et « Après-midi », la veille n’est pas la nuit', () => {
+  const at = unite({ soir: { nom: 'Robot B', debut: '13:30', jour: -1 } }).contenu['ory-ateliers-v1'];
+  Object.assign(at.ateliers.find(a => a.id === 'rb'), { nom: 'Robot A', debut: '06:00', jour: -1 });
+  const [g] = RR.lignes(at, () => false);
+  assert.deepEqual([g.cle, g.equipes, g.refus], ['prepa|-1', ['rb', 'rb2'], '']);
+  const etat = clone(at);
+  RR.reunir(etat, 'prepa|-1', () => false);
+  assert.deepEqual(etat.shifts.rb.map(s => [s.nom, s.debut, s.jour]), [['Matin', undefined, undefined], ['Après-midi', '13:30', -1]]);
+  // Le mot de shift du nom d'une équipe l'emporte toujours sur le défaut.
+  const nommees = clone(at);
+  nommees.ateliers.find(a => a.id === 'rb').nom = 'Robot nuit';
+  RR.reunir(nommees, 'prepa|-1', () => false);
+  assert.deepEqual(nommees.shifts.rb.map(s => s.nom), ['Nuit', 'Après-midi']);
+});
+
 test('une équipe qui a déjà ses shifts les apporte ; au-delà de six, le point le dit sans geste', () => {
   const at = unite().contenu['ory-ateliers-v1'];
   const etat = { ...clone(at), shifts: { rb2: [{ nom: 'Soir' }, { id: 'rb2-s2', nom: 'Nuit', debut: '17:00', jour: 0, personnes: 2 }] } };

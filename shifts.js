@@ -44,7 +44,7 @@
   const CLE = 'ory-shifts-v1', SCHEMA = 'ory-shifts', VERSION = 1;
   /** Le nom de l'entrée, tel que la restauration le dit. */
   const NOM = 'shifts des équipes';
-  /** Les noms par défaut, selon l'heure d'arrivée : le matin, l'après-midi, la nuit (la veille compte pour la nuit). */
+  /** Les noms par défaut, selon l'heure d'arrivée seule : le matin, l'après-midi, la nuit ; le jour ne compte pas. */
   const NOMS = Object.freeze(['Matin', 'Après-midi', 'Nuit']);
   /** Au plus six shifts par équipe ; le jour d'un shift suivant : la veille (−1) ou le jour du vol (0). */
   const MAX = 6, JOURS = Object.freeze([-1, 0]);
@@ -158,10 +158,13 @@
     return out;
   }
 
-  /** Le nom par défaut d'un shift qui arrive à `debut` le jour `jour` : le matin (04:00–11:59), l'après-midi (12:00–19:59), la nuit. */
+  /**
+   * Le nom par défaut d'un shift qui arrive à `debut` : le matin (04:00–11:59), l'après-midi (12:00–19:59), la nuit. Seule
+   * l'heure compte : un shift de la veille à 06:00 est un matin (retouche 56.1 a). `jour` reste dans la signature, sans effet.
+   */
   function nomParDefaut(debut, jour, pris) {
     const m = minutes(debut) ?? 0, h = ((m % MINUTES_PAR_JOUR) + MINUTES_PAR_JOUR) % MINUTES_PAR_JOUR;
-    const base = (jour || 0) < 0 || m >= MINUTES_PAR_JOUR ? NOMS[2] : h >= 4 * 60 && h < 12 * 60 ? NOMS[0] : h >= 12 * 60 && h < 20 * 60 ? NOMS[1] : NOMS[2];
+    const base = h >= 4 * 60 && h < 12 * 60 ? NOMS[0] : h >= 12 * 60 && h < 20 * 60 ? NOMS[1] : NOMS[2];
     const deja = new Set((pris || []).map(n => String(n).toLowerCase()));
     if (!deja.has(base.toLowerCase())) return base;
     for (let k = 2; k < 100; k++) if (!deja.has((base + ' ' + k).toLowerCase())) return base + ' ' + k;
