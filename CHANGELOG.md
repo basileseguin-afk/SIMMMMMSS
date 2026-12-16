@@ -5,6 +5,36 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-16 — Retouche 56.1 : le robot à shifts, rien de coupé
+
+Trois défauts vus sur une unité plus chargée que les unités fictives, et les
+réponses aux questions du RAPPORT 56. Aucun calcul ne change ; le format de
+sauvegarde non plus ; `moteur/`, `v2/` et les jumeaux ne changent pas.
+
+- **(a) Le nom par défaut d'un shift suit son heure, pas son jour**
+  (`shifts.js`, `nomParDefaut`) : de 04:00 à 11:59 « Matin », de 12:00 à
+  19:59 « Après-midi », sinon « Nuit ». Deux équipes la veille, à 06:00 et à
+  13:30, réunies : « Matin » et « Après-midi ». Tests : `shifts`,
+  `robots-reunir`.
+- **(b) « Ses shifts » tient dans la fiche du Robot** (`fiche-robot.js`,
+  `services-page.css`) : à 1 366 × 768, le tableau tient dans sa carte, sans
+  défilement de côté ; les choix « Personnes » ont la même largeur, celui de
+  la première rangée dit « comme le service », « calculé », « saisi », la
+  phrase entière de chaque choix dans l'aide du champ ; un nombre tient sur
+  trois chiffres ; « Ce jour-là » va à la ligne entre ses morceaux, jamais au
+  milieu d'une heure. Tests : `robot-shifts-fiche-browser` (nouveau),
+  `robot-calcule-browser` (le libellé court, la phrase en infobulle).
+- **(c) La légende du Planning va à la ligne** (`planning-vue.css`,
+  `planning-vue.js`) entre ses entrées, sans défiler : chaque mot se lit.
+  Tests : `planning-legende-browser` (nouveau).
+- **(d) Documents** : `decisions.md` (la ligne du 2026-11-23 : « sauf les
+  personnes d'un shift du robot (décision du 2026-12-16) »),
+  `FORMATS_EXCEL.md` (le classeur des équipes porte le premier shift d'une
+  équipe Robot, les suivants restent dans la sauvegarde),
+  `CAHIER_DES_CHARGES.md` (la section « Le robot à shifts », la page Planning).
+
+---
+
 ## 2026-12-15 — Prompt 56 : évolution 47, le robot à shifts
 
 Une seule équipe Robot, avec ses shifts ; la ligne prend les commandes à la

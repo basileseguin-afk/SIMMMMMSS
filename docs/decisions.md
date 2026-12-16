@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-15.
+Dernière mise à jour : 2026-12-16.
 
 ## 1. Conduite du projet
 
@@ -64,7 +64,7 @@ Dernière mise à jour : 2026-12-15.
 - 2026-11-17 — Une commande est faite par une seule équipe, sauf relais ; une commande avancée est livrée à l'aval à la fin de sa dernière part (limite acceptée).
 - 2026-11-17 — On ne change pas le moteur sur un souvenir : l'heure de retour du sale ne changera qu'avec une observation réelle.
 - 2026-11-24 — Les fournisseurs d'une commande viennent de son chemin ; une exception par commande (compagnie × classe) sera permise ; sans exception saisie, le résultat reste identique.
-- 2026-11-23 — Aide pendant l'attente : une personne qui attend peut aider une autre équipe, pas seulement quand elle a fini ; dès que son propre travail arrive, elle revient.
+- 2026-11-23 — Aide pendant l'attente : une personne qui attend peut aider une autre équipe, pas seulement quand elle a fini, sauf les personnes d'un shift du robot (décision du 2026-12-16) ; dès que son propre travail arrive, elle revient.
 - 2026-11-23 — Chaîne humaine en prépa-montage, la « chaîne manuelle » : un tapis, des personnes placées le long, qui posent chacune leurs articles. Ses trois règles, du 2026-12-10 : 1) elle avance au temps par vol, comme une équipe qui prépare : chaque personne en plus la fait aller plus vite ; aucun débit à saisir, aucun coefficient ; 2) un minimum pour tourner, obligatoire, saisi par l'utilisateur : sous ce nombre de personnes, elle ne démarre pas ; dès qu'elle a du travail, son effectif calculé est au moins ce minimum ; 3) des postes de travail au plus, le nombre optimal : son effectif calculé et les renforts s'y arrêtent. Les règles 2 et 3 sont celles du robot.
 - 2026-12-10 — Chaîne manuelle : ses renforts présents comptent dans son minimum, comme pour le robot. Elle tourne dès que son effectif et ses renforts l'atteignent, s'arrête quand un renfort repart et qu'elle repasse dessous ; sous son minimum, elle appelle des renforts selon « Qui peut aider qui », sans passer ses postes de travail. Le point « la chaîne ne tourne pas » ne se dit que pour une chaîne qui n'a jamais atteint son minimum de la journée ; ses arrêts se lisent dans le Planning, comme ceux d'un robot.
 - 2026-12-11 — Chaîne manuelle : son minimum vaut 1 au moins ; le champ refuse 0 et un nombre négatif. Un 0 venu d'une sauvegarde laisse la chaîne « à compléter », comme sans minimum ; le calcul se fait, et rien n'est écrit à la place de l'utilisateur.

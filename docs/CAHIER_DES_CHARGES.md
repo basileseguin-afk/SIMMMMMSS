@@ -1366,7 +1366,7 @@ valeur. Aucun calcul, aucune sauvegarde, aucun classeur ne change.
 |---|---|---|
 | Synthèse | Le jour, la phrase « La journée de vols, en une page », « Exporter », « Voir la journée en direct » ; le bandeau de « Contrôles » ; quatre chiffres (« Vols chargés à l'heure », « Personnes dans la journée », « Heures supplémentaires », « Où ça coince ») ; « Service par service » en huit colonnes : Service, Besoin, Présents, Écart, Matin, Après-midi, Occupation, Fin et heures sup | Une rangée (un clic, Entrée) : le pic au travail, les personnes sans travail, l'attente d'un arrivage du service (avec ce que disait leur survol), ce qui le fait coincer, « Voir dans le planning ». « Tout le détail » : les phrases de tête, par service les trois colonnes parties, les cartes et les comptes, la courbe, la politique d'effectif, le lien vers « Fichiers ». Les deux « ? » : comment lire les chiffres, et le tableau |
 | En direct | La vue en relief et la barre du temps ; à côté des commandes du temps, une ligne qui résume l'heure rejouée (les vols prêts sur le total, à l'heure ou combien en retard, les personnes au travail, les équipes qui attendent) ; la légende, dans le coin de la vue ; le choix du jour | « En ce moment › » ouvre le panneau, fermé à chaque arrivée sur la vue en relief ; « Pas à pas », « Recommencer », « Point suivant » et « Disposer les zones » sont en tête du panneau. Sur la vue en relief, « ‹ », « › » et « La période → » se cachent (le choix du jour reste). La vue à plat ne change pas |
-| Planning | Le titre, la phrase « Qui travaille, quand, sur quoi », le choix du jour ; la légende sur une ligne (les classes, le temps sans travail avant le premier lot, l'attente, les heures sup) ; les services de l'amont vers l'aval et toutes leurs équipes, toujours visibles (plus de « Tout déplier ») ; sur une grande unité, la grille défile dans son cadre | Une barre (un clic, Entrée) : l'équipe et la commande, « De 06:00 à 09:10, 2 personnes », ses attentes, les heures sup de l'équipe, ce que disait son infobulle, le résumé du service ce jour, « Ouvrir l'équipe », et dessous « Ouvrir la commande » (sa fiche dans « Commandes », retouche 42.2). « Tableau des équipes » : le tableau de la charge, rangé par service, en sept colonnes, et son lien vers « Fichiers ». « ? » : lire le planning, et tous les signes |
+| Planning | Le titre, la phrase « Qui travaille, quand, sur quoi », le choix du jour ; la légende sous les boutons, qui va à la ligne entre ses entrées quand la place manque, sans défiler (retouche 56.1 c) (les classes, le temps sans travail avant le premier lot, l'attente, les heures sup) ; les services de l'amont vers l'aval et toutes leurs équipes, toujours visibles (plus de « Tout déplier ») ; sur une grande unité, la grille défile dans son cadre | Une barre (un clic, Entrée) : l'équipe et la commande, « De 06:00 à 09:10, 2 personnes », ses attentes, les heures sup de l'équipe, ce que disait son infobulle, le résumé du service ce jour, « Ouvrir l'équipe », et dessous « Ouvrir la commande » (sa fiche dans « Commandes », retouche 42.2). « Tableau des équipes » : le tableau de la charge, rangé par service, en sept colonnes, et son lien vers « Fichiers ». « ? » : lire le planning, et tous les signes |
 | Période | La ligne d'état (simulée ou non, les jours complets et incomplets), « Simuler la période » ou « Relancer », l'export, le choix de la mesure, la courbe de l'unité, le tableau jour × service | Un jour (un clic, Entrée) : son détail par équipe et par compagnie, ce qui lui manque s'il est incomplet, « Ouvrir sa journée de vols → » (« … dans le Planning → » pour une mesure de charge). « ? » : comment les jours sont comptés, ce qu'est un jour incomplet, le tableau et la courbe, la note de la mesure (aussi l'infobulle du choix). « Réel et calage » : tout le calage sur le réel, dans un panneau plus large, où il défile |
 | Comparer | Le titre, « Retenir comme essai A », « … B », « Effacer les essais », « J+1 contre planche retour », le tableau A contre B, la note qui dit quoi faire | « ? » : retenir A, changer, retenir B, et pourquoi toute différence vient du changement |
 
@@ -3204,11 +3204,32 @@ point, avant le geste. « Annuler » et Ctrl+Z rendent les équipes d'avant,
 champ par champ ; rien ne se réunit tout seul. La signature du calage compte
 les shifts : un calage en place est « à refaire » après la réunion.
 
+**Retouche 56.1 (16 décembre), vue sur une unité plus chargée que les
+unités fictives.** (a) Le nom par défaut d'un shift suit son heure d'arrivée
+seule : de 04:00 à 11:59 « Matin », de 12:00 à 19:59 « Après-midi », sinon
+« Nuit » ; la veille n'est pas la nuit (deux équipes la veille, à 06:00 et à
+13:30, réunies : « Matin » et « Après-midi ») ; la réunion garde le mot de
+shift du nom d'une équipe s'il en a un. (b) « Ses shifts » tient dans sa
+carte à 1 366 × 768, sans défilement de côté, et rien n'y est coupé : les
+choix « Personnes » ont la même largeur ; celui de la première rangée dit
+« comme le service », « calculé », « saisi », la phrase entière de chaque
+choix (« Comme le service (calculé s'il a des temps par vol) ») dans son
+infobulle et dans l'aide du champ ; un nombre de personnes tient sur trois
+chiffres ; le nom d'un shift prend la largeur de son texte ; « Ce jour-là »
+va à la ligne entre ses morceaux (« N pers. · », « ligne de J-1 06:00 à J-1
+13:20 »), jamais au milieu d'une heure. (c) La légende du Planning va à la
+ligne entre ses entrées : elle ne défile plus, chaque mot se lit. (d) Les
+personnes d'un shift du robot n'aident pas pendant qu'elles attendent leur
+amont : elles restent prêtes à reprendre la ligne (`decisions.md`, la ligne
+du 2026-11-23) ; le point de « Contrôles » garde « sur une ligne » ; « Plus
+de réglages » garde tout ce qu'il portait.
+
 **Ce qui ne change pas.** Une unité sans robot à shifts a le résultat
 d'avant, à l'octet, y compris deux équipes de robot non réunies (leur
 relais, M27). Le débit, le minimum, les postes de travail, les renforts d'une
 équipe sans robot à shifts, les autres équipes. Le classeur des équipes
-(`echanges.js`, jumeau de la version 2) ne porte pas les shifts suivants.
+(`echanges.js`, jumeau de la version 2) porte le premier shift d'une équipe
+Robot ; les suivants restent dans la sauvegarde (`FORMATS_EXCEL.md`).
 
 Code : `shifts.js`, `fiche-robot.js`, `robots-reunir.js` (nouveaux),
 `moteur/production.js`, `moteur/journee.js`, `moteur/apprendre.js`,
@@ -3219,7 +3240,9 @@ Code : `shifts.js`, `fiche-robot.js`, `robots-reunir.js` (nouveaux),
 `tests/robot-shifts-aide.test.cjs`, `tests/robot-shifts-pages.test.cjs`,
 `tests/robot-shifts-browser.cjs`, `tests/robots-reunir.test.cjs`,
 `tests/robots-reunir-browser.cjs` (nouveaux), `tests/etat-sauvegarde.test.cjs`
-et `tests/planning-ensemble-browser.cjs`.
+et `tests/planning-ensemble-browser.cjs` ; depuis la retouche 56.1, aussi par
+`tests/robot-shifts-fiche-browser.cjs`, `tests/planning-legende-browser.cjs`
+(nouveaux) et `tests/robot-calcule-browser.cjs`.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
