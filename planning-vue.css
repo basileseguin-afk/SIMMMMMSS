@@ -38,10 +38,10 @@
 /* La période visible : dans le coin de l'axe, sous « Équipes ». */
 .pg-periode{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ds-t-12);font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 
-/* La légende, sur une ligne, sous les boutons : les classes (leur étiquette), l'attente, les heures sup à l'écran ; étroite,
- * elle défile plutôt que de passer à la ligne. Tous les signes sont derrière « ? ». */
-.pg-legende{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--ds-e-2) var(--ds-e-3);min-width:0;min-height:22px;margin:0;overflow-x:auto;white-space:nowrap;
-  font-size:var(--ds-t-12);color:var(--ds-texte-2);scrollbar-width:none}
+/* La légende, sous les boutons : les classes (leur étiquette), l'attente, les heures sup à l'écran ; étroite, elle va à la
+ * ligne entre ses entrées, jamais au milieu d'une, et rien n'y défile (retouche 56.1 c). Tous les signes sont derrière « ? ». */
+.pg-legende{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-e-1) var(--ds-e-3);min-width:0;min-height:22px;margin:0;overflow:visible;white-space:nowrap;
+  font-size:var(--ds-t-12);color:var(--ds-texte-2)}
 .pg-legende:empty{display:none}
 .pg-legende .pa-classe{flex:none}
 .pg-cle{display:inline-flex;align-items:center;gap:6px;flex:none}

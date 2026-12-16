@@ -31,8 +31,9 @@
  *    commande, un petit trait au bout de la barre de son dernier lot — une
  *    flèche au bord droit quand elle est après la fenêtre ; les heures
  *    supplémentaires d'une équipe, un cadre en pointillé sur sa ligne ;
- *  — la légende tient en une ligne : les classes, l'attente, les heures
- *    supplémentaires à l'écran ; tous les signes, et comment lire la page,
+ *  — la légende, sous les boutons : les classes, l'attente, les heures
+ *    supplémentaires à l'écran ; étroite, elle va à la ligne entre ses
+ *    entrées (retouche 56.1 c) ; tous les signes, et comment lire la page,
  *    derrière « ? » ;
  *  — un clic sur une barre met sa commande en évidence et ouvre son panneau,
  *    à côté : l'équipe et la commande, l'heure et les personnes, ses
@@ -350,7 +351,7 @@
     ['maintenant', 'heure rejouée', 'Le trait vertical : l’heure où en est le rejeu.', '.pg-maintenant:not([hidden])'],
     ['sup', 'heures sup', 'Un cadre en pointillé sur la ligne d’une équipe : ses heures supplémentaires, après la fin de sa présence. Au survol : de quand à quand, combien.', '.pg-sup']
   ];
-  /** La légende sur une ligne (évolution 29 c) : les classes, l'attente, les heures supplémentaires. */
+  /** Les signes de la légende sous les boutons (évolution 29 c) : l'attente, les heures supplémentaires, ceux du robot à shifts. */
   const EN_LIGNE = ['attente', 'avant', 'pauseeq', 'aide', 'sup'];
   const MOT_CLASSE = 'Le trait sous une barre : les classes de ses commandes, chacune à sa couleur.';
   /** Les signes présents à l'écran ; les classes des barres dessinées, dans l'ordre de la légende. */
@@ -361,7 +362,7 @@
   const nomDeClasse = c => (P().nomCabine ? P().nomCabine(c) : c) || c;
   const etiquette = c => `<span class="pa-classe pg-classe" data-cab="${esc(c)}" title="${esc(MOT_CLASSE)}">${esc(nomDeClasse(c))}</span>`;
   const cle = ([cls, mot, titre]) => `<span class="pg-cle" data-signe="${cls}" title="${esc(titre)}"><i class="pg-ex ${cls}" aria-hidden="true"></i>${esc(mot)}</span>`;
-  /** La légende : sur une ligne, sous les boutons — les classes, l'attente et les heures sup à l'écran. */
+  /** La légende, sous les boutons — les classes, l'attente et les heures sup à l'écran ; à la ligne au besoin (retouche 56.1 c). */
   function direLegende(box) {
     const p = box.querySelector('.pg-legende'), cadre = box.querySelector('.pg-cadre');
     if (!p || !cadre) return;
@@ -1021,7 +1022,7 @@
     if (etat.choix && !r.lots.some(l => porte(l, etat.choix))) etat.choix = null;
     const mot = E().motDuJour, onglet = x => `<button type="button" class="btn btn-sm pg-onglet" data-pg-jour="${x.jour}" aria-pressed="false" title="${esc(mot(x.jour) + ' : ' + pluriel(x.equipes, 'équipe y travaille', 'équipes y travaillent') + ', ' + pluriel(x.lots, 'lot', 'lots'))}">${
       esc(mot(x.jour))}<span class="pg-compte">${x.equipes}</span></button>`;
-    // La barre : le jour, le zoom ; « Tableau des équipes », « Plein écran », « ? ». La légende, sur une ligne. Le cadre, et
+    // La barre : le jour, le zoom ; « Tableau des équipes », « Plein écran », « ? ». La légende, à la ligne au besoin. Le cadre, et
     // le panneau à côté (fermé à l'ouverture).
     box.innerHTML = `<div class="pg-barre">
       <div class="pg-jours" role="group" aria-label="Le jour de travail affiché">${jours.map(onglet).join('')}</div>
