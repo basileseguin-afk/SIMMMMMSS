@@ -10,7 +10,11 @@
  *    (shifts.js). La dernière colonne est du texte calculé (règle 14) :
  *    « 4 pers. · ligne de 07:00 à 14:00 », « 6 pers. · ligne finie à
  *    15:25 ». « + Ajouter un shift » ; un shift se retire (« Retirer »), et
- *    tout se défait (Annuler, Ctrl+Z) ;
+ *    tout se défait (Annuler, Ctrl+Z). Rien n'y est coupé (retouche 56.1 b) :
+ *    « Ce jour-là » va à la ligne entre ses morceaux, jamais au milieu d'une
+ *    heure ; les choix « Personnes » ont la même largeur, et celui de la
+ *    première rangée dit « comme le service », « calculé », « saisi », la
+ *    phrase entière de chacun dans l'aide du champ ;
  *  — la grille « Ce qu'il prépare », puis « Ligne finie : ses personnes vont
  *    aider … » (les services que « Qui peut aider qui » lui ouvre) et le lien
  *    « Qui peut aider qui : Réglages → » ;
@@ -53,6 +57,15 @@
     const de = Math.min(...parts.map(p => p.debut)), a = Math.max(...parts.map(p => p.fin)), h = t => P().hhmm(t);
     if (v.shift && Number.isFinite(v.ligneFinie) && Math.abs(a - v.ligneFinie) < 1e-6) return pers + ' · ligne finie à ' + h(a);
     return pers + ' · ligne de ' + h(de) + ' à ' + h(a);
+  }
+
+  /**
+   * « Ce jour-là » en HTML (retouche 56.1 b) : ses morceaux (« 4 pers. · », « ligne de J-1 06:00 à J-1 13:20 ») vont à la
+   * ligne entre eux ; une heure (« J-1 06:00 ») ne se coupe jamais. Le texte ne change pas.
+   */
+  function ceJourLaEnMorceaux(dit) {
+    const morceaux = String(dit).split(' · '), heure = /(J[-+]\d+ )?\d{1,2}:\d{2}/g;
+    return morceaux.map((m, k) => `<span class="se-sh-m">${esc(m).replace(heure, h => `<span class="se-sh-h">${h}</span>`)}${k < morceaux.length - 1 ? ' ·' : ''}</span>`).join(' ');
   }
 
   /**
@@ -101,7 +114,7 @@
         <td><input ${HEURE} value="${esc(s.debut)}" ${sien('debut')} aria-label="${esc('Arrive à, shift « ' + nom + ' »')}"></td>
         <td><select ${sien('jour')} aria-label="${esc('Le, shift « ' + nom + ' »')}">${jours}</select></td>
         <td>${s.premier ? '<div class="se-sh-p1"></div>' : choixPersonnes(s, valeurs, sien, nom)}</td>
-        <td class="se-sh-jour">${dit ? esc(dit) : '—'}</td>
+        <td class="se-sh-jour">${dit ? ceJourLaEnMorceaux(dit) : '—'}</td>
         <td class="se-sh-geste">${plusieurs ? `<button type="button" class="btn btn-sm" data-sh-retirer ${cle} aria-label="${esc('Retirer le shift « ' + nom + ' »')}">Retirer</button>` : ''}</td></tr>`;
     };
     return `<section class="se-shifts" aria-labelledby="se-shifts-titre-${esc(a.id)}"><h3 class="se-sous-titre" id="se-shifts-titre-${esc(a.id)}">Ses shifts</h3>
@@ -109,6 +122,21 @@
         <th scope="col">Personnes</th><th scope="col">Ce jour-là</th><th scope="col"><span class="sr-only">Retirer</span></th></tr></thead>
       <tbody>${tous.map(rangee).join('')}</tbody></table></div>
       ${tous.length < SH().MAX ? `<p class="se-sh-ajout"><button type="button" class="btn btn-sm" data-sh-ajouter="${esc(a.id)}">+ Ajouter un shift</button></p>` : ''}</section>`;
+  }
+
+  /** Les libellés courts du choix « Personnes » de la première rangée, ceux des rangées suivantes (retouche 56.1 b). */
+  const COURTS = Object.freeze({ '': 'comme le service', calcule: 'calculé', fixe: 'saisi' });
+  const minuscule = t => t.charAt(0).toLowerCase() + t.slice(1);
+  /**
+   * Le choix « Effectif » de l'équipe, dans la première rangée : chaque choix prend son libellé court, et garde sa phrase
+   * entière en infobulle ; l'aide du champ (`title`) dit les phrases entières, puis l'aide de son étiquette d'avant.
+   * Les valeurs ne changent pas : les mêmes gestes écrivent les mêmes données.
+   */
+  function libellesCourts(sel, aideDAvant) {
+    const entiers = [...sel.options].map(o => o.title || o.textContent);
+    for (const o of sel.options) { if (!o.title) o.title = o.textContent; o.textContent = COURTS[o.value] || o.textContent; }
+    const liste = entiers.map(minuscule), dit = liste.length > 1 ? liste.slice(0, -1).join(', ') + ' ou ' + liste[liste.length - 1] : liste.join('');
+    sel.title = 'Personnes de ce shift : ' + dit + '.' + (aideDAvant ? ' ' + aideDAvant : '');
   }
 
   /**
@@ -126,7 +154,7 @@
       const nom = (SH().shiftsDe(o.etat, a, o.calcule)[0] || {}).nom || a.nom;
       const eff = enTete.querySelector('[data-at-champ="effectif"]'), pers = enTete.querySelector('[data-at-champ="personnes"]'), calc = enTete.querySelector('.at-pers-calc');
       const etiquettes = [eff, pers].map(x => x && x.closest('label')).filter(Boolean);
-      if (p1 && eff) { eff.setAttribute('aria-label', 'Effectif du shift « ' + nom + ' »'); p1.append(eff); }
+      if (p1 && eff) { eff.setAttribute('aria-label', 'Effectif du shift « ' + nom + ' »'); libellesCourts(eff, (eff.closest('label') || {}).title); p1.append(eff); }
       if (p1 && pers) { pers.setAttribute('aria-label', 'Personnes du shift « ' + nom + ' »'); p1.append(pers.closest('.champ-unite') || pers); }
       else if (p1 && calc) { for (const n of [...calc.childNodes]) if (n.nodeType === 3 && n.textContent.trim()) n.remove(); p1.append(calc); }
       for (const x of etiquettes) x.remove();
