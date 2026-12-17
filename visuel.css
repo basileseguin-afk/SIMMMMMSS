@@ -242,6 +242,12 @@ body[data-defile-sous-la-barre] .haut{box-shadow:var(--ds-ombre-haut)}
 .vols-origine:is(:hover,:focus-visible){background:var(--ds-survol);color:var(--ds-accent-texte);text-decoration-color:currentColor}
 .vols-origine:focus-visible{outline:none;box-shadow:var(--ds-focus)}
 @media (max-width:1180px){.vols-origine-quand{display:none}}
+/* Le lien du fil d'Ariane (« Lire », « Régler ») : un lien comme les autres (règle 13, évolution 48 c), l'encre du
+   texte, souligné d'un trait fin ; l'accent au survol et au focus. Sa feuille, ds.css, est un jumeau de la version 2 :
+   la règle s'écrit ici. */
+.ariane-partie{color:var(--ds-lien);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:var(--ds-bordure-forte)}
+.ariane-partie:is(:hover,:focus-visible):not(:disabled){color:var(--ds-accent-texte);text-decoration-color:currentColor}
 
 /* Le haut d'une page : plus de bandeau ni d'ombre derrière le titre, qui se pose sur le fond de la page. */
 /* L'en-tête garde sa hauteur, au pixel : le titre grandit de 2 px dans son interligne d'avant (24 px), et le trait

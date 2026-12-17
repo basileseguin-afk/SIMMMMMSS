@@ -13,6 +13,11 @@
  *      « chargés » et leur nombre à l'heure est celui de la ligne ;
  *   4. « Calage », « Ajouter des mois » : la légende du tableau dit « Ce classeur apporte » pour un classeur des mois
  *      passés, « Ce fichier apporte » pour un export de vols.
+ * Évolution 48 (c) :
+ *   5. le lien du fil d'Ariane (« Lire », « Régler ») est souligné, à l'encre des liens, dans les deux thèmes (règle 13) ;
+ *   6. « Détails › Vols », handling partiel : la ligne de compte dit aussi les vols que personne ne charge (« Vols chargés
+ *      à l'heure 2 sur 4 ; 12 vols sans handling ») ; quand le handling charge tout, rien ne s'ajoute ;
+ *   7. deux refus disent quoi faire (règle 21) : une condition sans autre équipe dans le service, une présence illisible.
  * Unité, vols, compagnies et équipes fictifs. */
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const nav = require('./nav.cjs');
@@ -92,6 +97,19 @@ async function lien(page, theme) {
   return l;
 }
 
+/** Dans la page : le lien du fil d'Ariane, tel qu'il se voit, et l'encre des liens. */
+const ARIANE = () => {
+  const b = document.getElementById('ariane-partie'), s = getComputedStyle(b), sonde = document.createElement('i');
+  sonde.style.color = 'var(--ds-lien)'; document.body.append(sonde); const encre = getComputedStyle(sonde).color; sonde.remove();
+  return { texte: b.textContent, vu: !b.hidden && b.getClientRects().length > 0, souligne: s.textDecorationLine, couleur: s.color, encre };
+};
+async function ariane(page, theme) {
+  // 5. Le lien du fil d'Ariane, souligné comme tout lien (évolution 48 c).
+  const a = await page.evaluate(ARIANE);
+  assert.deepEqual([a.vu, a.souligne, a.couleur], [true, 'underline', a.encre], theme + ' : « ' + a.texte + ' », souligné, à l’encre des liens — ' + JSON.stringify(a));
+  return a;
+}
+
 async function vols(page) {
   // 3. Les deux comptes de « Détails › Vols ».
   await nav.aller(page, 'v-departs'); await attendre(page, 300);
@@ -105,13 +123,43 @@ async function vols(page) {
   await attendre(page, 300); await nav.aller(page, 'j-chiffres'); await nav.aller(page, 'v-departs'); await attendre(page, 300);
   const nord = await page.evaluate(VOLS), compte = await page.evaluate(() => ({ handling: (Sim.ateliers.resultat.vols || []).length,
     aHeure: (Sim.ateliers.resultat.vols || []).filter(v => v.aHeure).length }));
-  const [, n2, m2] = nord.ligne.match(/^Vols chargés à l’heure (\d+) sur (\d+)$/);
+  // Évolution 48 (c) : la ligne dit aussi combien de vols ne sont chargés par personne — tous les départs des compteurs,
+  // moins ceux du handling.
+  const [, n2, m2, k2, mot] = (nord.ligne.match(/^Vols chargés à l’heure (\d+) sur (\d+) ; (\d+) (vols?) sans handling$/) || []);
+  assert.ok(n2, 'la ligne dit les vols sans handling : ' + nord.ligne);
   assert.deepEqual([+n2, +m2], [compte.aHeure, compte.handling], 'la ligne : les vols que le handling charge — ' + nord.ligne);
+  const tousLesVols = nord.compteurs.reduce((t, c) => t + +c[0], 0);
+  assert.deepEqual([+k2, mot], [tousLesVols - compte.handling, +k2 > 1 ? 'vols' : 'vol'], 'les vols que personne ne charge — ' + nord.ligne + ' / ' + JSON.stringify(nord.compteurs));
   assert.ok(+nord.compteurs[0][0] > +n2, 'les compteurs comptent aussi les vols que personne ne charge : ' + JSON.stringify(nord));
   assert.deepEqual(nord.compteurs.map(c => c[1].replace(/^vols? /, '')), [/^1$/.test(nord.compteurs[0][0]) ? 'prêt à l’heure' : 'prêts à l’heure',
     /^[01]$/.test(nord.compteurs[1][0]) ? 'prêt en retard' : 'prêts en retard', /^[01]$/.test(nord.compteurs[2][0]) ? 'pas prêt ou sans équipe' : 'pas prêts ou sans équipe'],
   'un vol que personne ne charge n’est pas dit « chargé » : ' + JSON.stringify(nord));
   return { tous, nord };
+}
+
+async function refus(page) {
+  // 7. Deux refus disent quoi faire (évolution 48 c, règle 21) ; moins de 12 mots chacun.
+  const dit = () => page.locator('#notifs .notif[data-cle="cases"] .notif-texte').innerText().then(net);
+  // Une condition ⚡ sur la seule équipe de son service (la Prépa) : aucune autre pour reprendre les jours sans.
+  await nav.equipe(page, 'pr'); await attendre(page, 300);
+  const avant = await page.evaluate(() => JSON.stringify(Sim.ateliers.state.ateliers.find(a => a.id === 'pr')));
+  await page.locator('#mu-services article.mu-equipe[data-at="pr"] [data-at-action=cond-ajouter]').click(); await attendre(page, 300);
+  const condition = await dit();
+  assert.equal(condition, 'Refusé : ajoutez d’abord une autre équipe à ce service.');
+  assert.equal(await page.evaluate(() => JSON.stringify(Sim.ateliers.state.ateliers.find(a => a.id === 'pr'))), avant, 'rien ne change');
+  // Une présence de l'encadrement illisible, sans champ où le dire : la notification.
+  await page.evaluate(() => Sim.ateliers.regleEncadrement('prepa', 1)); await attendre(page, 200);
+  const garde = await page.evaluate(() => JSON.stringify(Sim.ateliers.state.encadrement));
+  assert.equal(await page.evaluate(() => Sim.ateliers.regleEncadrementHoraires('prepa', '7h', '', null)), false);
+  await attendre(page, 200);
+  const presence = await dit();
+  assert.equal(presence, 'Refusé : présence en HH:MM ou en minutes, de 00:30 à 24:00.');
+  assert.equal(await page.evaluate(() => JSON.stringify(Sim.ateliers.state.encadrement)), garde, 'rien ne change');
+  // En minutes, comme le dit le refus : acceptée.
+  assert.equal(await page.evaluate(() => Sim.ateliers.regleEncadrementHoraires('prepa', '420', '', null)), true, 'des minutes, acceptées');
+  await page.locator('#btn-annuler').click(); await attendre(page, 200);
+  await page.locator('#btn-annuler').click(); await attendre(page, 200);
+  return { condition, presence };
 }
 
 async function legende(page, dossier) {
@@ -155,11 +203,15 @@ async function legende(page, dossier) {
       await attendre(page, 100);
       const l = await lien(page, theme);
       bilan.push(theme + ' : « ' + l.texte + ' » ' + l.souligne + ', ' + l.couleur);
+      const a = await ariane(page, theme);
+      bilan.push(theme + ' : le fil d’Ariane, « ' + a.texte + ' » ' + a.souligne + ', ' + a.couleur);
     }
     await page.evaluate(() => { delete document.documentElement.dataset.theme; });
     const v = await vols(page);
     bilan.push('« Détails › Vols », le handling charge tout : « ' + v.tous.ligne + ' » / ' + v.tous.compteurs.map(c => c.join(' ')).join(', '));
     bilan.push('« Détails › Vols », le handling ne charge que NORD : « ' + v.nord.ligne + ' » / ' + v.nord.compteurs.map(c => c.join(' ')).join(', '));
+    const r = await refus(page);
+    bilan.push('les refus : « ' + r.condition + ' » ; « ' + r.presence + ' »');
     const d = await legende(page, dossier);
     bilan.push('« Ajouter des mois » : ' + d.classeur + ' (classeur), ' + d.export + ' (export)');
     assert.deepEqual(erreurs, [], 'aucune erreur dans la page');

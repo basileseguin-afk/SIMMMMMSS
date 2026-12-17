@@ -521,12 +521,15 @@
    * Les comptes de la journée en mots (évolution 15 c), les mêmes sur la Synthèse et dans « Détails » : chacun dit son
    * périmètre — les vols que le handling charge et, à part, les commandes sans avion ; les commandes de repas et, à part,
    * celles d'équipement. `c` : les comptes des réponses. Rend [{ sujet: 'vols' | 'commandes', q, v }].
+   * `o.sansHandling` (« Détails › Vols », évolution 48 c) : les vols du jour que personne ne charge, quand le handling n'en
+   * charge qu'une partie ; la ligne le dit aussi (« 2 sur 4 ; 12 vols sans handling »). Sans lui, ou à 0, rien ne s'ajoute.
    */
-  function motsDesComptes(c) {
+  function motsDesComptes(c, o) {
     if (!c) return [];
     const l = [], dire = (sujet, q, v) => l.push({ sujet, q, v: String(v) });
     if (c.vols.suivis) {
-      dire('vols', 'Vols chargés à l’heure', c.vols.aHeure + ' sur ' + c.vols.suivis);
+      const sans = o && o.sansHandling > 0 ? ' ; ' + pluriel(o.sansHandling, 'vol', 'vols') + ' sans handling' : '';
+      dire('vols', 'Vols chargés à l’heure', c.vols.aHeure + ' sur ' + c.vols.suivis + sans);
       if (c.vols.suivis > c.vols.charges) dire('vols', 'Vols pas chargés', c.vols.suivis - c.vols.charges);
     }
     if (c.sansAvion) dire('vols', 'Commandes sans avion', c.sansAvion);
@@ -538,9 +541,9 @@
     }
     return l;
   }
-  /** Les comptes en liste de définitions (`sujet` : n'en garder qu'une sorte). */
-  const listeDesComptes = (c, sujet) => {
-    const l = motsDesComptes(c).filter(x => !sujet || x.sujet === sujet);
+  /** Les comptes en liste de définitions (`sujet` : n'en garder qu'une sorte ; `o` : celui de `motsDesComptes`). */
+  const listeDesComptes = (c, sujet, o) => {
+    const l = motsDesComptes(c, o).filter(x => !sujet || x.sujet === sujet);
     return l.length ? '<dl class="sy-comptes">' + l.map(x => '<div><dt>' + esc(x.q) + '</dt><dd>' + esc(x.v) + '</dd></div>').join('') + '</dl>' : '';
   };
   /** « Ce qui part en retard » : les seules exceptions (les cinq premières), et les comptes de la journée. */

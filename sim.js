@@ -5258,9 +5258,11 @@ function renderFlights() {
     pending: 'Pas encore prêt', orphan: 'Commandes sans équipe' };
   const tous = departsSuivis(), groupe = search ? null : groupeDesVols(tous, etatDe);
   const lignes = tous.filter(d => (search ? (d.id + ' ' + d.cie).toLowerCase().includes(search) : GROUPES_DES_VOLS[groupe].includes(etatDe(d))));
-  // En tête, les comptes, les mêmes mots que la Synthèse (évolution 15 c).
+  // En tête, les comptes, les mêmes mots que la Synthèse (évolution 15 c). Un handling qui ne charge qu'une partie des vols :
+  // la ligne dit aussi les vols que personne ne charge (évolution 48 c) ; les départs fixes n'y comptent pas.
   const r15 = (Sim.ateliers && Sim.ateliers.resultat) || null, comptes = document.getElementById('vols-comptes');
-  if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(comptesDuJour(r15), 'vols') : '';
+  const sansHandling = tous.filter(d => !d.fixe && !d.handling).length;
+  if (comptes) comptes.innerHTML = r15 && r15.ok && window.OrlyReponses && window.OrlySyntheseVue ? OrlySyntheseVue.listeDesComptes(comptesDuJour(r15), 'vols', { sansHandling }) : '';
 
   const I = window.OrlyIcones, hh = MoteurProduction.hhmm;
   const icoEtat = { ready: 'check', late: 'sablier', overdue: 'alerte', pending: 'chrono', orphan: 'equipe' };

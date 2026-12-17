@@ -129,6 +129,19 @@ test('les comptes en mots (évolution 15 c) : chacun dit son périmètre ; les m
   assert.deepEqual(SV.motsDesComptes(null), []);
 });
 
+test('« Détails › Vols » (évolution 48 c) : un handling partiel, la ligne dit aussi les vols sans handling ; sinon rien ne s’ajoute', () => {
+  const c = { vols: { suivis: 4, charges: 4, aHeure: 2 }, sansAvion: 0, repas: { suivies: 0 }, equipement: { suivies: 0 } };
+  const v = o => SV.motsDesComptes(c, o).find(x => x.q === 'Vols chargés à l’heure').v;
+  assert.equal(v({ sansHandling: 12 }), '2 sur 4 ; 12 vols sans handling');
+  assert.equal(v({ sansHandling: 1 }), '2 sur 4 ; 1 vol sans handling');
+  // Le handling charge tout : rien ne s'ajoute ; sans le nombre (la Synthèse), la ligne d'avant.
+  for (const o of [{ sansHandling: 0 }, undefined, {}]) assert.equal(v(o), '2 sur 4');
+  assert.match(SV.listeDesComptes(c, 'vols', { sansHandling: 12 }), /<dt>Vols chargés à l’heure<\/dt><dd>2 sur 4 ; 12 vols sans handling<\/dd>/);
+  assert.equal(SV.listeDesComptes(c, 'vols'), SV.listeDesComptes(c, 'vols', { sansHandling: 0 }));
+  // Aucun vol suivi par le handling : pas de ligne, rien à ajouter.
+  assert.deepEqual(SV.motsDesComptes({ ...c, vols: { suivis: 0, charges: 0, aHeure: 0 } }, { sansHandling: 12 }), []);
+});
+
 /* ---- Évolution 29 (a) : quatre chiffres, huit colonnes, le reste dans le panneau -------------------------------- */
 
 test('les quatre chiffres : leur ordre, leurs valeurs tirées des réponses, une précision de moins de douze mots', () => {
