@@ -3244,6 +3244,60 @@ et `tests/planning-ensemble-browser.cjs` ; depuis la retouche 56.1, aussi par
 `tests/robot-shifts-fiche-browser.cjs`, `tests/planning-legende-browser.cjs`
 (nouveaux) et `tests/robot-calcule-browser.cjs`.
 
+### Les petits restes (version 1, évolution 48)
+
+Décidé par le chef de projet le 17 décembre (PROMPT 57), sur les questions
+des RAPPORTS 46c et 56.1. Aucun calcul ne change ; le format de la sauvegarde
+non plus ; `moteur/`, `v2/` et les jumeaux non plus.
+
+**(a) Un test qui échouait 2 fois sur 100.** La marque des prix fictifs
+(`INTERDITS` de `tests/export-fictif.cjs`) trouvait « 3.77 » dans l'heure de
+l'import que garde l'entrée des vols (« …:23.774Z ») : de 330 à 339 et de 770
+à 779 millisecondes. Elle est ancrée (`\d\.77(?!\d)|\d\.33(?!\d)`) : un
+prix ou un montant fictif s'arrête après ses deux décimales, des
+millisecondes ont trois chiffres. Elle ne trouve plus aucun des 1 000
+instants, et trouve encore chaque prix et chaque montant de l'export fictif,
+où qu'il entre dans l'entrée.
+
+**(b) Le nom d'un shift fait 30 caractères au plus.** Le champ n'en prend pas
+plus ; un nom écrit, le premier shift comme un suivant, est ramené à 30
+caractères (`shifts.js`, `NOM_MAX`). À la réunion de « Contrôles », un nom
+tiré d'une équipe qui en ferait plus (le nom d'un shift qu'une sauvegarde
+d'avant garde) prend le nom par défaut de son heure, comme un nom déjà pris.
+Une sauvegarde garde toujours jusqu'à 40 caractères : un nom plus long d'une
+sauvegarde d'avant se lit tel quel, sans erreur, et ne se raccourcit que si
+l'utilisateur le change. Pour qu'un nom de 30 caractères tienne à 1 366 ×
+768 sans défilement de côté, les cases de « Ses shifts » prennent 4 px de
+côté au lieu de 6, et « Ce jour-là » descend à 6 em, où il va à la ligne
+entre ses mots, jamais au milieu d'une heure : jusqu'à 237 px de texte, le
+tableau tient ; un nom de capitales peut encore défiler, jamais coupé.
+
+**(c) Les mots et les liens.** Le lien du fil d'Ariane (« Lire »,
+« Régler ») est souligné comme tout lien (règle 13), l'encre du texte, un
+trait fin, l'accent au survol, dans les deux thèmes (`visuel.css` : sa
+feuille, `ds.css`, est un jumeau). « Détails › Vols » : quand le handling ne
+charge qu'une partie des vols, la ligne du haut dit aussi combien ne sont
+chargés par personne (« Vols chargés à l'heure 2 sur 4 ; 12 vols sans
+handling ») ; quand il charge tout, rien ne s'ajoute, et la Synthèse ne
+change pas. Deux refus disent quoi faire (règle 21) : une condition ⚡ sans
+autre équipe dans le service, « Refusé : ajoutez d'abord une autre équipe à
+ce service. » ; une présence illisible, sans champ où le dire, « Refusé :
+présence en HH:MM ou en minutes, de 00:30 à 24:00. » (« ou en minutes »,
+que le champ accepte, revient). Chaque phrase fait moins de 12 mots.
+
+**(d) Les documents.** `decisions.md` : la barre « Journée de vols » tient
+sur une ligne quand la place le permet, sinon « La période → » passe
+dessous, à droite (ligne du 2026-11-25) ; la ligne du 2026-12-11 sur les ETP
+perd sa parenthèse ; une ligne pour (b), une pour (c).
+
+Code : `shifts.js`, `fiche-robot.js`, `robots-reunir.js`,
+`services-page.css`, `visuel.css`, `synthese-vue.js`, `sim.js`,
+`ateliers.js`, `index.html`, `accueil.html`. Contrôlé par
+`tests/vols-enregistres.test.cjs`, `tests/shifts.test.cjs`,
+`tests/robots-reunir.test.cjs`, `tests/synthese-vue.test.cjs`,
+`tests/robot-shifts-fiche-browser.cjs`, `tests/petits-mots-browser.cjs` et
+`tests/notifications-courtes.test.cjs`.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

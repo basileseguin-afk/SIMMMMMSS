@@ -5,6 +5,39 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-17 — Prompt 57 : évolution 48, les petits restes
+
+Ce que les RAPPORTS 46c et 56.1 ont laissé, et les réponses du maître
+d'œuvre à leurs questions. Aucun calcul ne change ; le format de sauvegarde
+non plus ; `moteur/`, `v2/` et les jumeaux ne changent pas.
+
+- **(a) Un test qui échouait 2 fois sur 100** (`tests/export-fictif.cjs`) :
+  la marque des prix fictifs est ancrée (`\d\.77(?!\d)|\d\.33(?!\d)`) et
+  ne prend plus les millisecondes de l'heure de l'import (« …:23.774Z »).
+  Tests : `vols-enregistres` (les 1 000 millisecondes ; chaque prix et chaque
+  montant de l'export fictif encore trouvé).
+- **(b) Le nom d'un shift fait 30 caractères au plus** (`shifts.js`,
+  `fiche-robot.js`, `robots-reunir.js`, `services-page.css`) : le champ n'en
+  prend pas plus ; à la réunion de « Contrôles », un nom tiré d'une équipe qui
+  en ferait plus prend le nom par défaut de son heure ; un nom plus long d'une
+  sauvegarde d'avant se lit tel quel et ne se raccourcit que si l'utilisateur
+  le change. « Ses shifts » gagne la place d'un nom de 30 caractères (4 px de
+  côté par case, « Ce jour-là » à 6 em). Tests : `shifts`, `robots-reunir`,
+  `robot-shifts-fiche-browser`.
+- **(c) Les mots et les liens** (`visuel.css`, `synthese-vue.js`, `sim.js`,
+  `ateliers.js`) : le lien du fil d'Ariane est souligné, dans les deux
+  thèmes ; « Détails › Vols », handling partiel : « Vols chargés à l'heure 2
+  sur 4 ; 12 vols sans handling » ; deux refus disent quoi faire (« Refusé :
+  ajoutez d'abord une autre équipe à ce service. », « Refusé : présence en
+  HH:MM ou en minutes, de 00:30 à 24:00. »). Tests : `synthese-vue`,
+  `petits-mots-browser`, `notifications-courtes`.
+- **(d) Documents** : `decisions.md` (la barre « Journée de vols » sur une
+  ligne quand la place le permet ; la parenthèse de la ligne du 2026-12-11
+  retirée ; une ligne pour (b), une pour (c)), `CAHIER_DES_CHARGES.md` (la
+  section « Les petits restes »), `README.md`.
+
+---
+
 ## 2026-12-16 — Retouche 56.1 : le robot à shifts, rien de coupé
 
 Trois défauts vus sur une unité plus chargée que les unités fictives, et les
