@@ -12,7 +12,9 @@
  *    - leurs débits, leurs minimums ou leurs postes de travail diffèrent : rien ne se réunit, le point le dit (« Réglez-les
  *      pareil d'abord ») ; rien n'est choisi à la place de l'utilisateur (règle 23 de la charte). De même un jour de
  *      travail avant la veille (un shift suivant arrive la veille ou le jour du vol), ou plus de six shifts ;
- *    - ce que la première ne garde pas des autres (leurs jours, leur ordre des lots, leurs pauses…) se dit avant le geste.
+ *    - ce que la première ne garde pas des autres (leurs jours, leur ordre des lots, leurs pauses…) se dit avant le geste ;
+ *    - un nom de shift tiré d'une équipe qui ferait plus de 30 caractères prend le nom par défaut de son heure (évolution
+ *      48 b), comme un nom déjà pris.
  *  Le geste passe par l'historique de la page : « Annuler » et Ctrl+Z rendent les équipes d'avant, champ par champ.
  *
  *  Tout est pur, et se teste en Node (tests/robots-reunir.test.cjs).
@@ -96,10 +98,12 @@
     const parId = new Map(etat.ateliers.map(a => [a.id, a])), eq = g.equipes.map(id => parId.get(id)), premiere = eq[0];
     // Les shifts de chacune, dans l'ordre d'arrivée : le premier de la première reste dans ses champs.
     const pris = [], suivants = [];
+    // Un nom tiré d'une équipe qui ferait plus de 30 caractères (un nom gardé par une sauvegarde d'avant) prend le nom par
+    // défaut de son heure, comme un nom déjà pris (évolution 48 b) : « Ses shifts » ne défile pas de côté.
     const nomDe = (a, s, k) => {
       const liste = ((etat.shifts || {})[a.id] || []);
       const nom = k === 0 ? (liste.length ? liste[0].nom : sansSonShift(a.nom).mot) : s.nom;
-      const libre = nom && !pris.some(n => n.toLowerCase() === nom.toLowerCase()) ? nom : SH().nomParDefaut(s.debut, s.jour, pris);
+      const libre = nom && nom.length <= SH().NOM_MAX && !pris.some(n => n.toLowerCase() === nom.toLowerCase()) ? nom : SH().nomParDefaut(s.debut, s.jour, pris);
       pris.push(libre);
       return libre;
     };

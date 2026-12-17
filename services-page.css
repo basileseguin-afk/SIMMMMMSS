@@ -184,7 +184,9 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 /* La fiche d'un robot (évolution 47 d) : « Ses shifts », un tableau ; ses champs à la largeur de leur colonne ; « Ce jour-là »,
    du texte calculé (règle 14) ; « Ligne finie : … » et son lien, une ligne. */
 #mu-services .se-equipe .se-shifts{margin:10px 0 12px}
-#mu-services .se-equipe .se-shifts-table td,#mu-services .se-equipe .se-shifts-table th{vertical-align:middle;padding:6px}
+/* Un nom de shift de 30 caractères tient sans défiler, à 1 366 px (évolution 48 b) : 4 px de côté dans chaque case, et
+ * « Ce jour-là » descend à 6 em, où il va à la ligne entre ses mots ; un nom de capitales peut encore défiler, jamais coupé. */
+#mu-services .se-equipe .se-shifts-table td,#mu-services .se-equipe .se-shifts-table th{vertical-align:middle;padding:6px 4px}
 /* Rien n'est coupé dans « Ses shifts » (retouche 56.1 b) : le nom d'un shift prend la largeur de son texte ; les choix
  * « Personnes » ont tous la largeur de « comme le service » ; un nombre de personnes tient sur trois chiffres. */
 #mu-services .se-equipe .se-shifts-table .se-sh-nom{width:auto;min-width:7em;max-width:none;field-sizing:content}
@@ -197,7 +199,7 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .se-sh-p1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #mu-services .se-equipe .se-sh-p1 .at-pers-calc small{display:block}
 /* « Ce jour-là » : à la ligne entre ses morceaux ; une heure ne se coupe jamais. */
-#mu-services .se-equipe .se-sh-jour{color:var(--ds-texte-1);font-variant-numeric:tabular-nums;min-width:8em}
+#mu-services .se-equipe .se-sh-jour{color:var(--ds-texte-1);font-variant-numeric:tabular-nums;min-width:6em}
 #mu-services .se-equipe .se-sh-jour .se-sh-m{display:inline-block;max-width:100%}
 #mu-services .se-equipe .se-sh-jour .se-sh-h{white-space:nowrap}
 #mu-services .se-equipe .se-sh-ajout{margin:6px 0 0}
