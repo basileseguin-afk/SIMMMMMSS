@@ -6,8 +6,13 @@ const TETE = ['Date', 'Delivery No', 'Flight No', 'ICAO', 'ETD', 'Statut', 'Gues
 /** Les compagnies fictives : leur code, le préfixe de leurs vols. */
 const COMPAGNIES = [['NRD', 'NR'], ['SDX', 'SU'], ['ESQ', 'ES'], ['OUX', 'OU']];
 const TYPES = [['ECONOMY', 60, 180, 1], ['CREW', 4, 8, 1], ['BUSINESS', 4, 24, 0.5], ['PREMIUM', 8, 30, 0.35], ['ECO SPML', 1, 6, 0.3]];
-/** Ce qui ne doit jamais ressortir d'un enregistrement : les noms des colonnes non lues, et la marque de leurs valeurs. */
-const INTERDITS = /unit price|amount|remark|article|remarque|\d\.77|\d\.33/i;
+/**
+ * Ce qui ne doit jamais ressortir d'un enregistrement : les noms des colonnes non lues, et la marque de leurs valeurs. Un
+ * prix finit par « .77 », un montant par « .33 », et le nombre s'arrête là (évolution 48 a) : la marque ne prend pas
+ * « .77 » suivi d'un chiffre, comme les millisecondes d'un instant (« …:23.774Z », l'heure de l'import), qui la
+ * faisaient trouver sans raison 2 fois sur 100.
+ */
+const INTERDITS = /unit price|amount|remark|article|remarque|\d\.77(?!\d)|\d\.33(?!\d)/i;
 
 /** Un tirage reproductible (mulberry32). */
 function tirage(graine) {

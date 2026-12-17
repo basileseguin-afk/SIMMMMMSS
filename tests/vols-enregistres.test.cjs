@@ -101,6 +101,25 @@ test('un export de vingt mille lignes : une entrée de moins de 400 Ko, sans auc
   assert.ok(V.programme(e).length > 600, 'plusieurs centaines de vols');
 });
 
+test('la marque des prix ne prend pas les millisecondes de l’import, et trouve encore chaque prix, chaque montant (évolution 48 a)', () => {
+  // La marque d'avant trouvait « 3.77 » dans « …:23.774Z » : 20 instants sur 1 000, ceux de 330 à 339 et de 770 à 779 ms.
+  const AVANT = /unit price|amount|remark|article|remarque|\d\.77|\d\.33/i;
+  const lignes = X.lignes({ parMois: 60 }), entree = ms => V.deLExport(lignes, { fichier: 'export-fictif.csv', importeLe: '2031-03-17T10:12:23.' + String(ms).padStart(3, '0') + 'Z' });
+  const trouves = marque => Array.from({ length: 1000 }, (_, ms) => ms).filter(ms => marque.test(JSON.stringify(entree(ms))));
+  assert.deepEqual(trouves(AVANT), [...Array(10).keys()].map(k => 330 + k).concat([...Array(10).keys()].map(k => 770 + k)), 'la marque d’avant : 2 instants sur 100');
+  assert.deepEqual(trouves(X.INTERDITS), [], 'la marque corrigée : aucun des 1 000 instants');
+  // Elle garde ce qu'elle gardait : chaque prix et chaque montant de l'export, en nombre ou en texte, où qu'il entre.
+  const e = entree(774), prix = new Set(X.lignes().slice(1).flatMap(r => [r[9], r[10]]));
+  assert.ok(prix.size > 1000, 'les prix et les montants de vingt mille lignes : ' + prix.size);
+  const rates = [];
+  for (const p of prix) {
+    for (const ecrite of [JSON.stringify({ ...e, prix: +p }), JSON.stringify({ ...e, livraisons: [{ ...e.livraisons[0], montant: p }].concat(e.livraisons.slice(1)) }),
+      JSON.stringify({ ...e, notes: [p] }), JSON.stringify(e).replace('"lignes":60', '"lignes":60,"p":' + p)]) if (!X.INTERDITS.test(ecrite)) rates.push(p);
+  }
+  assert.deepEqual(rates, [], 'un prix fictif dans l’entrée est trouvé');
+  for (const nom of X.TETE.slice(8)) assert.match(JSON.stringify({ ...e, [nom]: 1 }), X.INTERDITS, 'la colonne « ' + nom + ' »');
+});
+
 test('trois mois, douze mois : l’entrée grandit avec les livraisons, pas avec les lignes', () => {
   const un = V.taille(V.deLExport(X.lignes(), { fichier: 'm.csv', importeLe: LE }));
   const trois = V.taille(V.deLExport(X.lignes({ mois: 3 }), { fichier: 'm.csv', importeLe: LE }));
