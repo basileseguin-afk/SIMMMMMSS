@@ -29,7 +29,10 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 /* L'en-tête de la fiche : son nom, ce qu'il fait, et le lien vers les résultats. */
 .se-fiche .se-tete{flex-wrap:wrap;row-gap:4px;margin-bottom:6px;padding-bottom:8px}
 .se-fiche .se-tete .mu-nature{display:flex;flex-direction:column;gap:2px;margin:0;font-size:var(--ds-t-13)}
-.se-fiche .se-tete .mu-nature select{max-width:300px}
+/* « Ce service… » se lit en entier, son choix compris (évolution 49 e 3) : la liste prend la largeur de son choix le plus
+   long ; faute de place à côté du nom, elle passe à la ligne. */
+.se-fiche .se-tete .mu-nature{max-width:100%}
+.se-fiche .se-tete .mu-nature select{max-width:100%}
 .se-resultats{white-space:nowrap}
 /* La fiche d'un service de quatre équipes tient dans l'écran d'un portable (1 366 × 768), sections repliées : les
    sections, le tableau et les notes se resserrent. */

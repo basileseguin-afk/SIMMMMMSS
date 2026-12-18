@@ -13,9 +13,9 @@
  *   5. Sans valeur : ni le champ d'une équipe, ni celui de l'encadrement. Une sauvegarde fictive en donne une à « Cuisine
  *      froide nuit » et à l'encadrement de la cuisine, une présence à celui du montage : les champs se montrent, avec
  *      « revenir aux Réglages » ; le résultat de la journée et la période (trois jours) sont ceux de la base, à l'octet.
- *   6. L'encadrement sans présence propre : « Leur présence : comme les équipes · 8 h · changer » ; « changer » montre
- *      le champ, à la présence des Réglages, sans rien changer. « revenir aux Réglages » efface (les clés d'avant) ;
- *      « Annuler » remet.
+ *   6. L'encadrement sans présence propre : « Leur présence : comme les équipes · 7 h 30 · changer » (la présence des
+ *      Réglages) ; « changer » montre le champ, à la présence des Réglages, sans rien changer. « revenir aux Réglages »
+ *      efface (les clés d'avant) ; « Annuler » remet.
  * Évolution 49 (c) — « Effectif » et « Personnes » font une ligne, « Personnes » :
  *   7. Une ligne (la liste, puis le nombre, côte à côte), plus d'« Effectif » à part ; quatre cas sur « Cuisine froide
  *      nuit » (un service calculé) : comme le service et calculé — « calculé », sans cadre ; constant et imposé — un champ.

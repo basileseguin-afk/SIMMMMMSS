@@ -1579,7 +1579,8 @@
           // Un refus dit quoi faire (règle 21, évolution 48 c) : une autre équipe du service reprend les jours sans.
           if (!autres.length) return this.rendre('Refusé : ajoutez d’abord une autre équipe à ce service.');
           const cies = this.compagniesDuJour();
-          const cie = cies.includes('AF') ? 'AF' : cies[0] || '*';
+          // La compagnie qui a le plus de vols ce jour-là (évolution 49 e 5 ; avant, un code écrit en dur passait d'abord).
+          const cie = cies[0] || '*';
           const seuil = Math.max(1, P.compteDuJour(this.classes, cie, 'vols'));
           // Par défaut, l'équipe qui reprend absorbe la charge avec ses propres personnes.
           return this.changer(() => { a.condition = { cie, seuil, mesure: 'vols', sinon: autres[0].id, absorbe: true }; },
@@ -2487,7 +2488,7 @@
         const imp = importees(c), propre = (a.minutes || {})[c], hImp = P.heuresFr(imp, 2);
         return `<label class="at-mm" title="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour toute sa journée (tous ses vols). Vide : celles de ses temps par vol (${hImp} h).">
           <input type="number" min="0" step="any" value="${P.versHeures(propre) ?? ''}" placeholder="${hImp}" data-at-champ="heures" data-classe="${esc(c)}"
-            aria-label="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour la journée (d’après ses temps par vol : ${hImp} h)"><span>h d’une personne / jour</span>${
+            aria-label="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour la journée (d’après ses temps par vol : ${hImp} h)"><span>h sur la journée</span>${
           propre != null ? `<small class="at-mm-import">temps par vol ${hImp} h</small>` : ''}</label>`;
       };
       // Un robot : le débit de chaque commande, en plateaux par heure ; vide = celui du robot.

@@ -1,6 +1,7 @@
 /* Évolution 49 (a) — la fiche d'une équipe, allégée (fiche-equipe.js), sans navigateur : ce qu'elle montre et ce que la
  * ligne « Différent des Réglages pour cette équipe : » propose, selon les valeurs de l'équipe ; ce qu'efface « revenir
- * aux Réglages » (les clés d'avant, rien de plus) ; la notification, courte. Équipes fictives. */
+ * aux Réglages » (les clés d'avant, rien de plus) ; la notification, courte. (b) la présence au contrat et l'encadrement ;
+ * (e) 2 l'aide d'« Emporte du matériel propre » ; (e) 5 la compagnie proposée par « ⚡ ». Équipes fictives. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const FE = require('../fiche-equipe.js');
@@ -93,4 +94,21 @@ test('(b) « revenir aux Réglages » de l’encadrement passe par regleEncadrem
   centre.d = { personnes: 2 };
   assert.equal(FE.revenirEncadrement(centre, 'svc', 'Service', 'enc-contrat'), false, 'rien à effacer : rien ne bouge');
   assert.equal(appels.length, 2);
+});
+
+test('(e) 2 « Emporte du matériel propre » : une phrase de moins de 25 mots, ce que fait le moteur', () => {
+  const mots = FE.MATERIEL.replace(/[;,.]/g, ' ').split(/\s+/).filter(Boolean);
+  assert.ok(mots.length < 25, mots.length + ' mots');
+  assert.match(FE.MATERIEL, /^Avant chaque lot, .* matériel propre .* attend que la plonge en lave\.$/);
+  // La ligne du moteur qu'elle décrit : un lot ne part pas sans son matériel propre (moteur/production.js).
+  const moteur = require('node:fs').readFileSync(require('node:path').join(__dirname, '../moteur/production.js'), 'utf8');
+  assert.match(moteur, /if \(mat\.actif && a\.materiel === 'consomme'\) \{[\s\S]{0,400}?attenteMat = yield\* prendreMateriel\(besoin,/);
+});
+
+test('(e) 5 la compagnie proposée par « ⚡ » est celle qui a le plus de vols : aucun code écrit en dur', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../ateliers.js'), 'utf8');
+  const bloc = src.slice(src.indexOf("case 'cond-ajouter':"), src.indexOf("case 'cond-retirer':"));
+  assert.ok(bloc.length > 0);
+  assert.doesNotMatch(bloc, /cies\.includes\(|'[A-Z0-9]{2}'/, 'pas de code de compagnie écrit en dur');
+  assert.match(bloc, /const cie = cies\[0\] \|\| '\*';/);
 });

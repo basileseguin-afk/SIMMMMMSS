@@ -38,6 +38,11 @@
     Object.freeze({ cle: 'pauses', champ: 'regime', lien: '+ ses pauses', dit: 'ses pauses' }),
     Object.freeze({ cle: 'ordre', champ: 'ordreSouple', lien: '+ l’ordre de ses lots', dit: 'l’ordre de ses lots' })
   ]);
+  /**
+   * (e) 2 « Emporte du matériel propre (trolleys, porcelaine) », ce que fait le calcul (moteur/production.js, « Le matériel
+   * propre : un lot ne part pas sans ce qu'il emporte » : `prendreMateriel`, qui attend le matériel que la plonge crédite).
+   */
+  const MATERIEL = 'Avant chaque lot, l’équipe prend le matériel propre qu’il lui faut ; s’il en manque, elle attend que la plonge en lave.';
   /** (b) La présence au contrat d'une équipe : montrée seulement avec une valeur, sans lien pour l'ouvrir. */
   const CONTRAT = Object.freeze({ cle: 'contrat', champ: 'presence-contrat', dit: 'sa présence au contrat' });
   const LIGNE = 'Différent des Réglages pour cette équipe :';
@@ -324,6 +329,7 @@
       ? 'Une limite : l’effectif calculé et les renforts s’arrêtent là ; vide, aucune.' : 'Une limite : les renforts ne portent pas l’équipe au-delà ; vide, aucune.' });
     if (bloc.querySelector('.at-pers-jour [data-at-champ="personnes"]')) aide.push({ titre: 'Personnes sur la journée',
       html: 'Combien de personnes y travaillent en tout sur la journée, une présence chacune ; le calcul n’en dépend pas.' });
+    if (bloc.querySelector('[data-at-champ="consomme"]')) aide.push({ titre: 'Emporte du matériel propre', html: esc(MATERIEL) });
   }
 
   /** Tout ranger ; rend l'état de (a). `o` : { ouverts, aide }. */
@@ -335,7 +341,7 @@
     return poserExceptions(bloc, a, o);
   }
 
-  const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
+  const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, MATERIEL, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
     heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes, poserLavage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheEquipe = api;
