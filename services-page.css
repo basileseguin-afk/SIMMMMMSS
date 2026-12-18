@@ -236,3 +236,15 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .at-champs > .se-personnes select{max-width:none;width:100%}
 /* Évolution 49 (d) : « Comment se compte le lavage ? » dans la fiche du service ; la ligne qui y renvoie, dans celle d'une équipe. */
 #mu-services .se-equipe .se-lavage-renvoi{margin:4px 14px 8px;font-size:var(--ds-t-12);color:var(--ds-texte-2)}
+/* Évolution 50 : la fiche d'une équipe de handling, en trois onglets (fiche-handling.js) : « Chargement », « Temps par
+ * compagnie », « Réglages avancés ». Les corps cachés restent dans la page. */
+#mu-services .se-equipe .fh-fiche > .fa-onglets{display:flex;flex-wrap:wrap;margin:10px 14px 12px}
+#mu-services .se-equipe .fh-corps[hidden]{display:none}
+#mu-services .se-equipe .fh-corps .at-mode-dispo{display:grid;gap:6px;max-width:360px;margin:0 14px 12px;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .fh-corps .at-fh-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 14px 12px;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .fh-corps .at-fh-ligne label{display:inline-flex;align-items:center;gap:6px}
+#mu-services .se-equipe .fh-corps .at-fh-ligne input[type=number]{width:5.5em}
+#mu-services .se-equipe .fh-corps .at-fh-ligne input:not([type=number]){width:14em}
+#mu-services .se-equipe .fh-corps .at-fh-sous{padding:0 14px 6px;font-size:var(--ds-t-12);font-weight:var(--ds-g-moyen);color:var(--txt2)}
+#mu-services .se-equipe .fh-corps .at-fh-bloc > .se-exceptions,#mu-services .se-equipe .fh-corps .at-fh-bloc > .se-exception{margin:0 14px 8px}
+#mu-services .se-equipe .fh-corps .at-sans-chargement{grid-column:1/-1}

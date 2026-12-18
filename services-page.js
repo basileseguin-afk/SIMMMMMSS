@@ -164,8 +164,9 @@
       this.panneau = null;         // 'supprimes' : les services supprimés, à la place de la fiche
       this.onglet = null;          // l'onglet de la fiche d'un service : il vaut pour la visite (PROMPT 45c c)
       this.aideFiche = [];         // les explications sorties de la fiche affichée, pour le « ? » de la page
-      // La visite d'une fiche (évolution 49 a) : les champs qu'un lien « + … » a montrés y restent jusqu'à ce qu'on la quitte.
-      this.visite = { cle: '', ouverts: new Set() };
+      // La visite d'une fiche (évolution 49 a) : les champs qu'un lien « + … » a montrés y restent jusqu'à ce qu'on la quitte ;
+      // l'onglet de la fiche d'un handling aussi (évolution 50).
+      this.visite = { cle: '', ouverts: new Set(), onglet: null };
       this.lierPage();
     }
 
@@ -176,9 +177,9 @@
         chainees: (st.ateliers || []).filter(a => a.type === 'manuel' && a.fusion === id && a.service !== id) };
     }
 
-    /** Les champs ouverts pendant la visite de la fiche `cle` ; une autre fiche, une autre visite. */
+    /** Les champs ouverts pendant la visite de la fiche `cle` ; une autre fiche, une autre visite (et son premier onglet). */
     visiteDe(cle) {
-      if (this.visite.cle !== cle) this.visite = { cle, ouverts: new Set() };
+      if (this.visite.cle !== cle) this.visite = { cle, ouverts: new Set(), onglet: null };
       return this.visite.ouverts;
     }
 
@@ -404,11 +405,22 @@
       let el = null;
       if (c.genre === 'cocher' || c.genre === 'equipe') {
         if (!this.ouvrirEquipe(c.equipe, c.service || this.choisi)) return null;
-        const f = box.querySelector(`.se-equipe [data-at="${CSS.escape(c.equipe)}"]`); if (!f) return null;
+        const fiche = () => box.querySelector(`.se-equipe [data-at="${CSS.escape(c.equipe)}"]`);
+        let f = fiche(); if (!f) return null;
+        // Un champ qui suit les Réglages (sa présence, ses pauses : évolution 49 a) ne se montre qu'à la demande : le
+        // point le montre, comme son lien « + … » (évolution 50).
+        const FE = root.OrlyFicheEquipe, x = c.champ && FE ? FE.EXCEPTIONS.find(e => e.champ === c.champ) : null;
+        if (x && !f.querySelector(`[data-at-champ="${CSS.escape(c.champ)}"]`)) {
+          this.visiteDe('equipe:' + c.equipe).add(x.cle); this.rendreServices();
+          f = fiche(); if (!f) return null;
+        }
         el = (c.commande && f.querySelector(`input[data-mu-cocher="${CSS.escape(c.commande)}"]:not(:disabled)`))
           || (c.champ && f.querySelector(`[data-at-champ="${CSS.escape(c.champ)}"]:not(:disabled)`))
           || (c.genre === 'equipe' && !c.champ && f.querySelector('.mu-grille input[data-mu-cocher]:not(:disabled)'))
           || f.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled)');
+        // La fiche d'un handling (évolution 50) : l'onglet qui porte le champ s'ouvre.
+        const FH = root.OrlyFicheHandling, k = FH && el ? FH.ongletDe(el) : null;
+        if (k) this.montrerOngletEquipe(k);
       } else {
         const service = c.service && this.a.services().some(x => x.id === c.service) ? c.service : this.choisi;
         this.equipeOuverte = null; this.panneau = null;
@@ -706,6 +718,19 @@
     }
 
     /**
+     * Montrer un onglet de la fiche d'un handling (évolution 50), sans la redessiner : il vaut pour la visite. Rend vrai
+     * s'il existe.
+     */
+    montrerOngletEquipe(k) {
+      const FH = root.OrlyFicheHandling, f = root.document.querySelector('#mu-services .se-equipe');
+      if (!FH || !k || !FH.montrer(f, k)) return false;
+      this.visite.onglet = k;
+      const box = root.document.getElementById('mu-services'); if (box) box._html = null;
+      if (typeof root.majPageAide === 'function') root.majPageAide();
+      return true;
+    }
+
+    /**
      * « Comment se compte le lavage ? » (évolution 49 d), sur une ligne comme « Effectif de ses équipes » : le choix vaut
      * pour toutes les équipes de lavage du service (`reglePlonge`, la même clé `parVol` dans chacune, un seul geste). Des
      * équipes qui ne lavent pas de la même façon (une sauvegarde d'avant) : « les deux : à choisir ».
@@ -885,7 +910,10 @@
       if (a && a.type === 'robot' && root.OrlyFicheRobot) root.OrlyFicheRobot.poser(bloc, enTete, a, this.contexteDuRobot());
       const aide = [];
       // Évolution 49 (a) : la présence, les pauses, l'ordre des lots ne se montrent qu'en exception (fiche-equipe.js).
-      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visiteDe('equipe:' + a.id), aide });
+      if (a) this.visiteDe('equipe:' + a.id);
+      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visite.ouverts, aide });
+      // Évolution 50 : la fiche d'un handling, en trois onglets (fiche-handling.js) ; l'onglet choisi vaut pour la visite.
+      if (a && a.type === 'handling' && root.OrlyFicheHandling) root.OrlyFicheHandling.poser(bloc, a, { onglet: this.visite.onglet, aide });
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
@@ -992,6 +1020,9 @@
         // Un onglet de la fiche (PROMPT 45c c) : il se montre, sans redessiner la fiche.
         const onglet = e.target.closest && e.target.closest('#mu-services [data-se-onglet]');
         if (onglet) return void this.montrerOnglet(onglet.dataset.seOnglet);
+        // Un onglet de la fiche d'un handling (évolution 50), de même.
+        const ongletFh = e.target.closest && e.target.closest('#mu-services [data-fh-onglet]');
+        if (ongletFh) return void this.montrerOngletEquipe(ongletFh.dataset.fhOnglet);
         // Un chemin à reprendre, dans l'encart « Lié au handling » (correction 23 e) : il s'ouvre dans « Chemins », ce service choisi.
         const arm = e.target.closest && e.target.closest('#mu-services [data-mu-arm-chemin]');
         if (arm) return void this.ouvrirFlux(arm.dataset.muArmChemin, arm.dataset.service);
@@ -1057,6 +1088,8 @@
         const premier = d.querySelector('#mu-services .se-fiche [data-se-onglet]');
         if (premier) this.montrerOnglet(premier.dataset.seOnglet);
         this.onglet = null;
+        const premierFh = d.querySelector('#mu-services .se-fiche [data-fh-onglet]');
+        if (premierFh) this.montrerOngletEquipe(premierFh.dataset.fhOnglet);
         // La visite finit : les champs ouverts par un lien se referment (la fiche ne sera pas forcément redessinée au retour).
         const ouverts = this.visite.ouverts.size;
         this.visiteDe('');

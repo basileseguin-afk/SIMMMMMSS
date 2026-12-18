@@ -33,7 +33,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
  const vehicules=()=>page.evaluate(()=>Sim.ateliers.resultat.vols.map(x=>[x.id,x.vehicule]));
  const tournees=()=>page.evaluate(()=>Sim.ateliers.resultat.ateliers.find(a=>a.id==='ha').tournees.map(t=>[t.vehicule,t.charges.join('+')]));
  const colonnes=()=>fiche().locator('.at-cies thead th').allInnerTexts();
- const saisir=async(sel,v)=>{const c=fiche().locator(sel);await c.fill(String(v));await c.press('Tab');await attendre();};
+ const saisir=async(sel,v)=>{const c=fiche().locator(sel);await nav.montrer(page,c);await c.fill(String(v));await c.press('Tab');await attendre();};
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);
@@ -55,7 +55,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   assert.ok(!(await colonnes()).includes('Charger en VL'));
 
   // 2. a. SUD en VL à partir d'une heure : 12:00 proposé, puis 10:00 saisi. Le départ de 08:00 reste en gros camion.
-  await choix.selectOption('des');await attendre();
+  await nav.montrer(page,choix);await choix.selectOption('des');await attendre();
   assert.deepEqual((await equipe()).vlDes,{SUD:'12:00'});
   await saisir('[data-at-champ=vl-des][data-cie=SUD]','10:00');
   assert.deepEqual((await equipe()).vlDes,{SUD:'10:00'});
@@ -65,10 +65,10 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   await saisir('[data-at-champ=vl-des][data-cie=SUD]','midi');
   assert.deepEqual((await equipe()).vlDes,{SUD:'10:00'});
   // VL toute la journée, puis de nouveau à partir d'une heure.
-  await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('vl');await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=vehicule][data-cie=SUD]'));await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('vl');await attendre();
   assert.deepEqual([(await equipe()).vl,'vlDes' in (await equipe())],[['SUD'],false]);
   assert.deepEqual(await vehicules(),[['SU1','vl'],['NO1','camion'],['SU2','vl'],['SU3','vl']]);
-  await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('des');await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=vehicule][data-cie=SUD]'));await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('des');await attendre();
   await saisir('[data-at-champ=vl-des][data-cie=SUD]','10:00');
   assert.deepEqual([(await equipe()).vlDes,'vl' in (await equipe())],[{SUD:'10:00'},false]);
 
@@ -96,7 +96,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   const echange=fiche().locator('[data-at-champ=echange][data-cie=NORD]');
   assert.equal(await echange.isChecked(),false);
   assert.equal('echange' in (await equipe()),false);
-  await echange.check();await attendre();
+  await nav.montrer(page,echange);await echange.check();await attendre();
   assert.deepEqual((await equipe()).echange,['NORD']);
   await saisir('[data-at-champ=temps][data-map=escale][data-cie="*"]','240');
   const no1=await page.evaluate(()=>{const r=Sim.ateliers.resultat,ts=r.ateliers.find(a=>a.id==='ha').tournees;
@@ -117,12 +117,12 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   await ouvrir();
   assert.equal(await fiche().locator('[data-at-champ=temps][data-map=volsVL][data-cie=SUD]').inputValue(),'2');
   assert.equal(await fiche().locator('[data-at-champ=echange][data-cie=NORD]').isChecked(),true);
-  await fiche().locator('[data-at-champ=echange][data-cie=NORD]').uncheck();await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=echange][data-cie=NORD]'));await fiche().locator('[data-at-champ=echange][data-cie=NORD]').uncheck();await attendre();
   assert.equal('echange' in (await equipe()),false,'décochée : rien ne reste');
 
   // 4. De nouveau en gros camion : rien ne reste.
   await ouvrir();
-  await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('camion');await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=vehicule][data-cie=SUD]'));await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('camion');await attendre();
   assert.deepEqual(['vl' in (await equipe()),'vlDes' in (await equipe())],[false,false]);
 
   assert.deepEqual(errors,[]);

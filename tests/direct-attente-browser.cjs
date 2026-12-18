@@ -25,6 +25,7 @@ const URL=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
  /** La fiche de l'équipe de handling, ouverte : son choix de la zone d'attente. */
  const choix=async()=>{
    await nav.reglagesEquipe(page,'h');
+   await nav.montrer(page,'[data-at="h"] [data-at-champ=attente]');   // (évolution 50 : l'onglet « Réglages avancés »)
    await page.waitForSelector('[data-at="h"] [data-at-champ=attente]');
    return page.locator('[data-at="h"] [data-at-champ=attente]');
  };

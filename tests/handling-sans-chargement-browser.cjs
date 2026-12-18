@@ -44,6 +44,7 @@ const CIE='EST';
   assert.equal(await page.locator(F_+' .at-sans-chargement').count(),0);
   // Des valeurs propres à la compagnie : son temps de chargement, son aller, son courrier.
   const champ=(sel)=>page.locator(F_+' table.at-cies '+sel);
+  await nav.montrer(page,champ(`input[data-at-champ="duree"][data-cie="${CIE}"]`));   // (évolution 50 : l'onglet « Temps par compagnie »)
   await champ(`input[data-at-champ="duree"][data-cie="${CIE}"]`).fill('33');await champ(`input[data-at-champ="duree"][data-cie="${CIE}"]`).press('Enter');await attendre(500);
   await champ(`input[data-at-champ="temps"][data-map="allers"][data-cie="${CIE}"]`).fill('7');await champ(`input[data-at-champ="temps"][data-map="allers"][data-cie="${CIE}"]`).press('Enter');await attendre(500);
   await champ(`select[data-at-champ="categorie"][data-cie="${CIE}"]`).selectOption('long');await attendre(500);
@@ -66,6 +67,7 @@ const CIE='EST';
   assert.deepEqual(lignesSans,lignesAvant.filter(l=>l[0]!==CIE),'les autres lignes ne changent pas');
   // Elle reste dans la liste « Compagnies sans chargement », au-dessus du tableau.
   const liste=page.locator(F_+' .at-sans-chargement');
+  await nav.montrer(page,liste);   // (évolution 50 : l'onglet « Chargement »)
   assert.match((await liste.innerText()).replace(/\s+/g,' '),new RegExp('^Compagnies sans chargement ?'+CIE));
   assert.equal(await page.evaluate(sel=>{const l=document.querySelector(sel+' .at-sans-chargement'),t=document.querySelector(sel+' table.at-cies');
     return !!(l.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING);},F_),true,'la liste est au-dessus du tableau');
