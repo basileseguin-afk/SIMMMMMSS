@@ -33,6 +33,9 @@
   });
   /** (b) Ce que fait « Durée d'une vacation », en 24 h/24 (`reglagesChauffeurs` : la présence du régime de l'équipe). */
   const DUREE = 'En 24 h/24, la présence de l’équipe fait la durée de chaque vacation de chauffeurs calculée au plus juste ; sans valeur à elle, celle des Réglages.';
+  /** (d) Derrière le « ? » de la fiche, quand « Vérifications au plus » se montre. */
+  const ITERATIONS = 'Combien de fois la journée se rejoue pour ajouter une vacation là où un vol manque de chauffeur. Le champ ne se montre '
+    + 'que si la sauvegarde lui donne une valeur ; « revenir à la valeur par défaut » l’efface.';
   const LIB_DUREE = 'Durée d’une vacation';
 
   /** Une durée en heures : « 8 h », « 7 h 30 ». */
@@ -156,6 +159,8 @@
     // « Réglages avancés » : les réglages fins, la zone d'attente et le poste de la vue en direct, le service et le type,
     // ce qui suit les Réglages, l'arrêt programmé, « Supprimer l'équipe ».
     const avance = fh('avance');
+    // (d) « Vérifications au plus » : seulement avec une valeur de la sauvegarde ; ce qu'il fait, derrière le « ? ».
+    if (avance && avance.querySelector('[data-cle="iterationsMax"]')) aide.push({ titre: 'Vérifications au plus', html: ITERATIONS });
     const poste = lab('poste');
     if (avance && poste) avance.appendChild(poste);
     mettre('avance', avance && avance.children.length ? avance : null);
@@ -247,7 +252,7 @@
     return true;
   }
 
-  const api = { ONGLETS, MODES, JOUR, SANS_PAUSES, DUREE, LIB_DUREE, heures, hhmm, ligneDuree, modeDe, placeDe, onglets, ongletDe, vueDe, poser, montrer, montrerVue };
+  const api = { ONGLETS, MODES, JOUR, SANS_PAUSES, DUREE, ITERATIONS, LIB_DUREE, heures, hhmm, ligneDuree, modeDe, placeDe, onglets, ongletDe, vueDe, poser, montrer, montrerVue };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheHandling = api;
 })(typeof window !== 'undefined' ? window : globalThis);

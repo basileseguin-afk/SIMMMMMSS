@@ -18,6 +18,8 @@
  *          tournée sert plusieurs vols ; chaque clé se saisit une fois (la liste) ; la vue vaut pour la visite. Dans
  *          l'ordre des départs, une vue de 7 colonnes, sans choix (2).
  *       7. Un point de « Contrôles » qui mène à un champ d'une vue cachée l'ouvre.
+ *   (d) 8. « Vérifications au plus » ne se montre qu'avec une valeur de la sauvegarde, dans « Réglages avancés », avec
+ *          « revenir à la valeur par défaut » (qui s'annule) ; la présence au contrat suit la règle du PROMPT 58.
  *       4. Un point de « Contrôles » (« « Quais » n'a pas de durée pour certaines compagnies ») ouvre l'onglet de la grille,
  *          le champ a le clavier ; par le même chemin (`viser`), la présence de l'équipe, dans « Réglages avancés » :
  *          l'onglet s'ouvre, le champ (qui suit les Réglages) se montre et a le clavier.
@@ -272,6 +274,39 @@ const EN_24H = h => Object.assign(h, { handling24h: true, vl: ['SUD'], vlDes: { 
     await page.locator(`#ct-panneau .ct-objet[data-ct-avis="${i}"] [data-ct-aller]`).first().click(); await attendre(500);
     assert.deepEqual(await page.evaluate(() => { const a = document.activeElement; return [a.dataset.atChamp, a.getClientRects().length > 0, (a.closest('[data-fh-vue-corps]') || {}).dataset?.fhVueCorps]; }),
       ['duree', true, 'chargement'], 'la vue « Chargement » s’ouvre, la durée a le clavier');
+    await s.site.effacer(); await s.ctx.close();
+  }
+
+  /* ---- 8. (d) « Vérifications au plus » seulement avec une valeur ; la présence au contrat aussi (PROMPT 58) ---------- */
+  {
+    const CALCULES = h => { EN_24H(h); h.chauffeurs = { long: 2, court: 1, mode: 'calcules' }; };
+    let s = await ouvrir(CALCULES), { page, attendre } = s;
+    await nav.equipe(page, 'h'); await attendre();
+    assert.equal(await page.locator(`${FICHE} [data-cle="iterationsMax"]`).count(), 0, 'sans valeur : pas de « Vérifications au plus »');
+    assert.equal(await page.locator(`${FICHE} [data-cle="pasDebut"]`).count(), 1, 'les autres réglages des vacations restent');
+    assert.equal(await page.locator(`${FICHE} [data-at-champ="presence-contrat"]`).count(), 0, 'sans valeur : pas de présence au contrat');
+    await s.site.effacer(); await s.ctx.close();
+    ({ page, attendre } = s = await ouvrir(h => { CALCULES(h); h.chauffeurs.iterationsMax = 6; h.presenceContrat = 420; }));
+    await nav.equipe(page, 'h'); await attendre();
+    const champ = page.locator(`${FICHE} input[data-cle="iterationsMax"]`);
+    assert.equal(await champ.count(), 1, 'avec une valeur : le champ se montre');
+    assert.equal(await champ.evaluate(e => e.closest('[data-fh-corps]').dataset.fhCorps), 'avance', 'dans « Réglages avancés »');
+    await s.cliquerOnglet('avance');
+    assert.deepEqual([await champ.inputValue(), (await champ.evaluate(e => e.closest('label').textContent)).trim()], ['6', 'Vérifications au plus']);
+    assert.match(await nav.aidePage(page), /Combien de fois la journée se rejoue pour ajouter une vacation/, 'ce qu’il fait, derrière le « ? »');
+    // La présence au contrat : avec sa valeur, dans « Réglages avancés », « revenir aux Réglages » à côté (PROMPT 58).
+    const contrat = page.locator(`${FICHE} [data-at-champ="presence-contrat"]`);
+    assert.equal(await contrat.evaluate(e => e.closest('[data-fh-corps]').dataset.fhCorps), 'avance');
+    assert.equal(await page.locator(`${FICHE} [data-se-revenir="contrat"]`).count(), 1);
+    // « revenir à la valeur par défaut » : la clé s'efface, le champ part ; « Annuler » la rend.
+    await page.locator(`${FICHE} [data-at-action="ch-defaut"][data-cle="iterationsMax"]`).click(); await attendre(500);
+    assert.equal('iterationsMax' in (await s.equipe()).chauffeurs, false);
+    assert.equal(await page.locator(`${FICHE} [data-cle="iterationsMax"]`).count(), 0, 'le champ ne se montre plus');
+    const notif = page.locator('#notifs .notif', { hasText: '« Quais » : vérifications au plus, la valeur par défaut.' }).last();
+    assert.equal(await notif.count(), 1, 'la notification le dit');
+    await notif.locator('button', { hasText: 'Annuler' }).click(); await attendre(500);
+    assert.equal((await s.equipe()).chauffeurs.iterationsMax, 6, 'annulé : la valeur revient');
+    assert.equal(await champ.count(), 1);
     await s.site.effacer(); await s.ctx.close();
   }
 

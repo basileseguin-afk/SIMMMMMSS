@@ -1707,6 +1707,11 @@
           if (r) this.rendre(this.messageFonte(r));
           return;
         }
+        // « Vérifications au plus » : revenir à la valeur par défaut (évolution 50 d) ; le champ ne se montre plus.
+        case 'ch-defaut':
+          if (data.cle !== 'iterationsMax') return;
+          return this.changer(() => { const c = { ...(a.chauffeurs || {}) }; delete c.iterationsMax; a.chauffeurs = c; },
+            '« ' + a.nom + ' » : vérifications au plus, la valeur par défaut.');
         case 'duree-retirer':
           return this.changer(() => { for (const m of ['durees', 'allers', 'retours', 'volsCamion', 'escale', 'quaiDepart', 'dechargement', 'quaiRetour', 'volsVL', 'quaiParVol', 'dureesVL', 'dechargementVL']) if (a[m]) { const d = { ...a[m] }; delete d[data.cie]; a[m] = d; } },
             'Durée retirée : ' + data.cie + ' prend la durée de toutes les compagnies.');
@@ -2915,17 +2920,20 @@
     /* Les réglages fins des chauffeurs calculés au plus juste : la pause au plus tard, les heures de début des vacations
      * (sur une ligne : « toutes les … min, ou heures fixes »), les vérifications. */
     reglagesVacations(a) {
-      const ch = a.chauffeurs || {}, R = P.reglagesChauffeurs({}, null);
+      // « Vérifications au plus » (évolution 50 d) : seulement quand la sauvegarde lui donne une valeur, avec « revenir à
+      // la valeur par défaut » ; sans valeur, le calcul prend celle du moteur, et le champ ne se montre pas.
+      const ch = a.chauffeurs || {}, R = P.reglagesChauffeurs({}, null), aValeur = v => v !== undefined && v !== null && v !== '';
       const input = (cle, min, max, titre, lu) => `<input type="number" min="${min}" max="${max}" value="${ch[cle] ?? ''}"
         placeholder="${{ pasDebut: 30, retardPauseMax: R.retardPauseMax, iterationsMax: R.iterationsMax }[cle]}" data-at-champ="ch-nombre" data-cle="${cle}" title="${esc(titre)}"${lu ? ` aria-label="${esc(lu)}"` : ''}>`;
       const nombre = (cle, lib, unite, min, max, titre) => `<label>${lib}${unite ? avecUnite(input(cle, min, max, titre), unite) : input(cle, min, max, titre)}</label>`;
       return `
           ${nombre('retardPauseMax', 'Pause au plus tard après son seuil', 'min', 0, 240, 'Une pause se prend entre deux tournées, au plus tard tant de minutes après son heure')}
           <div class="at-fh-ligne" role="group" aria-label="Heures de début des vacations">Heures de début des vacations :
-            <label>toutes les${avecUnite(input('pasDebut', 5, 720, 'Les vacations commencent à ces heures-là (sauf heures fixes)', 'Une heure de début toutes les … minutes'), 'min')}</label>,
+            <label>toutes les${avecUnite(input('pasDebut', 5, 720, 'Les vacations commencent à ces heures-là (sauf heures fixes)', 'Une heure de début toutes les … minutes'), 'min')},</label>
             <label>ou heures fixes<input value="${esc((ch.debutsPossibles || []).join(', '))}" placeholder="ex. 06:00, 14:00, 22:00" data-at-champ="ch-debuts"
               aria-label="Ou des heures fixes" title="Un roulement : les seules heures où une vacation peut commencer. Vide : une heure de début toutes les tant de minutes."></label></div>
-          ${nombre('iterationsMax', 'Vérifications au plus', '', 0, 20, 'Combien de fois la journée se rejoue pour ajouter une vacation là où un vol manque de chauffeur')}`;
+          ${aValeur(ch.iterationsMax) ? `<div class="at-fh-ligne at-fh-iterations">${nombre('iterationsMax', 'Vérifications au plus', '', 0, 20, 'Combien de fois la journée se rejoue pour ajouter une vacation là où un vol manque de chauffeur')}
+            <button type="button" class="lien-discret" data-at-action="ch-defaut" data-cle="iterationsMax" aria-label="Vérifications au plus : revenir à la valeur par défaut">revenir à la valeur par défaut</button></div>` : ''}`;
     }
 
     /* Le plan des chauffeurs du dernier calcul : ses vacations, lisibles comme des créneaux, et son bilan. Un résultat :
