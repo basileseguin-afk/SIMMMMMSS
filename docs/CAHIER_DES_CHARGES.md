@@ -3298,6 +3298,91 @@ Code : `shifts.js`, `fiche-robot.js`, `robots-reunir.js`,
 `tests/robot-shifts-fiche-browser.cjs`, `tests/petits-mots-browser.cjs` et
 `tests/notifications-courtes.test.cjs`.
 
+### La fiche d'une équipe et la fiche d'un service allégées (version 1, évolution 49)
+
+Décidé par le chef de projet le 18 décembre (PROMPT 58), sur la maquette de
+l'audit des champs qu'il a validée : les deux fiches de « Services et
+équipes » s'allègent sans perdre un réglage utile. Le calcul ne change pas :
+le résultat du jour et la période des deux unités fictives restent ceux de
+la base, à l'octet. Une sauvegarde d'avant se lit toujours, et chaque valeur
+qu'elle porte agit comme avant : le format ne change pas, aucune clé ne
+disparaît ni ne change de nom. `moteur/`, `v2/` et les jumeaux ne changent
+pas. La fiche du handling viendra après (PROMPT 59).
+
+**(a) Un champ d'exception ne se montre qu'au besoin.** Dans la fiche d'une
+équipe, la présence (`regime.presence`), les pauses (la case « Poste avec
+pauses », `regime.actif`) et l'ordre des lots (`ordreSouple`) ne se montrent
+que si l'équipe a sa propre valeur : une présence saisie, des pauses
+coupées, un ordre choisi. Sinon une ligne : « Différent des Réglages pour
+cette équipe : + sa présence · + ses pauses · + l'ordre de ses lots », trois
+liens soulignés (règle 13), chacun ne nommant que ce qui n'est pas déjà
+montré. Un lien montre le champ, à la valeur des Réglages, et ne change rien
+(règle 23) ; le champ reste visible jusqu'à la fin de la visite de la fiche.
+À côté d'un champ d'exception, « revenir aux Réglages » efface la valeur
+propre (la clé d'avant, rien de plus) ; la notification porte « Annuler »
+(règle 19). Des pauses coupées : la présence ne joue pas (le moteur
+l'ignore), elle n'est ni montrée ni proposée (`fiche-equipe.js`, nouveau).
+
+**(b) Les champs du banc d'essai.** La présence au contrat d'une équipe
+(`presenceContrat`) et celle de l'encadrement d'un service
+(`encadrement[service].presenceContrat`) ne se montrent que si la sauvegarde
+leur donne une valeur, alors comme une exception de (a), avec « revenir aux
+Réglages ». Dans « Réglages avancés », la présence de l'encadrement
+(`encadrement[service].presence`) suit la même règle ; sans valeur propre,
+une ligne : « Leur présence : comme les équipes · 8 h · changer », la durée
+venant des Réglages ; « changer » montre le champ. Le calcul lit les clés
+comme avant.
+
+**(c) Un nombre de personnes, une ligne.** « Effectif » (la liste) et
+« Personnes » deviennent une seule ligne, « Personnes » : la liste de choix
+d'« Effectif » (mêmes choix, même clé, `effectif`) et, à côté, le nombre
+(`personnes`) : un champ s'il est saisi (constant ou imposé), « calculé »,
+du texte sans cadre, s'il est calculé (règle 14). Dans le tableau des
+équipes, un nombre calculé reste dit sans son nombre (évolution 22 b), sauf
+là où il s'affiche déjà (la fiche du Robot). Restent à part et ne changent
+pas : « Effectif de ses équipes » (fiche du service), « Postes de travail »,
+« Minimum pour tourner », « Personnes sur la journée » d'une mise à
+disposition. Leur aide, derrière le « ? », dit en une phrase ce que chacun
+règle : le service choisit pour ses équipes, l'équipe peut faire autrement,
+« Postes de travail » est une limite.
+
+**(d) Le lavage se règle dans la fiche du service.** « Comment se compte le
+lavage ? » passe dans la fiche du service de lavage, onglet « Équipes », sur
+une ligne comme « Effectif de ses équipes ». Choisir écrit la même clé
+(`parVol`) dans chaque équipe de lavage du service, en un seul geste défait
+par « Annuler » (`reglePlonge`, `ateliers.js`). Des équipes qui ne lavent
+pas de la même façon (une sauvegarde d'avant) : la liste dit « les deux : à
+choisir » ; le point de « Contrôles » reste le même, son bouton mène à cette
+ligne. La fiche d'une équipe de plonge dit « Lavage : par vol · se règle
+dans la fiche du service → » (seconde vue liée, règle 3).
+
+**(e) Les mots.** Les heures propres d'une commande : « h sur la journée »
+(l'aria-label ne change pas). « Emporte du matériel propre (trolleys,
+porcelaine) » reste ; derrière le « ? », ce que fait le calcul : « Avant
+chaque lot, l'équipe prend le matériel propre qu'il lui faut ; s'il en
+manque, elle attend que la plonge en lave. » « Ce service… » se lit en
+entier, son choix compris, à 1 366 × 768 et à 1 920 × 1 080 : la liste prend
+la largeur de son choix le plus long et passe à la ligne faute de place.
+Le champ « Repas prêts combien de minutes avant le départ ? » a ce nom pour
+les lecteurs d'écran, « (en minutes) » au bout. La règle « ⚡ » propose la
+compagnie qui a le plus de vols ce jour-là, au lieu d'un code écrit en dur
+(`v2/ateliers.js` ne change pas).
+
+**(f) Les documents.** `decisions.md` : une ligne par décision, (a) à (d),
+et une pour les réglages du dessin d'« En direct » (« Part de surface »,
+« partage la zone de », « Des rayonnages dans sa zone », « Poste de travail,
+dans la vue en direct »), qui restent où ils sont, tels quels, en attendant
+la vue en relief.
+
+Code : `fiche-equipe.js` (nouveau), `services-page.js`,
+`services-page.css`, `ateliers.js`, `controles-page.js`, `index.html`.
+Contrôlé par `tests/fiche-equipe.test.cjs`, `tests/fiche-equipe-browser.cjs`,
+`tests/lavage-service-browser.cjs`, `tests/fiches-mots-browser.cjs` et
+`tests/fiches-budget-browser.cjs` (nouveaux), et par les tests d'avant qui
+passent par ces champs (`tests/nav.cjs`, `services-page-browser`,
+`calage-browser`, `plonge-vol-browser`, `plonge-equipes-browser`,
+`jouent-browser`, `defilement-browser`, `dernieres-pages-charte-browser`).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

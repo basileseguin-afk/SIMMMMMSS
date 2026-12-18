@@ -5,6 +5,56 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-18 — Prompt 58 : évolution 49, la fiche d'une équipe et la fiche d'un service allégées
+
+L'audit des champs, sur la maquette validée par le chef de projet : les deux
+fiches de « Services et équipes » s'allègent sans perdre un réglage utile.
+Aucun calcul ne change : le résultat du jour et la période des deux unités
+fictives restent ceux de la base, à l'octet. Le format de sauvegarde ne
+change pas (aucune clé ne disparaît ni ne change de nom) ; une sauvegarde
+d'avant agit comme avant. `moteur/`, `v2/` et les jumeaux ne changent pas.
+
+- **(a) Un champ d'exception ne se montre qu'au besoin** (`fiche-equipe.js`,
+  nouveau ; `services-page.js`, `services-page.css`) : la présence, les
+  pauses et l'ordre des lots d'une équipe ne se montrent que si elle a sa
+  propre valeur ; sinon « Différent des Réglages pour cette équipe : + sa
+  présence · + ses pauses · + l'ordre de ses lots ». Un lien montre le champ
+  sans rien changer, jusqu'à la fin de la visite ; « revenir aux Réglages »
+  efface la valeur propre, notification avec « Annuler ». Tests :
+  `fiche-equipe.test`, `fiche-equipe-browser` (nouveaux), `services-page-browser`,
+  `dernieres-pages-charte-browser`, `nav.cjs`.
+- **(b) Les champs du banc d'essai** (`fiche-equipe.js`, `services-page.js`,
+  `ateliers.js`) : la présence au contrat d'une équipe et celle de
+  l'encadrement ne se montrent que si la sauvegarde leur donne une valeur,
+  avec « revenir aux Réglages » ; la présence de l'encadrement sans valeur
+  propre : « Leur présence : comme les équipes · 8 h · changer ». Tests :
+  `fiche-equipe-browser`, `calage-browser`, `defilement-browser`.
+- **(c) Un nombre de personnes, une ligne** (`fiche-equipe.js`,
+  `services-page.js`, `services-page.css`) : « Personnes », la liste
+  d'« Effectif » (mêmes choix, mêmes clés) et le nombre à côté, un champ
+  s'il est saisi, « calculé » sans cadre s'il est calculé ; l'aide d'« Effectif
+  de ses équipes », « Postes de travail », « Minimum pour tourner »,
+  « Personnes sur la journée », une phrase chacun. Tests : `fiche-equipe-browser`.
+- **(d) Le lavage se règle dans la fiche du service** (`ateliers.js`,
+  `services-page.js`, `controles-page.js`, `fiche-equipe.js`) : « Comment se
+  compte le lavage ? », onglet « Équipes » du service de lavage, écrit
+  `parVol` dans chaque équipe de lavage en un geste ; une sauvegarde
+  mélangée : « les deux : à choisir », et le bouton du point de « Contrôles »
+  y mène ; la fiche d'une équipe de plonge : « Lavage : par vol · se règle
+  dans la fiche du service → ». Tests : `lavage-service-browser` (nouveau),
+  `plonge-vol-browser`, `plonge-equipes-browser`, `jouent-browser`,
+  `captures-evolution-19-browser`.
+- **(e) Les mots** (`ateliers.js`, `fiche-equipe.js`, `services-page.css`,
+  `index.html`) : « h sur la journée » ; l'aide d'« Emporte du matériel
+  propre » ; « Ce service… » se lit en entier ; l'aria-label « Repas prêts
+  combien de minutes avant le départ ? (en minutes) » ; « ⚡ » propose la
+  compagnie qui a le plus de vols ce jour-là. Tests : `fiches-mots-browser`,
+  `fiches-budget-browser` (nouveaux), `fiche-equipe.test`.
+- **(f) Documents** : `decisions.md` (cinq lignes), `CAHIER_DES_CHARGES.md`
+  (évolution 49), `README.md`.
+
+---
+
 ## 2026-12-17 — Prompt 57 : évolution 48, les petits restes
 
 Ce que les RAPPORTS 46c et 56.1 ont laissé, et les réponses du maître
