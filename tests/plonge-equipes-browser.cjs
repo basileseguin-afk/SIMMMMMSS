@@ -124,11 +124,12 @@ const VolsExemple=require('./vols-exemple.cjs');
    assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(x=>x.id===id).debut,a.id),'05:30',V+'« 0530 » donne 05:30');
    await nav.service(page,'plonge');
    assert.match(await page.locator(F).innerText(),/05:30 → 13:30/);
-   await nav.equipe(page,'pl-apm');
-   // Le mode de lavage vaut pour toute la plonge ; « Annuler » le défait pour les deux.
-   await page.locator(`[data-at="pl-apm"] [data-at-champ="plonge-mode"]`).selectOption('debit');await attendre();
+   // Le mode de lavage vaut pour toute la plonge ; « Annuler » le défait pour les deux. (Évolution 49 d : il se règle
+   // dans la fiche du service, sur une ligne.)
+   await nav.lavage(page,'pl-apm','debit');await attendre();
    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(x=>x.service==='plonge').map(x=>!!x.parVol)),[false,false],V+'les deux équipes passent au débit');
-   assert.match(await texte(page.locator('#notifs .notif .notif-texte').last()),/Les 2 équipes de la plonge lavent maintenant au débit/);
+   // (v1 : la notification de la ligne du service ; v2, gelée : celle du champ de l'équipe.)
+   assert.match(await texte(page.locator('#notifs .notif .notif-texte').last()),/^(« [^»]+ » : ses 2 équipes|Les 2 équipes de la plonge) lavent maintenant au débit/);
    await page.locator('#notifs .notif-annuler').last().click();await attendre();
    assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.ateliers.filter(x=>x.service==='plonge').map(x=>[!!x.parVol,x.durees])),[[true,{'*':30,AF:40}],[true,{'*':30,AF:40}]],V+'Annuler rend la façon de laver et les temps');
    // Annuler deux fois (l'heure, puis l'ajout) : la plonge retrouve sa seule équipe.

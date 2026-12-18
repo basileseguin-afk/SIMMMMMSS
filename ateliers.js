@@ -1250,6 +1250,32 @@
     serviceLave(service) { return this.state.ateliers.some(x => x.service === service && x.type === 'lavage'); }
     /** Les équipes aux tunnels d'une même plonge, celle-ci comprise (15/10). */
     equipesDePlonge(a) { return this.state.ateliers.filter(x => x.service === a.service && x.type === 'lavage'); }
+    /** Comment se compte le lavage, pour ces équipes d'une plonge : par vol (`vol`) ou au débit — la clé `parVol` de chacune. */
+    lavagePar(equipes, v) {
+      for (const x of equipes) {
+        if (v === 'vol') { x.parVol = true; if (!x.durees || !Object.keys(x.durees).length) x.durees = { [P.TOUTES]: 30 }; }
+        // Au débit, les durées par compagnie ne jouent plus : elles restent, pour le jour où la plonge relave par vol (évolution 19 b).
+        else delete x.parVol;
+      }
+    }
+    /** Comment lave la plonge du service `service` : 'vol', 'debit', 'mixte' (ses équipes ne lavent pas de la même façon), ou null. */
+    lavageDuService(service) {
+      const eq = this.state.ateliers.filter(x => x.service === service && x.type === 'lavage');
+      if (!eq.length) return null;
+      const vol = eq.filter(x => x.parVol).length;
+      return vol === eq.length ? 'vol' : vol ? 'mixte' : 'debit';
+    }
+    /**
+     * « Comment se compte le lavage ? », dans la fiche du service (évolution 49 d) : la même clé (`parVol`) dans chaque
+     * équipe de lavage du service, en un seul geste, qui s'annule.
+     */
+    reglePlonge(service, v) {
+      const de = () => this.state.ateliers.filter(x => x.service === service && x.type === 'lavage'), n = de().length;
+      if (!n || (v !== 'vol' && v !== 'debit')) return false;
+      const nom = (this.a.services().find(x => x.id === service) || {}).nom || service;
+      return this.changer(() => this.lavagePar(de(), v),
+        '« ' + nom + ' » : ' + (n > 1 ? 'ses ' + n + ' équipes lavent' : 'son équipe lave') + ' maintenant ' + (v === 'vol' ? 'par vol' : 'au débit') + '.');
+    }
     /* Plusieurs équipes se relaient à la plonge (15/10) : ce qu'elles partagent. */
     notePlongeRelais(a) {
       const autres = this.equipesDePlonge(a).filter(x => x !== a);
@@ -1952,13 +1978,7 @@
           }
           // La plonge : par vol, ou par débit. Elle lave d'une seule façon : ses
           // équipes changent ensemble (15/10), sinon le même matériel serait lavé deux fois.
-          case 'plonge-mode':
-            for (const x of this.equipesDePlonge(a)) {
-              if (v === 'vol') { x.parVol = true; if (!x.durees || !Object.keys(x.durees).length) x.durees = { [P.TOUTES]: 30 }; }
-              // Au débit, les durées par compagnie ne jouent plus : elles restent, pour le jour où la plonge relave par vol (évolution 19 b).
-              else delete x.parVol;
-            }
-            break;
+          case 'plonge-mode': this.lavagePar(this.equipesDePlonge(a), v); break;
           // Une compagnie absente des vols du jour : sa ligne, au temps de toutes.
           case 'cie-nouvelle': {
             const cie = String(v).trim().toUpperCase().slice(0, 40); if (!cie) break;

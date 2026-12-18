@@ -69,6 +69,8 @@
     if (p.compagnie && p.page === 'mu-commandes') return { page: 'mu-commandes', compagnie: p.compagnie };
     // Un service sans temps par vol : la section de ses temps — et le champ de la commande, quand le point la nomme.
     if (SANS_TEMPS.has(p.code) && p.service) return { page: 'mu-services', service: p.service, lieu: 'temps', ...((p.classes || []).length ? { commande: p.classes[0] } : {}) };
+    // Une plonge qui lave de deux façons (évolution 49 d) : « Comment se compte le lavage ? », dans la fiche de son service.
+    if (p.code === 'plonge-mixte' && p.service) return { page: 'mu-services', service: p.service, lieu: 'lavage' };
     // Un point d'une équipe : sa fiche — sur la case de la commande cochée hors de son chemin, ou sur le champ en cause.
     if (p.equipe) return { page: 'mu-services', equipe: p.equipe, ...(p.service ? { service: p.service } : {}),
       ...(p.code === 'hors-parcours' && (p.classes || []).length ? { commande: p.classes[0] } : {}), ...(CHAMPS[p.code] ? { champ: CHAMPS[p.code] } : {}) };
@@ -441,7 +443,7 @@
       if (d.page === 'mu-services' && d.equipe && this.ouvrirEquipe && this.etat.ateliers.some(a => a.id === d.equipe))
         return void (this.viser ? this.viser({ genre: d.commande ? 'cocher' : 'equipe', equipe: d.equipe, commande: d.commande, champ: d.champ }) : this.ouvrirEquipe(d.equipe));
       if (d.page === 'mu-services' && d.service) {
-        if (this.viser && d.lieu !== 'supprimes') return void this.viser({ genre: d.lieu === 'temps' ? 'temps' : 'service', service: d.service, commande: d.commande });
+        if (this.viser && d.lieu !== 'supprimes') return void this.viser({ genre: d.lieu === 'temps' || d.lieu === 'lavage' ? d.lieu : 'service', service: d.service, commande: d.commande });
         this.ouvrir(d.service); if (d.lieu && this.allerA) this.allerA(d.lieu); return;
       }
       if (this.a.aller) this.a.aller(d.page, d.lieu || LIEUX[d.page]); else this.a.page(d.page);

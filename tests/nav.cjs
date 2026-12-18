@@ -178,6 +178,17 @@ async function reglagesEquipe(page, id) {
   await page.waitForTimeout(150);
   return `#at-liste [data-at="${id}"]`;
 }
+/* « Comment se compte le lavage ? », comme à la main, pour la plonge de l'équipe `id` (« vol », « debit »). Version 1
+ * (évolution 49 d) : la ligne de la fiche de son service, onglet « Équipes » — la page reste sur cette fiche ; version 2 :
+ * le choix de la fiche de l'équipe. */
+async function lavage(page, id, v) {
+  const svc = await page.evaluate(i => (Sim.ateliers.state.ateliers.find(a => a.id === i) || {}).service, id);
+  if (await v1(page)) {
+    await service(page, svc); await section(page, 'equipes');
+    await page.locator('#mu-services .se-fiche [data-se-lavage]').selectOption(v);
+  } else await page.locator(`[data-at="${id}"] [data-at-champ="plonge-mode"]`).first().selectOption(v);
+  await page.waitForTimeout(300);
+}
 /* Une équipe de plus dans un service, comme à la main. Version 1 : « Ajouter une équipe », dans la fiche du service — sa
  * fiche s'ouvre. Version 2 : le même bouton, dans la fiche du service. Rend l'identifiant de l'équipe née. */
 async function ajouterEquipe(page, id) {
@@ -483,4 +494,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, lavage, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

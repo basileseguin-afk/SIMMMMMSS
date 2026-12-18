@@ -19,7 +19,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   const fiche=page.locator('#mu-services [data-at="pl"]');
 
   // 1. Par vol : le débit en u/h disparaît, une ligne par compagnie des vols revenus.
-  await fiche.locator('[data-at-champ=plonge-mode]').selectOption('vol');await attendre();
+  // (Évolution 49 d : « Comment se compte le lavage ? » se règle dans la fiche du service.)
+  await nav.lavage(page,'pl','vol');await nav.reglagesEquipe(page,'pl');await attendre();
   assert.deepEqual(await page.evaluate(()=>{const a=Sim.ateliers.state.ateliers.find(x=>x.id==='pl');return [a.parVol,a.durees];}),[true,{'*':30}]);
   assert.equal(await fiche.locator('[data-at-champ=tunnel-debit]').count(),0,'plus de débit en u/h');
   const ciesRet=await page.evaluate(()=>[...new Set(Sim.ateliers.a.vols().filter(v=>v.sens==='RET').map(v=>v.cie))].sort());
@@ -70,7 +71,7 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 4. Retour au débit : l'ancien réglage revient.
   await nav.reglagesEquipe(page,'pl');await attendre();
-  await fiche.locator('[data-at-champ=plonge-mode]').selectOption('debit');await attendre();
+  await nav.lavage(page,'pl','debit');await nav.reglagesEquipe(page,'pl');await attendre();
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.find(x=>x.id==='pl').parVol),undefined);
   assert.equal(await fiche.locator('[data-at-champ=tunnel-debit]').count(),5);
 

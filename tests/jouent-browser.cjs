@@ -84,7 +84,8 @@ function sauvegarde(){
   assert.deepEqual(l.lignes.map(x=>[x[0],x[1],x[3]]),[['Débit de « T1 »','300 u/h',true],['Débit de « T2 »','300 u/h',true],['Débit maximum de l’ensemble','400 u/h',true]]);
   for(const x of l.lignes)assert.equal(x[2],'La plonge lave par vol : un tunnel lave un vol en un temps donné, compagnie par compagnie ; son débit ne compte pas.');
   // Au débit : les débits et le plafond reviennent, avec leurs valeurs ; les durées par compagnie et la vitesse ne jouent plus.
-  await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('debit');await attendre();
+  // (Évolution 49 d : « Comment se compte le lavage ? » se règle dans la fiche du service : `nav.lavage`.)
+  await nav.lavage(page,'pl1','debit');await attendre();
   fiche=await ouvrir('pl1');
   assert.equal(await visible(fiche,'tunnel-debit'),2,'au débit : un débit par tunnel');
   assert.equal(await fiche.locator('[data-at-champ="plafond"]').inputValue(),'400','au débit : le plafond, sa valeur gardée');
@@ -94,7 +95,7 @@ function sauvegarde(){
   assert.deepEqual(l.lignes.map(x=>[x[0],x[1]]),[['Temps pour laver un vol, par compagnie','toutes compagnies : 30 min ; NORD : 45 min'],['Vitesse de « T2 »','× 1,5']]);
   for(const x of l.lignes)assert.equal(x[2],'La plonge lave au débit : ce sont les débits des tunnels et le plafond de l’ensemble qui comptent.');
   // Retour par vol : les durées reviennent telles quelles.
-  await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('vol');await attendre();
+  await nav.lavage(page,'pl1','vol');await attendre();
   assert.deepEqual((await equipe('pl1')).durees,{'*':30,NORD:45},'les durées par compagnie n’ont pas bougé');
   assert.equal((await equipe('pl1')).plafond,400);
 
@@ -286,9 +287,9 @@ function sauvegarde(){
   assert.deepEqual(await masquees(),avant,'restaurées telles quelles');
   fiche=await ouvrir('pl1');
   assert.equal((await ligne(fiche)).titre,'3 réglages ne jouent pas ici');
-  await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('debit');await attendre();
+  await nav.lavage(page,'pl1','debit');await attendre();
   assert.equal(await (await ouvrir('pl1')).locator('[data-at-champ="plafond"]').inputValue(),'400','le plafond rejoue, avec sa valeur');
-  await (await ouvrir('pl1')).locator('[data-at-champ="plonge-mode"]').selectOption('vol');await attendre();
+  await nav.lavage(page,'pl1','vol');await attendre();
 
   // 9. Ni par Excel : « Équipes et chemins » exporté puis réimporté, la valeur masquée est toujours là, dans les deux sens.
   const plonge=async()=>{const a=await equipe('pl1');return {parVol:!!a.parVol,plafond:a.plafond,debits:a.tunnels.map(t=>t.debit),vitesses:a.tunnels.map(t=>t.vitesse||1),durees:a.durees};};
@@ -309,7 +310,7 @@ function sauvegarde(){
   assert.deepEqual(await plonge(),parVol,'par vol : rien ne se perd par Excel');
   assert.doesNotMatch(statut,/hors classeur/,'le classeur porte tout : rien à reprendre de la page');
   //    Au débit : les durées par compagnie ne jouent pas, et le classeur ne les porte pas — l'import garde celles de la page.
-  await (await ouvrir('pl1')).locator('[data-at-champ="plonge-mode"]').selectOption('debit');await attendre();
+  await nav.lavage(page,'pl1','debit');await attendre();
   const auDebit=await plonge();
   assert.deepEqual(auDebit,{...parVol,parVol:false},'au débit, les durées sont gardées dans la page');
   statut=await parExcel('au-debit.xlsx');
@@ -321,7 +322,7 @@ function sauvegarde(){
   l=await ligne(fiche);
   assert.deepEqual(l.lignes.map(x=>[x[0],x[1]]),[['Temps pour laver un vol, par compagnie','toutes compagnies : 30 min ; NORD : 45 min'],['Vitesse de « T2 »','× 1,5']],'la ligne les montre toujours');
   //    Et elles rejouent : repassée par vol, la plonge retrouve ses durées.
-  await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('vol');await attendre();
+  await nav.lavage(page,'pl1','vol');await attendre();
   assert.deepEqual(await plonge(),parVol);
 
   assert.deepEqual(errors,[],errors.join(' | '));

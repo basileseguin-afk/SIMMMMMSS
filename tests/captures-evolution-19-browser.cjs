@@ -86,12 +86,16 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
       const sel=`#mu-services .se-equipe > article[data-at="${id}"]`;
       await page.waitForSelector(sel+' > .nj-hote details.nj',{state:'attached'});
       // On cadre sur « Comment se compte le lavage ? » : le choix, les tunnels, les durées, puis la ligne discrète.
-      await page.locator(sel+' [data-at-champ="plonge-mode"]').first().evaluate(e=>{const z=e.closest('.view,#view-ateliers')||document.scrollingElement;
+      // (Évolution 49 d : le choix se règle dans la fiche du service ; celle de l'équipe le dit, sur une ligne.)
+      await page.locator(sel+' .se-lavage-renvoi').first().evaluate(e=>{const z=e.closest('.view,#view-ateliers')||document.scrollingElement;
         e.scrollIntoView({block:'start'});for(let p=e.parentElement;p;p=p.parentElement)if(p.scrollTop>0){p.scrollTop=Math.max(0,p.scrollTop-90);break;}});
       return page.locator(sel).first();};
     /** Un champ de la fiche (hors de la ligne discrète) est à l'écran. */
     const champALEcran=(fiche,champ)=>fiche.locator(`[data-at-champ="${champ}"]`).evaluateAll(es=>es.some(e=>{if(e.closest('.nj-hote')||e.offsetParent===null)return false;
       const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+    /** « Lavage : par vol · se règle dans la fiche du service → » est à l'écran, avec sa façon (évolution 49 d). */
+    const renvoiALEcran=(fiche,facon)=>fiche.locator('.se-lavage-renvoi').evaluateAll((es,f)=>es.some(e=>{const r=e.getBoundingClientRect();
+      return e.offsetParent!==null&&r.top>=0&&r.bottom<=innerHeight&&e.textContent.includes('Lavage : '+f);}),facon);
     const visibles=(fiche,champ)=>fiche.locator(`[data-at-champ="${champ}"]`).evaluateAll(es=>es.filter(e=>!e.closest('.nj-hote')&&e.offsetParent!==null).length);
     // (PROMPT 45c d : dans « Services et équipes », la ligne ne se déplie plus : « n réglages ne jouent pas ici. »)
     const ligne=async fiche=>{const p=fiche.locator(':scope > .nj-hote > .nj-ligne');
@@ -102,17 +106,17 @@ const AVIS=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state,repas=Sim.a
     assert.ok(await visibles(fiche,'duree')>0,V+'par vol : ses durées par compagnie');
     assert.deepEqual([await visibles(fiche,'tunnel-debit'),await visibles(fiche,'plafond')],[0,0],V+'par vol : ni débit de tunnel ni plafond');
     assert.match(await ligne(fiche),/^\d+ réglages? ne jouen?t pas ici$/,V+'la ligne discrète, sous la fiche');
-    assert.ok(await champALEcran(fiche,'plonge-mode')&&await champALEcran(fiche,'duree'),V+'le choix « par vol » et les durées par compagnie sont à l’écran');
+    assert.ok(await renvoiALEcran(fiche,'par vol')&&await champALEcran(fiche,'duree'),V+'« Lavage : par vol » et les durées par compagnie sont à l’écran');
     await capturer('plonge-par-vol');
-    await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('debit');
+    await nav.lavage(page,'pl1','debit');
     await page.waitForFunction(()=>!Sim.ateliers.state.ateliers.find(a=>a.id==='pl1').parVol);
     fiche=await ouvrir('pl1');
     assert.ok(await visibles(fiche,'tunnel-debit')>0,V+'au débit : le débit de chaque tunnel');
     assert.equal(await visibles(fiche,'duree'),0,V+'au débit : plus de durée par compagnie');
     assert.match(await ligne(fiche),/^\d+ réglages? ne jouen?t pas ici$/,V+'la ligne discrète, sous la fiche');
-    assert.ok(await champALEcran(fiche,'plonge-mode')&&await champALEcran(fiche,'tunnel-debit'),V+'le choix « au débit » et le débit des tunnels sont à l’écran');
+    assert.ok(await renvoiALEcran(fiche,'par débit')&&await champALEcran(fiche,'tunnel-debit'),V+'« Lavage : par débit » et le débit des tunnels sont à l’écran');
     await capturer('plonge-au-debit');
-    await fiche.locator('[data-at-champ="plonge-mode"]').selectOption('vol');
+    await nav.lavage(page,'pl1','vol');
     await page.waitForFunction(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='pl1').parVol===true);
 
     /* ---- les temps par vol ---------------------------------------------------------------------------- */

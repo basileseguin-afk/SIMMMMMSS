@@ -412,13 +412,15 @@
       } else {
         const service = c.service && this.a.services().some(x => x.id === c.service) ? c.service : this.choisi;
         this.equipeOuverte = null; this.panneau = null;
-        // L'onglet qui porte l'endroit (PROMPT 45c c) : « Temps par vol » pour un temps, « Équipes » pour une équipe à ajouter.
-        if (c.genre === 'temps' || c.genre === 'ajouter') this.onglet = c.genre === 'temps' ? 'temps' : 'equipes';
+        // L'onglet qui porte l'endroit (PROMPT 45c c) : « Temps par vol » pour un temps, « Équipes » pour une équipe à ajouter
+        // ou pour « Comment se compte le lavage ? » (évolution 49 d).
+        if (c.genre === 'temps' || c.genre === 'ajouter' || c.genre === 'lavage') this.onglet = c.genre === 'temps' ? 'temps' : 'equipes';
         if (service !== this.choisi || this.page() !== 'mu-services') super.ouvrir(service);
         this.rendreServices();
         const f = box.querySelector('.se-fiche'); if (!f) return null;
         el = c.genre === 'temps' ? this.champDuTemps(f, c)
           : c.genre === 'ajouter' ? f.querySelector('[data-mu-section="equipes"] [data-mu-action="equipe"]')
+          : c.genre === 'lavage' ? f.querySelector('[data-se-lavage]')
           : f.querySelector('.se-afaire button') || f.querySelector('[data-se-onglet="equipes"]');
       }
       if (!el) return null;
@@ -632,7 +634,7 @@
           <thead><tr><th scope="col">Équipe</th><th scope="col">Début</th><th scope="col">Jour</th><th scope="col">Personnes</th><th scope="col">Ce qu’elle prépare</th></tr></thead>
           <tbody>${lignes}</tbody></table></div>` : '<p class="mini-note mu-vide">Aucune équipe pour l’instant.</p>';
       if (lignes) aide.push({ titre: 'Ses équipes', html: 'Cliquez une équipe pour ouvrir sa fiche : tous ses réglages, et ce qu’elle prépare.' });
-      const effectif = this.ligneEffectif(s, nature, tous('[data-mu-section="nature"] .mu-effectif'), aide);
+      const effectif = this.ligneEffectif(s, nature, tous('[data-mu-section="nature"] .mu-effectif'), aide) + this.ligneLavage(s, aide);
       // La plonge lave ce qui revient : la boucle du matériel et les retours se règlent avec la simulation.
       const renvoi = nature === 'lavage' ? `<p class="se-vers at-materiel-renvoi"><a href="#" class="lien-discret" data-page="rg-simulation">Boucle du matériel et retours : Réglages →</a></p>` : '';
       if (renvoi) aide.push({ titre: 'La plonge', html: 'La boucle du matériel et les retours des vols à la plonge se règlent dans « Réglages de la simulation ».' });
@@ -701,6 +703,23 @@
       // La page n'est plus ce que dit son dernier HTML posé : le prochain rendu la repose en entier (`poser`).
       const box = root.document.getElementById('mu-services'); if (box) box._html = null;
       if (typeof root.majPageAide === 'function') root.majPageAide();
+    }
+
+    /**
+     * « Comment se compte le lavage ? » (évolution 49 d), sur une ligne comme « Effectif de ses équipes » : le choix vaut
+     * pour toutes les équipes de lavage du service (`reglePlonge`, la même clé `parVol` dans chacune, un seul geste). Des
+     * équipes qui ne lavent pas de la même façon (une sauvegarde d'avant) : « les deux : à choisir ».
+     */
+    ligneLavage(s, aide) {
+      const v = this.at.lavageDuService ? this.at.lavageDuService(s.id) : null;
+      if (!v) return '';
+      aide.push({ titre: 'Comment se compte le lavage ?', html: 'Le choix vaut pour toutes les équipes de lavage du service. '
+        + '<b>Par vol</b> : un tunnel lave un vol en tant de minutes. <b>Par débit</b> : tant d’unités de matériel par heure.'
+        + (v === 'mixte' ? ' Ses équipes ne lavent pas de la même façon : le même matériel serait lavé deux fois ; choisissez.' : '') });
+      const opt = (k, t) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`;
+      return `<p class="se-effectif se-lavage"><label>Comment se compte le lavage ? <select data-se-lavage="${esc(s.id)}">${
+        v === 'mixte' ? '<option value="" selected disabled>les deux : à choisir</option>' : ''}${
+        opt('vol', 'Par vol : un tunnel lave un vol en tant de minutes')}${opt('debit', 'Par débit : unités de matériel par heure')}</select></label></p>`;
     }
 
     /**
@@ -976,8 +995,10 @@
         // Un chemin à reprendre, dans l'encart « Lié au handling » (correction 23 e) : il s'ouvre dans « Chemins », ce service choisi.
         const arm = e.target.closest && e.target.closest('#mu-services [data-mu-arm-chemin]');
         if (arm) return void this.ouvrirFlux(arm.dataset.muArmChemin, arm.dataset.service);
-        const t = e.target.closest && e.target.closest('#mu-services [data-se-viser], #mu-services [data-se-equipe], #mu-services [data-se-retour], #mu-services [data-se-panneau], #mu-services [data-se-resultats], #mu-services [data-fo-ouvrir]');
+        const t = e.target.closest && e.target.closest('#mu-services [data-se-viser], #mu-services [data-se-equipe], #mu-services [data-se-retour], #mu-services [data-se-panneau], #mu-services [data-se-resultats], #mu-services [data-fo-ouvrir], #mu-services [data-se-lavage-service]');
         if (!t) return;
+        // La fiche d'une équipe de plonge : « se règle dans la fiche du service → » (évolution 49 d), sur la ligne du lavage.
+        if (t.dataset.seLavageService) return void this.viser({ genre: 'lavage', service: t.dataset.seLavageService });
         // Une ligne de l'encart « à compléter » (correction 23 c) : l'endroit exact, en évidence, le clavier dessus.
         if (t.dataset.seViser) return void this.viser({ genre: t.dataset.seViser, service: this.choisi, equipe: t.dataset.seEquipe, commande: t.dataset.seCommande, compagnie: t.dataset.seCompagnie });
         // La fiche d'un fournisseur : « Régler dans la fiche d'une commande » (évolution 33 ; avant, « Chemins › Fournisseurs »).
@@ -994,6 +1015,9 @@
       d.addEventListener('change', e => {
         const el = e.target.closest && e.target.closest('#mu-services [data-se-effectif]');
         if (el) this.choisirEffectif(el.dataset.seEffectif, el.value);
+        // « Comment se compte le lavage ? » (évolution 49 d) : toutes les équipes de lavage du service, un seul geste.
+        const lv = e.target.closest && e.target.closest('#mu-services [data-se-lavage]');
+        if (lv && this.at.reglePlonge && lv.value) { const svc = lv.dataset.seLavage, v = lv.value; setTimeout(() => this.at.reglePlonge(svc, v), 0); }
         const sh = e.target.closest && e.target.closest('#mu-services [data-sh-champ]');
         if (sh && root.OrlyFicheRobot) root.OrlyFicheRobot.regler(this.at, sh, this.at.resultat);
       });

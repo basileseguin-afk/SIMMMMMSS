@@ -231,3 +231,5 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .at-champs > .se-personnes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-content:start;align-items:center}
 #mu-services .se-equipe .at-champs > .se-personnes .se-personnes-titre{grid-column:1/-1}
 #mu-services .se-equipe .at-champs > .se-personnes select{max-width:none;width:100%}
+/* Évolution 49 (d) : « Comment se compte le lavage ? » dans la fiche du service ; la ligne qui y renvoie, dans celle d'une équipe. */
+#mu-services .se-equipe .se-lavage-renvoi{margin:4px 14px 8px;font-size:var(--ds-t-12);color:var(--ds-texte-2)}

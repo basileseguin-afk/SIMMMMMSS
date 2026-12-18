@@ -20,6 +20,8 @@
  *  (c) « Effectif » (sa liste) et « Personnes » (son nombre) font une ligne,
  *      « Personnes » : la liste, les mêmes choix et les mêmes clés ; à côté,
  *      le nombre — un champ s'il est saisi, « calculé » sans cadre sinon.
+ *  (d) « Comment se compte le lavage ? » se règle dans la fiche du service ;
+ *      celle d'une équipe de plonge le dit, en une ligne, avec un lien.
  *  Rien ne se réécrit : les champs sont ceux de la fiche d'avant (ateliers.js),
  *  ôtés ou montrés avec leurs attributs ; les mêmes gestes écrivent les mêmes clés. Les
  *  fonctions sans navigateur se testent sous Node.
@@ -294,6 +296,22 @@
   }
 
   /**
+   * (d) Une équipe de plonge : « Comment se compte le lavage ? » se règle dans la fiche de son service (une seconde vue
+   * liée, règle 3). Sa fiche le dit en une ligne, avec sa façon à elle : « Lavage : par vol · se règle dans la fiche du
+   * service → ». Rend vrai si la ligne est posée.
+   */
+  function poserLavage(bloc, a) {
+    if (!a || a.type !== 'lavage') return false;
+    const p = porteur(bloc, 'plonge-mode'); if (!p) return false;
+    const l = bloc.ownerDocument.createElement('p');
+    l.className = 'se-lavage-renvoi';
+    l.innerHTML = 'Lavage : ' + (a.parVol ? 'par vol' : 'par débit') + ' · <a href="#" class="lien-discret" data-se-lavage-service="'
+      + esc(a.service) + '">se règle dans la fiche du service →</a>';
+    p.label.replaceWith(l);
+    return true;
+  }
+
+  /**
    * (c) Ce que règlent les champs qui restent à part, une phrase chacun, derrière le « ? » : « Minimum pour tourner »,
    * « Postes de travail » (une limite), « Personnes sur la journée » d'une mise à disposition ; (e) 2 « Emporte du
    * matériel propre ».
@@ -311,13 +329,14 @@
   /** Tout ranger ; rend l'état de (a). `o` : { ouverts, aide }. */
   function poser(bloc, a, o = {}) {
     if (!bloc || !a) return null;
+    poserLavage(bloc, a);
     poserPersonnes(bloc, a, o);
     aideDesChamps(bloc, a, o.aide || []);
     return poserExceptions(bloc, a, o);
   }
 
   const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
-    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes };
+    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes, poserLavage };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheEquipe = api;
 })(typeof window !== 'undefined' ? window : globalThis);
