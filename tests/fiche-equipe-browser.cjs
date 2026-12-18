@@ -16,6 +16,11 @@
  *   6. L'encadrement sans présence propre : « Leur présence : comme les équipes · 8 h · changer » ; « changer » montre
  *      le champ, à la présence des Réglages, sans rien changer. « revenir aux Réglages » efface (les clés d'avant) ;
  *      « Annuler » remet.
+ * Évolution 49 (c) — « Effectif » et « Personnes » font une ligne, « Personnes » :
+ *   7. Une ligne (la liste, puis le nombre, côte à côte), plus d'« Effectif » à part ; quatre cas sur « Cuisine froide
+ *      nuit » (un service calculé) : comme le service et calculé — « calculé », sans cadre ; constant et imposé — un champ.
+ *      La liste écrit `effectif` comme avant ; le nombre saisi écrit `personnes`. Une équipe hors tunnel (« Dotation ») : la
+ *      même ligne dans ses champs ; une plonge, sans cette liste, garde son champ « Personnes ».
  * Compagnies, vols, équipes et quantités fictifs. */
 const assert = require('node:assert/strict'), crypto = require('node:crypto'), path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -221,6 +226,58 @@ async function encadrementAuxReglages(page, general) {
   assert.equal((await equipeDe(page, 'cu1')).presenceContrat, 420, '« Annuler » la remet');
 }
 
+/** Dans la page : la ligne « Personnes » de la fiche affichée. */
+function lirePersonnes() {
+  const f = document.querySelector('#mu-services .se-fiche'), g = f.querySelector('.se-personnes');
+  if (!g) return null;
+  const sel = g.querySelector('select[data-at-champ="effectif"]'), n = g.querySelector('input[data-at-champ="personnes"]');
+  const c = g.querySelector('.se-personnes-calcule'), r = e => e.getBoundingClientRect();
+  const cadre = e => { const x = getComputedStyle(e); return parseFloat(x.borderTopWidth) > 0 && x.borderTopStyle !== 'none'; };
+  const nombre = n || c;
+  return { titre: g.querySelector('.se-personnes-titre').textContent.trim(), effectif: sel ? sel.value : null,
+    choix: sel ? [...sel.options].map(o => o.value) : [], nombre: n ? n.value : c ? c.textContent.trim() : null, champ: !!n,
+    calculeSansCadre: c ? !cadre(c) : null,
+    uneLigne: !!(sel && nombre) && Math.abs((r(sel).top + r(sel).bottom) / 2 - (r(nombre).top + r(nombre).bottom) / 2) < 8,
+    effectifsHors: [...f.querySelectorAll('[data-at-champ="effectif"]')].filter(e => !g.contains(e) && !e.closest('.se-shifts')).length,
+    labelEffectif: [...f.querySelectorAll('label')].some(l => /^\s*Effectif\b/.test(l.textContent) && !l.closest('.se-shifts')) };
+}
+
+/** 7. « Personnes », une ligne, quatre cas. */
+async function personnes(page) {
+  await nav.equipe(page, 'cu1');
+  let p = await page.evaluate(lirePersonnes);
+  assert.deepEqual([p.titre, p.effectif, p.nombre, p.champ, p.calculeSansCadre, p.uneLigne, p.effectifsHors, p.labelEffectif],
+    ['Personnes', '', 'calculé', false, true, true, 0, false], 'comme le service (calculé) : « calculé », sans cadre, sur la même ligne');
+  assert.deepEqual(p.choix, ['', 'calcule', 'impose', 'fixe'], 'les mêmes choix, les mêmes clés');
+  const choisir = async v => { await page.locator(`${FICHE} .se-personnes select[data-at-champ="effectif"]`).selectOption(v); await attendre(page, 250); return page.evaluate(lirePersonnes); };
+  p = await choisir('calcule');
+  assert.deepEqual([p.effectif, p.nombre, p.champ, p.uneLigne], ['calcule', 'calculé', false, true], 'calculé');
+  assert.equal((await equipeDe(page, 'cu1')).effectif, 'calcule');
+  p = await choisir('fixe');
+  assert.deepEqual([p.effectif, p.champ, p.uneLigne], ['fixe', true, true], 'constant : un champ');
+  assert.equal((await equipeDe(page, 'cu1')).effectif, 'fixe');
+  const n = page.locator(`${FICHE} .se-personnes input[data-at-champ="personnes"]`);
+  assert.equal(await n.getAttribute('aria-label'), 'Nombre de personnes');
+  await n.fill('5'); await n.press('Tab'); await attendre(page, 250);
+  assert.equal((await equipeDe(page, 'cu1')).personnes, 5, 'le nombre saisi garde sa clé : `personnes`');
+  p = await choisir('impose');
+  assert.deepEqual([p.effectif, p.champ, p.nombre, p.uneLigne], ['impose', true, '5', true], 'imposé : le champ, le nombre saisi');
+  p = await choisir('');
+  assert.deepEqual([p.effectif, p.nombre, p.champ], ['', 'calculé', false], 'comme le service, de nouveau');
+  assert.ok(!('effectif' in (await equipeDe(page, 'cu1'))), '« comme le service » retire la clé, comme avant');
+  // Un service constant (« Prépa ») : comme le service, un champ.
+  await nav.equipe(page, 'pr');
+  p = await page.evaluate(lirePersonnes);
+  assert.deepEqual([p.effectif, p.champ, p.nombre, p.uneLigne], ['', true, '3', true], 'comme le service (constant) : un champ');
+  // Une équipe hors tunnel : la même ligne, dans ses champs ; une plonge garde son champ.
+  await nav.equipe(page, 'do');
+  p = await page.evaluate(lirePersonnes);
+  assert.deepEqual([p.titre, p.effectif, p.nombre, p.uneLigne, p.effectifsHors], ['Personnes', 'calcule', 'calculé', true, 0]);
+  await nav.equipe(page, 'pl1');
+  assert.equal(await page.evaluate(lirePersonnes), null, 'la plonge n’a pas de liste « Effectif »');
+  assert.equal(await page.locator(`${FICHE} [data-at-champ="personnes"]`).count(), 1, 'elle garde son champ « Personnes »');
+}
+
 /** 3. Des pauses coupées ; un ordre choisi. */
 async function pausesEtOrdre(page) {
   await nav.equipe(page, 'pr');
@@ -257,6 +314,7 @@ async function pausesEtOrdre(page) {
     await sansException(page);
     await presencePropre(page);
     await sansContrat(page);
+    await personnes(page);
     assert.equal(await resultat(page), BASE_JOUR, 'après « revenir aux Réglages » puis « Annuler » : le résultat de la base');
     site.effacer();
     site = await F.charger(page, nav, URL_V1, { ...unite(), pageId: 'j-chiffres' });

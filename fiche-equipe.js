@@ -17,6 +17,9 @@
  *      l'efface ; de même pour l'encadrement d'un service, dont la présence
  *      suit la règle de (a) : sans valeur, « Leur présence : comme les
  *      équipes · 8 h · changer ». Le calcul lit les mêmes clés qu'avant.
+ *  (c) « Effectif » (sa liste) et « Personnes » (son nombre) font une ligne,
+ *      « Personnes » : la liste, les mêmes choix et les mêmes clés ; à côté,
+ *      le nombre — un champ s'il est saisi, « calculé » sans cadre sinon.
  *  Rien ne se réécrit : les champs sont ceux de la fiche d'avant (ateliers.js),
  *  ôtés ou montrés avec leurs attributs ; les mêmes gestes écrivent les mêmes clés. Les
  *  fonctions sans navigateur se testent sous Node.
@@ -250,14 +253,71 @@
     return e;
   }
 
+  /**
+   * (c) « Personnes », une ligne : la liste d'« Effectif » (les mêmes choix, les mêmes clés : `effectif`), puis le nombre
+   * — le champ `personnes` s'il est saisi (constant, imposé), « calculé », sans cadre, sinon (règle 14 ; le nombre calculé
+   * ne se dit pas ici, évolution 22 b). Une équipe sans cette liste (plonge, handling, mise à disposition) et un robot
+   * (« Ses shifts », fiche-robot.js) gardent leurs champs. Rend vrai si la ligne est posée.
+   */
+  function poserPersonnes(bloc, a, o = {}) {
+    if (!a || a.type === 'robot' || a.type === 'dispo') return false;
+    const d = bloc.ownerDocument, aide = o.aide || [];
+    const eff = porteur(bloc, 'effectif'), pers = porteur(bloc, 'personnes');
+    const calc = [...bloc.querySelectorAll('.at-pers-calc')].find(e => !e.closest('.se-shifts'));
+    if (!eff || !(pers || calc)) return false;
+    const avant = pers ? pers.label : calc, g = d.createElement('div');
+    const id = 'se-pers-' + String(a.id).replace(/[^\w-]/g, '_');
+    g.className = 'se-personnes' + (avant.classList.contains('mu-eq-pers') ? ' mu-eq-pers' : '');
+    g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', id);
+    g.innerHTML = `<span class="se-personnes-titre" id="${id}">Personnes</span>`;
+    // La liste de choix, telle quelle ; son nom lu dit ce qu'elle règle.
+    eff.el.setAttribute('aria-label', 'Personnes : comment se compte leur nombre');
+    if (eff.label.title) eff.el.title = eff.label.title;
+    g.appendChild(eff.el);
+    if (pers) {
+      pers.el.setAttribute('aria-label', 'Nombre de personnes');
+      g.appendChild(pers.el.closest('.champ-unite') || pers.el);
+    } else {
+      // Le nombre calculé, tel quel : « calculé » dans son `output` (un résultat, sans cadre ni fond).
+      const out = calc.querySelector('output'), t = d.createElement('span'), dit = calc.querySelector('small');
+      t.className = 'se-personnes-calcule at-pers-calc'; t.title = calc.title || '';
+      t.appendChild(out || Object.assign(d.createElement('output'), { textContent: 'calculé' }));
+      g.appendChild(t);
+      if (dit) aide.push({ titre: 'Personnes calculées', html: esc('Calculé ' + dit.textContent.trim().replace(/^calculé\s*·?\s*/, '') + '.') });
+    }
+    avant.before(g);
+    if (eff.label !== eff.el) eff.label.remove();
+    avant.remove();
+    aide.push({ titre: 'Personnes', html: 'Le service choisit pour ses équipes comment se compte leur nombre de personnes ; '
+      + 'cette équipe peut faire autrement : sa liste, à côté de son nombre.' });
+    return true;
+  }
+
+  /**
+   * (c) Ce que règlent les champs qui restent à part, une phrase chacun, derrière le « ? » : « Minimum pour tourner »,
+   * « Postes de travail » (une limite), « Personnes sur la journée » d'une mise à disposition ; (e) 2 « Emporte du
+   * matériel propre ».
+   */
+  function aideDesChamps(bloc, a, aide) {
+    const borne = a && (a.type === 'robot' || a.tapis === true);
+    if (bloc.querySelector('[data-at-champ="personnesMin"]')) aide.push({ titre: 'Minimum pour tourner', html: a && a.type === 'robot'
+      ? 'Sous ce nombre de personnes, le robot ne tourne pas.' : 'Sous ce nombre de personnes, renforts compris, la chaîne ne tourne pas.' });
+    if (bloc.querySelector('[data-at-champ="personnesMax"]')) aide.push({ titre: 'Postes de travail', html: borne
+      ? 'Une limite : l’effectif calculé et les renforts s’arrêtent là ; vide, aucune.' : 'Une limite : les renforts ne portent pas l’équipe au-delà ; vide, aucune.' });
+    if (bloc.querySelector('.at-pers-jour [data-at-champ="personnes"]')) aide.push({ titre: 'Personnes sur la journée',
+      html: 'Combien de personnes y travaillent en tout sur la journée, une présence chacune ; le calcul n’en dépend pas.' });
+  }
+
   /** Tout ranger ; rend l'état de (a). `o` : { ouverts, aide }. */
   function poser(bloc, a, o = {}) {
     if (!bloc || !a) return null;
+    poserPersonnes(bloc, a, o);
+    aideDesChamps(bloc, a, o.aide || []);
     return poserExceptions(bloc, a, o);
   }
 
   const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
-    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement };
+    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheEquipe = api;
 })(typeof window !== 'undefined' ? window : globalThis);

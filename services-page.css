@@ -219,3 +219,15 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-encadrement .se-exception{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 #mu-services .se-encadrement label{display:inline-flex;align-items:center;gap:8px}
 #mu-services .se-encadrement input{width:108px}
+/* Évolution 49 (c) : « Personnes », une ligne — la liste d'« Effectif », puis le nombre (un champ, ou « calculé » sans cadre). */
+#mu-services .se-equipe .se-personnes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .at-champs > .se-personnes{grid-column:span 2}
+#mu-services .se-equipe .se-personnes .se-personnes-titre{flex:0 0 100%}
+#mu-services .se-equipe .se-personnes select{width:auto;min-width:0;flex:1 1 14em;max-width:24em}
+#mu-services .se-equipe .se-personnes .champ-unite{flex:0 0 auto}
+#mu-services .se-equipe .se-personnes .champ-unite>input{width:6em}
+#mu-services .se-equipe .se-personnes .se-personnes-calcule{display:inline-flex;cursor:help}
+#mu-services .se-equipe .se-personnes .se-personnes-calcule output{min-height:34px}
+#mu-services .se-equipe .at-champs > .se-personnes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-content:start;align-items:center}
+#mu-services .se-equipe .at-champs > .se-personnes .se-personnes-titre{grid-column:1/-1}
+#mu-services .se-equipe .at-champs > .se-personnes select{max-width:none;width:100%}

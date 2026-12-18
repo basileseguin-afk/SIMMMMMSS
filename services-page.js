@@ -718,8 +718,10 @@
       const dits = [['Calculé', calcul]]
         .concat(parCie ? [] : [['Constant', 'ses équipes gardent le nombre de personnes saisi, quel que soit le nombre de vols.']])
         .concat([['Imposé (essai)', 'les heures par vol s’appliquent, mais à l’effectif saisi, sans le calculer : « et avec 2 personnes, ça tient ? »']]);
-      aide.push({ titre: 'Effectif de ses équipes', html: dits.map(([t, d]) => '<b>' + esc(t) + '</b> : ' + esc(d)).join('<br>')
-        + (parCie ? '' : '<br>Une équipe peut faire autrement : son choix « Effectif », dans sa fiche.') });
+      // Évolution 49 (c) : ce que règle la ligne, en une phrase ; puis chaque choix.
+      aide.push({ titre: 'Effectif de ses équipes', html: 'Le service choisit pour toutes ses équipes comment se compte leur nombre de personnes'
+        + (parCie ? '.' : ' ; une équipe peut faire autrement, dans sa fiche (« Personnes »).') + '<br>'
+        + dits.map(([t, d]) => '<b>' + esc(t) + '</b> : ' + esc(d)).join('<br>') });
       const options = parCie ? [['calcule', 'selon les vols de chaque compagnie'], ['impose', 'imposé (essai)']]
         : [['calcule', 'calculé, d’après ses temps par vol et les vols'], ['fixe', 'constant : le nombre de personnes saisi'], ['impose', 'imposé (essai)']];
       const v = !parCie && this.at.effectifConstant(s.id) ? 'fixe' : this.at.effectifImpose(s.id) ? 'impose' : 'calcule';
