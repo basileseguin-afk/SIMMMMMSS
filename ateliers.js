@@ -2000,8 +2000,11 @@
             break;
           }
           case 'presence': {
-            // Vider le champ, c'est revenir au réglage général.
-            const n = parseInt(v, 10);
+            // Vider le champ, c'est revenir au réglage général. « Durée d'une vacation », en 24 h/24 (évolution 50 b),
+            // s'écrit HH:MM : la même clé, en minutes.
+            const hm = /[:hH]/.test(String(v));
+            const n = hm ? minutesDePresence(String(v).trim()) : parseInt(v, 10);
+            if (hm && !Number.isFinite(n)) throw new Error('Une durée de vacation s’écrit HH:MM, de 00:30 à 24:00.');
             const suite = { ...a.regime }; delete suite.presence;
             if (Number.isFinite(n)) suite.presence = Math.max(30, n);
             a.regime = suite;

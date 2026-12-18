@@ -35,3 +35,23 @@ test('(a) où va chaque champ de l’équipe : le nom dans « Chargement » ; l�
   assert.equal(FH.placeDe('jour', true), null, 'le « Jour » grisé ne se montre plus');
   assert.match(FH.JOUR, /jour J des vols/);
 });
+
+test('(b) « Durée d’une vacation » : la ligne d’exception, avec la durée des Réglages en heures', () => {
+  assert.equal(FH.heures(450), '7 h 30');
+  assert.equal(FH.heures(480), '8 h');
+  assert.equal(FH.hhmm(450), '07:30');
+  assert.equal(FH.ligneDuree(480, true) + 'changer', 'Durée d’une vacation : 8 h, comme les Réglages · changer');
+  assert.equal(FH.ligneDuree(450, null), 'Durée d’une vacation : 7 h 30, celle des Réglages', 'sans pauses : sans lien');
+  assert.equal(FH.ligneDuree(NaN, true) + 'changer', 'Durée d’une vacation : celle des Réglages · changer');
+});
+
+test('(b) ce que fait une équipe sans pauses : une phrase par mode, qui finit par un point', () => {
+  for (const k of ['ordre', '24h']) {
+    const t = FH.SANS_PAUSES[k];
+    assert.match(t, /^Sans pauses, l’équipe n’a plus de fin de poste/);
+    assert.equal((t.match(/\. /g) || []).length, 0, 'une seule phrase');
+    assert.ok(t.endsWith('.'));
+  }
+  assert.match(FH.SANS_PAUSES.ordre, /sans créneau de chauffeurs, elle charge tous ses vols, même après sa présence/);
+  assert.match(FH.SANS_PAUSES['24h'], /chauffeurs calculés au plus juste gardent la durée et les pauses des Réglages/);
+});

@@ -22,6 +22,33 @@
   const MODES = Object.freeze([['ordre', 'dans l’ordre des départs'], ['24h', '24 h/24, en tournées']]);
   /** Le handling travaille le jour J des vols : le champ « Jour », grisé, ne disait que cela. */
   const JOUR = 'Le handling travaille le jour J des vols, jamais la veille.';
+  /**
+   * (b) Une équipe de handling sans pauses (`regime.actif === false`), d'après moteur/production.js : son poste n'a plus de
+   * fin (`finPresence`, `finPoste` : Infinity) ; sans créneau de chauffeurs, aucun vol n'est plus « hors poste » ; en
+   * 24 h/24, des chauffeurs calculés au plus juste prennent le régime des Réglages (`reglagesChauffeurs`). Une phrase.
+   */
+  const SANS_PAUSES = Object.freeze({
+    ordre: 'Sans pauses, l’équipe n’a plus de fin de poste : sans créneau de chauffeurs, elle charge tous ses vols, même après sa présence.',
+    '24h': 'Sans pauses, l’équipe n’a plus de fin de poste, et des chauffeurs calculés au plus juste gardent la durée et les pauses des Réglages.'
+  });
+  /** (b) Ce que fait « Durée d'une vacation », en 24 h/24 (`reglagesChauffeurs` : la présence du régime de l'équipe). */
+  const DUREE = 'En 24 h/24, la présence de l’équipe fait la durée de chaque vacation de chauffeurs calculée au plus juste ; sans valeur à elle, celle des Réglages.';
+  const LIB_DUREE = 'Durée d’une vacation';
+
+  /** Une durée en heures : « 8 h », « 7 h 30 ». */
+  const heures = m => { const x = Math.round(+m || 0); return Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + String(x % 60).padStart(2, '0') : ''); };
+  /** « 07:30 » : une durée, comme la saisit le champ. */
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
+
+  /**
+   * (b) La ligne de la durée d'une vacation, en 24 h/24, quand l'équipe n'a pas la sienne : « Durée d'une vacation : 7 h 30,
+   * comme les Réglages · changer » (`lien` : le lien qui montre le champ) ; sans pauses, la présence ne joue plus pour
+   * l'équipe : « … 7 h 30, celle des Réglages », sans lien.
+   */
+  function ligneDuree(generale, lien) {
+    const t = LIB_DUREE + ' : ' + (Number.isFinite(generale) ? heures(generale) : 'celle des Réglages');
+    return lien ? t + (Number.isFinite(generale) ? ', comme les Réglages' : '') + ' · ' : t + (Number.isFinite(generale) ? ', celle des Réglages' : '');
+  }
 
   /** Le choix de « Comment il charge » d'une équipe : '24h' si `handling24h` vaut vrai, sinon 'ordre'. */
   const modeDe = a => (a && a.handling24h === true ? '24h' : 'ordre');
@@ -111,8 +138,9 @@
       const r = camions.querySelector(':scope > .at-champs'); if (r) r.appendChild(lab('personnes'));
     }
     const cases = bloc.querySelector(':scope > .at-cases');
-    // En 24 h/24, la présence et les pauses font les vacations des chauffeurs : elles vont avec eux.
-    if (camions && cases && h24) for (const n of [...cases.querySelectorAll(':scope > .se-exceptions, :scope > .se-exception:not([data-se-exception-champ="contrat"])')]) camions.appendChild(n);
+    // En 24 h/24, la présence et les pauses font les vacations des chauffeurs : elles vont avec eux (b).
+    if (camions && cases && h24) { vacations(camions, cases, a, o); aide.push({ titre: LIB_DUREE, html: DUREE }); }
+    aide.push({ titre: 'Sans pauses', html: SANS_PAUSES[h24 ? '24h' : 'ordre'] });
     mettre('chargement', camions, fh('tournees'));
 
     // « Temps par compagnie » : la grille.
@@ -148,6 +176,49 @@
   }
 
   /**
+   * (b) En 24 h/24, dans « Camions et chauffeurs » : la durée d'une vacation et les pauses, la règle d'exception du
+   * PROMPT 58 (fiche-equipe.js) dite avec leurs mots. Sans valeur propre, une ligne chacune : « Durée d'une vacation :
+   * 7 h 30, comme les Réglages · changer », « Avec les pauses des Réglages · changer » ; les liens sont ceux de la ligne
+   * « Différent des Réglages… » (`data-se-exception`). Avec sa valeur, le champ « Présence » devient « Durée d'une
+   * vacation », en heures et minutes (HH:MM ; la même clé, `regime.presence`, en minutes). `o.generale` : la présence
+   * des Réglages, en minutes.
+   */
+  function vacations(camions, cases, a, o) {
+    const d = camions.ownerDocument;
+    const ligne = cases.querySelector(':scope > .se-exceptions');
+    const lienDe = cle => ligne && ligne.querySelector(`[data-se-exception="${cle}"]`);
+    const champ = cle => cases.querySelector(`:scope > .se-exception[data-se-exception-champ="${cle}"]`);
+    const pres = champ('presence'), pauses = champ('pauses');
+    const inp = pres && pres.querySelector('[data-at-champ="presence"]');
+    const generale = Number.isFinite(o.generale) ? o.generale : inp && Number.isFinite(+inp.placeholder) && inp.placeholder !== '' ? +inp.placeholder : NaN;
+    const p = (cls, texte, lien, lu) => {
+      const x = d.createElement('p'); x.className = 'se-exceptions ' + cls; x.textContent = texte;
+      if (lien) { lien.textContent = 'changer'; lien.setAttribute('aria-label', lu); x.appendChild(lien); }
+      return x;
+    };
+    // La durée : son champ (sa valeur, ou montré par « changer »), sinon sa ligne.
+    if (pres && inp) {
+      const l = inp.closest('label');
+      if (l) { const t = [...l.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = LIB_DUREE; }
+      const v = inp.value === '' ? NaN : +inp.value;
+      const n = d.createElement('input');
+      for (const at of inp.attributes) if (!['type', 'min', 'max', 'value', 'placeholder'].includes(at.name)) n.setAttribute(at.name, at.value);
+      n.value = Number.isFinite(v) ? hhmm(v) : '';
+      n.setAttribute('value', n.value);
+      n.placeholder = Number.isFinite(generale) ? hhmm(generale) : '';
+      n.setAttribute('inputmode', 'numeric');
+      n.setAttribute('aria-label', LIB_DUREE + ' (HH:MM)');
+      (inp.closest('.champ-unite') || inp).replaceWith(n);
+      for (const m of pres.querySelectorAll(':scope > .mini-note')) m.remove();
+      camions.appendChild(pres);
+    } else camions.appendChild(p('fh-duree', ligneDuree(generale, lienDe('presence')), lienDe('presence'), 'Changer la durée d’une vacation'));
+    if (pauses) camions.appendChild(pauses);
+    else if (lienDe('pauses')) camions.appendChild(p('fh-pauses', 'Avec les pauses des Réglages · ', lienDe('pauses'), 'Changer ses pauses'));
+    if (ligne) ligne.remove();
+    camions.querySelectorAll(':scope > .se-exceptions, :scope > .se-exception').forEach(n => n.classList.add('fh-vacation'));
+  }
+
+  /**
    * Montrer l'onglet `k` d'une fiche rangée (`fiche`, son article ou ce qui le contient), sans la redessiner : la barre et
    * les corps suivent. Rend vrai si l'onglet existe.
    */
@@ -158,7 +229,7 @@
     return true;
   }
 
-  const api = { ONGLETS, MODES, JOUR, modeDe, placeDe, onglets, ongletDe, poser, montrer };
+  const api = { ONGLETS, MODES, JOUR, SANS_PAUSES, DUREE, LIB_DUREE, heures, hhmm, ligneDuree, modeDe, placeDe, onglets, ongletDe, poser, montrer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheHandling = api;
 })(typeof window !== 'undefined' ? window : globalThis);

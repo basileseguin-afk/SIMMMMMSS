@@ -7,6 +7,11 @@
  *          pas de tournées.
  *       3. « Comment il charge » écrit `handling24h` (« 24 h/24, en tournées ») ou l'efface (« dans l'ordre des départs ») ;
  *          la notification le dit ; « Annuler » le défait, Ctrl+Z aussi.
+ *   (b) 5. En 24 h/24, « Camions et chauffeurs » dit « Durée d'une vacation : 7 h 30, comme les Réglages · changer » et
+ *          « Avec les pauses des Réglages · changer » ; « changer » montre le champ « Durée d'une vacation », en HH:MM,
+ *          sans rien changer ; 08:00 écrit `regime.presence` = 480 ; « revenir aux Réglages » l'efface. Sans pauses, la
+ *          ligne dit la durée des Réglages, sans lien. Dans l'ordre des départs, « Présence » garde son nom, dans
+ *          « Réglages avancés ». Derrière le « ? », ce que fait une équipe sans pauses, en une phrase.
  *       4. Un point de « Contrôles » (« « Quais » n'a pas de durée pour certaines compagnies ») ouvre l'onglet de la grille,
  *          le champ a le clavier ; par le même chemin (`viser`), la présence de l'équipe, dans « Réglages avancés » :
  *          l'onglet s'ouvre, le champ (qui suit les Réglages) se montre et a le clavier.
@@ -149,6 +154,37 @@ const EN_24H = h => Object.assign(h, { handling24h: true, vl: ['SUD'], vlDes: { 
     assert.deepEqual((await s.onglets()).find(x => x[2]).slice(0, 1), ['avance'], 'l’onglet « Réglages avancés » est ouvert');
     assert.deepEqual(await clavier(), { champ: 'presence', visible: true, onglet: 'avance' }, 'la présence de l’équipe a le clavier');
     assert.deepEqual((await s.equipe()).regime, { actif: true }, 'rien n’a changé');
+    await s.site.effacer(); await s.ctx.close();
+  }
+
+  /* ---- 5. (b) « Durée d'une vacation », en 24 h/24 ; les pauses des Réglages ---------------------------------------- */
+  {
+    const s = await ouvrir(EN_24H), { page, attendre } = s;
+    await nav.equipe(page, 'h'); await attendre();
+    const lignes = () => page.evaluate(f => [...document.querySelectorAll(f + ' [data-fh="camions"] .se-exceptions')].map(p => p.textContent.replace(/\s+/g, ' ').trim()), FICHE);
+    assert.deepEqual(await lignes(), ['Durée d’une vacation : 7 h 30, comme les Réglages · changer', 'Avec les pauses des Réglages · changer']);
+    assert.match(await nav.aidePage(page), /Sans pauses, l’équipe n’a plus de fin de poste, et des chauffeurs calculés au plus juste gardent la durée et les pauses des Réglages\./);
+    await page.locator(`${FICHE} [data-se-exception="presence"]`).click(); await attendre();
+    const champ = page.locator(`${FICHE} [data-fh="camions"] [data-at-champ="presence"]`);
+    assert.equal(await champ.count(), 1, '« changer » montre le champ, dans « Camions et chauffeurs »');
+    assert.deepEqual(await champ.evaluate(e => [e.closest('label').textContent.replace(/\s+/g, ' ').trim(), e.type, e.value, e.placeholder]), ['Durée d’une vacation', 'text', '', '07:30']);
+    assert.equal('presence' in (await s.equipe()).regime, false, 'montré : rien ne change');
+    await champ.fill('08:00'); await champ.press('Tab'); await attendre(500);
+    assert.equal((await s.equipe()).regime.presence, 480, 'HH:MM, gardé en minutes');
+    assert.equal(await page.locator(`${FICHE} [data-fh="camions"] [data-at-champ="presence"]`).inputValue(), '08:00');
+    await page.locator(`${FICHE} [data-fh="camions"] [data-se-revenir="presence"]`).click(); await attendre(500);
+    assert.equal('presence' in (await s.equipe()).regime, false, '« revenir aux Réglages » l’efface');
+    // Sans pauses : la durée des Réglages, sans lien.
+    await page.locator(`${FICHE} [data-se-exception="pauses"]`).click(); await attendre();
+    await page.locator(`${FICHE} [data-fh="camions"] [data-at-champ="regime"]`).uncheck(); await attendre(500);
+    assert.equal((await s.equipe()).regime.actif, false);
+    assert.deepEqual(await lignes(), ['Durée d’une vacation : 7 h 30, celle des Réglages']);
+    // Dans l'ordre des départs : « Présence », dans « Réglages avancés ».
+    await page.evaluate(() => Sim.ateliers.changer(() => { const h = Sim.ateliers.state.ateliers.find(a => a.id === 'h'); delete h.handling24h; h.regime = { actif: true }; }, '')); await attendre(500);
+    assert.match(await nav.aidePage(page), /Sans pauses, l’équipe n’a plus de fin de poste : sans créneau de chauffeurs, elle charge tous ses vols, même après sa présence\./);
+    await s.cliquerOnglet('avance');
+    // (La visite a déjà montré sa présence : le champ reste là.)
+    assert.match(await page.locator(`${FICHE} [data-fh-corps="avance"] [data-at-champ="presence"]`).evaluate(e => e.closest('label').textContent), /^\s*Présence/);
     await s.site.effacer(); await s.ctx.close();
   }
 

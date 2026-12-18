@@ -913,10 +913,16 @@
       if (a) this.visiteDe('equipe:' + a.id);
       if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visite.ouverts, aide });
       // Évolution 50 : la fiche d'un handling, en trois onglets (fiche-handling.js) ; l'onglet choisi vaut pour la visite.
-      if (a && a.type === 'handling' && root.OrlyFicheHandling) root.OrlyFicheHandling.poser(bloc, a, { onglet: this.visite.onglet, aide });
+      if (a && a.type === 'handling' && root.OrlyFicheHandling) root.OrlyFicheHandling.poser(bloc, a, { onglet: this.visite.onglet, aide, generale: this.presenceGenerale() });
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
+    }
+
+    /** La présence des Réglages (le régime de toute l'unité), en minutes ; NaN sans le moteur. */
+    presenceGenerale() {
+      const P = root.MoteurProduction, reg = this.at.a && this.at.a.reglages ? this.at.a.reglages() : {};
+      return P ? P.normaliserRegime(undefined, (reg || {}).regime).presence : NaN;
     }
 
     /** Ce que la fiche d'un robot lit (fiche-robot.js) : l'état, le calcul, « Qui peut aider qui », les renforts. */
