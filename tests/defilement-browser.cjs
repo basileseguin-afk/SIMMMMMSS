@@ -63,8 +63,10 @@ const VolsExemple=require('./vols-exemple.cjs');
     await nav.equipe(page,await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.service==='plonge').id));
     const f=page.locator('#mu-services .se-fiche');
     await page.mouse.move(900,500);for(let k=0;k<12;k++){await page.mouse.wheel(0,600);await page.waitForTimeout(40);}await attendre();
-    const bas=await f.evaluate(x=>x.scrollTop);
-    assert.ok(bas>100,version+' : la fiche descend');
+    const bas=await f.evaluate(x=>x.scrollTop),fond=await f.evaluate(x=>x.scrollHeight-x.clientHeight);
+    // (Évolution 49 : la fiche d'une équipe ne montre ses champs d'exception qu'au besoin ; plus courte, elle défile de
+    // moins de 100 px à 1 440 × 900. Elle descend, jusqu'en bas.)
+    assert.ok(bas>0&&bas>=fond-1,version+' : la fiche descend, jusqu’en bas ('+bas+' sur '+fond+' px)');
     await page.mouse.move(await gauche(),500);for(let k=0;k<12;k++){await page.mouse.wheel(0,-600);await page.waitForTimeout(40);}await page.waitForTimeout(300);
     assert.equal(await f.evaluate(x=>x.scrollTop),bas,version+' : la molette sur la liste ne remonte pas la fiche');
     assert.equal(await deborde(),0,version+' : et la page ne bouge pas');

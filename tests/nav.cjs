@@ -157,19 +157,37 @@ async function equipe(page, id, depuis) {
 }
 /* Tous les réglages d'une équipe, à l'écran — ce que montrait sa carte dépliée dans « Équipes une par une ».
  * Version 1 (évolution 22 b) : sa fiche dans « Services et équipes », « Plus de réglages » déplié (PROMPT 45c d : il ne
- * se replie plus, ses réglages sont sous son titre). Version 2 (gelée) :
+ * se replie plus, ses réglages sont sous son titre) ; les champs qui suivent les Réglages, montrés (évolution 49 a). Version 2 (gelée) :
  * sa carte, dépliée, dans « Équipes une par une ». Rend le sélecteur de sa fiche. */
 async function reglagesEquipe(page, id) {
   if (await v1(page)) {
     await equipe(page, id);
     const d = page.locator(`#mu-services details.mu-plus[data-mu-plus="${id}"]`);
     if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
+    // Évolution 49 (a) : ce qui suit les Réglages (sa présence, ses pauses, l'ordre de ses lots) ne se montre qu'à la
+    // demande, par les liens « + … » de la ligne « Différent des Réglages pour cette équipe : » ; tous ses réglages : tous.
+    for (let i = 0; i < 4; i++) {
+      const lien = page.locator('#mu-services .se-fiche [data-se-exception]').first();
+      if (!(await lien.count())) break;
+      await lien.click(); await page.waitForTimeout(120);
+    }
     return '#mu-services .se-equipe';
   }
   await aller(page, 'at-equipes');
   await page.evaluate(id => { Sim.ateliers.ouvert = id; if (Sim.ateliers.aDessiner) Sim.ateliers.aDessiner.add('at-equipes'); Sim.ateliers.rendre(); }, id);
   await page.waitForTimeout(150);
   return `#at-liste [data-at="${id}"]`;
+}
+/* « Comment se compte le lavage ? », comme à la main, pour la plonge de l'équipe `id` (« vol », « debit »). Version 1
+ * (évolution 49 d) : la ligne de la fiche de son service, onglet « Équipes » — la page reste sur cette fiche ; version 2 :
+ * le choix de la fiche de l'équipe. */
+async function lavage(page, id, v) {
+  const svc = await page.evaluate(i => (Sim.ateliers.state.ateliers.find(a => a.id === i) || {}).service, id);
+  if (await v1(page)) {
+    await service(page, svc); await section(page, 'equipes');
+    await page.locator('#mu-services .se-fiche [data-se-lavage]').selectOption(v);
+  } else await page.locator(`[data-at="${id}"] [data-at-champ="plonge-mode"]`).first().selectOption(v);
+  await page.waitForTimeout(300);
 }
 /* Une équipe de plus dans un service, comme à la main. Version 1 : « Ajouter une équipe », dans la fiche du service — sa
  * fiche s'ouvre. Version 2 : le même bouton, dans la fiche du service. Rend l'identifiant de l'équipe née. */
@@ -476,4 +494,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, lavage, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

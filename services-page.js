@@ -164,6 +164,8 @@
       this.panneau = null;         // 'supprimes' : les services supprimés, à la place de la fiche
       this.onglet = null;          // l'onglet de la fiche d'un service : il vaut pour la visite (PROMPT 45c c)
       this.aideFiche = [];         // les explications sorties de la fiche affichée, pour le « ? » de la page
+      // La visite d'une fiche (évolution 49 a) : les champs qu'un lien « + … » a montrés y restent jusqu'à ce qu'on la quitte.
+      this.visite = { cle: '', ouverts: new Set() };
       this.lierPage();
     }
 
@@ -172,6 +174,12 @@
       const st = this.etat;
       return { siennes: (st.ateliers || []).filter(a => a.service === id),
         chainees: (st.ateliers || []).filter(a => a.type === 'manuel' && a.fusion === id && a.service !== id) };
+    }
+
+    /** Les champs ouverts pendant la visite de la fiche `cle` ; une autre fiche, une autre visite. */
+    visiteDe(cle) {
+      if (this.visite.cle !== cle) this.visite = { cle, ouverts: new Set() };
+      return this.visite.ouverts;
     }
 
     /** Choisir un service : sa fiche, pas celle d'une équipe. */
@@ -404,13 +412,15 @@
       } else {
         const service = c.service && this.a.services().some(x => x.id === c.service) ? c.service : this.choisi;
         this.equipeOuverte = null; this.panneau = null;
-        // L'onglet qui porte l'endroit (PROMPT 45c c) : « Temps par vol » pour un temps, « Équipes » pour une équipe à ajouter.
-        if (c.genre === 'temps' || c.genre === 'ajouter') this.onglet = c.genre === 'temps' ? 'temps' : 'equipes';
+        // L'onglet qui porte l'endroit (PROMPT 45c c) : « Temps par vol » pour un temps, « Équipes » pour une équipe à ajouter
+        // ou pour « Comment se compte le lavage ? » (évolution 49 d).
+        if (c.genre === 'temps' || c.genre === 'ajouter' || c.genre === 'lavage') this.onglet = c.genre === 'temps' ? 'temps' : 'equipes';
         if (service !== this.choisi || this.page() !== 'mu-services') super.ouvrir(service);
         this.rendreServices();
         const f = box.querySelector('.se-fiche'); if (!f) return null;
         el = c.genre === 'temps' ? this.champDuTemps(f, c)
           : c.genre === 'ajouter' ? f.querySelector('[data-mu-section="equipes"] [data-mu-action="equipe"]')
+          : c.genre === 'lavage' ? f.querySelector('[data-se-lavage]')
           : f.querySelector('.se-afaire button') || f.querySelector('[data-se-onglet="equipes"]');
       }
       if (!el) return null;
@@ -481,7 +491,7 @@
         corps = `<p class="mu-q" role="alert">La fiche de « ${esc(s ? s.nom : '')} » n’a pas pu s’afficher : ${esc(e.message)}. Envoyez ce message pour qu’on corrige.</p>`;
         if (root.console) root.console.error(e);
       }
-      if (vue !== 'service' && vue !== 'equipe') this.aideFiche = [];
+      if (vue !== 'service' && vue !== 'equipe') { this.aideFiche = []; this.visiteDe(''); }
       this.poser(box, `<div class="mu-cadre se-cadre">${liste}<div class="mu-fiche se-fiche" data-mu-fiche="${esc(this.choisi || '')}" data-se-vue="${vue}"
         data-se-cle="${esc([this.choisi || '', vue, this.equipeOuverte || ''].join('|'))}">${corps}</div></div>`);
       if (vue === 'ajout') { const nom = box.querySelector('.se-nouveau input[name="nom"]'); if (nom && !box.contains(root.document.activeElement)) nom.focus({ preventScroll: true }); }
@@ -578,6 +588,7 @@
      */
     ficheService(s, b, classes) {
       const A = root.OrlyFichesAide, aide = [];
+      this.visiteDe('service:' + s.id);
       const m = this.morceaux(s, b, classes), nature = b.nature;
       const un = sel => m.querySelector(sel), tous = sel => [...m.querySelectorAll(sel)];
       const html = e => (e ? e.outerHTML : '');
@@ -623,7 +634,7 @@
           <thead><tr><th scope="col">Équipe</th><th scope="col">Début</th><th scope="col">Jour</th><th scope="col">Personnes</th><th scope="col">Ce qu’elle prépare</th></tr></thead>
           <tbody>${lignes}</tbody></table></div>` : '<p class="mini-note mu-vide">Aucune équipe pour l’instant.</p>';
       if (lignes) aide.push({ titre: 'Ses équipes', html: 'Cliquez une équipe pour ouvrir sa fiche : tous ses réglages, et ce qu’elle prépare.' });
-      const effectif = this.ligneEffectif(s, nature, tous('[data-mu-section="nature"] .mu-effectif'), aide);
+      const effectif = this.ligneEffectif(s, nature, tous('[data-mu-section="nature"] .mu-effectif'), aide) + this.ligneLavage(s, aide);
       // La plonge lave ce qui revient : la boucle du matériel et les retours se règlent avec la simulation.
       const renvoi = nature === 'lavage' ? `<p class="se-vers at-materiel-renvoi"><a href="#" class="lien-discret" data-page="rg-simulation">Boucle du matériel et retours : Réglages →</a></p>` : '';
       if (renvoi) aide.push({ titre: 'La plonge', html: 'La boucle du matériel et les retours des vols à la plonge se règlent dans « Réglages de la simulation ».' });
@@ -641,6 +652,14 @@
       //    poste de travail de la vue en direct s'y ajoutent (site-reglages.js) ; supprimer.
       const av = un('[data-mu-section="avance"]');
       let avance = '';
+      // Évolution 49 (b) : la présence de l'encadrement ne se montre qu'en exception, sa présence au contrat qu'avec une
+      // valeur (fiche-equipe.js) ; sans valeur propre, une ligne dit celle des Réglages.
+      const FE = root.OrlyFicheEquipe, horaires = av && av.querySelector('.mu-encadrement-horaires');
+      if (FE && horaires && this.at.encadrementDe) {
+        const P = root.MoteurProduction, reg = this.at.a && this.at.a.reglages ? this.at.a.reglages() : {};
+        const generale = P ? P.normaliserRegime(undefined, (reg || {}).regime).presence : null;
+        FE.poserEncadrement(horaires, this.at.encadrementDe(s.id), { ouverts: this.visiteDe('service:' + s.id), generale });
+      }
       if (av) {
         const supprimer = boutons.filter(x => x.dataset.muAction === 'supprimer');
         if (supprimer.length) aide.push({ titre: 'Supprimer', html: 'Ses équipes partent avec lui ; un service du plan se remet depuis la liste, en bas.' });
@@ -687,6 +706,23 @@
     }
 
     /**
+     * « Comment se compte le lavage ? » (évolution 49 d), sur une ligne comme « Effectif de ses équipes » : le choix vaut
+     * pour toutes les équipes de lavage du service (`reglePlonge`, la même clé `parVol` dans chacune, un seul geste). Des
+     * équipes qui ne lavent pas de la même façon (une sauvegarde d'avant) : « les deux : à choisir ».
+     */
+    ligneLavage(s, aide) {
+      const v = this.at.lavageDuService ? this.at.lavageDuService(s.id) : null;
+      if (!v) return '';
+      aide.push({ titre: 'Comment se compte le lavage ?', html: 'Le choix vaut pour toutes les équipes de lavage du service. '
+        + '<b>Par vol</b> : un tunnel lave un vol en tant de minutes. <b>Par débit</b> : tant d’unités de matériel par heure.'
+        + (v === 'mixte' ? ' Ses équipes ne lavent pas de la même façon : le même matériel serait lavé deux fois ; choisissez.' : '') });
+      const opt = (k, t) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`;
+      return `<p class="se-effectif se-lavage"><label>Comment se compte le lavage ? <select data-se-lavage="${esc(s.id)}">${
+        v === 'mixte' ? '<option value="" selected disabled>les deux : à choisir</option>' : ''}${
+        opt('vol', 'Par vol : un tunnel lave un vol en tant de minutes')}${opt('debit', 'Par débit : unités de matériel par heure')}</select></label></p>`;
+    }
+
+    /**
      * « Effectif de ses équipes », sur une ligne, avec sa liste de choix (PROMPT 45c c ; ce qui se repliait sous ce
      * titre, deux cases) : calculé, constant, imposé — selon les vols ou imposé, pour un service par compagnie. Les mêmes
      * réglages qu'avant (`regleEffectif`, `regleImpose`) ; leurs explications vont derrière le « ? ».
@@ -701,8 +737,10 @@
       const dits = [['Calculé', calcul]]
         .concat(parCie ? [] : [['Constant', 'ses équipes gardent le nombre de personnes saisi, quel que soit le nombre de vols.']])
         .concat([['Imposé (essai)', 'les heures par vol s’appliquent, mais à l’effectif saisi, sans le calculer : « et avec 2 personnes, ça tient ? »']]);
-      aide.push({ titre: 'Effectif de ses équipes', html: dits.map(([t, d]) => '<b>' + esc(t) + '</b> : ' + esc(d)).join('<br>')
-        + (parCie ? '' : '<br>Une équipe peut faire autrement : son choix « Effectif », dans sa fiche.') });
+      // Évolution 49 (c) : ce que règle la ligne, en une phrase ; puis chaque choix.
+      aide.push({ titre: 'Effectif de ses équipes', html: 'Le service choisit pour toutes ses équipes comment se compte leur nombre de personnes'
+        + (parCie ? '.' : ' ; une équipe peut faire autrement, dans sa fiche (« Personnes »).') + '<br>'
+        + dits.map(([t, d]) => '<b>' + esc(t) + '</b> : ' + esc(d)).join('<br>') });
       const options = parCie ? [['calcule', 'selon les vols de chaque compagnie'], ['impose', 'imposé (essai)']]
         : [['calcule', 'calculé, d’après ses temps par vol et les vols'], ['fixe', 'constant : le nombre de personnes saisi'], ['impose', 'imposé (essai)']];
       const v = !parCie && this.at.effectifConstant(s.id) ? 'fixe' : this.at.effectifImpose(s.id) ? 'impose' : 'calcule';
@@ -846,6 +884,8 @@
       // Une équipe Robot (évolution 47 d) : « Ses shifts », puis où vont ses personnes, la ligne finie (fiche-robot.js).
       if (a && a.type === 'robot' && root.OrlyFicheRobot) root.OrlyFicheRobot.poser(bloc, enTete, a, this.contexteDuRobot());
       const aide = [];
+      // Évolution 49 (a) : la présence, les pauses, l'ordre des lots ne se montrent qu'en exception (fiche-equipe.js).
+      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visiteDe('equipe:' + a.id), aide });
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
@@ -955,8 +995,10 @@
         // Un chemin à reprendre, dans l'encart « Lié au handling » (correction 23 e) : il s'ouvre dans « Chemins », ce service choisi.
         const arm = e.target.closest && e.target.closest('#mu-services [data-mu-arm-chemin]');
         if (arm) return void this.ouvrirFlux(arm.dataset.muArmChemin, arm.dataset.service);
-        const t = e.target.closest && e.target.closest('#mu-services [data-se-viser], #mu-services [data-se-equipe], #mu-services [data-se-retour], #mu-services [data-se-panneau], #mu-services [data-se-resultats], #mu-services [data-fo-ouvrir]');
+        const t = e.target.closest && e.target.closest('#mu-services [data-se-viser], #mu-services [data-se-equipe], #mu-services [data-se-retour], #mu-services [data-se-panneau], #mu-services [data-se-resultats], #mu-services [data-fo-ouvrir], #mu-services [data-se-lavage-service]');
         if (!t) return;
+        // La fiche d'une équipe de plonge : « se règle dans la fiche du service → » (évolution 49 d), sur la ligne du lavage.
+        if (t.dataset.seLavageService) return void this.viser({ genre: 'lavage', service: t.dataset.seLavageService });
         // Une ligne de l'encart « à compléter » (correction 23 c) : l'endroit exact, en évidence, le clavier dessus.
         if (t.dataset.seViser) return void this.viser({ genre: t.dataset.seViser, service: this.choisi, equipe: t.dataset.seEquipe, commande: t.dataset.seCommande, compagnie: t.dataset.seCompagnie });
         // La fiche d'un fournisseur : « Régler dans la fiche d'une commande » (évolution 33 ; avant, « Chemins › Fournisseurs »).
@@ -973,8 +1015,34 @@
       d.addEventListener('change', e => {
         const el = e.target.closest && e.target.closest('#mu-services [data-se-effectif]');
         if (el) this.choisirEffectif(el.dataset.seEffectif, el.value);
+        // « Comment se compte le lavage ? » (évolution 49 d) : toutes les équipes de lavage du service, un seul geste.
+        const lv = e.target.closest && e.target.closest('#mu-services [data-se-lavage]');
+        if (lv && this.at.reglePlonge && lv.value) { const svc = lv.dataset.seLavage, v = lv.value; setTimeout(() => this.at.reglePlonge(svc, v), 0); }
         const sh = e.target.closest && e.target.closest('#mu-services [data-sh-champ]');
         if (sh && root.OrlyFicheRobot) root.OrlyFicheRobot.regler(this.at, sh, this.at.resultat);
+      });
+      // Évolution 49 (a) : « + sa présence »… montre le champ, sans rien changer ; « revenir aux Réglages » efface la valeur
+      // de l'équipe (un geste qui s'annule). Le clavier suit : sur le champ montré, puis sur le lien qui le remontre.
+      d.addEventListener('click', e => {
+        const t = e.target.closest && e.target.closest('#mu-services [data-se-exception], #mu-services [data-se-revenir]');
+        if (!t || !root.OrlyFicheEquipe) return;
+        const box = d.getElementById('mu-services');
+        // (b) L'encadrement d'un service, dans ses « Réglages avancés » : « changer », « revenir aux Réglages ».
+        const enc = (t.dataset.seException || t.dataset.seRevenir || '').startsWith('enc-');
+        if (enc && !this.equipeOuverte && this.choisi) return void this.encadrementAuxReglages(t, box);
+        if (!this.equipeOuverte) return;
+        if (t.dataset.seException) {
+          const cle = t.dataset.seException;
+          this.visiteDe('equipe:' + this.equipeOuverte).add(cle);
+          this.rendreServices();
+          const el = box && box.querySelector(`.se-exception[data-se-exception-champ="${cle}"] [data-at-champ]`);
+          if (el) el.focus({ preventScroll: false });
+          return;
+        }
+        const cle = t.dataset.seRevenir;
+        if (!root.OrlyFicheEquipe.revenirAuxReglages(this.at, this.equipeOuverte, cle)) return;
+        const ici = box && (box.querySelector(`[data-se-exception="${cle}"]`) || box.querySelector(`.se-exception[data-se-exception-champ="${cle}"] [data-at-champ]`));
+        if (ici) ici.focus({ preventScroll: true });
       });
       // « + Ajouter un shift », « Retirer » (évolution 47 d) : tout se défait.
       d.addEventListener('click', e => {
@@ -989,7 +1057,30 @@
         const premier = d.querySelector('#mu-services .se-fiche [data-se-onglet]');
         if (premier) this.montrerOnglet(premier.dataset.seOnglet);
         this.onglet = null;
+        // La visite finit : les champs ouverts par un lien se referment (la fiche ne sera pas forcément redessinée au retour).
+        const ouverts = this.visite.ouverts.size;
+        this.visiteDe('');
+        if (ouverts) this.rendreServices();
       }).observe(d.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
+    }
+
+    /**
+     * Évolution 49 (b) : « changer » montre la présence de l'encadrement du service choisi, à celle des Réglages, sans
+     * rien changer ; « revenir aux Réglages » efface sa présence ou sa présence au contrat (un geste qui s'annule). Le
+     * clavier suit : sur le champ montré, puis sur ce qui le remplace.
+     */
+    encadrementAuxReglages(t, box) {
+      const FE = root.OrlyFicheEquipe, s = this.choisi;
+      const champ = () => box && box.querySelector('[data-se-exception-champ="enc-presence"] [data-mu-encadrement-presence]');
+      if (t.dataset.seException) {
+        this.visiteDe('service:' + s).add(t.dataset.seException);
+        this.rendreServices();
+        const el = champ(); if (el) el.focus({ preventScroll: true });
+        return;
+      }
+      if (!FE.revenirEncadrement(this.at, s, this.nom(s), t.dataset.seRevenir)) return;
+      const ici = box && (champ() || box.querySelector('[data-se-exception="enc-presence"]') || box.querySelector('[data-mu-encadrement]'));
+      if (ici) ici.focus({ preventScroll: true });
     }
 
     /**

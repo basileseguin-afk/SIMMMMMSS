@@ -167,8 +167,9 @@ async function services(page) {
     const a = l.getBoundingClientRect(), b = s.getBoundingClientRect();
     return { texte: l.firstChild.textContent.trim(), choix: [...s.options].map(o => o.value), uneLigne: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 12 && b.left > a.left }; });
   assert.deepEqual(eff, { texte: 'Effectif de ses équipes', choix: ['calcule', 'fixe', 'impose'], uneLigne: true });
-  // Ce que disaient ses cases, derrière le « ? » ; un choix se fait, et se défait d'un « Annuler ».
-  assert.match(await aide(page), /Effectif de ses équipes Calculé : .*Constant : ses équipes gardent le nombre de personnes saisi.*Imposé \(essai\)/);
+  // Ce que disaient ses cases, derrière le « ? » ; un choix se fait, et se défait d'un « Annuler ». Depuis l'évolution 49 (c),
+  // une phrase d'abord : ce que le service choisit, et que l'équipe peut faire autrement (« Personnes », dans sa fiche).
+  assert.match(await aide(page), /Effectif de ses équipes Le service choisit pour toutes ses équipes .*« Personnes ».*Calculé : .*Constant : ses équipes gardent le nombre de personnes saisi.*Imposé \(essai\)/);
   const avant = await page.evaluate(() => (Sim.ateliers.state.effectifs || {}).cuisine);
   await nav.choisirEffectif(page, 'cuisine', 'fixe');
   assert.equal(await page.evaluate(() => Sim.ateliers.state.effectifs.cuisine), 'fixe');
@@ -285,7 +286,8 @@ async function equipes(page) {
   assert.doesNotMatch(await page.locator('#mu-services .se-fiche').innerText(), /cliquez une commande pour voir son chemin/);
   // Ce qui se repliait : « Plus de réglages » et « Arrêt programmé », des titres, leurs réglages dessous.
   assert.match(L.net(await page.locator(f + ' section.mu-plus > h3').innerText()), /^Plus de réglages/);
-  for (const s of ['[data-at-action=cond-ajouter]', '[data-at-champ=presence-contrat]', '[data-at-action=pause-ajouter]'])
+  // (Évolution 49 b : « Présence au contrat » ne se montre qu'avec une valeur ; la ligne « Différent des Réglages » à sa place.)
+  for (const s of ['[data-at-action=cond-ajouter]', '.se-exceptions', '[data-at-action=pause-ajouter]'])
     assert.equal(await page.locator(f + ' ' + s).first().isVisible(), true, 'Plus de réglages : ' + s);
   assert.match(L.net(await page.locator(f + ' section.at-arrets > h4').innerText()), /^Arrêt programmé/);
   // Le « ? » de la page dit ce qui est sorti de la fiche : comment se fait l'ordre, ce qu'est un arrêt programmé.

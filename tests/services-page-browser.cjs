@@ -169,7 +169,11 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] details`).count(),0,'rien ne se replie dans la fiche de l’équipe');
   assert.match(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] section.mu-plus > h3`).innerText(),/^Plus de réglages/);
   const champs=await page.locator(`${M} .se-fiche [data-at-champ]`).evaluateAll(es=>[...new Set(es.filter(e=>e.getBoundingClientRect().width>0).map(e=>e.dataset.atChamp))]);
-  for(const c of ['nom','debut','jour','effectif','service','type','ordreSouple','poste','regime','presence-contrat','lot-nouveau'])assert.ok(champs.includes(c),'le champ « '+c+' » : '+champs.join(' '));
+  for(const c of ['nom','debut','jour','effectif','service','type','poste','lot-nouveau'])assert.ok(champs.includes(c),'le champ « '+c+' » : '+champs.join(' '));
+  // Évolution 49 (a) : sa présence, ses pauses, l'ordre de ses lots suivent les Réglages : une ligne, trois liens ;
+  // (b) sa présence au contrat, sans valeur, ne se montre pas.
+  for(const c of ['ordreSouple','regime','presence','presence-contrat'])assert.ok(!champs.includes(c),'le champ « '+c+' » ne se montre qu’en exception');
+  assert.deepEqual(await page.locator(`${M} .se-fiche [data-se-exception]`).evaluateAll(as=>as.map(a=>a.dataset.seException)),['presence','pauses','ordre'],'« Différent des Réglages pour cette équipe : » et ses trois liens');
   assert.ok(await page.locator(`${M} table[data-mu-equipe="${cu1}"] [data-mu-cocher]`).count()>5,'sa grille : ce qu’elle prépare');
   // Au clavier : le nom de l'équipe, dans le tableau, est un bouton.
   await page.locator(`${M} [data-se-retour]`).click();await attendre(page);
@@ -228,8 +232,10 @@ function ecarts(avant,apres,chemin='',out=[]){
   /* ---- 5. chaque réglage se retrouve dans la sauvegarde, à l'identique de l'ancienne page (la version 2) ------------- */
   const v2=await ouvrir(URL_V2);
   // Les mêmes gestes dans les deux versions ; seul le chemin jusqu'au champ diffère (dans la version 2, les pages d'avant).
+  // (Évolution 49 a : sa présence, ses pauses, l'ordre de ses lots se montrent par leurs liens « + … ».)
   const plusDe=async(p,id)=>{const d=p.locator(`${M} article.mu-equipe[data-at="${id}"] details.mu-plus`);
-    if(await d.count()&&!(await d.evaluate(x=>x.open))){await d.locator('> summary').click();await attendre(p,150);}};
+    if(await d.count()&&!(await d.evaluate(x=>x.open))){await d.locator('> summary').click();await attendre(p,150);}
+    for(let i=0;i<4&&await p.locator(`${M} .se-fiche [data-se-exception]`).count();i++){await p.locator(`${M} .se-fiche [data-se-exception]`).first().click();await attendre(p,120);}};
   const saisir=async(p,sel,v)=>{const c=p.locator(sel).first();await c.fill(String(v));await c.press('Tab');await attendre(p);};
   const ids={};
   for(const nom of ['Montage EST','Plonge matin','Robot','Quais'])ids[nom]=await equipeDe(page,nom);

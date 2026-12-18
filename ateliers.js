@@ -1224,9 +1224,10 @@
     }
     /**
      * La présence et la présence au contrat de l'encadrement d'un service (« HH:MM » ou des minutes ; vide : aucune).
-     * Refusée, rien ne change et le refus se lit sous `champ` ; rend false.
+     * Refusée, rien ne change et le refus se lit sous `champ` ; rend false. `message` (facultatif) : la notification du
+     * geste, à la place de celle qui redit les deux valeurs (« revenir aux Réglages », évolution 49 b).
      */
-    regleEncadrementHoraires(service, presence, contrat, champ) {
+    regleEncadrementHoraires(service, presence, contrat, champ, message) {
       const d = this.encadrementDe(service), nom = (this.a.services().find(x => x.id === service) || {}).nom || service;
       if (!d.personnes) return false;
       const p = minutesDePresence(presence), c = minutesDePresence(contrat);
@@ -1238,7 +1239,7 @@
       }
       this.changer(() => {
         this.state.encadrement = { ...(this.state.encadrement || {}), [service]: encadrementValide({ personnes: d.personnes, presence: p, presenceContrat: c }) };
-      }, nom + ' : présence de l’encadrement ' + (Number.isFinite(p) ? heureDePresence(p) : 'générale') + (Number.isFinite(c) ? ', contrat ' + heureDePresence(c) : '') + '.');
+      }, message || nom + ' : présence de l’encadrement ' + (Number.isFinite(p) ? heureDePresence(p) : 'générale') + (Number.isFinite(c) ? ', contrat ' + heureDePresence(c) : '') + '.');
       return true;
     }
 
@@ -1249,6 +1250,32 @@
     serviceLave(service) { return this.state.ateliers.some(x => x.service === service && x.type === 'lavage'); }
     /** Les équipes aux tunnels d'une même plonge, celle-ci comprise (15/10). */
     equipesDePlonge(a) { return this.state.ateliers.filter(x => x.service === a.service && x.type === 'lavage'); }
+    /** Comment se compte le lavage, pour ces équipes d'une plonge : par vol (`vol`) ou au débit — la clé `parVol` de chacune. */
+    lavagePar(equipes, v) {
+      for (const x of equipes) {
+        if (v === 'vol') { x.parVol = true; if (!x.durees || !Object.keys(x.durees).length) x.durees = { [P.TOUTES]: 30 }; }
+        // Au débit, les durées par compagnie ne jouent plus : elles restent, pour le jour où la plonge relave par vol (évolution 19 b).
+        else delete x.parVol;
+      }
+    }
+    /** Comment lave la plonge du service `service` : 'vol', 'debit', 'mixte' (ses équipes ne lavent pas de la même façon), ou null. */
+    lavageDuService(service) {
+      const eq = this.state.ateliers.filter(x => x.service === service && x.type === 'lavage');
+      if (!eq.length) return null;
+      const vol = eq.filter(x => x.parVol).length;
+      return vol === eq.length ? 'vol' : vol ? 'mixte' : 'debit';
+    }
+    /**
+     * « Comment se compte le lavage ? », dans la fiche du service (évolution 49 d) : la même clé (`parVol`) dans chaque
+     * équipe de lavage du service, en un seul geste, qui s'annule.
+     */
+    reglePlonge(service, v) {
+      const de = () => this.state.ateliers.filter(x => x.service === service && x.type === 'lavage'), n = de().length;
+      if (!n || (v !== 'vol' && v !== 'debit')) return false;
+      const nom = (this.a.services().find(x => x.id === service) || {}).nom || service;
+      return this.changer(() => this.lavagePar(de(), v),
+        '« ' + nom + ' » : ' + (n > 1 ? 'ses ' + n + ' équipes lavent' : 'son équipe lave') + ' maintenant ' + (v === 'vol' ? 'par vol' : 'au débit') + '.');
+    }
     /* Plusieurs équipes se relaient à la plonge (15/10) : ce qu'elles partagent. */
     notePlongeRelais(a) {
       const autres = this.equipesDePlonge(a).filter(x => x !== a);
@@ -1552,7 +1579,8 @@
           // Un refus dit quoi faire (règle 21, évolution 48 c) : une autre équipe du service reprend les jours sans.
           if (!autres.length) return this.rendre('Refusé : ajoutez d’abord une autre équipe à ce service.');
           const cies = this.compagniesDuJour();
-          const cie = cies.includes('AF') ? 'AF' : cies[0] || '*';
+          // La compagnie qui a le plus de vols ce jour-là (évolution 49 e 5 ; avant, un code écrit en dur passait d'abord).
+          const cie = cies[0] || '*';
           const seuil = Math.max(1, P.compteDuJour(this.classes, cie, 'vols'));
           // Par défaut, l'équipe qui reprend absorbe la charge avec ses propres personnes.
           return this.changer(() => { a.condition = { cie, seuil, mesure: 'vols', sinon: autres[0].id, absorbe: true }; },
@@ -1951,13 +1979,7 @@
           }
           // La plonge : par vol, ou par débit. Elle lave d'une seule façon : ses
           // équipes changent ensemble (15/10), sinon le même matériel serait lavé deux fois.
-          case 'plonge-mode':
-            for (const x of this.equipesDePlonge(a)) {
-              if (v === 'vol') { x.parVol = true; if (!x.durees || !Object.keys(x.durees).length) x.durees = { [P.TOUTES]: 30 }; }
-              // Au débit, les durées par compagnie ne jouent plus : elles restent, pour le jour où la plonge relave par vol (évolution 19 b).
-              else delete x.parVol;
-            }
-            break;
+          case 'plonge-mode': this.lavagePar(this.equipesDePlonge(a), v); break;
           // Une compagnie absente des vols du jour : sa ligne, au temps de toutes.
           case 'cie-nouvelle': {
             const cie = String(v).trim().toUpperCase().slice(0, 40); if (!cie) break;
@@ -2466,7 +2488,7 @@
         const imp = importees(c), propre = (a.minutes || {})[c], hImp = P.heuresFr(imp, 2);
         return `<label class="at-mm" title="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour toute sa journée (tous ses vols). Vide : celles de ses temps par vol (${hImp} h).">
           <input type="number" min="0" step="any" value="${P.versHeures(propre) ?? ''}" placeholder="${hImp}" data-at-champ="heures" data-classe="${esc(c)}"
-            aria-label="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour la journée (d’après ses temps par vol : ${hImp} h)"><span>h d’une personne / jour</span>${
+            aria-label="Heures de ${esc(P.libelleClasse(c))} dans cette équipe, pour la journée (d’après ses temps par vol : ${hImp} h)"><span>h sur la journée</span>${
           propre != null ? `<small class="at-mm-import">temps par vol ${hImp} h</small>` : ''}</label>`;
       };
       // Un robot : le débit de chaque commande, en plateaux par heure ; vide = celui du robot.
