@@ -12,6 +12,11 @@
  *      valeur des Réglages, et ne change rien ; le champ reste là jusqu'à la
  *      fin de la visite de la fiche (`ouverts`). À côté d'un champ qui a sa
  *      valeur, « revenir aux Réglages » l'efface, en un geste qui se défait.
+ *  (b) la présence au contrat, un champ du banc d'essai, ne se montre que si
+ *      la sauvegarde lui donne une valeur, avec « revenir aux Réglages » qui
+ *      l'efface ; de même pour l'encadrement d'un service, dont la présence
+ *      suit la règle de (a) : sans valeur, « Leur présence : comme les
+ *      équipes · 8 h · changer ». Le calcul lit les mêmes clés qu'avant.
  *  Rien ne se réécrit : les champs sont ceux de la fiche d'avant (ateliers.js),
  *  ôtés ou montrés avec leurs attributs ; les mêmes gestes écrivent les mêmes clés. Les
  *  fonctions sans navigateur se testent sous Node.
@@ -28,6 +33,8 @@
     Object.freeze({ cle: 'pauses', champ: 'regime', lien: '+ ses pauses', dit: 'ses pauses' }),
     Object.freeze({ cle: 'ordre', champ: 'ordreSouple', lien: '+ l’ordre de ses lots', dit: 'l’ordre de ses lots' })
   ]);
+  /** (b) La présence au contrat d'une équipe : montrée seulement avec une valeur, sans lien pour l'ouvrir. */
+  const CONTRAT = Object.freeze({ cle: 'contrat', champ: 'presence-contrat', dit: 'sa présence au contrat' });
   const LIGNE = 'Différent des Réglages pour cette équipe :';
   const REVENIR = 'revenir aux Réglages';
   const regimeDe = a => (a && a.regime && typeof a.regime === 'object' ? a.regime : null);
@@ -36,13 +43,14 @@
 
   /**
    * L'équipe a-t-elle sa propre valeur pour `cle` ? Les règles de la fiche d'avant : une présence saisie (la note disait
-   * « propre à cette équipe »), des pauses coupées, un ordre choisi (souple ou strict).
+   * « propre à cette équipe »), des pauses coupées, un ordre choisi (souple ou strict) ; (b) une présence au contrat.
    */
   function aSaValeur(a, cle) {
     if (!a) return false;
     if (cle === 'presence') return !pausesCoupees(a) && !!regimeDe(a) && regimeDe(a).presence !== undefined;
     if (cle === 'pauses') return pausesCoupees(a);
     if (cle === 'ordre') return typeof a.ordreSouple === 'boolean';
+    if (cle === 'contrat') return Number.isFinite(a.presenceContrat);
     return false;
   }
 
@@ -62,14 +70,14 @@
 
   /**
    * Ce que la fiche montre et ce que la ligne propose. `ouverts` : les clés qu'un lien a montrées pendant cette visite.
-   * @returns {{montres: string[], liens: string[]}} montres — les champs visibles ; liens — ceux que la ligne nomme (ni
-   *   montrés, ni sans objet).
+   * @returns {{montres: string[], liens: string[], contrat: boolean}} montres — les champs de (a) visibles ; liens — ceux
+   *   que la ligne nomme (ni montrés, ni sans objet) ; contrat — la présence au contrat se montre (b).
    */
   function etat(a, ouverts) {
     const o = ouverts instanceof Set ? ouverts : new Set(ouverts || []);
     const montres = EXCEPTIONS.filter(x => possible(a, x.cle) && (aSaValeur(a, x.cle) || o.has(x.cle))).map(x => x.cle);
     const liens = EXCEPTIONS.filter(x => possible(a, x.cle) && !montres.includes(x.cle)).map(x => x.cle);
-    return { montres, liens };
+    return { montres, liens, contrat: aSaValeur(a, 'contrat') };
   }
 
   /** La ligne de (a), en HTML ; vide quand tout est montré. Chaque lien porte la clé qu'il montre. */
@@ -90,6 +98,7 @@
     if (cle === 'presence') { const r = { ...regimeDe(a) }; delete r.presence; a.regime = r; }
     else if (cle === 'pauses') a.regime = { ...(regimeDe(a) || {}), actif: true };
     else if (cle === 'ordre') delete a.ordreSouple;
+    else if (cle === 'contrat') delete a.presenceContrat;
     return a;
   }
 
@@ -99,6 +108,7 @@
     if (cle === 'presence') return n + ' : sa présence revient aux Réglages.';
     if (cle === 'pauses') return n + ' : ses pauses reviennent aux Réglages.';
     if (cle === 'ordre') return n + ' : l’ordre de ses lots revient aux Réglages.';
+    if (cle === 'contrat') return n + ' : sa présence au contrat est effacée.';
     return n + ' : revient aux Réglages.';
   }
 
@@ -111,6 +121,39 @@
     const a = trouver();
     if (!a || !aSaValeur(a, cle)) return false;
     return centre.changer(() => { revenir(trouver(), cle); }, message(a.nom, cle));
+  }
+
+  /** Une durée en heures : « 8 h », « 7 h 30 ». */
+  const heures = m => { const x = Math.round(+m || 0); return Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + String(x % 60).padStart(2, '0') : ''); };
+  /** « 07:30 » : une présence, comme l'écrit le champ de l'encadrement. */
+  const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+  /**
+   * (b) L'encadrement d'un service : sa présence se montre si elle a sa valeur, ou si « changer » l'a montrée pendant la
+   * visite (`enc-presence`) ; sa présence au contrat, seulement si elle a sa valeur. `x` : { personnes, presence,
+   * presenceContrat } (ateliers.js, `encadrementDe`).
+   */
+  function etatEncadrement(x, ouverts) {
+    const o = ouverts instanceof Set ? ouverts : new Set(ouverts || []), e = x || {};
+    const propre = Number.isFinite(e.presence);
+    return { presence: propre || o.has('enc-presence'), presencePropre: propre, contrat: Number.isFinite(e.presenceContrat) };
+  }
+  /** La notification de « revenir aux Réglages » pour l'encadrement du service `nom`, en moins de douze mots. */
+  const messageEncadrement = (nom, cle) => (cle === 'enc-contrat' ? nom + ' : présence au contrat de l’encadrement effacée.'
+    : nom + ' : présence de l’encadrement des Réglages.');
+
+  /**
+   * « revenir aux Réglages » pour l'encadrement du service `service` (`enc-presence`, `enc-contrat`), par le centre des
+   * équipes : la même écriture que les champs (`regleEncadrementHoraires`), l'autre valeur gardée. Rend vrai si le geste
+   * a eu lieu.
+   */
+  function revenirEncadrement(centre, service, nom, cle) {
+    if (!centre || !centre.encadrementDe || !centre.regleEncadrementHoraires) return false;
+    const d = centre.encadrementDe(service), e = etatEncadrement(d);
+    if (cle === 'enc-presence' ? !e.presencePropre : !e.contrat) return false;
+    const p = cle === 'enc-presence' ? '' : (e.presencePropre ? hhmm(d.presence) : '');
+    const c = cle === 'enc-contrat' ? '' : (e.contrat ? hhmm(d.presenceContrat) : '');
+    return centre.regleEncadrementHoraires(service, p, c, null, messageEncadrement(nom, cle)) !== false;
   }
 
   /* ---- le navigateur : ranger la fiche d'avant ---------------------------------------------------------------------- */
@@ -147,6 +190,14 @@
       if (!montre) { for (const n of noeuds) n.remove(); continue; }
       envelopper(d, noeuds, x.cle, aSaValeur(a, x.cle));
     }
+    // (b) La présence au contrat : seulement avec sa valeur, et « revenir aux Réglages » qui l'efface.
+    const c = porteur(bloc, CONTRAT.champ);
+    if (c && !e.contrat) c.label.remove();
+    else if (c) {
+      envelopper(d, [c.label], CONTRAT.cle, true);
+      aide.push({ titre: 'Présence au contrat', html: 'Au-delà de la présence au contrat, chaque personne fait des heures sup d’office, chaque jour (banc d’essai). '
+        + 'Le champ ne se montre que si la sauvegarde lui donne une valeur ; « revenir aux Réglages » l’efface.' });
+    }
     const ligne = ligneHTML(e.liens);
     if (ligne) {
       const cases = bloc.querySelector('.at-cases');
@@ -158,13 +209,55 @@
     return e;
   }
 
+  /**
+   * (b) L'encadrement d'un service, dans ses « Réglages avancés » : `box`, l'étiquette `.mu-encadrement-horaires` de
+   * unite.js (« Leur présence … au contrat … »). Ses deux champs restent dans une même boîte de cette classe : unite.js lit
+   * l'un et l'autre quand l'un change ; un champ qui ne se montre pas y reste, caché. `o` : { ouverts, generale (la
+   * présence des Réglages, en minutes) }.
+   */
+  function poserEncadrement(box, x, o = {}) {
+    if (!box) return null;
+    const d = box.ownerDocument, e = etatEncadrement(x, o.ouverts);
+    const pres = box.querySelector('[data-mu-encadrement-presence]'), con = box.querySelector('[data-mu-encadrement-contrat]');
+    if (!pres || !con) return e;
+    const note = box.querySelector('small');
+    const div = d.createElement('div');
+    div.className = 'mu-encadrement-horaires se-encadrement';
+    const cache = el => { const s = d.createElement('span'); s.hidden = true; s.appendChild(el); return s; };
+    const champ = (el, titre, cle, retour, avec) => {
+      const w = d.createElement('div'), l = d.createElement('label');
+      w.className = 'se-exception'; w.dataset.seExceptionChamp = cle;
+      l.append(titre + ' ', el);
+      if (avec) l.appendChild(avec);
+      w.appendChild(l);
+      if (retour) w.insertAdjacentHTML('beforeend', ' ' + revenirHTML(cle));
+      return w;
+    };
+    const generale = Number.isFinite(o.generale) ? o.generale : null;
+    if (e.presence) {
+      if (generale !== null) pres.placeholder = hhmm(generale);
+      div.appendChild(champ(pres, 'Leur présence', 'enc-presence', e.presencePropre));
+    } else {
+      const p = d.createElement('p');
+      p.className = 'se-encadrement-ligne';
+      p.innerHTML = 'Leur présence : comme les équipes · ' + esc(generale !== null ? heures(generale) : 'les Réglages')
+        + ' · <a href="#" class="lien-discret" data-se-exception="enc-presence">changer</a>';
+      div.append(p, cache(pres));
+    }
+    // La note (« au-delà du contrat, des heures sup d'office chaque jour ») va avec la présence au contrat, et part sans elle.
+    div.appendChild(e.contrat ? champ(con, 'Leur présence au contrat', 'enc-contrat', true, note) : cache(con));
+    box.replaceWith(div);
+    return e;
+  }
+
   /** Tout ranger ; rend l'état de (a). `o` : { ouverts, aide }. */
   function poser(bloc, a, o = {}) {
     if (!bloc || !a) return null;
     return poserExceptions(bloc, a, o);
   }
 
-  const api = { EXCEPTIONS, LIGNE, REVENIR, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages, poser, poserExceptions };
+  const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
+    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheEquipe = api;
 })(typeof window !== 'undefined' ? window : globalThis);

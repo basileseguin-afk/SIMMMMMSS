@@ -1224,9 +1224,10 @@
     }
     /**
      * La présence et la présence au contrat de l'encadrement d'un service (« HH:MM » ou des minutes ; vide : aucune).
-     * Refusée, rien ne change et le refus se lit sous `champ` ; rend false.
+     * Refusée, rien ne change et le refus se lit sous `champ` ; rend false. `message` (facultatif) : la notification du
+     * geste, à la place de celle qui redit les deux valeurs (« revenir aux Réglages », évolution 49 b).
      */
-    regleEncadrementHoraires(service, presence, contrat, champ) {
+    regleEncadrementHoraires(service, presence, contrat, champ, message) {
       const d = this.encadrementDe(service), nom = (this.a.services().find(x => x.id === service) || {}).nom || service;
       if (!d.personnes) return false;
       const p = minutesDePresence(presence), c = minutesDePresence(contrat);
@@ -1238,7 +1239,7 @@
       }
       this.changer(() => {
         this.state.encadrement = { ...(this.state.encadrement || {}), [service]: encadrementValide({ personnes: d.personnes, presence: p, presenceContrat: c }) };
-      }, nom + ' : présence de l’encadrement ' + (Number.isFinite(p) ? heureDePresence(p) : 'générale') + (Number.isFinite(c) ? ', contrat ' + heureDePresence(c) : '') + '.');
+      }, message || nom + ' : présence de l’encadrement ' + (Number.isFinite(p) ? heureDePresence(p) : 'générale') + (Number.isFinite(c) ? ', contrat ' + heureDePresence(c) : '') + '.');
       return true;
     }
 

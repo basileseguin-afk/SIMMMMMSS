@@ -285,7 +285,8 @@ async function equipes(page) {
   assert.doesNotMatch(await page.locator('#mu-services .se-fiche').innerText(), /cliquez une commande pour voir son chemin/);
   // Ce qui se repliait : « Plus de réglages » et « Arrêt programmé », des titres, leurs réglages dessous.
   assert.match(L.net(await page.locator(f + ' section.mu-plus > h3').innerText()), /^Plus de réglages/);
-  for (const s of ['[data-at-action=cond-ajouter]', '[data-at-champ=presence-contrat]', '[data-at-action=pause-ajouter]'])
+  // (Évolution 49 b : « Présence au contrat » ne se montre qu'avec une valeur ; la ligne « Différent des Réglages » à sa place.)
+  for (const s of ['[data-at-action=cond-ajouter]', '.se-exceptions', '[data-at-action=pause-ajouter]'])
     assert.equal(await page.locator(f + ' ' + s).first().isVisible(), true, 'Plus de réglages : ' + s);
   assert.match(L.net(await page.locator(f + ' section.at-arrets > h4').innerText()), /^Arrêt programmé/);
   // Le « ? » de la page dit ce qui est sorti de la fiche : comment se fait l'ordre, ce qu'est un arrêt programmé.

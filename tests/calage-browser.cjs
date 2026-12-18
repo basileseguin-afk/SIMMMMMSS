@@ -6,7 +6,7 @@
  * tests/calage-groupe-browser.cjs et tests/periode-calage-browser.cjs. Ce test garde la partie qui ne passait pas par le
  * panneau :
  *   — (e) les vacations longues : la présence et la présence au contrat de l'encadrement et d'une équipe, saisies dans la
- *     page ; une présence illisible refusée sous son champ ; les heures sup d'office dans la période et dans son classeur.
+ *     page (évolution 49 b : la présence au contrat ne se montre qu'avec une valeur, que la sauvegarde lui donne) ; une présence illisible refusée sous son champ ; les heures sup d'office dans la période et dans son classeur.
  * Unité fictive (celle de la référence de non-régression), programme daté fictif ; aucune capture d'écran. */
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const nav=require('./nav.cjs');
@@ -36,7 +36,12 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);
   await nav.aller(page,'u-sauvegarde');
-  await page.locator('#sauvegarde-import').setInputFiles(fichier('unite-fictive.json',JSON.stringify(S.sauvegarde)));
+  // Évolution 49 (b) : la présence au contrat ne se montre que si la sauvegarde lui donne une valeur — celle de l'équipe de
+  // cuisine (05:00) et celle de l'encadrement de la cuisine (07:30) viennent de la sauvegarde.
+  const sauvegarde=JSON.parse(JSON.stringify(S.sauvegarde)),at=sauvegarde.contenu['ory-ateliers-v1'];
+  at.ateliers.find(a=>a.service==='cuisine'&&a.type==='manuel').presenceContrat=300;
+  at.encadrement={...(at.encadrement||{}),cuisine:{personnes:1,presenceContrat:450}};
+  await page.locator('#sauvegarde-import').setInputFiles(fichier('unite-fictive.json',JSON.stringify(sauvegarde)));
   const recharge=page.waitForEvent('load');await nav.repondre(page);await recharge;await page.waitForLoadState('load');await attendre(600);
   await nav.aller(page,'v-programme');await page.locator('#imp-vols').setInputFiles(fichier('vols-dates.csv',CSV));
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='vols-dates.csv');await attendre(150);
@@ -46,6 +51,8 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   await nav.section(page,'avance');await attendre();   // (PROMPT 45c c : l'onglet « Réglages avancés »)
   const enc=page.locator('#mu-services [data-mu-encadrement=cuisine]');
   await enc.fill('2');await enc.press('Tab');await attendre();
+  // (Évolution 49 b : sa présence suit les Réglages, une ligne ; « changer » montre son champ.)
+  await page.locator('#mu-services [data-se-exception="enc-presence"]').click();await attendre();
   for(const [quoi,v] of [['presence','10:00'],['contrat','07:30']]){
     const x=page.locator(`#mu-services [data-mu-encadrement-${quoi}=cuisine]`);await x.fill(v);await x.press('Tab');await attendre();
   }
@@ -54,7 +61,8 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   const presenceEnc=page.locator('#mu-services [data-mu-encadrement-presence=cuisine]');
   await presenceEnc.fill('tard');await presenceEnc.press('Tab');await attendre();
   assert.equal(await presenceEnc.inputValue(),'10:00','le champ reprend sa valeur');
-  assert.match(await page.locator('#mu-services .mu-encadrement-horaires + .champ-erreur').innerText(),/^Une présence s’écrit HH:MM ou en minutes/,'le refus, sous le champ');
+  // (Évolution 49 b : chaque champ a son étiquette, dans la boîte de l'encadrement ; le refus suit la sienne.)
+  assert.match(await page.locator('#mu-services .mu-encadrement-horaires label:has([data-mu-encadrement-presence]) + .champ-erreur').innerText(),/^Une présence s’écrit HH:MM ou en minutes/,'le refus, sous le champ');
   assert.deepEqual(await page.evaluate(()=>Sim.ateliers.state.encadrement.cuisine),{personnes:2,presence:600,presenceContrat:450},'rien ne change');
   const equipeCuisine=await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.service==='cuisine'&&a.type==='manuel').id);
   // La présence au contrat d'une équipe : dans « Plus de réglages » de sa ligne.
@@ -65,7 +73,7 @@ const CSV='date,vol_id,compagnie,type_avion,sens,heure_std,heure_sta,nb_BC,nb_PC
   if(await plus.count()&&!(await plus.evaluate(d=>d.open)))await plus.locator('> summary').click();await attendre();
   const contrat=page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first();
   await contrat.fill('tard');await contrat.press('Tab');await attendre();
-  assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),undefined,'une heure illisible est refusée');
+  assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),300,'une heure illisible est refusée : celle de la sauvegarde reste');
   await page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first().fill('06:00');
   await page.locator(`[data-at="${equipeCuisine}"] [data-at-champ=presence-contrat]`).first().press('Tab');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).presenceContrat,equipeCuisine),360);

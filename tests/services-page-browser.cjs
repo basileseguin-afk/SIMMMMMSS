@@ -169,9 +169,10 @@ function ecarts(avant,apres,chemin='',out=[]){
   assert.equal(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] details`).count(),0,'rien ne se replie dans la fiche de l’équipe');
   assert.match(await page.locator(`${M} article.mu-equipe[data-at="${cu1}"] section.mu-plus > h3`).innerText(),/^Plus de réglages/);
   const champs=await page.locator(`${M} .se-fiche [data-at-champ]`).evaluateAll(es=>[...new Set(es.filter(e=>e.getBoundingClientRect().width>0).map(e=>e.dataset.atChamp))]);
-  for(const c of ['nom','debut','jour','effectif','service','type','poste','presence-contrat','lot-nouveau'])assert.ok(champs.includes(c),'le champ « '+c+' » : '+champs.join(' '));
-  // Évolution 49 (a) : sa présence, ses pauses, l'ordre de ses lots suivent les Réglages : une ligne, trois liens.
-  for(const c of ['ordreSouple','regime','presence'])assert.ok(!champs.includes(c),'le champ « '+c+' » ne se montre qu’en exception');
+  for(const c of ['nom','debut','jour','effectif','service','type','poste','lot-nouveau'])assert.ok(champs.includes(c),'le champ « '+c+' » : '+champs.join(' '));
+  // Évolution 49 (a) : sa présence, ses pauses, l'ordre de ses lots suivent les Réglages : une ligne, trois liens ;
+  // (b) sa présence au contrat, sans valeur, ne se montre pas.
+  for(const c of ['ordreSouple','regime','presence','presence-contrat'])assert.ok(!champs.includes(c),'le champ « '+c+' » ne se montre qu’en exception');
   assert.deepEqual(await page.locator(`${M} .se-fiche [data-se-exception]`).evaluateAll(as=>as.map(a=>a.dataset.seException)),['presence','pauses','ordre'],'« Différent des Réglages pour cette équipe : » et ses trois liens');
   assert.ok(await page.locator(`${M} table[data-mu-equipe="${cu1}"] [data-mu-cocher]`).count()>5,'sa grille : ce qu’elle prépare');
   // Au clavier : le nom de l'équipe, dans le tableau, est un bouton.

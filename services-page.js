@@ -650,6 +650,14 @@
       //    poste de travail de la vue en direct s'y ajoutent (site-reglages.js) ; supprimer.
       const av = un('[data-mu-section="avance"]');
       let avance = '';
+      // Évolution 49 (b) : la présence de l'encadrement ne se montre qu'en exception, sa présence au contrat qu'avec une
+      // valeur (fiche-equipe.js) ; sans valeur propre, une ligne dit celle des Réglages.
+      const FE = root.OrlyFicheEquipe, horaires = av && av.querySelector('.mu-encadrement-horaires');
+      if (FE && horaires && this.at.encadrementDe) {
+        const P = root.MoteurProduction, reg = this.at.a && this.at.a.reglages ? this.at.a.reglages() : {};
+        const generale = P ? P.normaliserRegime(undefined, (reg || {}).regime).presence : null;
+        FE.poserEncadrement(horaires, this.at.encadrementDe(s.id), { ouverts: this.visiteDe('service:' + s.id), generale });
+      }
       if (av) {
         const supprimer = boutons.filter(x => x.dataset.muAction === 'supprimer');
         if (supprimer.length) aide.push({ titre: 'Supprimer', html: 'Ses équipes partent avec lui ; un service du plan se remet depuis la liste, en bas.' });
@@ -991,8 +999,12 @@
       // de l'équipe (un geste qui s'annule). Le clavier suit : sur le champ montré, puis sur le lien qui le remontre.
       d.addEventListener('click', e => {
         const t = e.target.closest && e.target.closest('#mu-services [data-se-exception], #mu-services [data-se-revenir]');
-        if (!t || !root.OrlyFicheEquipe || !this.equipeOuverte) return;
+        if (!t || !root.OrlyFicheEquipe) return;
         const box = d.getElementById('mu-services');
+        // (b) L'encadrement d'un service, dans ses « Réglages avancés » : « changer », « revenir aux Réglages ».
+        const enc = (t.dataset.seException || t.dataset.seRevenir || '').startsWith('enc-');
+        if (enc && !this.equipeOuverte && this.choisi) return void this.encadrementAuxReglages(t, box);
+        if (!this.equipeOuverte) return;
         if (t.dataset.seException) {
           const cle = t.dataset.seException;
           this.visiteDe('equipe:' + this.equipeOuverte).add(cle);
@@ -1024,6 +1036,25 @@
         this.visiteDe('');
         if (ouverts) this.rendreServices();
       }).observe(d.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
+    }
+
+    /**
+     * Évolution 49 (b) : « changer » montre la présence de l'encadrement du service choisi, à celle des Réglages, sans
+     * rien changer ; « revenir aux Réglages » efface sa présence ou sa présence au contrat (un geste qui s'annule). Le
+     * clavier suit : sur le champ montré, puis sur ce qui le remplace.
+     */
+    encadrementAuxReglages(t, box) {
+      const FE = root.OrlyFicheEquipe, s = this.choisi;
+      const champ = () => box && box.querySelector('[data-se-exception-champ="enc-presence"] [data-mu-encadrement-presence]');
+      if (t.dataset.seException) {
+        this.visiteDe('service:' + s).add(t.dataset.seException);
+        this.rendreServices();
+        const el = champ(); if (el) el.focus({ preventScroll: true });
+        return;
+      }
+      if (!FE.revenirEncadrement(this.at, s, this.nom(s), t.dataset.seRevenir)) return;
+      const ici = box && (champ() || box.querySelector('[data-se-exception="enc-presence"]') || box.querySelector('[data-mu-encadrement]'));
+      if (ici) ici.focus({ preventScroll: true });
     }
 
     /**

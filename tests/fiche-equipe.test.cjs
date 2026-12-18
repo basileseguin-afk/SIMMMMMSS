@@ -6,9 +6,11 @@ const assert = require('node:assert/strict');
 const FE = require('../fiche-equipe.js');
 
 const equipe = (x = {}) => ({ id: 'e1', nom: 'Équipe fictive', type: 'manuel', regime: { actif: true }, ...x });
+/** Ce que (a) montre et propose (l'état dit aussi la présence au contrat, de b). */
+const etatA = (a, o) => { const { montres, liens } = FE.etat(a, o); return { montres, liens }; };
 
 test('(a) sans valeur propre : aucun champ, trois liens dans l’ordre de la ligne', () => {
-  assert.deepEqual(FE.etat(equipe(), []), { montres: [], liens: ['presence', 'pauses', 'ordre'] });
+  assert.deepEqual(etatA(equipe(), []), { montres: [], liens: ['presence', 'pauses', 'ordre'] });
   assert.equal(FE.EXCEPTIONS.map(x => x.lien).join(' · '), '+ sa présence · + ses pauses · + l’ordre de ses lots');
   const html = FE.ligneHTML(['presence', 'pauses', 'ordre']);
   assert.match(html, /^<p class="se-exceptions">Différent des Réglages pour cette équipe : <a /);
@@ -17,23 +19,23 @@ test('(a) sans valeur propre : aucun champ, trois liens dans l’ordre de la lig
 });
 
 test('(a) une valeur propre montre son champ ; la ligne ne nomme que les autres', () => {
-  assert.deepEqual(FE.etat(equipe({ regime: { actif: true, presence: 600 } }), []), { montres: ['presence'], liens: ['pauses', 'ordre'] });
-  assert.deepEqual(FE.etat(equipe({ ordreSouple: false }), []), { montres: ['ordre'], liens: ['presence', 'pauses'] });
-  assert.deepEqual(FE.etat(equipe({ ordreSouple: true }), []), { montres: ['ordre'], liens: ['presence', 'pauses'] });
+  assert.deepEqual(etatA(equipe({ regime: { actif: true, presence: 600 } }), []), { montres: ['presence'], liens: ['pauses', 'ordre'] });
+  assert.deepEqual(etatA(equipe({ ordreSouple: false }), []), { montres: ['ordre'], liens: ['presence', 'pauses'] });
+  assert.deepEqual(etatA(equipe({ ordreSouple: true }), []), { montres: ['ordre'], liens: ['presence', 'pauses'] });
   // Des pauses coupées : leur case ; la présence ne joue pas (le moteur l'ignore), elle n'est ni montrée ni proposée.
-  assert.deepEqual(FE.etat(equipe({ regime: { actif: false, presence: 600 } }), []), { montres: ['pauses'], liens: ['ordre'] });
+  assert.deepEqual(etatA(equipe({ regime: { actif: false, presence: 600 } }), []), { montres: ['pauses'], liens: ['ordre'] });
 });
 
 test('(a) un champ ouvert par un lien reste montré pendant la visite', () => {
-  assert.deepEqual(FE.etat(equipe(), new Set(['pauses'])), { montres: ['pauses'], liens: ['presence', 'ordre'] });
-  assert.deepEqual(FE.etat(equipe(), ['presence', 'ordre']), { montres: ['presence', 'ordre'], liens: ['pauses'] });
+  assert.deepEqual(etatA(equipe(), new Set(['pauses'])), { montres: ['pauses'], liens: ['presence', 'ordre'] });
+  assert.deepEqual(etatA(equipe(), ['presence', 'ordre']), { montres: ['presence', 'ordre'], liens: ['pauses'] });
 });
 
 test('(a) selon le type : l’ordre des lots pour une équipe qui prépare ou un robot ; rien pour une mise à disposition', () => {
   assert.deepEqual(FE.etat(equipe({ type: 'robot' }), []).liens, ['presence', 'pauses', 'ordre']);
   assert.deepEqual(FE.etat(equipe({ type: 'lavage' }), []).liens, ['presence', 'pauses']);
   assert.deepEqual(FE.etat(equipe({ type: 'appui' }), []).liens, ['presence', 'pauses']);
-  assert.deepEqual(FE.etat(equipe({ type: 'dispo' }), []), { montres: [], liens: [] });
+  assert.deepEqual(etatA(equipe({ type: 'dispo' }), []), { montres: [], liens: [] });
 });
 
 test('(a) « revenir aux Réglages » efface la valeur de l’équipe, avec les clés d’avant', () => {
@@ -59,4 +61,36 @@ test('(a) revenirAuxReglages passe par `changer` (un geste qui s’annule) ; san
 test('(a) les notifications de « revenir aux Réglages » ont moins de douze mots (règle 19)', () => {
   // Le nom de l'équipe compte pour un mot, comme une variable dans tests/notifications-courtes.test.cjs.
   for (const x of FE.EXCEPTIONS) assert.ok(FE.message('X', x.cle).split(/\s+/).filter(Boolean).length < 12, FE.message('X', x.cle));
+});
+
+test('(b) la présence au contrat d’une équipe : montrée avec une valeur seulement, sans lien ; « revenir aux Réglages » l’efface', () => {
+  assert.equal(FE.etat(equipe(), []).contrat, false);
+  assert.equal(FE.etat(equipe({ presenceContrat: 420 }), []).contrat, true);
+  assert.deepEqual(FE.etat(equipe({ presenceContrat: 420 }), []).liens, ['presence', 'pauses', 'ordre'], 'elle n’entre pas dans la ligne');
+  const a = FE.revenir(equipe({ presenceContrat: 420 }), 'contrat');
+  assert.ok(!('presenceContrat' in a));
+  assert.equal(FE.message('X', 'contrat'), '« X » : sa présence au contrat est effacée.');
+});
+
+test('(b) l’encadrement d’un service : sa présence en exception, son contrat avec une valeur', () => {
+  assert.deepEqual(FE.etatEncadrement({ personnes: 2 }, []), { presence: false, presencePropre: false, contrat: false });
+  assert.deepEqual(FE.etatEncadrement({ personnes: 2 }, ['enc-presence']), { presence: true, presencePropre: false, contrat: false });
+  assert.deepEqual(FE.etatEncadrement({ personnes: 2, presence: 600, presenceContrat: 450 }, []), { presence: true, presencePropre: true, contrat: true });
+  assert.equal(FE.heures(480), '8 h');
+  assert.equal(FE.heures(450), '7 h 30');
+  assert.equal(FE.hhmm(450), '07:30');
+  for (const c of ['enc-presence', 'enc-contrat']) assert.ok(FE.messageEncadrement('X', c).split(/\s+/).length < 12);
+});
+
+test('(b) « revenir aux Réglages » de l’encadrement passe par regleEncadrementHoraires : l’autre valeur reste', () => {
+  const appels = [];
+  const centre = { d: { personnes: 2, presence: 600, presenceContrat: 450 }, encadrementDe() { return this.d; },
+    regleEncadrementHoraires(...x) { appels.push(x); return true; } };
+  assert.equal(FE.revenirEncadrement(centre, 'svc', 'Service', 'enc-contrat'), true);
+  assert.equal(FE.revenirEncadrement(centre, 'svc', 'Service', 'enc-presence'), true);
+  assert.deepEqual(appels, [['svc', '10:00', '', null, 'Service : présence au contrat de l’encadrement effacée.'],
+    ['svc', '', '07:30', null, 'Service : présence de l’encadrement des Réglages.']]);
+  centre.d = { personnes: 2 };
+  assert.equal(FE.revenirEncadrement(centre, 'svc', 'Service', 'enc-contrat'), false, 'rien à effacer : rien ne bouge');
+  assert.equal(appels.length, 2);
 });

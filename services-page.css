@@ -213,3 +213,9 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .at-champs > .se-exception .se-revenir{justify-self:start}
 #mu-services .se-equipe .se-revenir{font-size:var(--ds-t-12)}
 #mu-services .se-equipe .se-exception .at-presence{margin-left:0}
+/* Évolution 49 (b) : l'encadrement d'un service, dans « Réglages avancés » : sa présence en une ligne, ou ses champs. */
+#mu-services .se-encadrement{display:grid;gap:6px;margin-top:8px;max-width:620px;font-size:var(--ds-t-14)}
+#mu-services .se-encadrement .se-encadrement-ligne{margin:0;color:var(--ds-texte-2)}
+#mu-services .se-encadrement .se-exception{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#mu-services .se-encadrement label{display:inline-flex;align-items:center;gap:8px}
+#mu-services .se-encadrement input{width:108px}
