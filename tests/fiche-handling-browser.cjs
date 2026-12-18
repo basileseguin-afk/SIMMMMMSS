@@ -12,6 +12,12 @@
  *          sans rien changer ; 08:00 écrit `regime.presence` = 480 ; « revenir aux Réglages » l'efface. Sans pauses, la
  *          ligne dit la durée des Réglages, sans lien. Dans l'ordre des départs, « Présence » garde son nom, dans
  *          « Réglages avancés ». Derrière le « ? », ce que fait une équipe sans pauses, en une phrase.
+ *   (c) 6. En 24 h/24, « Temps par compagnie » a deux vues, « Chargement » et « Déchargement et quai », de 7 colonnes
+ *          chacune ; la ligne de toutes en tête ; « ↳ en VL » sous une compagnie en VL ou « VL à partir de », pas sous une
+ *          compagnie en gros camion sans valeur en VL ; la passer en VL ouvre sa ligne ; « ↳ par vol en plus » quand une
+ *          tournée sert plusieurs vols ; chaque clé se saisit une fois (la liste) ; la vue vaut pour la visite. Dans
+ *          l'ordre des départs, une vue de 7 colonnes, sans choix (2).
+ *       7. Un point de « Contrôles » qui mène à un champ d'une vue cachée l'ouvre.
  *       4. Un point de « Contrôles » (« « Quais » n'a pas de durée pour certaines compagnies ») ouvre l'onglet de la grille,
  *          le champ a le clavier ; par le même chemin (`viser`), la présence de l'équipe, dans « Réglages avancés » :
  *          l'onglet s'ouvre, le champ (qui suit les Réglages) se montre et a le clavier.
@@ -73,7 +79,7 @@ const EN_24H = h => Object.assign(h, { handling24h: true, vl: ['SUD'], vlDes: { 
     const av = await s.contenu('avance');
     for (const c of ['h24:dechargementsParTournee', 'h24:delaiArrivee', 'h24:margeEscaleCourte', 'attente', 'poste', 'service', 'type', 'debut', '+ Arrêt', 'Supprimer l’équipe'])
       assert.ok(av.includes(c), c + ' est dans « Réglages avancés » : ' + JSON.stringify(av));
-    assert.deepEqual(await page.evaluate(f => document.querySelectorAll(f + ' [data-fh-corps="temps"] table.at-cies').length, FICHE), 1, 'la grille, dans « Temps par compagnie »');
+    assert.deepEqual(await page.evaluate(f => document.querySelectorAll(f + ' [data-fh-corps="temps"] table.at-cies').length, FICHE), 2, 'la grille, ses deux vues, dans « Temps par compagnie »');
     assert.equal(await page.locator(`${FICHE} input:disabled:not(.nj-hote *)`).count(), 0, 'plus de « Jour » grisé');
     assert.match(await nav.aidePage(page), /jour J des vols/, 'ce qu’il disait, derrière le « ? »');
     assert.match(await nav.aidePage(page), /se décharge avant d’être rechargé/, 'comment se font les tournées, derrière le « ? »');
@@ -106,6 +112,9 @@ const EN_24H = h => Object.assign(h, { handling24h: true, vl: ['SUD'], vlDes: { 
     const ch = await s.contenu('chargement');
     assert.deepEqual(['nom', 'handling24h', 'compagnies', 'debut', 'avance', 'camions', 'chauffeurs-long'].map(c => ch.indexOf(c) >= 0), Array(7).fill(true), JSON.stringify(ch));
     assert.equal(await page.locator(`${FICHE} [data-at-champ="h24"]`).count(), 0, 'aucun réglage des tournées');
+    // (c) Une seule vue, sans choix, 7 colonnes.
+    assert.equal(await page.locator(`${FICHE} [data-fh-vue]`).count(), 0, 'pas de choix de vue');
+    assert.deepEqual(await page.locator(`${FICHE} table.at-cies thead th`).allTextContents(), ['Compagnie', 'Courrier', 'Vols / camion', 'Aller', 'Charger', 'Retour', 'Trajet']);
     await s.site.effacer(); await s.ctx.close();
   }
 
@@ -185,6 +194,84 @@ const EN_24H = h => Object.assign(h, { handling24h: true, vl: ['SUD'], vlDes: { 
     await s.cliquerOnglet('avance');
     // (La visite a déjà montré sa présence : le champ reste là.)
     assert.match(await page.locator(`${FICHE} [data-fh-corps="avance"] [data-at-champ="presence"]`).evaluate(e => e.closest('label').textContent), /^\s*Présence/);
+    await s.site.effacer(); await s.ctx.close();
+  }
+
+  /* ---- 6. (c) « Temps par compagnie » en 24 h/24 : deux vues de 7 colonnes, les lignes « ↳ » ------------------------ */
+  {
+    const s = await ouvrir(EN_24H), { page, attendre } = s;
+    await nav.equipe(page, 'h'); await attendre();
+    await s.cliquerOnglet('temps');
+    const vues = () => page.evaluate(f => [...document.querySelectorAll(f + ' [data-fh-vue]')].map(b => [b.dataset.fhVue, b.textContent.trim(), b.getAttribute('aria-pressed') === 'true']), FICHE);
+    assert.deepEqual(await vues(), [['chargement', 'Chargement', true], ['dechargement', 'Déchargement et quai', false]]);
+    assert.equal(await page.locator(`${FICHE} .fh-phrase`).textContent(), 'En minutes. Vide : le temps de toutes les compagnies.');
+    /** La vue montrée : ses colonnes (la somme des colSpan de l'en-tête), leurs titres, et ses lignes (« ↳ en VL : SUD »…). */
+    const vue = () => page.evaluate(f => {
+      const t = [...document.querySelectorAll(f + ' table.at-cies')].filter(x => x.getClientRects().length);
+      return t.map(x => ({ n: [...x.tHead.rows[0].cells].reduce((k, c) => k + c.colSpan, 0), tete: [...x.tHead.rows[0].cells].map(c => c.textContent.trim()),
+        lignes: [...x.tBodies[0].rows].map(r => (r.querySelector('th .fh-cie') || r.cells[0]).textContent.replace(/\s+/g, ' ').trim()) }));
+    }, FICHE);
+    const ch = await vue();
+    assert.equal(ch.length, 1, 'une table montrée');
+    assert.deepEqual([ch[0].n, ch[0].tete], [7, ['Compagnie', 'Courrier', 'Véhicule', 'Aller', 'Charger', 'Retour', 'Trajet']]);
+    assert.equal(ch[0].lignes[0], 'Toutes les compagnies', 'la ligne de toutes, en tête');
+    // « ↳ en VL » sous SUD (VL) et EST (« VL à partir de »), pas sous une compagnie en gros camion sans valeur en VL.
+    const sousDe = (l, cie, quoi) => l[l.indexOf(cie) + 1] && l[l.indexOf(cie) + 1].startsWith('↳ ' + quoi);
+    assert.ok(sousDe(ch[0].lignes, 'SUD', 'en VL') && sousDe(ch[0].lignes, 'EST', 'en VL'), JSON.stringify(ch[0].lignes));
+    assert.ok(!sousDe(ch[0].lignes, 'LAC', 'en VL'), 'LAC, en gros camion : pas de ligne « ↳ en VL »');
+    assert.equal(await page.locator(`${FICHE} [data-cie="LAC"][data-map="volsVL"], ${FICHE} [data-cie="LAC"][data-map="dureesVL"], ${FICHE} [data-cie="LAC"][data-map="dechargementVL"]`).count(), 0);
+    assert.match(await page.locator(`${FICHE} table[data-fh-table="chargement"] tr:has(.fh-cie:text-is("NORD"))`).innerText(), /75 min/, 'le trajet, calculé : 20 + 40 + 15');
+    assert.match(await page.locator(`${FICHE} table[data-fh-table="chargement"] tr:has(.fh-cie:text-is("NORD")) th`).innerText(), /· \d+ vols?/, '« · N vols » sous le nom');
+    await page.locator(`${FICHE} [data-fh-vue="dechargement"]`).click(); await attendre(150);
+    const de = await vue();
+    assert.deepEqual([de[0].n, de[0].tete], [7, ['Compagnie', 'Escale', 'Échange', 'Décharger', 'Quai départ', 'Quai retour', 'Vols / camion']]);
+    assert.ok(sousDe(de[0].lignes, 'SUD', 'en VL') && de[0].lignes.includes('↳ par vol en plus : LAC'), JSON.stringify(de[0].lignes));
+    assert.ok(!(await page.locator(`${FICHE} table.at-cies thead th`).allTextContents()).includes('Chauff.'), 'plus de « Chauff. »');
+    // Chaque clé d'aujourd'hui se saisit une fois, dans une seule vue : la liste, par compagnie.
+    const cles = await page.evaluate(f => [...document.querySelectorAll(f + ' table.at-cies [data-at-champ]')].map(e => [
+      e.closest('[data-fh-vue-corps]').dataset.fhVueCorps, (e.dataset.map || e.dataset.atChamp) + '@' + e.dataset.cie]), FICHE);
+    const vus = cles.map(x => x[1]);
+    assert.deepEqual(vus.filter((k, i) => vus.indexOf(k) !== i), [], 'aucune clé deux fois');
+    const de_ = cie => cles.filter(x => x[1].endsWith('@' + cie)).map(x => x[0] + ':' + x[1].split('@')[0]).sort();
+    assert.deepEqual(de_('*'), ['chargement:allers', 'chargement:duree', 'chargement:dureesVL', 'chargement:retours', 'chargement:volsVL',
+      'dechargement:dechargement', 'dechargement:dechargementVL', 'dechargement:escale', 'dechargement:quaiDepart', 'dechargement:quaiParVol', 'dechargement:quaiRetour', 'dechargement:volsCamion']);
+    assert.deepEqual(de_('EST'), ['chargement:allers', 'chargement:categorie', 'chargement:duree', 'chargement:dureesVL', 'chargement:retours', 'chargement:vehicule', 'chargement:vl-des', 'chargement:volsVL',
+      'dechargement:dechargement', 'dechargement:dechargementVL', 'dechargement:echange', 'dechargement:escale', 'dechargement:quaiDepart', 'dechargement:quaiParVol', 'dechargement:quaiRetour', 'dechargement:volsCamion']);
+    assert.deepEqual(de_('LAC'), ['chargement:allers', 'chargement:categorie', 'chargement:duree', 'chargement:retours', 'chargement:vehicule',
+      'dechargement:dechargement', 'dechargement:echange', 'dechargement:escale', 'dechargement:quaiDepart', 'dechargement:quaiParVol', 'dechargement:quaiRetour', 'dechargement:volsCamion']);
+    // La vue vaut pour la visite : un réglage redessine la fiche, elle reste.
+    await page.locator(`${FICHE} [data-map="escale"][data-cie="LAC"]`).fill('45');
+    await page.locator(`${FICHE} [data-map="escale"][data-cie="LAC"]`).press('Tab'); await attendre();
+    assert.deepEqual((await s.equipe()).escale, { '*': 60, LAC: 45 });
+    assert.deepEqual((await vues()).map(x => x[2]), [false, true], 'redessinée : toujours « Déchargement et quai »');
+    // LAC passe en VL : sa ligne « ↳ en VL » s'ouvre, dans les deux vues.
+    await page.locator(`${FICHE} [data-fh-vue="chargement"]`).click(); await attendre(150);
+    await page.locator(`${FICHE} select[data-at-champ="vehicule"][data-cie="LAC"]`).selectOption('vl'); await attendre(500);
+    assert.deepEqual((await s.equipe()).vl, ['LAC', 'SUD']);
+    assert.ok(sousDe((await vue())[0].lignes, 'LAC', 'en VL'), 'LAC en VL : « ↳ en VL » sous elle');
+    assert.equal(await page.locator(`${FICHE} [data-cie="LAC"][data-map="dechargementVL"]`).count(), 1, 'et « Décharger en VL » dans l’autre vue');
+    assert.match(await nav.aidePage(page), /« ↳ en VL »/, 'ce que disent les lignes, derrière le « ? »');
+    // Quitter la page, revenir : le premier onglet, la première vue.
+    await page.locator(`${FICHE} [data-fh-vue="dechargement"]`).click(); await attendre(150);
+    await nav.aller(page, 'j-chiffres'); await attendre();
+    await nav.equipe(page, 'h'); await attendre();
+    assert.deepEqual((await vues()).map(x => x[2]), [true, false], 'une autre visite : « Chargement »');
+    await s.site.effacer(); await s.ctx.close();
+  }
+
+  /* ---- 7. (c) un point de « Contrôles » mène à un champ d'une vue cachée : la vue s'ouvre ---------------------------- */
+  {
+    const s = await ouvrir(h => { EN_24H(h); h.durees = { NORD: 40 }; h.creneaux = []; }), { page, attendre } = s;
+    await nav.equipe(page, 'h'); await attendre();
+    await s.cliquerOnglet('temps');
+    await page.locator(`${FICHE} [data-fh-vue="dechargement"]`).click(); await attendre(150);
+    await nav.aller(page, 'mu-pas'); await attendre();
+    const i = await page.evaluate(() => (Sim.unite.avisMontres || []).findIndex(p => p.code === 'handling-duree' && p.equipe === 'h'));
+    assert.ok(i >= 0, 'un point : « Quais » n’a pas de durée pour certaines compagnies');
+    await page.evaluate(i => { const pt = Sim.unite.pointsMontres.find(p => p.avis.includes(i)); if (Sim.unite.panneauOuvert !== pt.cle) Sim.unite.ouvrirPanneau(pt.cle); }, i);
+    await page.locator(`#ct-panneau .ct-objet[data-ct-avis="${i}"] [data-ct-aller]`).first().click(); await attendre(500);
+    assert.deepEqual(await page.evaluate(() => { const a = document.activeElement; return [a.dataset.atChamp, a.getClientRects().length > 0, (a.closest('[data-fh-vue-corps]') || {}).dataset?.fhVueCorps]; }),
+      ['duree', true, 'chargement'], 'la vue « Chargement » s’ouvre, la durée a le clavier');
     await s.site.effacer(); await s.ctx.close();
   }
 

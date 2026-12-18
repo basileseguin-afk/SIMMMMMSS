@@ -2690,13 +2690,7 @@
       const propres = [...new Set(cols.flatMap(c => Object.keys(a[c.map] || {})).filter(k => k !== P.TOUTES))];
       const sans = new Set((extra && extra.sans) || []);
       const liste = [...new Set(cies.concat(propres))].filter(c => !sans.has(c)).sort();
-      const champ = (c, cie, lib) => {
-        const m = a[c.map] || {}, toutes = m[P.TOUTES] ?? c.defaut;
-        const vide = c.vide ?? (c.map === 'durees' ? 'à saisir' : String(c.defaut ?? 0));
-        return `<input type="number" min="${c.min ?? (c.defaut !== undefined ? 1 : 0)}" max="${c.max || 1440}" step="1" value="${m[cie] ?? (cie === P.TOUTES && c.defaut !== undefined ? c.defaut : '')}"
-          placeholder="${cie === P.TOUTES ? vide : toutes != null ? String(toutes) : vide}"
-          ${c.map === 'durees' ? 'data-at-champ="duree"' : `data-at-champ="temps" data-map="${c.map}"`} data-cie="${esc(cie)}" aria-label="${esc(c.lib)} pour ${esc(lib)}">`;
-      };
+      const champ = (c, cie, lib) => this.champCompagnie(a, c, cie, lib);
       const propre = cie => cols.some(c => (a[c.map] || {})[cie] != null);
       const total = extra && extra.total ? extra.total : null;
       return `<div class="at-cies-bloc"><div class="table-scroll"><table class="at-cies" data-clavier>
@@ -2710,6 +2704,106 @@
             aria-label="Ajouter une compagnie à ce tableau"></label></p></div>`;
     }
 
+    /** Le champ d'un temps réglé par compagnie (`c` : { map, lib, defaut, min, max, vide }), pour `cie` (ou toutes) ; `lib` :
+     *  le nom lu de la ligne. Le même pour le tableau de chaque service et pour la grille du handling. */
+    champCompagnie(a, c, cie, lib) {
+      const m = a[c.map] || {}, toutes = m[P.TOUTES] ?? c.defaut;
+      const vide = c.vide ?? (c.map === 'durees' ? 'à saisir' : String(c.defaut ?? 0));
+      return `<input type="number" min="${c.min ?? (c.defaut !== undefined ? 1 : 0)}" max="${c.max || 1440}" step="1" value="${m[cie] ?? (cie === P.TOUTES && c.defaut !== undefined ? c.defaut : '')}"
+          placeholder="${cie === P.TOUTES ? vide : toutes != null ? String(toutes) : vide}"
+          ${c.map === 'durees' ? 'data-at-champ="duree"' : `data-at-champ="temps" data-map="${c.map}"`} data-cie="${esc(cie)}" aria-label="${esc(c.lib)} pour ${esc(lib)}">`;
+    }
+
+    /**
+     * La grille du handling, par compagnie (évolution 50 c) : 7 colonnes au plus. En 24 h/24, deux vues, « Chargement »
+     * et « Déchargement et quai », avec un choix au-dessus, à la manière de « Liste · Étapes » ; dans l'ordre des départs,
+     * une seule, sans choix. La ligne de la valeur commune (« Toutes les compagnies ») reste en tête. Sous une compagnie
+     * chargée en VL (« VL », « VL à partir de »), ou qui a déjà une valeur en VL, une ligne « ↳ en VL » ; sous une
+     * compagnie dont une tournée sert plusieurs vols, ou qui a une valeur, « ↳ par vol en plus ». Les champs, leurs clés,
+     * leurs noms lus et leurs bornes sont ceux de la grille d'avant ; « Chauff. » part (il redisait les chauffeurs par
+     * camion, d'après le courrier). Une compagnie « sans chargement » n'a pas de ligne (correction 23 f).
+     */
+    grilleHandling(a, cies, nb, sansCh) {
+      const T = P.TOUTES, h24 = a.handling24h === true;
+      const longs = new Set(a.longs || []), echange = new Set(a.echange || []), vl = new Set(a.vl || []), vlDes = a.vlDes || {};
+      const C = {
+        volsCamion: { map: 'volsCamion', lib: 'Vols / camion', defaut: a.volsParCamion || 1, max: 10 },
+        volsVL: { map: 'volsVL', lib: 'Vols / VL', min: 1, max: 20, vide: 'camion' },
+        allers: { map: 'allers', lib: 'Aller piste', tete: 'Aller' }, durees: { map: 'durees', lib: 'Charger' },
+        dureesVL: { map: 'dureesVL', lib: 'Charger en VL', vide: 'camion' }, retours: { map: 'retours', lib: 'Retour unité', tete: 'Retour' },
+        escale: { map: 'escale', lib: 'Escale', vide: 'aucune' }, quaiDepart: { map: 'quaiDepart', lib: 'Quai départ' },
+        quaiParVol: { map: 'quaiParVol', lib: 'Quai / vol en plus' }, dechargement: { map: 'dechargement', lib: 'Décharger', vide: '10 ; long : 30' },
+        dechargementVL: { map: 'dechargementVL', lib: 'Décharger en VL', vide: 'camion' }, quaiRetour: { map: 'quaiRetour', lib: 'Quai retour' }
+      };
+      // Les compagnies : celles du jour, et celles qui ont une valeur dans une colonne de la grille (comme avant).
+      const maps = h24 ? Object.keys(C) : ['volsCamion', 'allers', 'durees', 'retours'];
+      const propre = cie => maps.some(m => (a[m] || {})[cie] != null);
+      const propres = [...new Set(maps.flatMap(m => Object.keys(a[m] || {})).filter(k => k !== T))];
+      const sans = new Set(sansCh || []);
+      const liste = [...new Set(cies.concat(propres))].filter(c => !sans.has(c)).sort();
+      const has = (m, cie) => (a[m] || {})[cie] != null;
+      const enVL = cie => vl.has(cie) || !!vlDes[cie] || ['volsVL', 'dureesVL', 'dechargementVL'].some(m => has(m, cie));
+      const avecVL = h24 && (vl.size > 0 || [a.vlDes, a.volsVL, a.dureesVL, a.dechargementVL].some(m => Object.keys(m || {}).length > 0));
+      const plusDeUn = m => Object.values(m || {}).some(n => n > 1);
+      const plusieurs = h24 && ((a.volsParCamion || 1) > 1 || plusDeUn(a.volsCamion) || plusDeUn(a.volsVL) || Object.keys(a.quaiParVol || {}).length > 0);
+      const parVolEnPlus = cie => has('quaiParVol', cie) || (plusieurs && (P.volsParTourneeDe(a, cie, 'camion') > 1 || (enVL(cie) && P.volsParTourneeDe(a, cie, 'vl') > 1)));
+      const td = c => `<td>${c}</td>`, vide = '<td></td>';
+      const champ = (k, cie, lib) => td(this.champCompagnie(a, C[k], cie, lib));
+      // Les vols par VL, sous « Véhicule » : le champ dit son unité.
+      const parVL = cie => td(this.champCompagnie(a, C.volsVL, cie, cie === T ? 'toutes les compagnies' : cie) + '<span class="fh-unite" aria-hidden="true">vols / VL</span>');
+      const trajet = (cie, charge) => { const t = P.trajetHandling(a, cie), d = charge(cie);
+        return `<td class="num">${d == null ? '—' : '<b>' + Math.round(t.aller + d + t.retour) + '</b> min'}</td>`; };
+      const lire = (m, k) => { const v = (a[m] || {})[k]; return v === undefined || v === null || v === '' || !Number.isFinite(+v) ? null : Math.max(0, +v); };
+      const chargeVL = cie => lire('dureesVL', cie) ?? lire('dureesVL', T) ?? P.dureeHandling(a, cie);
+      const nbVols = cie => { const n = nb(cie); return n ? '· ' + n + ' vol' + (n > 1 ? 's' : '') : '· aucun vol'; };
+      const retirer = cie => (propre(cie) ? ` <button class="lien-discret" data-at-action="duree-retirer" data-cie="${esc(cie)}" title="Revenir aux temps de toutes les compagnies" aria-label="Revenir aux temps de toutes les compagnies pour ${esc(cie)}">${pic('croix')}</button>` : '');
+      const nom = (cie, avecNb, avecRetrait) => `<th scope="row"><span class="fh-cie">${esc(cie)}</span>${avecRetrait ? retirer(cie) : ''}${avecNb ? `<small class="fh-nb">${nbVols(cie)}</small>` : ''}</th>`;
+      const sous = (quoi, cie) => `<tr class="fh-sous"><th scope="row"><span aria-hidden="true">↳</span> ${quoi}<span class="sr-only"> : ${esc(cie === T ? 'toutes les compagnies' : cie)}</span></th>`;
+      const courrier = cie => `<td><select data-at-champ="categorie" data-cie="${esc(cie)}" aria-label="${esc(cie)} : long ou court courrier">
+              <option value="court" ${longs.has(cie) ? '' : 'selected'}>court</option><option value="long" ${longs.has(cie) ? 'selected' : ''}>long</option></select></td>`;
+      const tete = cols => `<thead><tr>${cols.map(c => `<th scope="col"${c.titre ? ` title="${esc(c.titre)}"` : ''}>${esc(c.lib)}</th>`).join('')}</tr></thead>`;
+      const toutes = '<th scope="row">Toutes les compagnies</th>';
+      const lib = cie => (cie === T ? 'toutes les compagnies' : cie);
+      let tables;
+      if (!h24) {
+        const lignes = [`<tr class="at-cies-toutes">${toutes}<td>—</td>${champ('volsCamion', T, lib(T))}${champ('allers', T, lib(T))}${champ('durees', T, lib(T))}${champ('retours', T, lib(T))}${trajet(T, c => P.dureeHandling(a, c))}</tr>`]
+          .concat(liste.map(cie => `<tr>${nom(cie, true, true)}${courrier(cie)}${champ('volsCamion', cie, cie)}${champ('allers', cie, cie)}${champ('durees', cie, cie)}${champ('retours', cie, cie)}${trajet(cie, c => P.dureeHandling(a, c))}</tr>`));
+        tables = `<div class="table-scroll"><table class="at-cies fh-grille" data-fh-table="ordre" data-clavier>${tete([{ lib: 'Compagnie' }, { lib: 'Courrier' }, { lib: 'Vols / camion' }, { lib: 'Aller' }, { lib: 'Charger' }, { lib: 'Retour' }, { lib: 'Trajet', titre: 'Aller + charger + retour, en minutes' }])}<tbody>${lignes.join('')}</tbody></table></div>`;
+      } else {
+        // Vue « Chargement » : Compagnie, Courrier, Véhicule, Aller, Charger, Retour, Trajet.
+        const vueCh = [`<tr class="at-cies-toutes">${toutes}<td>—</td><td>—</td>${champ('allers', T, lib(T))}${champ('durees', T, lib(T))}${champ('retours', T, lib(T))}${trajet(T, c => P.dureeHandling(a, c))}</tr>`]
+          .concat(avecVL ? [sous('en VL', T) + vide + parVL(T) + vide + champ('dureesVL', T, lib(T)) + vide + trajet(T, chargeVL) + '</tr>'] : [])
+          .concat(liste.flatMap(cie => [`<tr>${nom(cie, true, true)}${courrier(cie)}<td>${this.champVehicule(a, cie)}</td>${champ('allers', cie, cie)}${champ('durees', cie, cie)}${champ('retours', cie, cie)}${trajet(cie, c => P.dureeHandling(a, c))}</tr>`]
+            .concat(enVL(cie) ? [sous('en VL', cie) + vide + parVL(cie) + vide + champ('dureesVL', cie, cie) + vide + trajet(cie, chargeVL) + '</tr>'] : [])));
+        // Vue « Déchargement et quai » : Compagnie, Escale, Échange, Décharger, Quai départ, Quai retour, Vols / camion.
+        const vueDe = [`<tr class="at-cies-toutes">${toutes}${champ('escale', T, lib(T))}<td>—</td>${champ('dechargement', T, lib(T))}${champ('quaiDepart', T, lib(T))}${champ('quaiRetour', T, lib(T))}${champ('volsCamion', T, lib(T))}</tr>`]
+          .concat(avecVL ? [sous('en VL', T) + vide + vide + champ('dechargementVL', T, lib(T)) + vide + vide + vide + '</tr>'] : [])
+          .concat(plusieurs ? [sous('par vol en plus', T) + vide + vide + vide + champ('quaiParVol', T, lib(T)) + vide + vide + '</tr>'] : [])
+          .concat(liste.flatMap(cie => [`<tr>${nom(cie, false, false)}${champ('escale', cie, cie)}<td><label class="chk chk-mini"><input type="checkbox" data-at-champ="echange" data-cie="${esc(cie)}" ${echange.has(cie) ? 'checked' : ''}
+              aria-label="${esc(cie)} : chaque avion déchargé puis chargé dans la même visite"><span class="sr-only">Échange</span></label></td>${champ('dechargement', cie, cie)}${champ('quaiDepart', cie, cie)}${champ('quaiRetour', cie, cie)}${champ('volsCamion', cie, cie)}</tr>`]
+            .concat(enVL(cie) ? [sous('en VL', cie) + vide + vide + champ('dechargementVL', cie, cie) + vide + vide + vide + '</tr>'] : [])
+            .concat(parVolEnPlus(cie) ? [sous('par vol en plus', cie) + vide + vide + vide + champ('quaiParVol', cie, cie) + vide + vide + '</tr>'] : [])));
+        tables = `<div class="table-scroll" data-fh-vue-corps="chargement"><table class="at-cies fh-grille" data-fh-table="chargement" data-clavier>${tete([{ lib: 'Compagnie' }, { lib: 'Courrier' }, { lib: 'Véhicule' }, { lib: 'Aller' }, { lib: 'Charger' }, { lib: 'Retour' }, { lib: 'Trajet', titre: 'Aller + charger + retour, en minutes' }])}<tbody>${vueCh.join('')}</tbody></table></div>
+          <div class="table-scroll" data-fh-vue-corps="dechargement" hidden><table class="at-cies fh-grille" data-fh-table="dechargement" data-clavier>${tete([{ lib: 'Compagnie' }, { lib: 'Escale', titre: 'De l’arrivée de l’avion à son départ ; vide : pas de déchargement' }, { lib: 'Échange', titre: 'Chaque avion déchargé puis chargé dans la même visite, quelle que soit son escale' }, { lib: 'Décharger' }, { lib: 'Quai départ' }, { lib: 'Quai retour' }, { lib: 'Vols / camion' }])}<tbody>${vueDe.join('')}</tbody></table></div>`;
+      }
+      const choix = h24 ? `<div class="co-vues fh-vues" role="group" aria-label="Ce que montre la grille">${[['chargement', 'Chargement'], ['dechargement', 'Déchargement et quai']].map(([k, t], i) =>
+        `<button type="button" class="btn btn-sm" data-fh-vue="${k}" aria-pressed="${i === 0}">${t}</button>`).join('')}</div>` : '';
+      return `<div class="at-cies-bloc fh-grille-bloc">${choix}
+        <p class="fh-phrase">En minutes. Vide : le temps de toutes les compagnies.</p>
+        ${tables}
+        <p class="fh-ajout"><label class="at-inline">Ajouter une compagnie<input data-at-champ="cie-nouvelle" maxlength="40" placeholder="son code"
+          aria-label="Ajouter une compagnie à ce tableau"></label></p>
+        <p class="mini-note at-regle">Des durées, pas des temps par vol : plus de chauffeurs dans le camion ne raccourcissent pas le trajet.
+          Un camion qui charge plusieurs vols fait un seul aller et un seul retour. Aller : de l’unité à l’avion ; retour : de l’avion à l’unité ;
+          trajet : aller + charger + retour.${h24 ? ` Escale : de l’arrivée de l’avion à son départ (vide : pas de déchargement) ; quai départ : préparer
+          le camion dans la CF départ ; quai retour : le vider du sale. Échange : chaque avion de la compagnie est déchargé puis chargé dans la même
+          visite, quelle que soit son escale, chargé au plus tard à départ − la marge d’escale courte. Vols / camion : une tournée sert jusqu’à tant
+          de départs de la compagnie qui se suivent (une vague), chacun chargé avant sa limite. « ↳ en VL » : sous une compagnie chargée en VL, les
+          vols par VL et les durées en VL (vide : comme en gros camion), un réajustement d’armoire peut être plus court. « ↳ par vol en plus » : sous
+          une compagnie dont une tournée sert plusieurs vols, la préparation au quai, par vol de plus.` : ''}</p>
+      </div>`;
+    }
+
     /* Le handling : il récupère les trolleys prêts dans la CF départ et charge les vols. Ses blocs portent `data-fh` : dans
      * « Services et équipes », la fiche de l'équipe les range en trois onglets, « Chargement », « Temps par compagnie »,
      * « Réglages avancés » (fiche-handling.js, évolution 50). Les champs, leurs clés et leurs gestes sont ceux d'avant ;
@@ -2719,22 +2813,10 @@
       const nb = cie => new Set(this.classes.filter(c => c.cie === cie).flatMap(c => c.vols.map(v => v.id))).size;
       const avance = Math.round((a.avance ?? P.AVANCE_HANDLING) / 6) / 10;
       const ch = a.chauffeurs || { long: 2, court: 1 };
-      const longs = new Set(a.longs || []);
       // Le handling 24 h/24 (banc d'essai, docs/BANC_ESSAI.md § 3) : des tournées qui chargent les départs puis déchargent les avions arrivés.
-      const h24 = a.handling24h === true, vl = new Set(a.vl || []), echange = new Set(a.echange || []);
+      const h24 = a.handling24h === true;
       // Les chauffeurs calculés au plus juste (§ 4) : seulement en 24 h/24.
       const calcules = h24 && ch.mode === 'calcules';
-      // Les vagues (évolution 8) : les vols d'une tournée en VL, dès qu'une compagnie part en VL ; le quai par vol de plus,
-      // dès qu'une tournée peut en servir plusieurs.
-      const avecVL = h24 && (vl.size > 0 || [a.vlDes, a.volsVL, a.dureesVL, a.dechargementVL].some(m => Object.keys(m || {}).length > 0));
-      const plusDeUn = m => Object.values(m || {}).some(n => n > 1);
-      const plusieurs = h24 && ((a.volsParCamion || 1) > 1 || plusDeUn(a.volsCamion) || plusDeUn(a.volsVL) || Object.keys(a.quaiParVol || {}).length > 0);
-      const colonnes = [{ map: 'volsCamion', lib: 'Vols / camion', defaut: a.volsParCamion || 1, max: 10 }]
-        .concat(avecVL ? [{ map: 'volsVL', lib: 'Vols / VL', min: 1, max: 20, vide: 'camion' }] : [], [{ map: 'allers', lib: 'Aller piste' }, { map: 'durees', lib: 'Charger' }],
-          avecVL ? [{ map: 'dureesVL', lib: 'Charger en VL', vide: 'camion' }] : [], [{ map: 'retours', lib: 'Retour unité' }])
-        .concat(h24 ? [{ map: 'escale', lib: 'Escale', vide: 'aucune' }, { map: 'quaiDepart', lib: 'Quai départ' }] : [], plusieurs ? [{ map: 'quaiParVol', lib: 'Quai / vol en plus' }] : [],
-          h24 ? [{ map: 'dechargement', lib: 'Décharger', vide: '10 ; long : 30' }] : [], avecVL ? [{ map: 'dechargementVL', lib: 'Décharger en VL', vide: 'camion' }] : [],
-          h24 ? [{ map: 'quaiRetour', lib: 'Quai retour' }] : []);
       // « Au plus tôt, avant le départ » : avec les tournées en 24 h/24, avec l'heure d'arrivée de l'équipe sinon.
       const champAvance = `<label>Au plus tôt, avant le départ${avecUnite(`<input type="number" min="0" max="24" step="0.5" value="${String(avance)}" data-at-champ="avance"
             title="Le handling ne commence pas un vol plus tôt que cela avant son départ">`, 'h')}</label>`;
@@ -2784,29 +2866,7 @@
           ${calcules ? this.blocPlanChauffeurs(a) : this.blocCreneaux(a)}
         </div>
         ${h24 ? this.blocTournees(a, champAvance) : ''}
-        <div class="at-fh-bloc" data-fh="grille">
-        <div class="at-sous-titre">Par compagnie : courrier et trajet du camion, en minutes (aller + charger + retour)</div>
-        ${this.tableCompagnies(a, cies, nb, colonnes, {
-          // Correction 23 (f) : aucun camion ne charge une compagnie déclarée « sans chargement » — elle n'a pas de ligne
-          // ici ; elle reste dans la liste « Compagnies sans chargement », plus haut, d'où elle se remet.
-          sans: sansCh,
-          total: cie => { const t = P.trajetHandling(a, cie), d = P.dureeHandling(a, cie);
-            return d == null ? '—' : '<b>' + Math.round(t.aller + d + t.retour) + '</b> min'; },
-          toutes: '<td>—</td><td>—</td>' + (h24 ? '<td>—</td><td>—</td>' : ''),
-          ligne: cie => `<td><select data-at-champ="categorie" data-cie="${esc(cie)}" aria-label="${esc(cie)} : long ou court courrier">
-              <option value="court" ${longs.has(cie) ? '' : 'selected'}>court</option><option value="long" ${longs.has(cie) ? 'selected' : ''}>long</option></select></td>
-            <td>${longs.has(cie) ? ch.long : ch.court}</td>` + (h24 ? `<td>${this.champVehicule(a, cie)}</td>
-            <td><label class="chk chk-mini"><input type="checkbox" data-at-champ="echange" data-cie="${esc(cie)}" ${echange.has(cie) ? 'checked' : ''}
-              aria-label="${esc(cie)} : chaque avion déchargé puis chargé dans la même visite"><span class="sr-only">Échange</span></label></td>` : ''),
-          tete: '<th scope="col">Courrier</th><th scope="col" title="Chauffeurs par camion">Chauff.</th>' + (h24 ? '<th scope="col">Véhicule</th><th scope="col" title="Chaque avion déchargé puis chargé dans la même visite, quelle que soit son escale">Échange</th>' : '') })}
-        <p class="mini-note at-regle">Des durées, pas des temps par vol : plus de chauffeurs dans le camion ne raccourcissent pas le trajet.
-          Un camion qui charge plusieurs vols fait un seul aller et un seul retour.${h24 ? ` Escale : de l’arrivée de l’avion à son départ (vide : pas de
-          déchargement) ; quai départ : préparer le camion dans la CF départ ; quai retour : le vider du sale.
-          Échange : chaque avion de la compagnie est déchargé puis chargé dans la même visite, quelle que soit son escale,
-          chargé au plus tard à départ − la marge d’escale courte.
-          ${avecVL ? 'Charger, décharger en VL : un réajustement d’armoire peut être plus court (vide : comme en gros camion). ' : ''}Vols / camion${avecVL ? ', vols / VL (vide : comme en gros camion)' : ''} : une tournée sert jusqu’à tant de départs de la compagnie qui se suivent
-          (une vague), chacun chargé avant sa limite${plusieurs ? ' ; quai / vol en plus : la préparation au quai, par vol de plus' : ''}.` : ''}</p>
-        </div>
+        <div class="at-fh-bloc" data-fh="grille">${this.grilleHandling(a, cies, nb, sansCh)}</div>
         <div class="at-champs at-handling at-fh-avance" data-fh="avance">
           ${h24 ? this.champsTourneesFins(a) : ''}
           ${calcules ? this.reglagesVacations(a) : ''}

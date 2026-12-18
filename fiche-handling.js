@@ -82,6 +82,12 @@
     return c ? c.dataset.fhCorps : null;
   }
 
+  /** La vue de la grille (« Chargement », « Déchargement et quai ») qui porte un élément, ou null. */
+  function vueDe(el) {
+    const c = el && el.closest && el.closest('[data-fh-vue-corps]');
+    return c ? c.dataset.fhVueCorps : null;
+  }
+
   /** Sortir une explication de la fiche : son texte (le « ? » qu'elle portait compris) va dans `aide`, sous `titre`. */
   function sortir(n, aide, titre) {
     if (!n) return;
@@ -96,7 +102,7 @@
 
   /**
    * Ranger la fiche d'une équipe de handling (`bloc`, son article) en trois onglets. `o` : { onglet (celui de la visite),
-   * aide (les explications, pour le « ? ») }. Rend { onglets: [clés montrées], on: l'onglet ouvert } ; null si ce n'est
+   * vue (celle de la grille, pour la visite), aide (les explications, pour le « ? »), generale (la présence des Réglages) }. Rend { onglets: [clés montrées], on: l'onglet ouvert } ; null si ce n'est
    * pas un handling.
    */
   function poser(bloc, a, o = {}) {
@@ -107,7 +113,7 @@
     // Les explications longues : derrière le « ? » de la fiche.
     sortir(fh('regle'), aide, h24 ? 'Comment se font les tournées' : 'Comment il charge les vols');
     const grille = fh('grille');
-    for (const n of grille ? [...grille.querySelectorAll(':scope > .at-regle')] : []) sortir(n, aide, 'Temps par compagnie');
+    for (const n of grille ? [...grille.querySelectorAll('.at-regle')] : []) sortir(n, aide, 'Temps par compagnie');
 
     // Les champs de l'équipe (la carte) : chacun à sa place.
     const champs = bloc.querySelector(':scope > .at-champs');
@@ -143,7 +149,8 @@
     aide.push({ titre: 'Sans pauses', html: SANS_PAUSES[h24 ? '24h' : 'ordre'] });
     mettre('chargement', camions, fh('tournees'));
 
-    // « Temps par compagnie » : la grille.
+    // « Temps par compagnie » : la grille ; en 24 h/24, la vue de la visite (c).
+    if (grille && o.vue) montrerVue(grille, o.vue);
     mettre('temps', grille);
 
     // « Réglages avancés » : les réglages fins, la zone d'attente et le poste de la vue en direct, le service et le type,
@@ -229,7 +236,18 @@
     return true;
   }
 
-  const api = { ONGLETS, MODES, JOUR, SANS_PAUSES, DUREE, LIB_DUREE, heures, hhmm, ligneDuree, modeDe, placeDe, onglets, ongletDe, poser, montrer };
+  /**
+   * Montrer la vue `k` de la grille du handling (24 h/24), sans la redessiner : le choix au-dessus et les tableaux
+   * suivent. Rend vrai si la vue existe.
+   */
+  function montrerVue(fiche, k) {
+    if (!fiche || !k || !fiche.querySelector(`[data-fh-vue-corps="${k}"]`)) return false;
+    for (const b of fiche.querySelectorAll('[data-fh-vue]')) b.setAttribute('aria-pressed', String(b.dataset.fhVue === k));
+    for (const c of fiche.querySelectorAll('[data-fh-vue-corps]')) c.hidden = c.dataset.fhVueCorps !== k;
+    return true;
+  }
+
+  const api = { ONGLETS, MODES, JOUR, SANS_PAUSES, DUREE, LIB_DUREE, heures, hhmm, ligneDuree, modeDe, placeDe, onglets, ongletDe, vueDe, poser, montrer, montrerVue };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheHandling = api;
 })(typeof window !== 'undefined' ? window : globalThis);

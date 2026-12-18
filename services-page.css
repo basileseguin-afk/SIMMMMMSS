@@ -248,3 +248,18 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .fh-corps .at-fh-sous{padding:0 14px 6px;font-size:var(--ds-t-12);font-weight:var(--ds-g-moyen);color:var(--txt2)}
 #mu-services .se-equipe .fh-corps .at-fh-bloc > .se-exceptions,#mu-services .se-equipe .fh-corps .at-fh-bloc > .se-exception{margin:0 14px 8px}
 #mu-services .se-equipe .fh-corps .at-sans-chargement{grid-column:1/-1}
+/* Évolution 50 (c) : la grille du handling, deux vues de 7 colonnes au plus (24 h/24), les lignes « ↳ » sous une compagnie. */
+#mu-services .se-equipe .fh-grille-bloc .fh-vues{display:flex;flex-wrap:wrap;margin:0 0 8px}
+#mu-services .se-equipe .fh-grille-bloc .fh-phrase{margin:0 0 6px;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .fh-grille-bloc .fh-ajout{margin:6px 0 0;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .fh-grille-bloc [data-fh-vue-corps][hidden]{display:none}
+#mu-services .se-equipe .fh-grille th .fh-nb{display:block;font-size:var(--ds-t-11);font-weight:var(--ds-g-normal);color:var(--txt2)}
+#mu-services .se-equipe .fh-grille tr.fh-sous th{font-weight:var(--ds-g-normal);color:var(--txt2);padding-left:14px}
+#mu-services .se-equipe .fh-grille input[type=number]{width:4.5em;min-width:0}
+/* Un texte d'attente se lit en entier (« camion », « aucune », « 10 ; long : 30 ») : rien de coupé. */
+#mu-services .se-equipe .fh-grille input[data-map=volsVL],#mu-services .se-equipe .fh-grille input[data-map=dureesVL],
+#mu-services .se-equipe .fh-grille input[data-map=dechargementVL],#mu-services .se-equipe .fh-grille input[data-map=escale]{width:6.5em}
+#mu-services .se-equipe .fh-grille input[data-map=dechargement]{width:9em}
+#mu-services .se-equipe .fh-grille .fh-unite{margin-left:4px;font-size:var(--ds-t-12);color:var(--txt2)}
+#mu-services .se-equipe .fh-grille select{width:auto;min-width:0}
+#mu-services .se-equipe .fh-grille input.at-vl-des{width:5em;min-width:0;margin-left:4px}

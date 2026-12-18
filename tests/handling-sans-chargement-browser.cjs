@@ -28,7 +28,8 @@ const CIE='EST';
   const F_=`#mu-services [data-at="${h}"]`;
   const fiche=async()=>{await nav.aller(page,'mu-services');await page.evaluate(id=>Sim.unite.ouvrirEquipe(id),h);await attendre();};
   /** Le tableau par compagnie : ses lignes (la compagnie, puis ce que portent ses champs). */
-  const tableau=()=>page.evaluate(sel=>[...document.querySelectorAll(sel+' table.at-cies tbody tr')].map(tr=>[tr.querySelector('th').textContent.trim(),
+  // (évolution 50 c : le nom de la compagnie, sans « · N vols » sous lui)
+  const tableau=()=>page.evaluate(sel=>[...document.querySelectorAll(sel+' table.at-cies tbody tr')].map(tr=>[(tr.querySelector('th .fh-cie')||tr.querySelector('th')).textContent.trim(),
     [...tr.querySelectorAll('input,select')].map(c=>(c.dataset.map||c.dataset.atChamp)+'='+(c.type==='checkbox'?c.checked:c.value)).join(' ')]),F_);
   const etat=()=>page.evaluate(()=>JSON.parse(JSON.stringify(Sim.ateliers.state)));
   /** Le résultat de la journée, sans ses avis (déclarer une compagnie sans chargement retire le sien, évolution 21 e). */
@@ -39,7 +40,8 @@ const CIE='EST';
 
   /* ---- 1. sans compagnie « sans chargement », une ligne par compagnie, comme avant ------------------------------- */
   await fiche();
-  assert.match(await page.locator(F_+' .at-sous-titre',{hasText:'Par compagnie'}).innerText(),/^Par compagnie : courrier et trajet du camion/);
+  // (évolution 50 c : la grille de l'onglet « Temps par compagnie », une phrase au-dessus)
+  assert.equal(await page.locator(F_+' .fh-phrase').textContent(),'En minutes. Vide : le temps de toutes les compagnies.');
   assert.deepEqual((await tableau()).map(l=>l[0]),['Toutes les compagnies',...toutes],'une ligne par compagnie');
   assert.equal(await page.locator(F_+' .at-sans-chargement').count(),0);
   // Des valeurs propres à la compagnie : son temps de chargement, son aller, son courrier.
