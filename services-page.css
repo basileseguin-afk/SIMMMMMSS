@@ -205,3 +205,11 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .se-sh-ajout{margin:6px 0 0}
 #mu-services .se-equipe .se-sh-aide{margin:8px 0 0;color:var(--ds-texte-2)}
 #mu-services .se-equipe .se-sh-aide .lien-discret{margin-left:6px}
+/* Évolution 49 (a) : la présence, les pauses, l'ordre des lots ne se montrent qu'en exception (fiche-equipe.js). La ligne
+ * « Différent des Réglages pour cette équipe : » et ses liens ; un champ d'exception et son « revenir aux Réglages ». */
+#mu-services .se-equipe .se-exceptions{margin:0;font-size:var(--ds-t-12);color:var(--ds-texte-2);line-height:1.6}
+#mu-services .se-equipe .se-exception{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#mu-services .se-equipe .at-champs > .se-exception{display:grid;gap:4px;align-content:start}
+#mu-services .se-equipe .at-champs > .se-exception .se-revenir{justify-self:start}
+#mu-services .se-equipe .se-revenir{font-size:var(--ds-t-12)}
+#mu-services .se-equipe .se-exception .at-presence{margin-left:0}

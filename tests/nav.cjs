@@ -157,13 +157,20 @@ async function equipe(page, id, depuis) {
 }
 /* Tous les réglages d'une équipe, à l'écran — ce que montrait sa carte dépliée dans « Équipes une par une ».
  * Version 1 (évolution 22 b) : sa fiche dans « Services et équipes », « Plus de réglages » déplié (PROMPT 45c d : il ne
- * se replie plus, ses réglages sont sous son titre). Version 2 (gelée) :
+ * se replie plus, ses réglages sont sous son titre) ; les champs qui suivent les Réglages, montrés (évolution 49 a). Version 2 (gelée) :
  * sa carte, dépliée, dans « Équipes une par une ». Rend le sélecteur de sa fiche. */
 async function reglagesEquipe(page, id) {
   if (await v1(page)) {
     await equipe(page, id);
     const d = page.locator(`#mu-services details.mu-plus[data-mu-plus="${id}"]`);
     if (await d.count() && !(await d.evaluate(e => e.open))) { await d.locator('> summary').click(); await page.waitForTimeout(150); }
+    // Évolution 49 (a) : ce qui suit les Réglages (sa présence, ses pauses, l'ordre de ses lots) ne se montre qu'à la
+    // demande, par les liens « + … » de la ligne « Différent des Réglages pour cette équipe : » ; tous ses réglages : tous.
+    for (let i = 0; i < 4; i++) {
+      const lien = page.locator('#mu-services .se-fiche [data-se-exception]').first();
+      if (!(await lien.count())) break;
+      await lien.click(); await page.waitForTimeout(120);
+    }
     return '#mu-services .se-equipe';
   }
   await aller(page, 'at-equipes');

@@ -164,6 +164,8 @@
       this.panneau = null;         // 'supprimes' : les services supprimés, à la place de la fiche
       this.onglet = null;          // l'onglet de la fiche d'un service : il vaut pour la visite (PROMPT 45c c)
       this.aideFiche = [];         // les explications sorties de la fiche affichée, pour le « ? » de la page
+      // La visite d'une fiche (évolution 49 a) : les champs qu'un lien « + … » a montrés y restent jusqu'à ce qu'on la quitte.
+      this.visite = { cle: '', ouverts: new Set() };
       this.lierPage();
     }
 
@@ -172,6 +174,12 @@
       const st = this.etat;
       return { siennes: (st.ateliers || []).filter(a => a.service === id),
         chainees: (st.ateliers || []).filter(a => a.type === 'manuel' && a.fusion === id && a.service !== id) };
+    }
+
+    /** Les champs ouverts pendant la visite de la fiche `cle` ; une autre fiche, une autre visite. */
+    visiteDe(cle) {
+      if (this.visite.cle !== cle) this.visite = { cle, ouverts: new Set() };
+      return this.visite.ouverts;
     }
 
     /** Choisir un service : sa fiche, pas celle d'une équipe. */
@@ -481,7 +489,7 @@
         corps = `<p class="mu-q" role="alert">La fiche de « ${esc(s ? s.nom : '')} » n’a pas pu s’afficher : ${esc(e.message)}. Envoyez ce message pour qu’on corrige.</p>`;
         if (root.console) root.console.error(e);
       }
-      if (vue !== 'service' && vue !== 'equipe') this.aideFiche = [];
+      if (vue !== 'service' && vue !== 'equipe') { this.aideFiche = []; this.visiteDe(''); }
       this.poser(box, `<div class="mu-cadre se-cadre">${liste}<div class="mu-fiche se-fiche" data-mu-fiche="${esc(this.choisi || '')}" data-se-vue="${vue}"
         data-se-cle="${esc([this.choisi || '', vue, this.equipeOuverte || ''].join('|'))}">${corps}</div></div>`);
       if (vue === 'ajout') { const nom = box.querySelector('.se-nouveau input[name="nom"]'); if (nom && !box.contains(root.document.activeElement)) nom.focus({ preventScroll: true }); }
@@ -578,6 +586,7 @@
      */
     ficheService(s, b, classes) {
       const A = root.OrlyFichesAide, aide = [];
+      this.visiteDe('service:' + s.id);
       const m = this.morceaux(s, b, classes), nature = b.nature;
       const un = sel => m.querySelector(sel), tous = sel => [...m.querySelectorAll(sel)];
       const html = e => (e ? e.outerHTML : '');
@@ -846,6 +855,8 @@
       // Une équipe Robot (évolution 47 d) : « Ses shifts », puis où vont ses personnes, la ligne finie (fiche-robot.js).
       if (a && a.type === 'robot' && root.OrlyFicheRobot) root.OrlyFicheRobot.poser(bloc, enTete, a, this.contexteDuRobot());
       const aide = [];
+      // Évolution 49 (a) : la présence, les pauses, l'ordre des lots ne se montrent qu'en exception (fiche-equipe.js).
+      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visiteDe('equipe:' + a.id), aide });
       this.ficheEquipeAuBudget(bloc, a, aide, s);
       this.aideFiche = aide;
       return tete + `<div class="se-equipe${bloc.matches('.at-carte') ? ' mu-carte' : ''}">${bloc.outerHTML}</div>`;
@@ -976,6 +987,25 @@
         const sh = e.target.closest && e.target.closest('#mu-services [data-sh-champ]');
         if (sh && root.OrlyFicheRobot) root.OrlyFicheRobot.regler(this.at, sh, this.at.resultat);
       });
+      // Évolution 49 (a) : « + sa présence »… montre le champ, sans rien changer ; « revenir aux Réglages » efface la valeur
+      // de l'équipe (un geste qui s'annule). Le clavier suit : sur le champ montré, puis sur le lien qui le remontre.
+      d.addEventListener('click', e => {
+        const t = e.target.closest && e.target.closest('#mu-services [data-se-exception], #mu-services [data-se-revenir]');
+        if (!t || !root.OrlyFicheEquipe || !this.equipeOuverte) return;
+        const box = d.getElementById('mu-services');
+        if (t.dataset.seException) {
+          const cle = t.dataset.seException;
+          this.visiteDe('equipe:' + this.equipeOuverte).add(cle);
+          this.rendreServices();
+          const el = box && box.querySelector(`.se-exception[data-se-exception-champ="${cle}"] [data-at-champ]`);
+          if (el) el.focus({ preventScroll: false });
+          return;
+        }
+        const cle = t.dataset.seRevenir;
+        if (!root.OrlyFicheEquipe.revenirAuxReglages(this.at, this.equipeOuverte, cle)) return;
+        const ici = box && (box.querySelector(`[data-se-exception="${cle}"]`) || box.querySelector(`.se-exception[data-se-exception-champ="${cle}"] [data-at-champ]`));
+        if (ici) ici.focus({ preventScroll: true });
+      });
       // « + Ajouter un shift », « Retirer » (évolution 47 d) : tout se défait.
       d.addEventListener('click', e => {
         const t = e.target.closest && e.target.closest('#mu-services [data-sh-ajouter], #mu-services [data-sh-retirer]');
@@ -989,6 +1019,10 @@
         const premier = d.querySelector('#mu-services .se-fiche [data-se-onglet]');
         if (premier) this.montrerOnglet(premier.dataset.seOnglet);
         this.onglet = null;
+        // La visite finit : les champs ouverts par un lien se referment (la fiche ne sera pas forcément redessinée au retour).
+        const ouverts = this.visite.ouverts.size;
+        this.visiteDe('');
+        if (ouverts) this.rendreServices();
       }).observe(d.body, { attributes: true, attributeOldValue: true, attributeFilter: ['data-sous'] });
     }
 
