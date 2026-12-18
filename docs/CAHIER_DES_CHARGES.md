@@ -3383,6 +3383,83 @@ passent par ces champs (`tests/nav.cjs`, `services-page-browser`,
 `calage-browser`, `plonge-vol-browser`, `plonge-equipes-browser`,
 `jouent-browser`, `defilement-browser`, `dernieres-pages-charte-browser`).
 
+### La fiche du handling (version 1, évolution 50)
+
+Décidé par le chef de projet le 18 décembre (PROMPT 59), suite de l'audit
+des champs : la fiche d'une équipe de handling se range en trois onglets et
+aucun de ses tableaux ne passe 7 colonnes. Le calcul ne change pas : le
+résultat du jour et la période des deux unités fictives restent ceux de la
+base, à l'octet, le handling dans l'ordre des départs comme 24 h/24. Une
+sauvegarde d'avant se lit toujours et chaque valeur agit comme avant : aucune
+clé ne disparaît ni ne change de nom ; les classeurs ne changent pas.
+`moteur/`, `v2/` et les jumeaux ne changent pas.
+
+**(a) Trois onglets.** « Chargement », « Temps par compagnie », « Réglages
+avancés », la barre de la fiche (`OrlyFichesAide.barre`) ; un onglet vide ne
+se montre pas ; l'onglet choisi vaut pour la visite ; les trois corps sont
+dans la page, deux cachés ; un lien venu d'ailleurs (un point de
+« Contrôles », une recherche) ouvre l'onglet de son champ. « Chargement » :
+le nom ; « Comment il charge », une liste qui remplace la case, sur la même
+clé `handling24h` (« dans l'ordre des départs », « 24 h/24, en tournées ») ;
+les compagnies chargées et les compagnies sans chargement ; « Camions et
+chauffeurs » (camions, VL en 24 h/24, chauffeurs par camion en long et en
+court courrier sur une ligne, « Leur nombre », les créneaux ; chauffeurs
+calculés : « Pas de tournée avant que le vol soit prêt », la case « Selon
+la préparation ») ; « Les tournées » en 24 h/24 (« Chargé avant le départ »,
+« Au plus tôt, avant le départ », « D'un avion à l'autre »). « Réglages
+avancés » : avions déchargés par tournée, déchargement après l'arrivée,
+escale courte, la pause au plus tard après son seuil, les heures de début
+des vacations sur une ligne, la zone d'attente et le poste de la vue en
+direct (déplacés, mêmes mots), le service, le type, l'arrêt programmé,
+« Supprimer l'équipe ». Les longues explications vont derrière le « ? »
+(`fiche-handling.js`, nouveau).
+
+**(b) « Durée d'une vacation ».** En 24 h/24, la présence de l'équipe fait
+la durée de chaque vacation de chauffeurs calculée au plus juste : elle se
+dit « Durée d'une vacation », en heures et minutes, dans « Camions et
+chauffeurs », sur la même clé (`regime.presence`, en minutes). Sans valeur
+propre, une ligne : « Durée d'une vacation : 8 h, comme les Réglages ·
+changer » (la durée des Réglages ; 8 h pour l'exemple) ; les pauses : « Avec les pauses des
+Réglages · changer ». Dans l'ordre des départs, « Présence » garde son nom.
+Derrière le « ? », en une phrase, ce que fait un handling sans pauses
+(`regime.actif === false`) : il n'a plus de fin de poste ; en 24 h/24, des
+chauffeurs calculés gardent la durée et les pauses des Réglages.
+
+**(c) « Temps par compagnie ».** En 24 h/24, deux vues de 7 colonnes, avec
+un choix au-dessus : « Chargement » (Compagnie, « · N vols » sous le nom ;
+Courrier, Véhicule, Aller, Charger, Retour, Trajet, calculé) et
+« Déchargement et quai » (Compagnie, Escale, Échange, Décharger, Quai
+départ, Quai retour, Vols / camion). Sous une compagnie chargée en VL
+(« VL », « VL à partir de ») ou qui a une valeur en VL, une ligne « ↳ en
+VL » : les vols par VL et « Charger en VL » dans la première vue,
+« Décharger en VL » dans la seconde ; sous une compagnie dont une tournée
+sert plusieurs vols, ou qui a une valeur, « ↳ par vol en plus » (le quai).
+« Chauff. » part. Dans l'ordre des départs, une vue : Compagnie, Courrier,
+Vols / camion, Aller, Charger, Retour, Trajet. Une phrase sous le choix :
+« En minutes. Vide : le temps de toutes les compagnies. » ; la ligne de
+toutes reste en tête ; les clés, les noms lus et le clavier ne changent pas
+(`grilleHandling`, `champCompagnie`, `ateliers.js`).
+
+**(d) « Vérifications au plus ».** `chauffeurs.iterationsMax` ne se montre
+que si la sauvegarde lui donne une valeur, alors dans « Réglages avancés »
+avec « revenir à la valeur par défaut ». La présence au contrat d'un
+handling suit la règle de l'évolution 49 (b).
+
+**(e) Rien de coupé.** Une liste de la fiche d'une équipe montre son choix en
+entier, à 1 366 × 768 et à 1 920 × 1 080 : son champ prend deux cases de la
+grille, ou toute la ligne (`listesEnEntier`, `fiche-equipe.js`). L'exemple
+de la règle « ⚡ » cite la compagnie qui a le plus de vols ce jour-là, plus
+un code écrit en dur (`v2/ateliers.js` ne change pas).
+
+Code : `fiche-handling.js` (nouveau), `ateliers.js`, `fiche-equipe.js`,
+`services-page.js`, `services-page.css`, `controles-page.js`, `index.html`.
+Contrôlé par `tests/fiche-handling.test.cjs`, `tests/fiche-handling-browser.cjs`
+et `tests/listes-equipe-browser.cjs` (nouveaux), `tests/fiche-equipe.test.cjs`,
+`tests/condition-browser.cjs`, et par les tests d'avant qui passent par ces
+champs (`tests/nav.cjs`, `handling-browser`, `handling-24h-browser`,
+`handling-vagues-browser`, `handling-sans-chargement-browser`,
+`chauffeurs-calcules-browser`, `direct-attente-browser`, `ajout-cie-browser`).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
