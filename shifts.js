@@ -48,6 +48,12 @@
   const NOMS = Object.freeze(['Matin', 'Après-midi', 'Nuit']);
   /** Au plus six shifts par équipe ; le jour d'un shift suivant : la veille (−1) ou le jour du vol (0). */
   const MAX = 6, JOURS = Object.freeze([-1, 0]);
+  /**
+   * Le nom d'un shift saisi : 30 caractères au plus (évolution 48 b) ; au-delà, « Ses shifts » défilerait de côté. Une
+   * sauvegarde en garde jusqu'à 40, comme avant : un nom plus long d'une sauvegarde d'avant se relit tel quel, sans erreur,
+   * et ne se raccourcit que si l'utilisateur le change.
+   */
+  const NOM_MAX = 30, NOM_GARDE = 40;
   const MINUTES_PAR_JOUR = 1440;
 
   const refus = m => new Error(NOM + ' : ' + m);
@@ -62,12 +68,14 @@
   /** L'heure d'arrivée d'un shift dans l'horloge du jour de travail : son heure, et son jour. */
   const arrivee = s => (minutes(s.debut) ?? 0) + (s.jour || 0) * MINUTES_PAR_JOUR;
 
-  /** Un nom de shift : du texte, 1 à 40 caractères. */
+  /** Un nom de shift gardé : du texte, 1 à 40 caractères. */
   function nomValide(n, ou) {
     const t = String(n == null ? '' : n).trim();
     if (!t) throw refus(ou + ' : un nom de shift, « Matin » par exemple.');
-    return t.slice(0, 40);
+    return t.slice(0, NOM_GARDE);
   }
+  /** Un nom de shift que l'utilisateur écrit : 30 caractères au plus, sans espace au bout. */
+  const nomSaisi = (n, ou) => nomValide(n, ou).slice(0, NOM_MAX).trim();
 
   /** Un shift suivant valide, ou une erreur qui dit quoi corriger. */
   function shiftValide(x, ou) {
@@ -275,13 +283,14 @@
   /**
    * Règle un champ d'un shift suivant (`nom`, `debut`, `jour`, `personnes` : null pour « calculé ») ou le nom du premier.
    * Les autres champs du premier sont ceux de l'équipe : la fiche les règle comme avant. Range ensuite par heure d'arrivée.
+   * Un nom écrit prend 30 caractères au plus (`NOM_MAX`) ; régler un autre champ laisse le nom tel qu'il est.
    */
   function regler(etat, eq, id, champ, valeur, calcule) {
     const liste = ((etat.shifts || {})[eq]) || null;
     if (id === eq) {
       if (champ !== 'nom') throw refus('les heures et les personnes du premier shift sont celles de l’équipe.');
       const a = (etat.ateliers || []).find(x => x.id === eq);
-      const nom = nomValide(valeur, 'le nom');
+      const nom = nomSaisi(valeur, 'le nom');
       etat.shifts = { ...(etat.shifts || {}) };
       etat.shifts[eq] = [{ nom }].concat(liste ? liste.slice(1) : []);
       if (!a) throw refus('équipe inconnue.');
@@ -290,7 +299,7 @@
     if (!liste) throw refus('shift inconnu.');
     const i = liste.findIndex((s, k) => k > 0 && s.id === id);
     if (i < 0) throw refus('shift inconnu.');
-    const s = { ...liste[i], [champ]: champ === 'nom' ? nomValide(valeur, 'le nom') : valeur };
+    const s = { ...liste[i], [champ]: champ === 'nom' ? nomSaisi(valeur, 'le nom') : valeur };
     shiftValide(s, 'ce shift');
     etat.shifts[eq] = liste.map((x, k) => (k === i ? s : x));
     ranger(etat, eq, calcule);
@@ -304,7 +313,7 @@
     return out;
   }
 
-  const api = { CLE, SCHEMA, VERSION, NOM, NOMS, MAX, JOURS, minutes, arrivee, valider, enveloppe, lireEnveloppe, lire, ecrire,
+  const api = { CLE, SCHEMA, VERSION, NOM, NOMS, MAX, JOURS, NOM_MAX, minutes, arrivee, valider, enveloppe, lireEnveloppe, lire, ecrire,
     desEquipes, nomParDefaut, shiftsDe, aDesShifts, idNeuf, ranger, ajouter, retirer, regler, pourLeCalcul };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyShifts = api;

@@ -1232,7 +1232,8 @@
       const p = minutesDePresence(presence), c = minutesDePresence(contrat);
       if ((String(presence ?? '').trim() && !Number.isFinite(p)) || (String(contrat ?? '').trim() && !Number.isFinite(c))) {
         const raison = 'Une présence s’écrit HH:MM ou en minutes, de 00:30 à 24:00.';
-        if (champ) this.refuserAuChamp(champ, raison); else this.rendre('Refusé : une présence s’écrit HH:MM, de 00:30 à 24:00.');
+        // Sans champ où le dire, une notification de moins de 12 mots, qui garde « ou en minutes » (évolution 48 c).
+        if (champ) this.refuserAuChamp(champ, raison); else this.rendre('Refusé : présence en HH:MM ou en minutes, de 00:30 à 24:00.');
         return false;
       }
       this.changer(() => {
@@ -1548,7 +1549,8 @@
         // La règle ⚡ : ne travailler que si une compagnie a assez de vols ce jour-là.
         case 'cond-ajouter': {
           const autres = this.equipesSinon(a);
-          if (!autres.length) return this.rendre('Condition impossible : aucune autre équipe pour reprendre les jours sans.');
+          // Un refus dit quoi faire (règle 21, évolution 48 c) : une autre équipe du service reprend les jours sans.
+          if (!autres.length) return this.rendre('Refusé : ajoutez d’abord une autre équipe à ce service.');
           const cies = this.compagniesDuJour();
           const cie = cies.includes('AF') ? 'AF' : cies[0] || '*';
           const seuil = Math.max(1, P.compteDuJour(this.classes, cie, 'vols'));

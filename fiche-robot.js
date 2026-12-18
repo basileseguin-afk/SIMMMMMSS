@@ -14,7 +14,8 @@
  *    « Ce jour-là » va à la ligne entre ses morceaux, jamais au milieu d'une
  *    heure ; les choix « Personnes » ont la même largeur, et celui de la
  *    première rangée dit « comme le service », « calculé », « saisi », la
- *    phrase entière de chacun dans l'aide du champ ;
+ *    phrase entière de chacun dans l'aide du champ ; le nom d'un shift prend
+ *    30 caractères au plus (évolution 48 b, shifts.js : `NOM_MAX`) ;
  *  — la grille « Ce qu'il prépare », puis « Ligne finie : ses personnes vont
  *    aider … » (les services que « Qui peut aider qui » lui ouvre) et le lien
  *    « Qui peut aider qui : Réglages → » ;
@@ -110,7 +111,7 @@
       // range ; un suivant : calculé ou saisi.
       const valeurs = { calcule: 'calcule', saisi: 'saisi' };
       const dit = ceJourLa(o.resultat, s.id);
-      return `<tr data-sh-rangee="${esc(s.id)}"><th scope="row"><input class="se-sh-nom" value="${esc(nom)}" maxlength="40" ${cle} data-sh-champ="nom" aria-label="Nom du shift"></th>
+      return `<tr data-sh-rangee="${esc(s.id)}"><th scope="row"><input class="se-sh-nom" value="${esc(nom)}" maxlength="${SH().NOM_MAX}" ${cle} data-sh-champ="nom" aria-label="Nom du shift"></th>
         <td><input ${HEURE} value="${esc(s.debut)}" ${sien('debut')} aria-label="${esc('Arrive à, shift « ' + nom + ' »')}"></td>
         <td><select ${sien('jour')} aria-label="${esc('Le, shift « ' + nom + ' »')}">${jours}</select></td>
         <td>${s.premier ? '<div class="se-sh-p1"></div>' : choixPersonnes(s, valeurs, sien, nom)}</td>

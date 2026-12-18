@@ -100,6 +100,31 @@ test('les shifts se rangent par heure d’arrivée : un shift qui arrive avant l
   assert.throws(() => SH.regler(e, 'rb', 'rb', 'debut', '06:00', calcule), /celles de l’équipe/);
 });
 
+test('le nom d’un shift fait 30 caractères au plus ; un nom plus long d’une sauvegarde d’avant reste tel quel (évolution 48 b)', () => {
+  assert.equal(SH.NOM_MAX, 30);
+  const long = 'Relève de la ligne du soir, côté B', trente = 'Relève de la ligne du soir, cô';
+  assert.deepEqual([long.length, trente.length], [34, 30]);
+  // Une sauvegarde d'avant : le nom du premier, celui d'un suivant, 34 caractères ; relus sans erreur, tels quels.
+  const avant = { schema: 'ory-shifts', version: 1, equipes: { rb: [{ nom: long }, SUIVANT({ nom: long + ' 2' })] } };
+  const lu = SH.lireEnveloppe(JSON.parse(JSON.stringify(avant)));
+  assert.deepEqual(lu.rb.map(s => s.nom), [long, long + ' 2'], 'relus tels quels');
+  const e = { ...etat(), shifts: lu };
+  // Régler un autre champ, ranger, ajouter : le nom ne bouge pas.
+  SH.regler(e, 'rb', 'rb-s2', 'debut', '14:00', calcule);
+  SH.ajouter(e, 'rb', 450, calcule);
+  assert.deepEqual(e.shifts.rb.slice(0, 2).map(s => s.nom), [long, long + ' 2'], 'il ne se raccourcit pas de lui-même');
+  assert.deepEqual(SH.lireEnveloppe(SH.enveloppe(e.shifts)).rb.slice(0, 2).map(s => s.nom), [long, long + ' 2'], 'réécrit, il reste entier');
+  // L'utilisateur le change : 30 caractères au plus, le premier comme un suivant.
+  SH.regler(e, 'rb', 'rb', 'nom', long + ' ', calcule);
+  SH.regler(e, 'rb', 'rb-s2', 'nom', 'x'.repeat(45), calcule);
+  assert.deepEqual(e.shifts.rb.slice(0, 2).map(s => s.nom), [trente, 'x'.repeat(30)]);
+  // Un nom coupé ne finit pas par une espace.
+  SH.regler(e, 'rb', 'rb', 'nom', 'Relève de la ligne du soir et du matin', calcule);
+  assert.equal(e.shifts.rb[0].nom, 'Relève de la ligne du soir et');
+  SH.regler(e, 'rb', 'rb', 'nom', trente, calcule);
+  assert.equal(e.shifts.rb[0].nom, trente, '30 caractères : entier');
+});
+
 test('retirer un shift : le suivant prend la place du premier ; revenue à un shift, l’équipe n’a plus d’entrée', () => {
   const e = etat({ effectif: 'calcule' });
   SH.ajouter(e, 'rb', 450, calcule);

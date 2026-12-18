@@ -143,6 +143,23 @@ test('deux équipes la veille, à 06:00 et à 13:30, réunies : « Matin » et �
   assert.deepEqual(nommees.shifts.rb.map(s => s.nom), ['Nuit', 'Après-midi']);
 });
 
+test('réunies, un nom tiré d’une équipe qui ferait plus de 30 caractères prend le nom par défaut de son heure (évolution 48 b)', () => {
+  // « Robot soir » a déjà ses shifts, venus d'une sauvegarde d'avant : leurs noms font 34 et 36 caractères.
+  const at = unite().contenu['ory-ateliers-v1'], long = 'Relève de la ligne du soir, côté B';
+  const etat = { ...clone(at), shifts: { rb2: [{ nom: long }, { id: 'rb2-s2', nom: 'Relève de la nuit, quai des chariots', debut: '17:00', jour: 0, personnes: 2 }] } };
+  RR.reunir(etat, 'prepa|0', () => false);
+  assert.deepEqual(etat.shifts.rb.map(s => [s.nom, s.debut]), [['Matin', undefined], ['Matin 2', '09:00'], ['Après-midi', '17:00']]);
+  assert.ok(etat.shifts.rb.every(s => s.nom.length <= SH.NOM_MAX));
+  // 30 caractères : le nom reste.
+  const trente = { ...clone(at), shifts: { rb2: [{ nom: long.slice(0, 30) }, { id: 'rb2-s2', nom: 'Nuit', debut: '17:00', jour: 0, personnes: 2 }] } };
+  RR.reunir(trente, 'prepa|0', () => false);
+  assert.deepEqual(trente.shifts.rb.map(s => s.nom), ['Matin', long.slice(0, 30), 'Nuit']);
+  // Le mot de shift tiré du nom d'une équipe tient toujours : « Robot soir » → « Soir ».
+  const mots = clone(at);
+  RR.reunir(mots, 'prepa|0', () => false);
+  assert.deepEqual(mots.shifts.rb.map(s => s.nom), ['Matin', 'Soir']);
+});
+
 test('une équipe qui a déjà ses shifts les apporte ; au-delà de six, le point le dit sans geste', () => {
   const at = unite().contenu['ory-ateliers-v1'];
   const etat = { ...clone(at), shifts: { rb2: [{ nom: 'Soir' }, { id: 'rb2-s2', nom: 'Nuit', debut: '17:00', jour: 0, personnes: 2 }] } };
