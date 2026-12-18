@@ -32,7 +32,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
  // équipes », où elle se règle, ne montre plus aucun résultat (évolution 22 b).
  const resultats=async()=>{await nav.aller(page,'v-departs');await attendre();return page.locator('#vols-handling [data-at="ha"]');};
  const plan=()=>page.evaluate(()=>{const v=Sim.ateliers.resultat.ateliers.find(a=>a.id==='ha');return v.planChauffeurs||null;});
- const saisir=async(sel,val)=>{const l=fiche().locator(sel);await l.fill(val);await l.press('Tab');await attendre();};
+ const saisir=async(sel,val)=>{const l=fiche().locator(sel);await nav.montrer(page,l);await l.fill(val);await l.press('Tab');await attendre();};   // (évolution 50 : l'onglet du champ s'ouvre)
  try{
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);await attendre();
   await page.evaluate(()=>localStorage.clear());await page.reload();await attendre(500);
@@ -77,6 +77,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   assert.deepEqual((await equipe()).chauffeurs.debutsPossibles,['05:00','13:00','21:00'],'refusé : la liste reste');
   await saisir('[data-at-champ=ch-debuts]','');
   assert.equal('debutsPossibles' in (await equipe()).chauffeurs,false,'vidé : toutes les 60 min');
+  await nav.montrer(page,fiche().locator('[data-at-champ=ch-selon]'));
   await fiche().locator('[data-at-champ=ch-selon]').check();await attendre();
   assert.equal((await equipe()).chauffeurs.selonPreparation,true);
 

@@ -5,6 +5,45 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-18 — Prompt 59 : évolution 50, la fiche du handling
+
+La suite de l'audit des champs : la fiche d'une équipe de handling se range
+en trois onglets, et aucun de ses tableaux ne passe 7 colonnes. Aucun calcul
+ne change : le résultat du jour et la période des deux unités fictives
+restent ceux de la base, à l'octet, le handling dans l'ordre des départs et
+24 h/24. Le format de sauvegarde ne change pas ; une sauvegarde d'avant agit
+comme avant ; les classeurs ne changent pas. `moteur/`, `v2/` et les jumeaux
+ne changent pas.
+
+- **(a) Trois onglets** (`fiche-handling.js`, nouveau ; `ateliers.js`,
+  `services-page.js`, `services-page.css`, `controles-page.js`, `index.html`) :
+  « Chargement », « Temps par compagnie », « Réglages avancés » ; l'onglet
+  choisi vaut pour la visite ; un lien vers un champ ouvre son onglet ;
+  « Comment il charge » remplace la case, sur la même clé `handling24h`.
+  Tests : `fiche-handling.test`, `fiche-handling-browser` (nouveaux),
+  `nav.cjs` (`montrer`), et les tests du handling qui passent par ces champs.
+- **(b) « Durée d'une vacation »** en 24 h/24 (`fiche-handling.js`,
+  `ateliers.js`, `services-page.js`) : la présence de l'équipe, en heures et
+  minutes, dans « Camions et chauffeurs », la même clé ; « Avec les pauses
+  des Réglages · changer » ; ce que fait un handling sans pauses, en une
+  phrase derrière le « ? ».
+- **(c) « Temps par compagnie »** (`ateliers.js`, `grilleHandling`) : deux
+  vues de 7 colonnes en 24 h/24, « Chargement » et « Déchargement et quai »,
+  les lignes « ↳ en VL » et « ↳ par vol en plus » sous une compagnie ;
+  « Chauff. » part ; une vue de 7 colonnes dans l'ordre des départs. Tests :
+  `fiche-handling-browser`, `handling-vagues-browser`,
+  `handling-sans-chargement-browser`.
+- **(d) « Vérifications au plus »** (`ateliers.js`) : seulement avec une
+  valeur de la sauvegarde, avec « revenir à la valeur par défaut ».
+- **(e) Rien de coupé** (`fiche-equipe.js`, `services-page.css`) : une liste
+  de la fiche d'une équipe montre son choix en entier ; l'exemple de « ⚡ »
+  cite la compagnie qui a le plus de vols ce jour-là (`ateliers.js`). Tests :
+  `listes-equipe-browser` (nouveau), `fiche-equipe.test`, `condition-browser`.
+- **(f) Les documents** : `docs/decisions.md` (quatre lignes),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 50), `README.md`, ce journal.
+
+---
+
 ## 2026-12-18 — Prompt 58 : évolution 49, la fiche d'une équipe et la fiche d'un service allégées
 
 L'audit des champs, sur la maquette validée par le chef de projet : les deux

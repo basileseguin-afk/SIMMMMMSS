@@ -45,15 +45,16 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
 
   // 1. Désactivé par défaut : la case n'est pas cochée, rien d'enregistré, le handling d'avant.
   await ouvrir();
+  // (Évolution 50 : « Comment il charge », une liste de choix, à la place de la case.)
   const case24=fiche().locator('[data-at-champ=handling24h]');
-  assert.equal(await case24.isChecked(),false);
+  assert.equal(await case24.inputValue(),'ordre');
   assert.equal(await fiche().locator('.at-tournees').count(),0,'pas de réglage des tournées');
   assert.equal(await fiche().locator('[data-map=escale]').count(),0);
   assert.equal('handling24h' in (await equipe()),false,'rien d’enregistré tant qu’on n’y touche pas');
   assert.equal((await resultat()).tournees,null);
 
   // 2. Cochée : rangée avec l'équipe, la journée se joue en tournées.
-  await case24.check();await attendre();
+  await case24.selectOption('24h');await attendre();
   assert.equal((await equipe()).handling24h,true);
   for(const k of ['escale','quaiDepart','vl','margeDepart','camionsVL'])assert.equal(k in (await equipe()),false,k+' : seulement saisi');
   let r=await resultat();
@@ -63,8 +64,11 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   assert.equal(await fiche().locator('.at-tournees [data-cle=margeDepart]').getAttribute('placeholder'),'60');
 
   // 3. Les réglages : une escale, une compagnie en VL, une marge.
+  await nav.montrer(page,fiche().locator('[data-at-champ=temps][data-map=escale][data-cie=EST]'));   // (évolution 50 : son onglet, sa vue)
   await fiche().locator('[data-at-champ=temps][data-map=escale][data-cie=EST]').fill('30');await fiche().locator('[data-at-champ=temps][data-map=escale][data-cie=EST]').press('Tab');await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=vehicule][data-cie=SUD]'));
   await fiche().locator('[data-at-champ=vehicule][data-cie=SUD]').selectOption('vl');await attendre();
+  await nav.montrer(page,fiche().locator('[data-at-champ=h24][data-cle=margeDepart]'));
   await fiche().locator('[data-at-champ=h24][data-cle=margeDepart]').fill('45');await fiche().locator('[data-at-champ=h24][data-cle=margeDepart]').press('Tab');await attendre();
   const e=await equipe();
   assert.deepEqual([e.escale,e.vl,e.margeDepart],[{EST:30},['SUD'],45]);
@@ -86,7 +90,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   // 5. Rechargée, la règle est la même ; dans « Tout sauvegarder » aussi.
   await page.reload();await attendre(600);
   await ouvrir();
-  assert.equal(await fiche().locator('[data-at-champ=handling24h]').isChecked(),true);
+  assert.equal(await fiche().locator('[data-at-champ=handling24h]').inputValue(),'24h');
   await nav.aller(page,'u-sauvegarde');
   const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#sauvegarde-export').click()]);
   const fichier=path.join(dossier,'sauvegarde.json');await d.saveAs(fichier);
@@ -96,7 +100,7 @@ const UNITE=H=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
 
   // 6. Décochée : le handling d'avant, ses réglages gardés pour plus tard ; « Annuler » revient.
   await ouvrir();
-  await fiche().locator('[data-at-champ=handling24h]').uncheck();await attendre();
+  await fiche().locator('[data-at-champ=handling24h]').selectOption('ordre');await attendre();
   assert.equal('handling24h' in (await equipe()),false);
   assert.equal((await resultat()).tournees,null);
   assert.deepEqual((await equipe()).escale,{EST:30});

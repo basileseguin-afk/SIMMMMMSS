@@ -59,6 +59,7 @@ const VolsExemple=require('./vols-exemple.cjs');
     personnes:0,pauses:[],lots:[],regime:{actif:true},durees:{'*':30},simultanes:1,avance:180,compagnies:[]});},''));
   await nav.reglagesEquipe(page,'ha');await attendre();
   assert.equal(await page.locator('[data-at="ha"] [data-at-champ=duree][data-cie=NEUVE]').count(),1,'NEUVE, ajoutée, a déjà sa ligne');
+  await nav.montrer(page,'[data-at="ha"] [data-at-champ=cie-nouvelle]');   // (évolution 50 : l'onglet « Temps par compagnie »)
   await page.locator('[data-at="ha"] [data-at-champ=cie-nouvelle]').fill('loin');
   await page.locator('[data-at="ha"] [data-at-champ=cie-nouvelle]').dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.find(a=>a.id==='ha').durees.LOIN),30);
