@@ -265,3 +265,8 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .fh-grille input.at-vl-des{width:5em;min-width:0;margin-left:4px}
 /* Une ligne de réglages (« Heures de début des vacations », « Vérifications au plus ») tient toute la largeur de la grille. */
 #mu-services .se-equipe .fh-corps .at-champs > .at-fh-ligne{grid-column:1/-1;margin:0}
+/* Évolution 50 (e) : une liste de la fiche d'une équipe montre son choix en entier (fiche-equipe.js, listesEnEntier) :
+   son champ prend deux cases, ou toute la ligne, la liste à la largeur de son choix le plus long. */
+#mu-services .se-equipe .at-champs > .se-liste-large{grid-column:span 2}
+#mu-services .se-equipe .at-champs > .se-liste-pleine{grid-column:1/-1}
+#mu-services .se-equipe .at-champs > .se-liste-pleine select{width:auto;max-width:100%;justify-self:start}

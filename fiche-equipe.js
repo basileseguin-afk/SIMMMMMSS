@@ -332,9 +332,34 @@
     if (bloc.querySelector('[data-at-champ="consomme"]')) aide.push({ titre: 'Emporte du matériel propre', html: esc(MATERIEL) });
   }
 
+  /*
+   * Évolution 50 (e) : une liste de la fiche montre son choix en entier. Une case de la grille des champs fait au moins
+   * 160 px ; une liste y laisse au moins 122 px à son texte (bord, marges, flèche) ; un caractère en prend 6,5 au plus.
+   * Au-delà de LISTE_LARGE caractères, le champ prend deux cases ; au-delà de LISTE_PLEINE, toute la ligne, et la liste
+   * la largeur de son choix le plus long.
+   */
+  const LISTE_LARGE = 18, LISTE_PLEINE = 45;
+  /** La place qu'il faut à une liste dont le choix est `texte` : null (une case), 'large' (deux), 'pleine' (la ligne). */
+  function placeDeListe(texte) {
+    const n = String(texte || '').trim().length;
+    return n > LISTE_PLEINE ? 'pleine' : n > LISTE_LARGE ? 'large' : null;
+  }
+  /** Les champs à liste de la grille (`.at-champs`) : la place de leur choix. Rend le nombre de champs élargis. */
+  function listesEnEntier(bloc) {
+    let n = 0;
+    for (const s of bloc.querySelectorAll('.at-champs select')) {
+      const cas = s.closest('.at-champs > *'), o = s.options[s.selectedIndex];
+      if (!cas || s.closest('table') || !o) continue;
+      const p = placeDeListe(o.textContent);
+      if (p) { cas.classList.add('se-liste-' + p); n++; }
+    }
+    return n;
+  }
+
   /** Tout ranger ; rend l'état de (a). `o` : { ouverts, aide }. */
   function poser(bloc, a, o = {}) {
     if (!bloc || !a) return null;
+    listesEnEntier(bloc);
     poserLavage(bloc, a);
     poserPersonnes(bloc, a, o);
     aideDesChamps(bloc, a, o.aide || []);
@@ -342,7 +367,8 @@
   }
 
   const api = { EXCEPTIONS, CONTRAT, LIGNE, REVENIR, MATERIEL, aSaValeur, possible, etat, ligneHTML, revenir, message, revenirAuxReglages,
-    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes, poserLavage };
+    heures, hhmm, etatEncadrement, messageEncadrement, revenirEncadrement, poser, poserExceptions, poserEncadrement, poserPersonnes, poserLavage,
+    LISTE_LARGE, LISTE_PLEINE, placeDeListe, listesEnEntier };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyFicheEquipe = api;
 })(typeof window !== 'undefined' ? window : globalThis);

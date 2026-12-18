@@ -31,6 +31,10 @@
   /** Le choix « Chaîne manuelle » de la fiche : une équipe qui prépare, marquée `tapis` (décision du 10/12). */
   const CHOIX_CHAINE = 'chaine-manuelle';
   const estChaine = a => !!a && a.type === 'manuel' && a.tapis === true;
+  /** L'exemple de la règle ⚡ (évolution 50 e) : avec la compagnie qui a le plus de vols ce jour-là ; sans vol, sans nom. */
+  const exempleCondition = cie => (cie
+    ? `Par exemple : une personne au montage ${cie} seulement les jours où ${cie} a au moins 6 vols ; sinon, elle rejoint le montage général`
+    : 'Par exemple : une personne au montage d’une compagnie seulement les jours où elle a au moins 6 vols ; sinon, elle rejoint le montage général');
   /* Ce que dit le « title » de ses deux bornes : moins de douze mots chacun, ce que la borne fait à la chaîne. */
   // Évolution 45 (b) : ses renforts comptent dans son minimum (décision du 10/12).
   const AIDE_MIN_CHAINE = 'Sous ce nombre, renforts compris, la chaîne ne tourne pas.';
@@ -3263,8 +3267,9 @@
     blocCondition(a) {
       if (!a || (a.type !== 'manuel' && a.type !== 'robot')) return '';
       const k = a.condition;
+      // L'exemple cite la compagnie qui a le plus de vols ce jour-là (évolution 50 e), jamais un code écrit en dur.
       if (!k) return `<p class="at-cond-ajout"><button class="btn btn-sm" type="button" data-at-action="cond-ajouter"
-        title="Par exemple : une personne au montage AF seulement les jours où AF a au moins 6 vols ; sinon, elle rejoint le montage général">⚡ Ne travailler que certains jours (selon le nombre de vols)…</button></p>`;
+        title="${esc(exempleCondition(this.compagniesDuJour()[0]))}">⚡ Ne travailler que certains jours (selon le nombre de vols)…</button></p>`;
       const cies = this.compagniesDuJour();
       if (k.cie !== '*' && !cies.includes(k.cie)) cies.push(k.cie);
       const autres = this.equipesSinon(a);

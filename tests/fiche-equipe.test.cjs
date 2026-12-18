@@ -112,3 +112,23 @@ test('(e) 5 la compagnie proposée par « ⚡ » est celle qui a le plus de vols
   assert.doesNotMatch(bloc, /cies\.includes\(|'[A-Z0-9]{2}'/, 'pas de code de compagnie écrit en dur');
   assert.match(bloc, /const cie = cies\[0\] \|\| '\*';/);
 });
+
+test('évolution 50 (e) 1 une liste montre son choix en entier : deux cases, ou toute la ligne, selon sa longueur', () => {
+  // Une case laisse au moins 122 px au texte d'une liste ; un caractère en prend 6,5 au plus.
+  assert.ok(FE.LISTE_LARGE * 6.5 <= 122 && FE.LISTE_PLEINE * 6.5 <= 2 * 160 + 12 - 38);
+  assert.equal(FE.placeDeListe('Jour du départ'), null);
+  assert.equal(FE.placeDeListe('Handling (par vol)'), null);
+  assert.equal(FE.placeDeListe('par défaut (des tables)'), 'large');
+  assert.equal(FE.placeDeListe('Jour d’arrivée des retours (J)'), 'large');
+  assert.equal(FE.placeDeListe('Hors tunnel, hors chemin (ne fait rien attendre)'), 'pleine');
+  assert.equal(FE.placeDeListe(''), null);
+});
+
+test('évolution 50 (e) 2 l’exemple de « ⚡ » cite la compagnie qui a le plus de vols ce jour-là, aucun code écrit en dur', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../ateliers.js'), 'utf8');
+  const bloc = src.slice(src.indexOf('    blocCondition(a) {'), src.indexOf('const cies = this.compagniesDuJour();', src.indexOf('    blocCondition(a) {')));
+  assert.ok(bloc.length > 0);
+  assert.match(bloc, /exempleCondition\(this\.compagniesDuJour\(\)\[0\]\)/);
+  const ex = src.slice(src.indexOf('const exempleCondition'), src.indexOf('montage général\');', src.indexOf('const exempleCondition')));
+  assert.doesNotMatch(bloc + ex, /\b(?!VL\b)[A-Z]{2}\b/, 'pas de code de compagnie écrit en dur');
+});
