@@ -21,13 +21,15 @@ test('l’entrée, son schéma et ses défauts : aucun décalage, repas prêts 4
   assert.ok(!H.estDefaut({ decalage: 0, delaiChargement: 50 }));
 });
 
-test('valider : un décalage de −60 à +60 min par pas de 5, un délai entier de 10 à 120 min ; sinon l’erreur dit quoi corriger', () => {
+test('valider : un décalage de −60 à +60 min par pas de 5, un délai entier de 10 à 720 min (évolution 52 a) ; sinon l’erreur dit quoi corriger', () => {
   assert.deepEqual(H.valider({ decalage: -60, delaiChargement: 10 }), { decalage: -60, delaiChargement: 10 });
   assert.deepEqual(H.valider({ decalage: 60, delaiChargement: 120 }), { decalage: 60, delaiChargement: 120 });
+  assert.deepEqual(H.valider({ decalage: 0, delaiChargement: 300 }), { decalage: 0, delaiChargement: 300 }, 'plusieurs heures avant le départ');
+  assert.deepEqual(H.valider({ decalage: 0, delaiChargement: 720 }), { decalage: 0, delaiChargement: 720 }, '12 heures au plus');
   for (const d of [-65, 65, 3, 2.5, '10', null, NaN])
     assert.throws(() => H.valider({ decalage: d, delaiChargement: 45 }), /horaires des vols : le décalage doit aller de −60 min à \+60 min, par pas de 5 min\./, String(d));
-  for (const l of [9, 121, 45.5, '45', null])
-    assert.throws(() => H.valider({ decalage: 0, delaiChargement: l }), /horaires des vols : les repas doivent être prêts de 10 à 120 minutes avant le départ, en minutes entières\./, String(l));
+  for (const l of [9, 5, 721, 45.5, '45', null])
+    assert.throws(() => H.valider({ decalage: 0, delaiChargement: l }), /horaires des vols : les repas doivent être prêts de 10 à 720 minutes avant le départ, en minutes entières\./, String(l));
   assert.throws(() => H.valider(null), /les horaires manquent/);
   assert.throws(() => H.valider([0, 45]), /les horaires manquent/);
 });
@@ -69,7 +71,7 @@ test('ecrire : hors défauts, l’entrée s’écrit ; aux défauts, elle part ;
   assert.equal(H.ecrire(s, { decalage: 0, delaiChargement: 45 }), null);
   assert.equal(s.m.size, 0);
   H.ecrire(s, { decalage: 0, delaiChargement: 30 });
-  assert.throws(() => H.ecrire(s, { decalage: 0, delaiChargement: 5 }), /de 10 à 120 minutes/);
+  assert.throws(() => H.ecrire(s, { decalage: 0, delaiChargement: 5 }), /de 10 à 720 minutes/);
   assert.equal(JSON.parse(s.getItem('ory-horaires-vols-v1')).delaiChargement, 30, 'l’entrée d’avant reste');
 });
 

@@ -910,15 +910,23 @@
   function handlingDeCompagnie(handlings, cie) {
     return handlings.find(a => { const s = compagniesDe(a); return s && s.has(up(cie)); }) || handlings.find(a => !compagniesDe(a)) || null;
   }
-  /** L'échéance des commandes des vols d'un handling 24 h/24 : celle de leur tournée de chargement. */
+  /**
+   * L'échéance des commandes des vols d'un handling 24 h/24 : la plus tôt de deux heures (évolution 52 a), celle de leur
+   * tournée de chargement (`besoin24h`) et celle du délai, le départ moins le délai de sa compagnie — l'échéance que
+   * `classesDeVols` et `classesCategories` ont déjà posée sur le vol. Les repas de tous les vols sont prêts ce délai
+   * avant le départ, même quand le handling viendrait les chercher plus tard. Le handling garde ses heures de tournée :
+   * seule l'échéance de la production change. Un vol sans échéance posée (une classe fournie sans elle) garde celle du
+   * handling.
+   */
   function echeances24h(classes, ateliers, vols) {
     const handlings = (ateliers || []).filter(a => a && a.type === 'handling');
     if (!handlings.some(a => a.handling24h === true)) return classes;
     const brut = new Map((vols || []).filter(v => (v.sens || 'DEP') === 'DEP').map(v => [v.id, v]));
+    const auPlusTot = (tournee, delai) => (Number.isFinite(delai) ? Math.min(tournee, delai) : tournee);
     return classes.map(c => {
       const a = handlingDeCompagnie(handlings, c.cie);
       if (!a || a.handling24h !== true || !(c.vols || []).length) return c;
-      const vs = c.vols.map(v => { const b = brut.get(v.id); return b ? { ...v, echeance: besoin24h(a, { ...b, cie: c.cie, std: v.depart }).echeance } : v; });
+      const vs = c.vols.map(v => { const b = brut.get(v.id); return b ? { ...v, echeance: auPlusTot(besoin24h(a, { ...b, cie: c.cie, std: v.depart }).echeance, v.echeance) } : v; });
       return { ...c, vols: vs, echeance: Math.min(...vs.map(v => v.echeance)) };
     }).sort((x, y) => x.echeance - y.echeance || x.id.localeCompare(y.id));
   }
@@ -2616,7 +2624,8 @@
     const base = (opts.classes || classesDeVols(opts.vols, { delaiChargement: opts.delaiChargement })).filter(c => !c.categorie);
     // Une compagnie qui ne part pas ce jour-là n'a pas de case (évolution 27 a, `classesCategories`).
     const parService = compagniesParService(base, routesDesClasses(base, opts), opts.ateliers);
-    // Avec un handling 24 h/24, l'échéance des commandes d'un vol est celle de sa tournée de chargement.
+    // Avec un handling 24 h/24, l'échéance des commandes d'un vol est la plus tôt de celle de sa tournée de chargement et
+    // de celle du délai (évolution 52 a).
     const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: parService }))
       .sort((a, b) => a.echeance - b.echeance || a.id.localeCompare(b.id)), opts.ateliers, opts.vols);
     const servicesCategories = new Set(Object.keys(opts.categories || {}));

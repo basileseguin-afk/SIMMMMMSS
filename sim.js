@@ -4184,7 +4184,7 @@ function initControles() {
   let decalageAvant=null;   // les horaires d'avant le glissé en cours du curseur
   bind('shift', e => { if(!decalageAvant)decalageAvant=lireHoraires(); CFG.shift = +e.target.value; direDecalage(); reset(); });
   document.getElementById('shift').addEventListener('change',()=>{const a=decalageAvant;decalageAvant=null;if(a)horairesChanges(a);});
-  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Délai attendu : 10 à 120 minutes');return;}const a=lireHoraires();CFG.loadDelay=+e.target.value;reset();horairesChanges(a);});
+  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Refusé : de 10 à 720 minutes avant le départ.');return;}const a=lireHoraires();CFG.loadDelay=+e.target.value;reset();horairesChanges(a);});
   document.getElementById('snap-a').addEventListener('click', () => capturer('A'));
   document.getElementById('snap-b').addEventListener('click', () => capturer('B'));
   document.getElementById('snap-clear').addEventListener('click', () => { snaps = {}; majCompare(); rendreDirect(); });

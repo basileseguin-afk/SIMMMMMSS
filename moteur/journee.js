@@ -244,11 +244,11 @@
    *  L'assemblage
    * --------------------------------------------------------------------*/
 
-  /** Le délai de chargement d'une option : celui de « Horaires de vols » (10 à 120 min). */
+  /** Le délai de chargement d'une option : celui de « Horaires de vols » (10 à 720 min, évolution 52 a ; 120 avant). */
   function delaiDe(o) {
     if (o.delaiChargement === undefined || o.delaiChargement === null) return DELAI_CHARGEMENT;
     const d = +o.delaiChargement;
-    if (!Number.isInteger(d) || d < 10 || d > 120) throw new Error('Délai de chargement attendu : un nombre entier de 10 à 120 minutes.');
+    if (!Number.isInteger(d) || d < 10 || d > 720) throw new Error('Délai de chargement attendu : un nombre entier de 10 à 720 minutes.');
     return d;
   }
 

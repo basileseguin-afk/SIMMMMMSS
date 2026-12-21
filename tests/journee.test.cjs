@@ -37,7 +37,9 @@ test('une sauvegarde sans aucune partie : ce que la page a sans elles', () => {
 
 test('les options : inconnues refusées, délai et décalage bornés comme dans la page', () => {
   assert.throws(() => J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { plafond: 3 }), /option inconnue : « plafond »/);
-  assert.throws(() => J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { delaiChargement: 5 }), /10 à 120/);
+  assert.throws(() => J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { delaiChargement: 5 }), /10 à 720/);
+  assert.throws(() => J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { delaiChargement: 721 }), /10 à 720/);
+  assert.equal(J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { delaiChargement: 300 }).delaiChargement, 300, 'plusieurs heures (évolution 52 a)');
   assert.throws(() => J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { decalage: 90 }), /-60 à 60/);
   const a = J.argumentsDeLaJournee(VOL.sauvegarde, VOL.args.vols, { delaiChargement: 60, decalage: 15 });
   assert.equal(a.delaiChargement, 60);

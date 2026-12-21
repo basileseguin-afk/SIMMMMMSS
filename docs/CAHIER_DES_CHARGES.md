@@ -2337,8 +2337,8 @@ enveloppe, comme les seuils d'alerte et les couleurs des compagnies
 - Ses noms sont ceux du calcul (`decalage`, `delaiChargement` : les options
   de `moteur/periode.js` et de `moteur/journee.js`).
 - Elle est validée avant d'être lue : un décalage de −60 à +60 min, par pas
-  de 5 (le pas du curseur) ; un délai de 10 à 120 min, en minutes entières
-  (le champ). Invalide dans un fichier, elle refuse la sauvegarde entière, en
+  de 5 (le pas du curseur) ; un délai de 10 à 720 min, en minutes entières
+  (le champ ; 120 au plus avant l'évolution 52). Invalide dans un fichier, elle refuse la sauvegarde entière, en
   disant pourquoi ; abîmée dans le navigateur, elle se retire, les défauts
   reviennent, et une notification le dit.
 - La page la lit au démarrage, avant les vols et la première journée : la
