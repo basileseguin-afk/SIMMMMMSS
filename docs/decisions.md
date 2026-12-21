@@ -212,6 +212,7 @@ Dernière mise à jour : 2026-12-21.
 - 2026-11-25 — L'état de sauvegarde se lit en haut de l'écran ; le navigateur prévient à la fermeture s'il reste des changements ; la page de secours exporte tout.
 - 2026-11-25 — Un clic sur l'état de sauvegarde télécharge la sauvegarde complète. [À CONFIRMER]
 - 2026-11-26 — Un changement non sauvegardé est une écriture dans une entrée de la sauvegarde ; ce que le calcul écrit de lui-même ne compte pas. [À CONFIRMER]
+- 2026-12-21 — Après « Restaurer un fichier » ou « Remettre l'outil à zéro », l'onglet qui l'a fait n'affiche jamais le bandeau « Les données ont changé dans un autre onglet » et enregistre dès le premier réglage ; un autre onglet ouvert l'affiche toujours et n'enregistre plus rien avant d'être rechargé. C'est la révision enregistrée qui dit qu'un autre onglet a écrit, pas l'événement du navigateur seul (évolution 53).
 - 2026-11-26 — Tout écran nouveau passe d'abord en maquette, dans le même visuel.
 - 2026-12-07 — « Contrôles » : le bouton de chaque point ne compte pas dans le budget de boutons de la règle 8. (remplacée le 2026-12-08)
 - 2026-12-07 — Deux exceptions de plus à la règle 8 : la vue « Étapes » de « Détails › Commandes », une colonne par service, où le bouton de chaque étape ne compte pas ; « Planche retour », où le ✕ de chaque ligne ne compte pas. Les mots, les phrases et les sections à déplier de ces deux pages restent au budget. (remplacée le 2026-12-08)
