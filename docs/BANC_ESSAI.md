@@ -3316,9 +3316,11 @@ modifications ici ne sont pas enregistrées. », avec un bouton « Recharger ».
 
 **L'événement `storage`.** Quand un autre onglet écrit, ou restaure une
 sauvegarde, le navigateur prévient les autres : le même bandeau s'y affiche
-tout de suite, avant toute modification. Un onglet qui ne l'a pas reçu (en
-veille, ou revenu du cache de navigation) relit la révision quand il revient
-à l'écran, et avant chaque écriture : le bandeau paraît alors.
+tout de suite, avant toute modification. L'événement fait relire la révision
+enregistrée : c'est elle qui dit qu'un autre onglet a écrit, pas l'événement
+seul (évolution 53, plus bas). Un onglet qui ne l'a pas reçu (en veille, ou
+revenu du cache de navigation) relit la révision quand il revient à l'écran,
+et avant chaque écriture : le bandeau paraît alors.
 
 **Ce qui n'est pas une donnée.** Les préférences d'affichage (le thème, la
 dernière page ouverte, le service choisi, le sens des diagrammes, le panneau
@@ -3489,6 +3491,64 @@ stockage) ; le thème sombre est posé avant que le corps de la page existe ;
 un réglage changé juste avant de recharger, de fermer ou de quitter la page
 est enregistré (les équipes, le plan, les liens, le barème), avec le garde et
 sans lui ; les cases de la page de secours reviennent, sans attendre.
+
+### Le document rechargé reçoit les événements du document d'avant (évolution 53)
+
+**Le constat.** Dans un seul onglet de Chrome, depuis un profil vide :
+« Restaurer un fichier », oui, la page se recharge ; environ une fois sur
+trois, le bandeau « Les données ont changé dans un autre onglet » paraissait
+aussitôt, et plus rien ne s'écrivait (un délai changé dans « Réglages ›
+Horaires des vols » revenait à 45 après un rechargement). « Remettre l'outil à
+zéro », qui écrit puis recharge de même, s'y exposait aussi.
+
+**La cause.** Chrome envoie l'événement `storage` d'une écriture à chaque
+document du site ouvert dans le navigateur, sauf à celui qui a écrit, au
+moment où son stockage lui confirme l'écriture (Chromium,
+`third_party/blink/renderer/modules/storage/cached_storage_area.cc`,
+`KeyChanged` puis `EnqueueStorageEvent`, qui exclut seulement la zone de
+stockage du document qui a écrit). Le document rechargé n'est pas celui qui
+a écrit : quand la confirmation des dernières écritures de la restauration
+arrive après qu'il a ouvert son stockage (`theme-tot.js`, en tête), il reçoit
+leurs événements, une fois qu'il les écoute. Le garde les prenait pour
+l'écriture d'un autre onglet (`stockage.js`, l'écoute de `storage` : `if
+(concerne(e.key)) g.signaler();`) : le bandeau, et chaque écriture refusée
+ensuite. Rien de nouveau, pourtant : la révision enregistrée était celle que
+le document avait lue en s'ouvrant, juste après la restauration.
+
+**La correction.** Un événement `storage` fait relire la révision enregistrée
+(`entendre`, dans `creerGarde`) : autre que celle lue, un autre onglet a écrit,
+et le bandeau paraît comme avant ; la même, l'événement ne dit rien de
+nouveau. Une donnée qui change sans que la révision bouge attend la révision,
+qui la suit dans la même série d'événements ; si elle ne vient pas dans la
+seconde (un stockage plein, dans l'autre onglet), la donnée seule avertit,
+comme avant. Avec deux onglets, rien ne change : l'écriture d'un autre onglet
+avance toujours la révision. Aucune donnée écrite ne change.
+
+**Ce qui la rend visible.** Dans le navigateur des tests, la confirmation
+arrive toujours avant le rechargement : la course ne se voit pas d'elle-même
+(aucun bandeau en 55 restaurations, avec une sauvegarde de 1 Mo ou de 4 Mo,
+le processeur freiné ; aucun événement en plus de 150 rechargements d'une page
+minimale, la machine chargée, une pression mémoire simulée, un profil sur
+disque, une écriture au moment même où la page se quitte). Le test relève les écritures
+du document qui restaure et rend leurs événements au document rechargé, tels
+que Chrome les envoie, à un moment de son ouverture qui change d'un essai à
+l'autre. Avant l'évolution 53 : 15 essais sur 20 en échec (ceux où
+l'événement arrive après que la page écoute) ; après : aucun.
+
+**Les autres rechargements.** Seules la restauration et la remise à zéro
+rechargent la page (`sim.js`) ; aucun import de classeur ne le fait. L'outil
+que la page de secours rouvre après avoir écrit est dans le même cas : la même
+correction le couvre.
+
+Vérifications — `tests/plusieurs-onglets.test.cjs` : les événements du
+document d'avant, après une restauration et après une remise à zéro, sans
+retard ; l'écriture d'un autre onglet, et tout effacé ailleurs, le retard
+tout de suite ; une donnée sans révision, le retard après l'attente.
+`tests/restaurer-un-onglet-browser.cjs` : 20 restaurations puis 4 remises à
+zéro, chacune dans un navigateur neuf, les événements du document d'avant
+rendus au document rechargé ; à chaque essai, pas de bandeau, le délai à 50
+écrit, la révision avancée, 50 relu après un rechargement.
+`tests/plusieurs-onglets-browser.cjs` (deux onglets) ne change pas.
 
 ## 12. La batterie passe sans le plan privé (correction 15)
 
