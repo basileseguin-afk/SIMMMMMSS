@@ -169,14 +169,31 @@ async function reglagesEquipe(page, id) {
     for (let i = 0; i < 4; i++) {
       const lien = page.locator('#mu-services .se-fiche [data-se-exception]').first();
       if (!(await lien.count())) break;
+      await montrer(page, lien);
       await lien.click(); await page.waitForTimeout(120);
     }
+    // La fiche d'un handling (évolution 50) : ses trois onglets ; on repart du premier, comme à une nouvelle visite.
+    const premier = page.locator('#mu-services .se-fiche [data-fh-onglet]').first();
+    if (await premier.count() && await premier.getAttribute('aria-pressed') !== 'true') { await premier.click(); await page.waitForTimeout(120); }
     return '#mu-services .se-equipe';
   }
   await aller(page, 'at-equipes');
   await page.evaluate(id => { Sim.ateliers.ouvert = id; if (Sim.ateliers.aDessiner) Sim.ateliers.aDessiner.add('at-equipes'); Sim.ateliers.rendre(); }, id);
   await page.waitForTimeout(150);
   return `#at-liste [data-at="${id}"]`;
+}
+/* La fiche d'une équipe de handling (version 1, évolution 50) : trois onglets, et deux vues de sa grille en 24 h/24. Ce qui
+ * se saisit dans un onglet ou une vue cachés se montre comme à la main : son onglet, puis sa vue, se cliquent. `cible` :
+ * un sélecteur ou un `Locator` (son premier élément). Sans onglets (version 2, une autre équipe) : rien à faire. */
+async function montrer(page, cible) {
+  const loc = typeof cible === 'string' ? page.locator(cible) : cible;
+  if (!(await loc.count())) return;
+  const ou = await loc.first().evaluate(e => {
+    const c = e.closest('[data-fh-corps]'), v = e.closest('[data-fh-vue-corps]');
+    return { onglet: c && c.hidden ? c.dataset.fhCorps : null, vue: v && v.hidden ? v.dataset.fhVueCorps : null };
+  });
+  if (ou.onglet) { await page.locator(`#mu-services .se-fiche [data-fh-onglet="${ou.onglet}"]`).click(); await page.waitForTimeout(150); }
+  if (ou.vue) { await page.locator(`#mu-services .se-fiche [data-fh-vue="${ou.vue}"]`).click(); await page.waitForTimeout(150); }
 }
 /* « Comment se compte le lavage ? », comme à la main, pour la plonge de l'équipe `id` (« vol », « debit »). Version 1
  * (évolution 49 d) : la ligne de la fiche de son service, onglet « Équipes » — la page reste sur cette fiche ; version 2 :
@@ -494,4 +511,4 @@ async function enregistre(page, cle, lire, arg) {
   }, [cle, lire.toString(), arg === undefined ? null : arg], { timeout: 60000 });
 }
 
-module.exports = { v1, aller, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, lavage, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };
+module.exports = { v1, aller, montrer, toutLeDetail, serviceSynthese, vue, vueDuPlan, parNom, entree, equipe, reglagesEquipe, lavage, ajouterEquipe, service, effectif, choisirEffectif, effectifChoisi, retour, tousLesTemps, aidePage, note, section, ajouterService, sectionChemin, ajouterChemin, pointsAnciens, gesteAncien, panneauControle, etapesCommandes, cheminDe, lectureLiens, classeurs, versFichiers, exporterJournee, exporterPeriode, exporterCharge, accueil, terminerPlan, creerChemin, deplier, effectifSaisi, repondre, pret, recharger, reglage, enregistre, PREMIERE };

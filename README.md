@@ -870,7 +870,10 @@ le rouge ne sert qu’aux retards.
      commande, sont signalées (Départs, et points à regarder de
      l’Organisation) : « Passer au handling par vol » les fond en une seule. Les commandes doivent être au handling
      au départ moins le délai de chargement ; le vol doit être chargé à son
-     départ. Case **« 24 h/24, en tournées »** (v1, pour le banc d’essai) :
+     départ. En version 1, la fiche d’une équipe de handling se range en trois
+     onglets, « Chargement », « Temps par compagnie », « Réglages avancés »
+     (évolution 50), et **« Comment il charge »** choisit « dans l’ordre des
+     départs » ou **« 24 h/24, en tournées »** (pour le banc d’essai) :
      le handling travaille jour et nuit, en tournées qui chargent un ou
      plusieurs départs puis déchargent un avion arrivé (escales, quais, gros
      camions et VL par compagnie) ; voir [le banc d’essai](docs/BANC_ESSAI.md), § 3. Ses chauffeurs

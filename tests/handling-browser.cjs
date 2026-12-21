@@ -72,6 +72,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   await fiche.locator('[data-at-champ=avance]').fill('2');await fiche.locator('[data-at-champ=avance]').dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).avance,id),120,'saisi en heures, gardé en minutes');
   // Chaque compagnie des vols a sa ligne : sa durée se saisit directement.
+  // (Évolution 50 : la fiche a trois onglets ; celui du champ s'ouvre, comme à la main.)
+  const montrer=sel=>nav.montrer(page,`[data-at="${id}"] ${sel}`);
+  await montrer('[data-at-champ=duree][data-cie=AF]');
   await page.locator(`[data-at="${id}"] [data-at-champ=duree][data-cie=AF]`).fill('50');
   await page.locator(`[data-at="${id}"] [data-at-champ=duree][data-cie=AF]`).dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).durees.AF,id),50);
@@ -79,6 +82,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.ok(af&&Math.round(af.fin-af.debut)>=50,'un vol AF dure 50 min');
   // Les chauffeurs (retour d'usage : « 2 chauffeurs pour les long courrier, 1 pour les court ») :
   // un créneau, AF en long courrier ; un vol AF prend 2 chauffeurs, un TX 1.
+  await montrer('[data-at-action=creneau-ajouter]');
   await page.locator(`[data-at="${id}"] [data-at-action=creneau-ajouter]`).click();await attendre();
   const cr=await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id).creneaux,id);
   assert.equal(cr.length,1,'un créneau de chauffeurs');
@@ -88,19 +92,21 @@ const VolsExemple=require('./vols-exemple.cjs');
   await page.locator(`[data-at="${id}"] [data-at-champ=creneau-a][data-index="0"]`).dispatchEvent('change');await attendre();
   await page.locator(`[data-at="${id}"] [data-at-champ=creneau-n][data-index="0"]`).fill('6');
   await page.locator(`[data-at="${id}"] [data-at-champ=creneau-n][data-index="0"]`).dispatchEvent('change');await attendre();
+  await montrer('select[data-at-champ=categorie][data-cie=AF]');
   await page.locator(`[data-at="${id}"] select[data-at-champ=categorie][data-cie=AF]`).selectOption('long');await attendre();
   assert.deepEqual(await page.evaluate(id=>{const a=Sim.ateliers.state.ateliers.find(x=>x.id===id);return [a.longs,a.creneaux[0]];},id),[['AF'],{de:'00:00',a:'23:59',n:6}]);
   const parCie=await page.evaluate(()=>Object.fromEntries(Sim.ateliers.resultat.vols.filter(v=>v.chauffeurs).map(v=>[v.cie,[v.chauffeurs,v.categorie]])));
   assert.deepEqual(parCie.AF,[2,'long'],'un long courrier prend 2 chauffeurs');
   const court=Object.entries(parCie).find(([c])=>c!=='AF');
   assert.ok(court&&court[1][0]===1&&court[1][1]==='court','un court courrier en prend 1');
+  await montrer('[data-at-champ=chauffeurs-long]');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).fill('3');
   await page.locator(`[data-at="${id}"] [data-at-champ=chauffeurs-long]`).dispatchEvent('change');await attendre();
   assert.equal(await page.evaluate(()=>Sim.ateliers.resultat.vols.find(v=>v.cie==='AF'&&v.chauffeurs).chauffeurs),3,'réglable');
   assert.match((await fiche.innerText())+' '+await nav.aidePage(page),/récupère les trolleys prêts dans la CF départ/);   // (PROMPT 45c d : ou derrière le « ? »)
   // Le camion (retour d'usage : « chauffeurs par camion, vols par camion, et le temps = aller sur
   // la piste + charger l'avion + revenir à l'unité ») : chaque partie se règle, le total se lit.
-  const champ=async(sel,v)=>{await page.locator(`[data-at="${id}"] ${sel}`).fill(String(v));await page.locator(`[data-at="${id}"] ${sel}`).dispatchEvent('change');await attendre();};
+  const champ=async(sel,v)=>{await montrer(sel);await page.locator(`[data-at="${id}"] ${sel}`).fill(String(v));await page.locator(`[data-at="${id}"] ${sel}`).dispatchEvent('change');await attendre();};
   await champ('[data-at-champ=temps][data-map=allers][data-cie="*"]',10);
   await champ('[data-at-champ=temps][data-map=retours][data-cie="*"]',12);
   await champ('[data-at-champ=temps][data-map=volsCamion][data-cie="*"]',2);
@@ -142,6 +148,7 @@ const VolsExemple=require('./vols-exemple.cjs');
 
   // 5. Revenir à une équipe qui prépare efface les réglages du handling.
   await nav.reglagesEquipe(page,id);await attendre();
+  await nav.montrer(page,`[data-at="${id}"] [data-at-champ=type]`);   // (évolution 50 : l'onglet « Réglages avancés »)
   await page.locator(`[data-at="${id}"] [data-at-champ=type]`).selectOption('manuel');await attendre();
   const a=await page.evaluate(id=>Sim.ateliers.state.ateliers.find(a=>a.id===id),id);
   assert.equal(a.durees,undefined);assert.equal(a.simultanes,undefined);
