@@ -15,6 +15,9 @@
  *  (`plonge: false`) (évolution 27 b) : une valeur absente vaut « cochée ».
  *  « Part en camion » décochée se range dans la liste des compagnies que le
  *  handling ne charge pas (`sansChargement`), un seul réglage (évolution 28 c).
+ *  Le délai propre d'une compagnie (évolution 52 b), « Repas prêts combien de
+ *  minutes avant le départ ? », se range à part, sur toute unité, avec ou sans
+ *  liste : `delaisCompagnies` : { NORD: 300, EST: 0 } (`lireDelais`).
  *
  *  Sans liste (une unité d'avant), rien ne change : les commandes viennent du
  *  programme de vols, moins les classes retirées, plus les classes ajoutées à
@@ -139,6 +142,30 @@
   function camionsDecoches(brut) {
     return (Array.isArray(brut) ? brut : []).filter(c => c && c.fixe && typeof c.fixe === 'object' && !Array.isArray(c.fixe) && c.camion === false)
       .map(c => normaliser(c.nom)).filter(Boolean);
+  }
+  /** Le plus long délai propre d'une compagnie, en minutes : 12 heures, comme celui des Réglages (évolution 52). */
+  const DELAI_MAX = 720;
+  /**
+   * Les délais propres des compagnies (évolution 52 b), lus et mis au propre : { NORD: 300, EST: 0 }, des minutes
+   * entières de 0 à 720 entre l'heure où les repas de la compagnie sont prêts et le départ (0 : prêts à l'heure du
+   * départ). Une compagnie absente suit le délai des Réglages. Absents : {}. Refusés en entier, avec ce qu'il faut
+   * corriger, s'ils ne sont pas un objet, si un nom est vide ou porte une barre « / », ou si une valeur sort des bornes.
+   * @returns {Object<string, number>} les noms dans l'ordre
+   */
+  function lireDelais(brut) {
+    if (brut === undefined || brut === null) return {};
+    if (typeof brut !== 'object' || Array.isArray(brut)) throw new Error('Les délais des compagnies : un objet { compagnie: minutes } est attendu.');
+    const entrees = Object.entries(brut);
+    if (entrees.length > MAX_COMPAGNIES) throw new Error('Des délais pour ' + MAX_COMPAGNIES + ' compagnies au plus.');
+    const out = new Map();
+    for (const [k, v] of entrees) {
+      const nom = normaliser(k);
+      if (!nom || nom.includes('/')) throw new Error('Le délai d’une compagnie sans nom, ou dont le nom porte une « / » : « ' + k + ' ».');
+      if (!Number.isInteger(v) || v < 0 || v > DELAI_MAX) throw new Error(nom + ' : repas prêts de 0 à 720 minutes avant le départ, en minutes entières.');
+      if (out.has(nom)) throw new Error('Le délai de ' + nom + ' est donné deux fois.');
+      out.set(nom, v);
+    }
+    return Object.fromEntries([...out].sort((a, b) => a[0].localeCompare(b[0])));
   }
   /** Les compagnies que le handling ne charge pas, d'un état : un ensemble de noms. */
   const sansCamionDe = etat => new Set((etat && Array.isArray(etat.sansChargement) ? etat.sansChargement : []).map(normaliser));
@@ -459,7 +486,7 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
+  const api = { MAX_COMPAGNIES, DELAI_MAX, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, lireDelais, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

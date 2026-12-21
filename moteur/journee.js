@@ -364,6 +364,17 @@
   }
 
   /**
+   * Les délais propres des compagnies (évolution 52 b) : `delaisCompagnies` de l'état ({ NORD: 300, EST: 0 }), une copie,
+   * ou null sans aucun — les arguments sont alors ceux d'avant, champ par champ.
+   */
+  function delaisDeLEtat(etat) {
+    const t = etat && etat.delaisCompagnies;
+    if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
+    const garde = Object.entries(t).filter(([, v]) => Number.isFinite(v));
+    return garde.length ? Object.fromEntries(garde) : null;
+  }
+
+  /**
    * Les arguments de `simuler` depuis l'état relu de l'unité.
    * @param unite { etat, zones, base, flux, modele } — les cases (ory-ateliers-v1),
    *   les zones du plan, les services du plan de base, le Centre des flux
@@ -381,7 +392,10 @@
     const services = servicesDeLUnite(zones, base);
     const liaisons = liaisonsDeLUnite(u.flux || null, zones, PB().flux());
     const r = reglagesDuModele(u.modele || null, services, zones);
-    const classes = classesDuProgramme(P().classesDeVols(vols, { delaiChargement }), u.etat);
+    // Le délai propre d'une compagnie (évolution 52 b, `delaisCompagnies` de l'état) remplace pour elle le délai commun.
+    const delaisCompagnies = delaisDeLEtat(u.etat);
+    const delais = { delaiChargement, ...(delaisCompagnies ? { delaisCompagnies } : {}) };
+    const classes = classesDuProgramme(P().classesDeVols(vols, delais), u.etat);
     // Les cases resynchronisées, sur une copie : la page a déjà enregistré les siennes.
     const etat = clone(u.etat);
     synchroniser(etat, classes);
@@ -396,7 +410,7 @@
     return {
       vols, classes,
       ateliers: etat.ateliers, liaisons, materiel: etat.materiel,
-      bareme: r.bareme, rendement: r.rendement, regime: r.regime, heuresSup: r.heuresSup, delaiChargement,
+      bareme: r.bareme, rendement: r.rendement, regime: r.regime, heuresSup: r.heuresSup, ...delais,
       parcours: chemins.parcours, parcoursCabine: etat.parcoursCabine,
       parcoursClasse: chemins.parcoursClasse,
       // Les services qui travaillent par catégories propres (l'armement).

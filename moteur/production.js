@@ -107,13 +107,24 @@
   const enClair = texte => String(texte ?? '').replace(/[A-Z0-9]{1,40}\/(BC|PC|YC|CREW|SPML|@[A-Z0-9_-]{1,40})(?![A-Z0-9_-])/g, libelleClasse);
 
   /**
+   * Le délai de chargement d'une compagnie (évolution 52 b) : le sien, quand `delaisCompagnies` en porte un
+   * ({ NORD: 300, EST: 0 }, minutes entre l'heure où ses repas sont prêts et le départ), sinon le délai commun
+   * (`delaiChargement`, 45 par défaut). Sans table, le délai commun, comme avant.
+   */
+  function delaiDeLaCompagnie(o, cie) {
+    const t = o.delaisCompagnies;
+    if (t && typeof t === 'object' && Object.prototype.hasOwnProperty.call(t, cie) && Number.isFinite(t[cie])) return t[cie];
+    return o.delaiChargement === undefined ? 45 : o.delaiChargement;
+  }
+
+  /**
    * Les compagnies × classes présentes dans un programme de vols.
    * Seuls les départs fabriquent : un retour ne crée pas de classe à produire.
-   * `delaiChargement` recule l'échéance par rapport à l'heure de départ.
+   * `delaiChargement` recule l'échéance par rapport à l'heure de départ ; `delaisCompagnies`, le délai propre d'une
+   * compagnie, à sa place (évolution 52 b).
    */
   function classesDeVols(vols, options) {
     const o = options || {};
-    const delai = o.delaiChargement === undefined ? 45 : o.delaiChargement;
     const parId = new Map();
     for (const v of vols || []) {
       if (v.sens && v.sens !== 'DEP') continue;
@@ -128,6 +139,7 @@
           c = { id, cie: String(v.cie).trim().toUpperCase(), cabine, pax: 0, vols: [], echeance: Infinity };
           parId.set(id, c);
         }
+        const delai = delaiDeLaCompagnie(o, c.cie);
         c.pax += pax;
         // Les repas spéciaux de chaque cabine, quand le programme les donne (banc d'essai, évolution 7).
         c.vols.push({ id: v.id, pax, depart, echeance: depart - delai, ...(cabine === 'SPML' && v.spmlParCabine ? { cabines: { ...v.spmlParCabine } } : {}) });
@@ -183,7 +195,6 @@
    */
   function classesCategories(vols, categories, options) {
     const o = options || {};
-    const delai = o.delaiChargement === undefined ? 45 : o.delaiChargement;
     const lire = (min, k) => (min[k] !== '' && min[k] !== null && min[k] !== undefined && Number.isFinite(+min[k]) ? +min[k] : null);
     // Les départs de chaque compagnie.
     const departs = new Map();
@@ -193,7 +204,7 @@
       if (!Number.isFinite(depart)) continue;
       const cie = String(v.cie).trim().toUpperCase();
       if (!departs.has(cie)) departs.set(cie, []);
-      departs.get(cie).push({ id: v.id, pax: 0, depart, echeance: depart - delai });
+      departs.get(cie).push({ id: v.id, pax: 0, depart, echeance: depart - delaiDeLaCompagnie(o, cie) });
     }
     const out = [];
     for (const [service, liste] of Object.entries(categories || {})) {
@@ -2262,6 +2273,8 @@
    *   bareme    — table des minutes (défaut : BAREME_DEMO)
    *   rendement — part du temps réellement produite (défaut : 1)
    *   delaiChargement — minutes entre échéance et départ (défaut : 45)
+   *   delaisCompagnies — le délai propre de chaque compagnie qui en a un ({ NORD: 300 }), à la place du délai commun
+   *                      (évolution 52 b) ; sans lui, le délai commun pour toutes
    */
   function simuler(p) {
     const opts = p || {};
@@ -2621,12 +2634,13 @@
     // fabrique pas, et en ajouter que le programme ne porte pas encore.
     // Un service par compagnie (l'armement) : une commande par compagnie dont un chemin passe par
     // lui, ou qu'une de ses équipes a cochée ; les autres n'ont pas d'armement (08/10).
-    const base = (opts.classes || classesDeVols(opts.vols, { delaiChargement: opts.delaiChargement })).filter(c => !c.categorie);
+    const delais = { delaiChargement: opts.delaiChargement, ...(opts.delaisCompagnies ? { delaisCompagnies: opts.delaisCompagnies } : {}) };
+    const base = (opts.classes || classesDeVols(opts.vols, delais)).filter(c => !c.categorie);
     // Une compagnie qui ne part pas ce jour-là n'a pas de case (évolution 27 a, `classesCategories`).
     const parService = compagniesParService(base, routesDesClasses(base, opts), opts.ateliers);
     // Avec un handling 24 h/24, l'échéance des commandes d'un vol est la plus tôt de celle de sa tournée de chargement et
     // de celle du délai (évolution 52 a).
-    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { delaiChargement: opts.delaiChargement, compagnies: parService }))
+    const classes = echeances24h(base.concat(classesCategories(opts.vols, opts.categories, { ...delais, compagnies: parService }))
       .sort((a, b) => a.echeance - b.echeance || a.id.localeCompare(b.id)), opts.ateliers, opts.vols);
     const servicesCategories = new Set(Object.keys(opts.categories || {}));
     const parClasse = new Map(classes.map(c => [c.id, c]));

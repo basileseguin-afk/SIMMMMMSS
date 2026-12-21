@@ -54,6 +54,8 @@ body[data-sous="mu-commandes"] #view-ateliers>#mu-commandes{flex:1 1 0;min-heigh
 .co-saisie{display:flex;align-items:center;gap:10px}
 .co-saisie input{flex:1 1 auto;min-width:0}
 .co-apercu{flex:none;display:inline-flex;align-items:center;min-width:28px}
+/* Le délai de la compagnie (évolution 52 b) : un nombre de minutes ; vide, « comme les Réglages (45) » se lit en entier. */
+#mu-commandes .co-delai input{justify-self:start;width:16em;max-width:100%}
 .co-refus{margin:0;color:var(--ds-retard-texte);font-size:var(--ds-t-13)}
 .co-choix{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;border:0;font-size:var(--ds-t-14)}
 .co-choix>legend{margin-bottom:4px;padding:0;font-size:var(--ds-t-13);color:var(--ds-texte-2)}

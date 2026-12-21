@@ -103,7 +103,7 @@ node outils/simuler-journee.cjs --sans-enchainer sauvegarde.json vols.csv > resu
 
 | Option | Effet | Par défaut |
 | --- | --- | --- |
-| `delaiChargement` | Le délai de chargement (minutes entre l'échéance des commandes et le départ), celui de « Horaires de vols » : un entier de 10 à 720 (120 au plus avant l'évolution 52) | celui de la sauvegarde, sinon 45 |
+| `delaiChargement` | Le délai de chargement (minutes entre l'échéance des commandes et le départ), celui de « Horaires de vols » : un entier de 10 à 720 (120 au plus avant l'évolution 52). Une compagnie qui a son propre délai (évolution 52 b, `delaisCompagnies` de `ory-ateliers-v1`, réglé dans « Commandes ») garde le sien : il ne se force pas par les options, il vient de la sauvegarde | celui de la sauvegarde, sinon 45 |
 | `decalage` | Le décalage de tous les vols, celui de « Horaires de vols » : un entier de −60 à 60 minutes | celui de la sauvegarde, sinon 0 |
 | `modele` | Des règles de calcul forcées, fondues dans `ory-modele-v1` **avant** validation (par exemple `{ "rendement": 0.9 }`) | — |
 | `ateliers` | Des réglages forcés de l'état des équipes (`ory-ateliers-v1`), hors de la liste des équipes (par exemple `{ "materiel": { "delaiRetour": 45 } }`) | — |
@@ -1076,7 +1076,8 @@ Sans ces réglages (1 vol par tournée), la journée est celle d'avant.
   tous les vols sont prêts ce délai avant le départ, même quand la tournée
   viendrait les chercher plus tard. La tournée garde ses heures : sa limite, et
   l'échéance qu'elle demande (`echeanceCommandes` d'un vol, sur laquelle se juge
-  « commande pas prête »), ne changent pas.
+  « commande pas prête »), ne changent pas. Le délai est celui de la compagnie
+  du vol quand elle a le sien (évolution 52 b), sinon celui des Réglages.
 - **Les véhicules.** Une tournée prend un gros camion ou un VL selon la liste
   `vl`, et ne sert que des vols d'un même type de véhicule. Un vol prend
   toujours un seul véhicule. La flotte est une limite par type.
