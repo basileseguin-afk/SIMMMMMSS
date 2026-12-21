@@ -4465,8 +4465,11 @@
     }
     /**
      * Les personnes d'un shift calculé (évolution 47) : le travail autour de la ligne pendant les vols qu'il a faits (les
-     * minutes par vol du barème de son service), ÷ son poste, au moins le minimum dès qu'il a travaillé, au plus ses
-     * postes de travail. Comptées quand il ne tient plus la ligne : son travail ne change plus.
+     * minutes par vol du barème de son service), ÷ son poste, au plus ses postes de travail. Au moins le minimum de son
+     * équipe, même sans vol : sur le terrain, chaque shift vient tous les jours (évolution 51 b) ; un shift qui n'a jamais
+     * tenu la ligne est libre de son arrivée à la fin de sa présence, et son temps libre aide. La première équipe du
+     * groupe (l'équipe elle-même) garde son effectif calculé comme avant : le minimum dès qu'elle a travaillé, 0 sans vol.
+     * Un shift saisi garde son nombre. Comptées quand il ne tient plus la ligne : son travail ne change plus.
      */
     function figerLeShift(G, S) {
       if (S.fige) return;
@@ -4476,7 +4479,7 @@
       let n = effectifPour(S.hm, 0, poste, rendement);
       if (n == null) return;
       if (n === 0 && S.vols > 0) n = 1;
-      if (n > 0) n = Math.max(n, G.mini);
+      if (n > 0 || S.id !== G.equipe.id) n = Math.max(n, G.mini);
       const max = n > 0 && Number.isInteger(S.a.personnesMax) && S.a.personnesMax >= Math.max(1, G.mini) ? S.a.personnesMax : null;
       const plafond = max !== null && n > max ? max : null;
       if (plafond !== null) n = plafond;

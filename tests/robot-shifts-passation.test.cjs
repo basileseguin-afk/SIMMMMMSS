@@ -4,6 +4,8 @@
  *     peut le prendre (rang plus grand, son minimum, pas parti, arrivé au plus tard à la fin de cette présence, et qui le
  *     finirait dans la sienne en le commençant à son arrivée) : il laisse la ligne, comme à une passation, et la ligne
  *     attend ce shift. Sans un tel shift, la règle d'avant : il le finit en heures sup.
+ * (b) Un shift calculé (pas la première équipe du groupe) compte au moins le minimum de son équipe, même sans vol ; la
+ *     ligne finie avant son arrivée, il est libre toute sa présence, et son temps libre aide.
  *
  * Une unité fictive, des valeurs inventées : un Robot à deux shifts, « Matin » à J-1 05:30 et « Soir » à J-1 13:30,
  * 8 h de présence (une pause de 30 min après 4 h de travail), un minimum de 3, 5 postes ; la ligne fait 60 plateaux par
@@ -112,4 +114,41 @@ test('(a) sa grande pause reste à prendre : il la prend en laissant la ligne, p
   assert.deepEqual(pauses(vue(r, 'rb')), ['J-1 08:50–J-1 09:50']);
   assert.deepEqual([vue(r, 'rb').heuresSup, P.hhmm(vue(r, 'rb').fin)], [0, 'J-1 08:50']);
   assert.deepEqual(parts(lot(r, 'XB/YC')), [['rb-s2', 'J-1 13:30', 'J-1 18:30', 'XB1']]);
+});
+
+/* ---- (b) un shift calculé vient tous les jours ---- */
+// Deux commandes seulement (XA, XB) : la ligne finit à 11:00, avant l'arrivée du Soir ; le montage, à la main, a du
+// travail jusqu'au soir ; « Qui peut aider qui » ouvre le montage au robot.
+const LIGNE_FINIE = { vols: VOLS.slice(0, 4).concat(Array.from({ length: 6 }, (_, i) => vol('XM' + (i + 1), 'XM', '10:00', 100))),
+  bareme: { robot: { 'XA/YC': 120, 'XB/YC': 120 }, montage: { 'XM/YC': 300 } }, renforts: { actif: true, polyvalence: { robot: ['montage'] } } };
+const MONTAGE = { id: 'mo', nom: 'Montage', service: 'montage', type: 'manuel', debut: '12:00', jour: -1, personnes: 2, lots: [['XM/YC']], pauses: [], regime: REGIME };
+
+test('(b) test 5 : la ligne finie avant son arrivée, le Soir calculé compte 3 personnes, libre toute sa présence, et il aide', () => {
+  const r = jouer([deux({ personnes: null }, { lots: [['XA/YC'], ['XB/YC']] }), MONTAGE], LIGNE_FINIE);
+  assert.equal(r.ok, true);
+  assert.equal(P.hhmm(vue(r, 'rb-s2').ligneFinie), 'J-1 11:00');
+  // Son minimum, même sans vol : 3 personnes (le plafond, 5 postes, ne joue pas).
+  assert.deepEqual(r.effectifs['rb-s2'], { personnes: 3, saisi: 3, hommeMinutes: 0, poste: 450, rendement: 1 });
+  assert.deepEqual([vue(r, 'rb-s2').personnes, vue(r, 'rb-s2').travail], [3, 0]);
+  // Libre de son arrivée (13:30) à la fin de sa présence (21:30) : ses 3 personnes aident le montage, après le délai des
+  // renforts (13:40), jusqu'à la fin du travail du montage.
+  const aides = vue(r, 'rb-s2').aidesDonnees;
+  assert.equal(aides.length, 3);
+  assert.ok(aides.every(x => x.vers === 'mo' && P.hhmm(x.debut) === 'J-1 13:40'), JSON.stringify(aides));
+  assert.ok(r.renforts.some(x => x.de === 'rb-s2' && x.vers === 'mo' && x.minutes > 0));
+});
+
+test('(b) test 6 : le Soir saisi à 2 garde 2, même sous le minimum', () => {
+  const r = jouer([deux({ personnes: 2 }, { lots: [['XA/YC'], ['XB/YC']] }), MONTAGE], LIGNE_FINIE);
+  assert.equal(r.effectifs['rb-s2'], undefined);
+  assert.equal(vue(r, 'rb-s2').personnes, 2);
+});
+
+test('(b) la première équipe du groupe garde son effectif, calculé comme aujourd’hui : 0 sans vol', () => {
+  // L'équipe elle-même est le Soir (13:30), calculée ; le Matin (05:30) est un shift calculé de plus. La ligne finit à
+  // 11:00 : le Soir n'a fait aucun vol et compte 0, comme avant ; le Matin, 480 min ÷ 450 → 2, au moins son minimum, 3.
+  const r = jouer([robot([{ nom: 'Soir' }, { id: 'rb-s2', nom: 'Matin', debut: '05:30', jour: -1, personnes: null }],
+    { debut: '13:30', effectif: 'calcule', lots: [['XA/YC'], ['XB/YC']] })], { vols: VOLS.slice(0, 4) });
+  assert.deepEqual([r.effectifs.rb.personnes, r.effectifs.rb.hommeMinutes], [0, 0]);
+  assert.deepEqual([r.effectifs['rb-s2'].personnes, r.effectifs['rb-s2'].hommeMinutes], [3, 480]);
 });
