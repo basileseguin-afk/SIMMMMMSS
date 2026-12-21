@@ -4186,7 +4186,11 @@
      * shift qui tient la ligne, sans autre shift pour la tenir, arrête la ligne. La ligne finie, ses shifts présents sont
      * libres. Le temps passé à attendre l'amont, la ligne ou le matériel n'est pas libre.
      *
-     * Après la fin de sa présence, le shift qui la tient n'enchaîne que des vols prêts, sans attendre ni pause, jusqu'à la
+     * Avant la fin de sa présence, le shift qui la tient ne commence pas un vol qu'il ne finirait pas dans sa présence
+     * (arrêts de la ligne compris) si un shift suivant peut le prendre (`suivantQuiLePrend`, évolution 51 a) : il laisse la
+     * ligne à cet instant, comme à une passation (ses pauses dues, sa grande pause si elle reste à prendre, puis libre), et
+     * elle attend ce shift, qui prend le vol à son arrivée. Sans un tel shift, il le commence s'il le finit avant la fin
+     * de ses heures sup. Après la fin de sa présence, il n'enchaîne que des vols prêts, sans attendre ni pause, jusqu'à la
      * fin de ses heures sup : il ne commence pas un vol qu'il ne finirait pas avant. Ses heures sup sont les siennes.
      * Une commande : une ligne de journal, avec ses parts (`parts`) : quel shift a fait quels vols, de quand à quand.
      */
@@ -4371,9 +4375,21 @@
         devenirLibre(G, S, u);
       }
     }
+    /**
+     * Le shift qui peut prendre le vol `u` à la place de `S` (évolution 51 a) : un rang plus grand, son minimum, pas
+     * parti ni passé, arrivé au plus tard à la fin de la présence de `S`, et qui finirait ce vol dans sa propre présence
+     * (arrêts de la ligne compris) s'il le commençait à son arrivée. null s'il n'y en a pas.
+     */
+    function suivantQuiLePrend(G, S, u, t) {
+      return G.shifts.find(N => N.rang > S.rang && N.arme && !N.parti && !N.passe && N.debut <= S.finPresence + 1e-9
+        && finAvecPauses(Math.max(N.debut, t), u.minutes, G.stops).fin <= N.finPresence + 1e-9) || null;
+    }
     /** Le vol suivant d'une commande, s'il se fait maintenant ; sinon, ce qui le retient, attendu jusqu'à la prochaine relève. */
     function* unVol(G, S, x, t) {
       const u = x.unites[x.faits], f = finAvecPauses(t, u.minutes, G.stops), sup = t >= S.finPresence - 1e-9;
+      // Avant ses heures sup, il ne commence pas un vol qu'il ne finirait pas dans sa présence si un shift suivant peut le
+      // prendre (évolution 51 a) : il laisse la ligne, comme à une passation ; elle attend ce shift, qui le prend à son arrivée.
+      if (!sup && f.fin > S.finPresence + 1e-9 && suivantQuiLePrend(G, S, u, t)) { passer(G, S, t); return; }
       // Il ne le finirait pas avant la fin de ses heures sup : il ne le commence pas ; la ligne attend le shift suivant.
       if (!(f.fin <= S.finPoste + 1e-9)) {
         if (sup) { S.parti = true; figerLeShift(G, S); return; }
@@ -4410,7 +4426,12 @@
       apresLeVol(G, S, x, u, t, f, rl, p);
       G.vientDeFinir = S;
     }
-    /** La ligne à shifts, de l'arrivée du premier shift à sa dernière commande, ou au départ du dernier. */
+    /**
+     * La ligne à shifts, de l'arrivée du premier shift à sa dernière commande, ou au départ du dernier : à chaque instant,
+     * la relève (`relever`), le shift qui la tient (`tenant`), sa commande, ses pauses, puis le vol (`unVol`) — qu'il ne
+     * commence pas, avant ses heures sup, s'il ne le finirait pas dans sa présence et qu'un shift suivant peut le prendre
+     * (évolution 51 a) : la ligne attend alors ce shift.
+     */
     function* tenirLaLigne(G) {
       const premier = Math.min(...G.shifts.map(S => S.debut));
       if (env.maintenant < premier) yield env.delai(premier - env.maintenant);
