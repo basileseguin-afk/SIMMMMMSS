@@ -52,3 +52,6 @@
   #view-reglages.rs>.rs-colonne{overflow:visible;margin-bottom:12px}
   #view-reglages.rs>#rg-modele{overflow:visible}
 }
+/* Sous « Repas prêts … » (évolution 52 b) : combien de compagnies ont leur propre délai, et le lien vers « Commandes », dans
+ * la phrase : sans marge de bouton, une cible de 24 px. */
+#view-reglages .delais-compagnies .lien-discret{display:inline-flex;align-items:center;min-height:24px;padding:0;vertical-align:middle}

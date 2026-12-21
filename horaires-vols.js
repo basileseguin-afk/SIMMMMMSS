@@ -18,7 +18,7 @@
  *    jamais touché, et son fichier de sauvegarde, restent ceux d'avant, à
  *    l'octet près. Revenir aux défauts la retire.
  *  - Elle est validée avant d'être lue : un décalage de −60 à +60 min, par pas
- *    de 5 (le pas du curseur) ; un délai de 10 à 120 min, entier (le champ).
+ *    de 5 (le pas du curseur) ; un délai de 10 à 720 min, entier (le champ ; 120 au plus avant l'évolution 52).
  *    Une entrée invalide refuse la sauvegarde entière à la restauration ;
  *    abîmée dans le navigateur, elle se lit comme les défauts, et l'erreur se
  *    dit (`lire`).
@@ -42,7 +42,8 @@
   const DEFAUTS = Object.freeze({ decalage: 0, delaiChargement: 45 });
   /** Les bornes des deux champs de la page (index.html) : le curseur et le champ du délai. */
   const DECALAGE = Object.freeze({ min: -60, max: 60, pas: 5 });
-  const DELAI = Object.freeze({ min: 10, max: 120 });
+  // Le délai va jusqu'à 12 heures (évolution 52 a) : une unité qui veut ses repas prêts plusieurs heures avant le départ.
+  const DELAI = Object.freeze({ min: 10, max: 720 });
 
   const refus = m => new Error(NOM + ' : ' + m);
 

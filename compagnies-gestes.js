@@ -13,13 +13,14 @@
  *      par compagnie (`CHAMPS_PAR_COMPAGNIE`) ; la règle ⚡ (`condition.cie`) ;
  *    - les catégories d'un service (leurs minutes par compagnie) ;
  *    - les compagnies sans chargement en camion (`sansChargement`) ;
+ *    - le délai propre d'une compagnie (`delaisCompagnies`, évolution 52 b) ;
  *    - les temps par vol de chaque service (le barème, « NORD/BC »).
  *
  *  « Comme une autre » copie, classe par classe, ce que le modèle a : son
  *  chemin, l'équipe de chaque étape (un lot à part, juste après celui du
  *  modèle), ses heures propres et ses débits, ses temps par vol ; et, pour la
  *  compagnie, ses réglages par compagnie, les équipes qui la servent, ses
- *  catégories et le chargement en camion ou non. Les fournisseurs viennent du
+ *  catégories, le chargement en camion ou non et son délai propre. Les fournisseurs viennent du
  *  chemin : copier le chemin les copie ; ceux qu'une commande du modèle règle
  *  autrement que son chemin (`fournisseursCommandes`, évolution 33) se copient
  *  avec elle. Une classe que le modèle n'a pas suit
@@ -53,6 +54,8 @@
   const CHAMPS_PAR_COMMANDE = ['minutes', 'debits'];
 
   const clone = x => JSON.parse(JSON.stringify(x));
+  /** Un objet aux clés rangées : les délais des compagnies s'écrivent dans l'ordre des noms, comme `lireDelais` les lit. */
+  const trie = o => Object.fromEntries(Object.entries(o).sort((a, b) => a[0].localeCompare(b[0])));
   const nom = c => CO().normaliser(c);
   /** La compagnie d'une commande (« NORD/BC », « NORD/@ARM ») et ce qui suit. */
   const couper = id => { const t = String(id), i = t.lastIndexOf('/'); return i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t, '']; };
@@ -139,6 +142,8 @@
       for (const [service, liste] of Object.entries(e.categories || {}))
         e.categories[service] = (liste || []).map(k => (k && estObjet(k.minutes) && modele in k.minutes ? { ...k, minutes: { ...k.minutes, [neuf]: k.minutes[modele] } } : k));
       if (Array.isArray(e.sansChargement) && e.sansChargement.includes(modele) && !e.sansChargement.includes(neuf)) e.sansChargement = [...e.sansChargement, neuf];
+      // Le délai propre du modèle (évolution 52 b), s'il en a un.
+      if (estObjet(e.delaisCompagnies) && modele in e.delaisCompagnies) e.delaisCompagnies = trie({ ...e.delaisCompagnies, [neuf]: e.delaisCompagnies[modele] });
       for (const table of Object.values(b)) if (estObjet(table)) for (const [de, vers] of ids) if (de in table) table[vers] = table[de];
     }
     return { etat: e, bareme: b, communes, aCompleter };
@@ -176,6 +181,7 @@
     for (const [service, liste] of Object.entries(e.categories || {}))
       e.categories[service] = (liste || []).map(k => (k && estObjet(k.minutes) ? { ...k, minutes: renommerCles(k.minutes, cie) } : k));
     if (Array.isArray(e.sansChargement)) e.sansChargement = e.sansChargement.map(cie);
+    if (estObjet(e.delaisCompagnies)) e.delaisCompagnies = trie(renommerCles(e.delaisCompagnies, cie));
     for (const [service, table] of Object.entries(b)) if (estObjet(table)) b[service] = renommerCles(table, id);
     return { etat: e, bareme: b };
   }
@@ -335,8 +341,28 @@
     return { ...etat, compagnies: liste.map(x => (x.nom === n ? { ...x, fixe: { ...x.fixe, [cabine]: f } } : x)) };
   }
 
-  const api = { CHAMPS_PAR_COMPAGNIE, LISTES_DE_COMPAGNIES, CHAMPS_PAR_COMMANDE, nomNeuf, copier, renommer, aligner, listeDe,
-    ajouterALaListe, retirerDeLaListe, classe, complete, typeDeCommandes, fixeDe, reglerFixe, reglerDepart };
+  /* ---- Le délai d'une compagnie (évolution 52 b) ------------------------------------------------------------------ */
+
+  /** Le refus d'un délai de compagnie : ce qu'il faut faire, en moins de douze mots. */
+  const REFUS_DELAI = 'Refusé : de 0 à 720 minutes, ou vide.';
+  /**
+   * « Repas prêts combien de minutes avant le départ ? » d'une compagnie : un nombre entier de 0 à 720 (0 : prêts à
+   * l'heure du départ), gardé dans `delaisCompagnies` ; vide, la compagnie suit le délai des Réglages et sort de la table
+   * (vidée, la table part). Une autre valeur est refusée : l'erreur dit quoi faire. La liste des compagnies n'en change
+   * pas : le délai se règle sur toute unité, avec ou sans liste.
+   */
+  function reglerDelai(etat, nomBrut, valeur) {
+    const n = nom(nomBrut), t = String(valeur ?? '').trim();
+    if (!n) throw new Error('Nommez la compagnie.');
+    if (t !== '' && (!/^\d+$/.test(t) || Number(t) > CO().DELAI_MAX)) throw new Error(REFUS_DELAI);
+    const garde = { ...(estObjet(etat.delaisCompagnies) ? etat.delaisCompagnies : {}) };
+    if (t === '') delete garde[n]; else garde[n] = Number(t);
+    const { delaisCompagnies: _, ...reste } = etat;
+    return Object.keys(garde).length ? { ...reste, delaisCompagnies: trie(garde) } : reste;
+  }
+
+  const api = { CHAMPS_PAR_COMPAGNIE, LISTES_DE_COMPAGNIES, CHAMPS_PAR_COMMANDE, REFUS_DELAI, nomNeuf, copier, renommer, aligner, listeDe,
+    ajouterALaListe, retirerDeLaListe, classe, complete, typeDeCommandes, fixeDe, reglerFixe, reglerDepart, reglerDelai };
   if (enNode) module.exports = api;
   else root.OrlyCompagniesGestes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -154,8 +154,10 @@ test('l’échéance des commandes suit la tournée de chargement', () => {
   // départ − marge (60) − chargement (20) − aller (10) − préparation au quai (15).
   assert.equal(r.parClasse['NORD/YC'].echeance, h('08:15'));
   assert.equal(vol(r, 'NO1').echeanceCommandes, h('08:15'));
-  // En escale courte : départ − marge d'escale courte − chargement − déchargement − aller.
-  assert.equal(r.parClasse['EST/YC'].echeance, h('09:20'));
+  // En escale courte : départ − marge d'escale courte − chargement − déchargement − aller, 09:20 pour la tournée ; mais les
+  // repas sont prêts le délai avant le départ (évolution 52 a) : la plus tôt des deux, 10:00 − 45 min = 09:15 (09:20 avant).
+  assert.equal(vol(r, 'ES1').echeanceCommandes, h('09:20'), 'le handling garde la sienne');
+  assert.equal(r.parClasse['EST/YC'].echeance, h('09:15'));
   // Sans le mode 24 h/24 : départ − délai de chargement (45 min).
   assert.equal(jouer(handling({ handling24h: undefined }), vols).parClasse['NORD/YC'].echeance, h('09:15'));
   // La marge avant le départ se règle.

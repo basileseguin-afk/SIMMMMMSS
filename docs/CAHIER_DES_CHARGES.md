@@ -2337,8 +2337,8 @@ enveloppe, comme les seuils d'alerte et les couleurs des compagnies
 - Ses noms sont ceux du calcul (`decalage`, `delaiChargement` : les options
   de `moteur/periode.js` et de `moteur/journee.js`).
 - Elle est validée avant d'être lue : un décalage de −60 à +60 min, par pas
-  de 5 (le pas du curseur) ; un délai de 10 à 120 min, en minutes entières
-  (le champ). Invalide dans un fichier, elle refuse la sauvegarde entière, en
+  de 5 (le pas du curseur) ; un délai de 10 à 720 min, en minutes entières
+  (le champ ; 120 au plus avant l'évolution 52). Invalide dans un fichier, elle refuse la sauvegarde entière, en
   disant pourquoi ; abîmée dans le navigateur, elle se retire, les défauts
   reviennent, et une notification le dit.
 - La page la lit au démarrage, avant les vols et la première journée : la
@@ -3521,6 +3521,106 @@ Code : `moteur/production.js`, `ateliers.js`, `services-page.css`,
 `tests/robot-shifts-passation-browser.cjs` et
 `tests/handling-compagnies-browser.cjs` (nouveaux). Aucun test de
 l'évolution 47 ne change de valeur attendue.
+
+### L'heure où les repas doivent être prêts, et un shift sans lot dans le Planning (version 1, évolution 52)
+
+Décidé par le chef de projet le 21 décembre (PROMPT 61). « Repas prêts
+combien de minutes avant le départ ? » (`delaiChargement`) donne l'échéance
+d'une commande : le départ moins ce délai. Trois limites venaient de
+l'usage : le délai s'arrêtait à 2 heures ; avec un handling 24 h/24, la
+tournée seule fixait l'échéance des vols qu'il charge ; et une compagnie ne
+pouvait pas avoir le sien.
+
+**(a) Le délai des Réglages vaut pour tous les vols, jusqu'à 12 heures.**
+La borne haute passe de 120 à 720 minutes partout où elle s'écrit : le
+champ (`index.html`), son refus (`sim.js`, « Refusé : de 10 à 720 minutes
+avant le départ. »), l'entrée `ory-horaires-vols-v1` (`horaires-vols.js`),
+le moteur (`moteur/journee.js`, `delaiDe`), ce cahier et le banc d'essai.
+La borne basse reste 10. Avec un handling 24 h/24, l'échéance d'un vol
+d'une compagnie qu'il charge est la plus tôt de deux heures : celle que
+demande sa tournée (`besoin24h`) et le départ moins le délai de sa
+compagnie (`echeances24h`, `moteur/production.js`). Le handling garde les
+heures de ses tournées : ses limites et l'échéance qu'il demande ne
+changent pas. Hors handling 24 h/24, rien ne change. Un délai long donne
+une échéance la nuit ou la veille (un départ à 06:00 et 300 minutes :
+01:00) : le moteur compte en minutes depuis le jour J à 00:00, négatives la
+veille, et une équipe de J-1 tient une telle échéance comme une autre ;
+aucune hypothèse du moteur ne supposait un délai court.
+
+Ce qui change au défaut (45 minutes) : en 24 h/24, un vol dont la tournée
+demandait moins de 45 minutes voit son échéance avancer au départ moins
+45 (l'escale courte d'EST du test du handling : 09:20 → 09:15 ; sur la
+grande unité fictive, les quatre vols de SUD, chargés en VL, passent du
+départ moins 40 au départ moins 45). Ses lots peuvent passer plus tôt
+devant d'autres. Dans l'ordre des départs, le résultat est celui d'avant, à
+l'octet.
+
+**(b) Le délai d'une compagnie.** Le panneau d'une compagnie, dans
+« Commandes » (`commandes-page.js`), porte le champ « Repas prêts combien
+de minutes avant le départ ? ». Vide, la compagnie prend le délai des
+Réglages, dit dans le champ (« comme les Réglages (45) », règle 14). De 0 à
+720 minutes, en minutes entières ; 0 : les repas sont prêts au départ.
+Autre chose est refusé sous le champ (« Refusé : de 0 à 720 minutes, ou
+vide. »), l'ancienne valeur revient. Le geste se défait (« Annuler », ↶,
+règle 19) et se garde dans la sauvegarde. Les gestes de la liste le
+suivent : renommer une compagnie renomme son délai ; une compagnie faite
+« comme une autre » prend le délai du modèle ; ôter une compagnie de la
+liste garde son délai.
+
+Le délai des Réglages garde son sens : il vaut pour toute compagnie qui n'a
+pas le sien. Le calcul prend le délai de la compagnie partout où il prend
+`delaiChargement`, par une table à côté du délai commun
+(`delaisCompagnies : { compagnie: minutes }`, `delaiDeLaCompagnie` dans
+`moteur/production.js`) : les classes de vols (`classesDeVols`) et les
+cases par compagnie des services (`classesCategories`, « NOM/@service »),
+les échéances du handling 24 h/24, la journée et la
+période (`moteur/journee.js`, `argumentsDeLUnite`, que la période, le
+calage et ses mois appris appellent), et le classeur de la période, dont le
+Lisez-moi dit la table dans ses réglages (`outils/simuler-periode.cjs`).
+Sans table, les arguments du calcul sont ceux d'avant, clé par clé.
+
+« Réglages › Horaires des vols » dit, sous le champ, combien de compagnies
+ont leur propre délai, avec un lien vers « Commandes » (règle 3) : « 2
+compagnies ont leur propre délai, réglé dans Commandes. » ; à 0, la ligne
+ne se montre pas. « Contrôles » garde son point d'un délai des Réglages
+autre que 45 ; le délai d'une compagnie ne fait pas de point.
+
+**La sauvegarde.** Une clé de plus, facultative, dans `ory-ateliers-v1` :
+`delaisCompagnies`, absente quand aucune compagnie n'a son délai. Elle est
+à côté de la liste, pas dans une entrée de la liste : l'import du classeur
+des équipes refait les entrées de la liste et garde les autres clés de
+l'état. Elle est validée (`compagnies.js`, `lireDelais`) : un objet, au plus
+500 compagnies, un nom non vide sans « / », une valeur entière de 0 à 720,
+un nom donné une seule fois ; sinon la sauvegarde est refusée, en disant
+pourquoi. Une sauvegarde d'avant se lit comme avant, sans délai de
+compagnie. Lue par le code d'avant, une sauvegarde d'après perd la clé, sans
+erreur (`ateliers.js`, `valider`, ne garde que les clés qu'il connaît) : ses
+compagnies prennent le délai des Réglages. Une entrée `ory-horaires-vols-v1`
+dont le délai passe 120 est refusée par le code d'avant (la sauvegarde
+entière, depuis un fichier ; dans le navigateur, l'entrée se retire et les
+défauts reviennent).
+
+**(c) Un shift sans lot reste à côté de son robot**
+(`planning-ensemble.js`, `lignes` ; `planning-vue.js`). Un shift d'un robot
+qui n'a pas de lot ce jour-là reste dans le groupe de son service, à sa
+place, avec les autres shifts du même robot : ses personnes, sa bande
+d'aide, et le mot « sans lot ce jour » sous son nom (« sans lot » dans la
+vue de tous les jours), les mots du groupe « Sans lot ce jour (n) »
+(règle 24). Ce groupe ne le compte plus. Si aucun shift du robot n'a de
+lot ce jour-là, le robot entier reste sous « Sans lot ce jour », comme une
+équipe ; les autres équipes sans lot ne changent pas de place.
+
+Code : `moteur/production.js`, `moteur/journee.js`, `horaires-vols.js`,
+`compagnies.js`, `compagnies-gestes.js`, `ateliers.js`, `sim.js`,
+`commandes-page.js`, `commandes-page.css`, `reglages-page.css`,
+`planning-ensemble.js`, `planning-vue.js`, `outils/simuler-periode.cjs`,
+`index.html`. Contrôlé par `tests/delai-repas-prets.test.cjs`,
+`tests/delai-repas-prets-browser.cjs`, `tests/delai-compagnie.test.cjs`,
+`tests/delai-compagnie-browser.cjs`, `tests/planning-shift-sans-lot.test.cjs`
+et `tests/planning-shift-sans-lot-browser.cjs` (nouveaux, avec l'unité
+`tests/robot-deux-shifts-fictif.cjs`). Une valeur attendue change :
+`tests/handling-24h.test.cjs`, l'échéance de l'escale courte d'EST (09:20 →
+09:15).
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 

@@ -10,7 +10,9 @@
  *    travail / présents », sa courbe de charge (présents, au travail) et un
  *    trait fin par lot — et ses équipes dessous, toujours visibles ;
  *  — les services et les équipes sans lot le jour affiché se rangent en bas,
- *    sous « Sans lot ce jour (n) » ;
+ *    sous « Sans lot ce jour (n) » ; un shift d'un robot sans lot reste à sa
+ *    place, sous les autres shifts de son robot, avec le mot « sans lot ce
+ *    jour » (évolution 52 c) ;
  *  — un jour de travail à la fois, par onglets (les jours qui ont des lots) ;
  *    trois zooms : « Toute la chaîne » (tous les jours, dans la largeur
  *    visible), « Un jour » (du premier lot moins 30 min au dernier plus
@@ -439,14 +441,18 @@
     const fu = (a.lots.find(l => l.fusion) || {}).fusion, pers = E().motsDesPersonnes(a, r), nom = a.nom + (fu ? ' +' + v.nomSvc(fu) : '');
     // L'aide reçue (évolution 47 d) : « + 6 du robot », sous ses personnes.
     const recue = E().aideRecue(a), recu = recue ? E().motsDeLAideRecue(recue) : '';
-    const titre = a.nom + ' — ' + pers + (recu ? ' ' + recu : '') + (service ? ' — ' + service : '') + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
+    // Un shift d'un robot sans lot, à sa place sous les autres shifts de son robot (évolution 52 c) : le mot de la ligne
+    // « Sans lot ce jour », là où une équipe sans lot dit son service.
+    const sansLotIci = !service && E().shiftSansLot(a) ? motSansLot(v) : '';
+    const titre = a.nom + ' — ' + pers + (recu ? ' ' + recu : '') + (service ? ' — ' + service : '') + (sansLotIci ? ' — ' + sansLotIci : '')
+      + (fu ? ' — fait aussi ' + v.nomSvc(fu) + ', d’un bloc' : '');
     const av = v.avant.get(a.id), x0 = av ? Math.max(0, v.x(av.de)) : 0, x1 = av ? Math.min(v.L, v.x(av.a)) : 0;
     const bande = av && x1 - x0 >= 2 ? `<rect class="pg-avant" x="${x0.toFixed(1)}" y="7" width="${(x1 - x0).toFixed(1)}" height="${HAUT_LIGNE - 14}" rx="2" data-de="${av.de}" data-a="${av.a}" data-info="${esc(E().motsDAvant(av))}"/>` : '';
     // Ses heures supplémentaires (évolution 29 c) : un cadre en pointillé, de la fin de sa présence à la fin de ses heures sup.
     const hs = E().heuresSupDe(a), s0 = hs ? Math.max(0, v.x(hs.de)) : 0, s1 = hs ? Math.min(v.L, v.x(hs.a)) : 0;
     const sup = hs && s1 - s0 >= 1 ? `<rect class="pg-sup" x="${(s0 + 0.5).toFixed(1)}" y="2.5" width="${Math.max(1, s1 - s0 - 1).toFixed(1)}" height="${HAUT_LIGNE - 5}" rx="3" data-de="${hs.de}" data-a="${hs.a}" data-info="${esc('Heures sup : ' + E().motsDesSup(hs))}"/>` : '';
     return `<div class="pg-ligne" role="row" data-equipe="${esc(a.id)}" data-service="${esc(a.service)}"><div class="pg-nom" role="rowheader" title="${esc(titre)}"><span class="pg-nom-texte">${esc(nom)}</span>${
-      service ? `<small class="pg-nom-service">${esc(service)}</small>` : ''}<small class="pg-pers">${esc(pers)}${recu ? `<span class="pg-recu">${esc(recu)}</span>` : ''}</small></div>
+      service ? `<small class="pg-nom-service">${esc(service)}</small>` : sansLotIci ? `<small class="pg-nom-service pg-shift-sans-lot">${esc(sansLotIci)}</small>` : ''}<small class="pg-pers">${esc(pers)}${recu ? `<span class="pg-recu">${esc(recu)}</span>` : ''}</small></div>
       <svg class="ds-graphique pg-barres" width="${v.L}" height="${HAUT_LIGNE}" style="width:${v.L}px;height:${HAUT_LIGNE}px" viewBox="0 0 ${v.L} ${HAUT_LIGNE}" role="cell">${sup}${bande}${
       pausesDuShift(a, v)}${aideDeLaLigne(a, v, r, recue)}${
       a.lots.map((l, i) => { const t = lotTenu(l, a, v.nomEquipe); return t ? barre(t, r.lots.indexOf(l) >= 0 ? r.lots.indexOf(l) : 'x' + i, a, v) : ''; }).join('')}${finieDuShift(a, v)}</svg></div>`;
@@ -540,6 +546,9 @@
       <div class="pg-lignes" role="none" id="pg-lignes-${n}">${g.equipes.map(a => ligne(a, v, r)).join('')}</div></section>`;
   }
 
+  /** Le mot d'une équipe sans lot : « sans lot ce jour », ou « sans lot » pour toute la chaîne. */
+  const motSansLot = v => (v.jour == null ? 'sans lot' : 'sans lot ce jour');
+
   /** Les équipes sans lot le jour affiché (services entiers compris), en bas, sous « Sans lot ce jour (n) ». */
   function sansLot(liste, n, v, r) {
     const cle = E().SANS_LOT, mot = (v.jour == null ? 'Sans lot' : 'Sans lot ce jour') + ' (' + liste.length + ')';
@@ -584,7 +593,9 @@
     // Un service : le chevron, le nom (en gras), la pastille, « pic / présents ». Une équipe : le retrait, le nom, « n pers. ».
     return EN.largeurDesNoms([
       ...services.map(s => ({ texte: nomSvc(s), taille: 13.8, marge: 118 })),
-      ...r.ateliers.map(a => ({ texte: a.nom, taille: 13, marge: 44 + Math.ceil(mesurer(EN.motsDesPersonnes(a), 12)) })),
+      ...r.ateliers.map(a => ({ texte: a.nom, taille: 13, marge: 44 + Math.ceil(mesurer(EN.motsDesPersonnes(a), 12))
+        // Un shift sans lot (évolution 52 c) : son mot, entre son nom et ses personnes.
+        + (EN.shiftSansLot(a) ? 6 + Math.ceil(mesurer('sans lot ce jour', 12)) : 0) })),
       { texte: 'Sans lot ce jour (' + r.ateliers.length + ')', taille: 13.8, marge: 40 }], mesurer);
   }
 

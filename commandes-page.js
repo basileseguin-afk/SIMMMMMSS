@@ -15,8 +15,9 @@
  *    - un clic sur une compagnie ouvre son panneau : la renommer, lui ajouter
  *      ou lui ôter une classe, ses commandes (« Avec des vols » ou « Fixe, sans
  *      vol » ; fixes, chaque classe a sa quantité par jour, son heure de
- *      départ et ses jours — évolution 26 d), choisir sa couleur (les douze
- *      teintes), la retirer.
+ *      départ et ses jours — évolution 26 d), « Repas prêts combien de minutes
+ *      avant le départ ? » (son délai, vide : celui des Réglages — évolution
+ *      52 b), choisir sa couleur (les douze teintes), la retirer.
  *  Chaque geste se défait par « Annuler » : c'est la page qui le fait
  *  (sim.js, `a.ajouter`, `a.renommer`…), sur les équipes, les temps par vol
  *  et les couleurs à la fois.
@@ -291,8 +292,21 @@
   }
 
   /**
-   * Le panneau d'une compagnie : son nom, ses classes, ses commandes (avec des vols, ou fixes), sa couleur, la retirer.
-   * Une unité sans liste a les mêmes gestes : le premier fait sa liste, sur ses réglages (retouche 42.1 g).
+   * « Repas prêts combien de minutes avant le départ ? » d'une compagnie (évolution 52 b) : son délai, saisi ; vide, elle
+   * suit celui des Réglages, que le champ montre repris (« comme les Réglages (45) », règle 14).
+   * @param {{delai?:number|null, delaiCommun?:number}} c
+   */
+  function champDelai(c, verrou) {
+    const commun = Number.isFinite(c.delaiCommun) ? c.delaiCommun : 45, propre = Number.isInteger(c.delai) ? String(c.delai) : '';
+    return `<label class="co-champ co-delai"><span>Repas prêts combien de minutes avant le départ ?</span>`
+      + `<input data-co-champ="delai" value="${esc(propre)}" placeholder="comme les Réglages (${esc(commun)})" inputmode="numeric" autocomplete="off"`
+      + ` spellcheck="false"${verrou}></label>`;
+  }
+
+  /**
+   * Le panneau d'une compagnie : son nom, ses classes, ses commandes (avec des vols, ou fixes), son délai, sa couleur, la
+   * retirer. Une unité sans liste a les mêmes gestes : le premier fait sa liste, sur ses réglages (retouche 42.1 g) ; le
+   * délai, lui, ne la fait pas (il se garde à part).
    */
   function panneauCompagnie(c, o) {
     const verrou = o.verrou ? ' disabled' : '', refus = c.refus ? `<p class="co-refus" role="alert">${esc(c.refus)}</p>` : '';
@@ -302,6 +316,7 @@
       <fieldset class="co-choix co-classes"><legend>Ses classes</legend>${P().CABINES.map(cab =>
         `<label><input type="checkbox" data-co-classe="${cab}"${coche((c.classes || []).includes(cab))}${verrou}> ${esc(nomCabine(cab))}</label>`).join('')}</fieldset>
       ${blocFixe(c, verrou)}
+      ${champDelai(c, verrou)}
       <fieldset class="co-choix co-couleur"><legend>Sa couleur</legend>${o.teintes || ''}</fieldset>
       <div class="co-actions"><button type="button" class="btn svc-danger" data-co-action="retirer"${verrou}>Retirer ${esc(c.nom)}</button>`
       + `<button type="button" class="btn" data-co-action="fermer">Fermer</button></div>
@@ -444,7 +459,9 @@
           const l = (liste || []).find(x => x.nom === g.nom) || {};
           o.compagnie = { nom: g.nom, classes, fixe: fixe ? Object.fromEntries(classes.map(cab => [cab, this.a.fixeDe(g.nom, cab)])) : null,
             // « Part en camion » se lit dans la liste des compagnies que le handling ne charge pas (évolution 28 c).
-            ...(fixe && this.a.sansChargement && this.a.sansChargement().includes(g.nom) ? { camion: false } : {}), ...(fixe && l.plonge === false ? { plonge: false } : {}) };
+            ...(fixe && this.a.sansChargement && this.a.sansChargement().includes(g.nom) ? { camion: false } : {}), ...(fixe && l.plonge === false ? { plonge: false } : {}),
+            // Son délai (évolution 52 b), et celui des Réglages qu'elle suit sans lui.
+            delai: this.a.delaiDe ? this.a.delaiDe(g.nom) : null, delaiCommun: this.a.delaiCommun ? this.a.delaiCommun() : 45 };
           o.teintes = root.OrlyPastilles && root.OrlyPastilles.teintesHTML ? root.OrlyPastilles.teintesHTML(g.nom, this.verrouille()) : '';
         }
       }
@@ -719,6 +736,17 @@
       const C = root.OrlyChamps; if (C && C.refuser) C.refuser(el, refus);
     }
 
+    /** Le délai de la compagnie (évolution 52 b). Refusé, le champ reprend sa valeur et dit pourquoi. */
+    reglerDelai(nom, el) {
+      if (!this.a.delai) return;
+      const t = String(el.value).trim(), avant = this.a.delaiDe(nom);
+      if (t === '' ? avant === null : /^\d+$/.test(t) && Number(t) === avant) return;
+      const refus = this.a.delai(nom, el.value);
+      if (!refus) return this.rendre();
+      el.value = el.defaultValue;
+      const C = root.OrlyChamps; if (C && C.refuser) C.refuser(el, refus);
+    }
+
     lier() {
       const dans = e => e.target.closest && e.target.closest('#mu-commandes');
       d.addEventListener('click', e => {
@@ -780,6 +808,12 @@
           if (this.appui) this.apres = faire; else faire();
           return;
         }
+        // Le délai (évolution 52 b) : réglé une fois le clavier parti, ou le clic fini, comme une commande fixe.
+        if (el.dataset.coChamp === 'delai' && p && p.genre === 'compagnie' && !this.verrouille()) {
+          const nom = p.nom, faire = () => root.setTimeout(() => this.reglerDelai(nom, el), 0);
+          if (this.appui) this.apres = faire; else faire();
+          return;
+        }
         // Le nom validé (ou quitté) : la page se redessine, avec lui.
         if (el.dataset.coChamp === 'nom') return this.rendre();
         if (el.dataset.coChamp) this.saisir(el);
@@ -792,6 +826,9 @@
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-co-commande]')) { e.preventDefault(); return this.ouvrirFiche(e.target.dataset.coCommande); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'nom') { e.preventDefault(); return this.valider(); }
         if (e.key === 'Enter' && e.target.dataset.coChamp === 'renommer') { e.preventDefault(); return this.renommer(e.target); }
+        if (e.key === 'Enter' && e.target.dataset.coChamp === 'delai' && this.panneau && this.panneau.genre === 'compagnie' && !this.verrouille()) {
+          e.preventDefault(); return this.reglerDelai(this.panneau.nom, e.target);
+        }
         if (root.OrlyPastilles && root.OrlyPastilles.clavierTeintes) root.OrlyPastilles.clavierTeintes(e);
       });
     }

@@ -568,6 +568,10 @@
     // Les shifts des équipes Robot (évolution 47) : gardés à part (« ory-shifts-v1 », shifts.js), tenus ici le temps de la
     // page pour qu'un geste se défasse avec le reste ; seules les équipes Robot qui existent les gardent. Sans eux, rien.
     const shifts = SH() ? SH().desEquipes(brut.shifts, ateliers) : {};
+    // Le délai propre de chaque compagnie qui en a un (évolution 52 b) : { NORD: 300, EST: 0 } ; le calcul le prend à la
+    // place du délai des Réglages (moteur/journee.js). Une valeur fausse refuse l'état en disant quoi corriger. Sans lui,
+    // rien ne change.
+    const delaisCompagnies = CO() ? CO().lireDelais(brut.delaisCompagnies) : {};
     return { schema: 'ory-ateliers', version: 1, ateliers, exclues, ajoutees, materiel,
       parcours, parcoursCabine, parcoursClasse, ...(Object.keys(categories).length ? { categories } : {}),
       ...(Object.keys(effectifs).length ? { effectifs } : {}), ...(Object.keys(encadrement).length ? { encadrement } : {}),
@@ -578,7 +582,7 @@
       ...(Object.keys(postes).length ? { postes } : {}), ...(sansChargement.length ? { sansChargement } : {}),
       ...(Object.keys(fournisseurs).length ? { fournisseurs } : {}),
       ...(Object.keys(fournisseursCommandes).length ? { fournisseursCommandes } : {}), ...(compagnies ? { compagnies } : {}),
-      ...(Object.keys(shifts).length ? { shifts } : {}) };
+      ...(Object.keys(shifts).length ? { shifts } : {}), ...(Object.keys(delaisCompagnies).length ? { delaisCompagnies } : {}) };
   }
   /** Les fournisseurs et leurs clients (fournisseurs.js, évolution 24 a) ; sans ce module, la page d'avant. */
   function fournisseursModule() { return root.OrlyFournisseurs || (enNode ? require('./fournisseurs.js') : null); }
@@ -792,7 +796,9 @@
       // équipes a cochée, avec ou sans vol. Les autres n'ont pas d'armement (08/10).
       // Sans départ ce jour-là, la case se propose aux équipes ; le calcul la laisse (évolution 27 a).
       const base = this.classes;
-      return P.classesCategories(this.a.vols(), { [service]: cats }, { delaiChargement: r.delaiChargement, toutes: true,
+      // Le délai propre d'une compagnie (évolution 52 b), comme dans le calcul.
+      const delais = this.state.delaisCompagnies ? { delaisCompagnies: this.state.delaisCompagnies } : {};
+      return P.classesCategories(this.a.vols(), { [service]: cats }, { delaiChargement: r.delaiChargement, ...delais, toutes: true,
         compagnies: P.compagniesParService(base, P.routesDesClasses(base, this.state), this.state.ateliers) });
     }
 

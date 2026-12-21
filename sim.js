@@ -825,7 +825,8 @@ function initAteliers(){
     programme:()=>numeroProgramme,
     // Le handling a son service à lui, dans la zone CF départ food (où il charge).
     creerHandling:()=>Sim.editor?Sim.editor.nouveauService('Handling','handling',!ZONES.handling):null,
-    classes:()=>MoteurProduction.classesDeVols(flights,{delaiChargement:CFG.loadDelay}),
+    // Le délai propre d'une compagnie (évolution 52 b) vaut pour elle, comme dans le calcul.
+    classes:()=>MoteurProduction.classesDeVols(flights,{delaiChargement:CFG.loadDelay,...delaisDesCompagnies()}),
     // Les commandes que porte le programme entier (évolution 26 b) : la liste des compagnies s'y traduit.
     idsDuProgramme,
     liaisons:liaisonsServices,
@@ -844,7 +845,7 @@ function initAteliers(){
     // La liste du barème marque les services qui portent une équipe : elle doit
     // donc se redessiner quand les ateliers bougent. « Détails › Vols » aussi, quand elle est ouverte (évolution 38) : un
     // geste de sa carte du handling s'y défait par ↶ et Ctrl+Z, et la carte suit.
-    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();if(document.body.dataset.sous==='v-departs')renderFlights();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();},
+    change:r=>{suivreGestes();if(suivreDemo()||suivrePreparation()){Sim.ateliers.rendre();return;}majEtatPlan();majDemarrage();if(Sim.periode)Sim.periode.rendre();if(Sim.reglages)Sim.reglages.rendre();if(Sim.vue)Sim.vue.recalculer();majStocks();renderPlanche();renderLectureLiens();if(Sim.unite)Sim.unite.rendre();if(Sim.commandes&&document.body.dataset.sous==='mu-commandes')Sim.commandes.rendre();if(document.body.dataset.sous==='v-departs')renderFlights();renderHeuresSup(r);renderRenforts(r);majDetails();renderReglageRenforts();renderReglageOrdre();renderReglageSeuils();renderReglageSpml();rendreJourCale();majDisposer();majSiteReglages();majDelaisCompagnies();},
     // Une case se règle dans le chemin d'une commande : l'ouvrir d'ailleurs y mène.
     onglet:id=>{if(Sim.onglets)Sim.onglets.choisir(id);},
     // Le chemin d'une commande mène à son flux (Chemins) et à ses services (Équipes).
@@ -1475,6 +1476,37 @@ function fixeCompagnie(nom,cabine,o){
   const quoi='quantite' in o?f.quantite+' par jour':'heure' in o?'départ à '+f.heure:(o.coche?'le '+j+' aussi':'plus le '+j);
   return gesteSurLaListe(etat,null,P.libelleClasse(P.idClasse(n,cabine))+', commande fixe : '+quoi+'.');
 }
+/** Les délais propres des compagnies (évolution 52 b), pour les options du moteur : `{ delaisCompagnies }`, ou rien. */
+function delaisDesCompagnies(){
+  const t=Sim.ateliers&&Sim.ateliers.state&&Sim.ateliers.state.delaisCompagnies;
+  return t&&Object.keys(t).length?{delaisCompagnies:t}:{};
+}
+/** Le délai propre d'une compagnie (évolution 52 b), ou null : elle suit celui des Réglages. */
+function delaiDeLaCompagnie(nom){
+  const t=(Sim.ateliers&&Sim.ateliers.state&&Sim.ateliers.state.delaisCompagnies)||{},d=t[nom];
+  return Number.isInteger(d)?d:null;
+}
+/** « Repas prêts combien de minutes avant le départ ? » d'une compagnie (évolution 52 b) : une phrase d'erreur quand la
+ *  valeur est refusée, sinon rien. Vide : elle suit le délai des Réglages. Sur toute unité, avec ou sans liste : le délai
+ *  se garde à part (`delaisCompagnies`), la liste ne change pas. */
+function delaiCompagnie(nom,valeur){
+  const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
+  if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
+  let etat;try{etat=G.reglerDelai(at.state,nom,valeur);}catch(e){return e.message;}
+  const n=OrlyCompagnies.normaliser(nom),d=(etat.delaisCompagnies||{})[n];
+  at.changer(()=>{at.state=etat;},n+' : repas prêts '+(d===undefined?'comme les Réglages ('+CFG.loadDelay+' min).':d+' min avant le départ.'));
+  return '';
+}
+/** Sous « Repas prêts … » des Réglages (évolution 52 b) : combien de compagnies de « Commandes » ont leur propre délai,
+ *  avec le lien vers « Commandes », où il se règle (règle 3). Aucune : rien. */
+function majDelaisCompagnies(){
+  const p=document.getElementById('delais-compagnies'),at=Sim.ateliers;if(!p||!at)return;
+  const t=at.state.delaisCompagnies||{},noms=new Set(at.compagnies?at.compagnies.map(c=>c.nom):(at.classes||[]).map(c=>c.cie));
+  const n=Object.keys(t).filter(c=>noms.has(c)).length;
+  p.hidden=!n;
+  p.innerHTML=n?(n>1?n+' compagnies ont leur propre délai':'1 compagnie a son propre délai')
+    +', réglé dans <button type="button" class="lien-discret" data-aller="ateliers" data-onglet="mu-commandes">Commandes</button>.':'';
+}
 /** « Part en camion », « Revient à la plonge » d'une compagnie fixe (évolution 27 b) : une phrase d'erreur, sinon rien. */
 function departCompagnie(nom,o){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes;
@@ -1599,6 +1631,8 @@ function initCommandes(){
     // « Part en camion », « Revient à la plonge » (évolution 27 b). « Part en camion » se lit dans la liste des compagnies
     // que le handling ne charge pas, la même que la ligne « Compagnies sans chargement » du handling (évolution 28 c).
     depart:(n,o)=>unGeste(()=>departCompagnie(n,o)), sansChargement:()=>at().sansChargement(),
+    // « Repas prêts combien de minutes avant le départ ? » (évolution 52 b) : le sien, sinon celui des Réglages.
+    delai:(n,v)=>unGeste(()=>delaiCompagnie(n,v)), delaiDe:delaiDeLaCompagnie, delaiCommun:()=>CFG.loadDelay,
     // La fiche d'une commande (évolution 28 d) : ses valeurs, ses gestes (chacun un seul pas), où mènent ses liens.
     recap:recapDeLaListe, constantes:()=>at().constantes(), fournisseurs:()=>(Sim.unite&&Sim.unite.optionsFournisseurs?Sim.unite.optionsFournisseurs():null),
     chemin:(id,pid)=>unGeste(()=>cheminDeLaCommande(id,pid)), equipe:(s,id,v)=>unGeste(()=>equipeDeLaCommande(s,id,v)),
@@ -4184,7 +4218,7 @@ function initControles() {
   let decalageAvant=null;   // les horaires d'avant le glissé en cours du curseur
   bind('shift', e => { if(!decalageAvant)decalageAvant=lireHoraires(); CFG.shift = +e.target.value; direDecalage(); reset(); });
   document.getElementById('shift').addEventListener('change',()=>{const a=decalageAvant;decalageAvant=null;if(a)horairesChanges(a);});
-  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Délai attendu : 10 à 120 minutes');return;}const a=lireHoraires();CFG.loadDelay=+e.target.value;reset();horairesChanges(a);});
+  document.getElementById('loadDelay').addEventListener('change',e=>{if(!e.target.checkValidity() || !e.target.value){e.target.value=CFG.loadDelay;toast('Refusé : de 10 à 720 minutes avant le départ.');return;}const a=lireHoraires();CFG.loadDelay=+e.target.value;reset();horairesChanges(a);});
   document.getElementById('snap-a').addEventListener('click', () => capturer('A'));
   document.getElementById('snap-b').addEventListener('click', () => capturer('B'));
   document.getElementById('snap-clear').addEventListener('click', () => { snaps = {}; majCompare(); rendreDirect(); });
@@ -4875,7 +4909,7 @@ async function exporterPeriode(){
   const prevu=Sim.calagePage?Sim.calagePage.prevuDesJours(r.bilan.joursTravail):null;
   // Les feuilles « Charge » et « Créneaux » (évolution 12 d) : echanges-charge.js, comme l'outil.
   const classeur=OrlyEchanges.periodeVersClasseur(r,{sauvegarde:'l’unité enregistrée dans ce navigateur',vols:dataSource,
-    calculeLe:pe.calculeLe,reglages:pe.reglages||{delaiChargement:CFG.loadDelay,decalage:CFG.shift},...(prevu?{prevu}:{})});
+    calculeLe:pe.calculeLe,reglages:{...(pe.reglages||{delaiChargement:CFG.loadDelay,decalage:CFG.shift}),...delaisDesCompagnies()},...(prevu?{prevu}:{})});
   // Avec un prévu calé : d'où vient le σ de la bande du total (correction 16), dans le Lisez-moi ; le statut et le besoin
   // « au plus » de chaque ligne, deux colonnes de plus dans la feuille Période (évolution 17 c).
   const avecPrevu=prevu&&window.OrlyEchangesCalage?OrlyEchangesCalage.avecPrevuCale(classeur,prevu):classeur;

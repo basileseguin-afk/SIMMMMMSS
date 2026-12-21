@@ -89,7 +89,7 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
   // Une politique d'effectif dans la sauvegarde (banc d'essai, évolution 11 d) : le prévu calé de chaque jour, même sans réel.
   const prevu = prevuDeLaSauvegarde(sauvegarde, p.bilan);
   // Les horaires joués et d'où vient chacun (évolution 41), hors du JSON : l'outil les dit sur la sortie d'erreur.
-  return Object.defineProperty({
+  return Object.defineProperty(Object.defineProperty({
     periode: { ...p.periode, sauvegarde: path.basename(cheminSauvegarde), vols: lus.nom, options,
       ...(cheminPlanning ? { planning: path.basename(cheminPlanning) } : {}) },
     bilan: p.bilan, ...(prevu ? { prevuCale: prevu } : {}),
@@ -100,7 +100,13 @@ async function simulerPeriode(cheminSauvegarde, cheminVols, cheminOptions, { det
       ...(j.extrait && j.extrait.indicateursCharge ? { indicateursCharge: j.extrait.indicateursCharge } : {}) })) } : {}),
     // Pour l'export Excel de la période (le même que celui de la page) : les extraits, hors du JSON.
     _journees: p.journees, _vols: vols
-  }, 'horaires', { value: horaires, enumerable: false });
+  }, 'horaires', { value: horaires, enumerable: false }), 'delaisCompagnies', { value: delaisDeLaSauvegarde(pret.sauvegarde), enumerable: false });
+}
+
+/** Les délais propres des compagnies de la sauvegarde (évolution 52 b), lus comme la page les lit ; aucun : {}. */
+function delaisDeLaSauvegarde(sauvegarde) {
+  const etat = sauvegarde && sauvegarde.contenu && sauvegarde.contenu['ory-ateliers-v1'];
+  return CO.lireDelais(etat && typeof etat === 'object' ? etat.delaisCompagnies : undefined);
 }
 
 /** Le prévu calé de la période, si la sauvegarde a une politique d'effectif (« ory-calage-v1 ») ; sinon null. */
@@ -119,7 +125,9 @@ function classeurDeLaPeriode(sortie, calculeLe = new Date()) {
   const p = { periode: sortie.periode, bilan: sortie.bilan, journees: sortie._journees };
   const classeur = E.periodeVersClasseur(p, {
     sauvegarde: sortie.periode.sauvegarde, vols: sortie.periode.vols, calculeLe, ...(sortie.prevuCale ? { prevu: sortie.prevuCale } : {}),
-    reglages: { delaiChargement: J.delaiDe(sortie.periode.options || {}), decalage: +decalage || 0, ...autres } });
+    // Le délai propre d'une compagnie (évolution 52 b) se lit dans le Lisez-moi, avec les autres options, comme la page l'écrit.
+    reglages: { delaiChargement: J.delaiDe(sortie.periode.options || {}), decalage: +decalage || 0, ...autres,
+      ...(sortie.delaisCompagnies && Object.keys(sortie.delaisCompagnies).length ? { delaisCompagnies: sortie.delaisCompagnies } : {}) } });
   // Avec un prévu calé : d'où vient le σ de la bande du total (correction 16), dans le Lisez-moi ; le statut de chaque
   // ligne et son besoin « au plus », deux colonnes de plus dans la feuille Période (évolution 17 c).
   return Z.compresserSync(T.ecrireClasseur(EC.avecCharge(sortie.prevuCale ? ECal.avecPrevuCale(classeur, sortie.prevuCale) : classeur, p)));

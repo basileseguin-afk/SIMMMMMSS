@@ -5,6 +5,42 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-21 — Prompt 61 : évolution 52, l'heure où les repas doivent être prêts, et un shift sans lot dans le Planning
+
+« Repas prêts combien de minutes avant le départ ? » va jusqu'à 12 heures,
+vaut aussi pour les vols d'un handling 24 h/24, et une compagnie peut avoir
+le sien. Le calcul change en 24 h/24 seulement, pour un vol dont la tournée
+demandait moins que le délai ; dans l'ordre des départs, sans délai de
+compagnie, le résultat est celui d'avant, à l'octet. Une clé facultative de
+plus dans `ory-ateliers-v1`. `v2/` et les jumeaux ne changent pas.
+
+- **(a) Le délai des Réglages vaut pour tous les vols, jusqu'à 12 heures**
+  (`index.html`, `sim.js`, `horaires-vols.js`, `moteur/journee.js`,
+  `moteur/production.js`) : de 10 à 720 minutes (120 au plus avant) ; avec
+  un handling 24 h/24, l'échéance d'un vol chargé est la plus tôt de celle
+  de sa tournée et du départ moins le délai (`echeances24h`) ; les tournées
+  gardent leurs heures. Tests : `delai-repas-prets.test`,
+  `delai-repas-prets-browser` (nouveaux) ; `handling-24h.test` (l'escale
+  courte d'EST, 09:20 → 09:15), `horaires-vols.test`, `journee.test`.
+- **(b) Le délai d'une compagnie** (`commandes-page.js`, `commandes-page.css`,
+  `compagnies.js`, `compagnies-gestes.js`, `ateliers.js`, `sim.js`,
+  `reglages-page.css`, `moteur/production.js`, `moteur/journee.js`,
+  `outils/simuler-periode.cjs`, `index.html`) : le champ du panneau d'une
+  compagnie, de 0 à 720 minutes, vide comme les Réglages ; la table
+  `delaisCompagnies`, à côté du délai commun, lue partout où il l'est ; la
+  ligne de « Réglages › Horaires des vols » et son lien vers « Commandes ».
+  Tests : `delai-compagnie.test`, `delai-compagnie-browser` (nouveaux).
+- **(c) Un shift sans lot reste à côté de son robot** (`planning-ensemble.js`,
+  `planning-vue.js`, `index.html`) : sous les autres shifts du même robot,
+  avec « sans lot ce jour » ; « Sans lot ce jour (n) » ne le compte plus.
+  Tests : `planning-shift-sans-lot.test`, `planning-shift-sans-lot-browser`,
+  l'unité `robot-deux-shifts-fictif` (nouveaux).
+- **(d) Les documents** : `docs/decisions.md` (trois lignes, une par règle),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 52), `README.md` ; le banc
+  d'essai (`docs/BANC_ESSAI.md`) a suivi le code, en (a) et (b).
+
+---
+
 ## 2026-12-21 — Prompt 60 : évolution 51, le robot à shifts, la passation après l'usage
 
 Le chef de projet a essayé un robot à deux shifts : deux règles de
