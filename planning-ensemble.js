@@ -10,7 +10,8 @@
  *    largeur (une heure fait au moins 40 px) ;
  *  — les lignes : un service par ligne, dans l'ordre des chemins, avec ses
  *    équipes qui ont des lots ce jour-là ; les services et les équipes sans
- *    lot, à part (« Sans lot ce jour ») ;
+ *    lot, à part (« Sans lot ce jour ») ; un shift d'un robot sans lot reste
+ *    avec les autres shifts de son robot (évolution 52 c) ;
  *  — le résumé d'un service (pic, heure du pic, présents, occupation, heures
  *    sup), lu dans les indicateurs et les réponses ;
  *  — le temps sans travail avant le premier lot d'une équipe, et ce qu'elle
@@ -110,20 +111,28 @@
    *   services : [{ service, nom, equipes, lots }] — les services dont une équipe a un lot ce jour-là, avec ces équipes ;
    *   sansLot  : [{ service, nom, equipe }] — les équipes de ce jour sans lot (une mise à disposition, une équipe sans
    *              commande), services entiers compris ; elles se rangent en bas, sous une ligne repliée.
+   * Un shift d'un robot sans lot ce jour-là (évolution 52 c) reste à sa place, avec les autres shifts du même robot, quand
+   * l'un d'eux a un lot ce jour-là : dans les équipes de son service, dans l'ordre du résultat (les shifts d'un robot se
+   * suivent), et non dans `sansLot`. Les autres équipes sans lot ne bougent pas.
    */
   function lignes(r, jour, ordre, nomService) {
     const nom = id => (nomService ? nomService(id) : id) || id;
     const du = ((r && r.ateliers) || []).filter(a => jour == null || jourDeLEquipe(a) === jour);
     const rang = new Map((ordre || []).map((s, i) => [s, i])), place = s => (rang.has(s) ? rang.get(s) : Infinity);
     const ids = [...new Set(du.map(a => a.service))].sort((p, q) => place(p) - place(q));
+    // Les robots dont un shift a un lot ce jour-là : leurs shifts sans lot restent avec eux.
+    const robots = new Set(du.filter(a => a.shift && lotsDe(a).length).map(a => a.shift.equipe));
+    const aSaPlace = a => lotsDe(a).length > 0 || !!(a.shift && robots.has(a.shift.equipe));
     const services = [], sansLot = [];
     for (const s of ids) {
-      const toutes = du.filter(a => a.service === s), avec = toutes.filter(a => lotsDe(a).length);
+      const toutes = du.filter(a => a.service === s), avec = toutes.filter(aSaPlace);
       if (avec.length) services.push({ service: s, nom: nom(s), equipes: avec, lots: avec.reduce((n, a) => n + lotsDe(a).length, 0) });
-      for (const a of toutes) if (!lotsDe(a).length) sansLot.push({ service: s, nom: nom(s), equipe: a });
+      for (const a of toutes) if (!aSaPlace(a)) sansLot.push({ service: s, nom: nom(s), equipe: a });
     }
     return { services, sansLot };
   }
+  /** Un shift d'un robot sans lot, à sa place parmi les shifts de son robot (évolution 52 c) : sa ligne le dit d'un mot. */
+  const shiftSansLot = a => !!(a && a.shift) && !lotsDe(a).length;
 
   /* ---- le résumé d'un service ------------------------------------------------------- */
 
@@ -361,7 +370,7 @@
   }
 
   const api = { MARGE, PX_HEURE_JOUR, PX_HEURE_SIX, NOMS_MIN, NOMS_MAX, SANS_LOT, estUnLot, lotsDe, jourDeLEquipe, nombre, motDuJour, joursAvecLots, jourAOuvrir, jourAMontrer, cadreDuJour,
-    pxParHeure, lignes, heureDuJour, resume, motsDuPic, phraseDuResume, avantLePremierLot, motsDAvant, motsDesPersonnes, largeurDesNoms, escalier,
+    pxParHeure, lignes, shiftSansLot, heureDuJour, resume, motsDuPic, phraseDuResume, avantLePremierLot, motsDAvant, motsDesPersonnes, largeurDesNoms, escalier,
     ORDRE_CABINES, trierCabines, cabinesDe, cabinesDuLot, personnes, motsDuLot, attenteDuLot, motsDeLAttente, heuresSupDe, motsDesSup,
     motSansAide, aidesDe, couverts, auPlus, aideDonnee, aideRecue, motsDeLAideRecue, renfortsDuLot, arretsDuLot, motsDeLArret, attenteAmont, ligneFinieSur };
   if (enNode) module.exports = api;
