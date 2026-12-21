@@ -5,6 +5,44 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-21 — Prompt 60 : évolution 51, le robot à shifts, la passation après l'usage
+
+Le chef de projet a essayé un robot à deux shifts : deux règles de
+l'évolution 47 n'étaient pas celles du terrain. Le calcul change, mais
+seulement pour une équipe Robot qui a plusieurs shifts : sans robot à shifts,
+le résultat du jour et la période des deux unités fictives restent ceux de la
+base, à l'octet. Le format de sauvegarde ne change pas. `v2/` et les jumeaux
+ne changent pas.
+
+- **(a) Un shift ne commence pas un vol qu'il ne finirait pas dans sa
+  présence** (`moteur/production.js`, `unVol`, `suivantQuiLePrend`) : avant
+  ses heures sup, quand un shift suivant peut le prendre (un rang plus grand,
+  son minimum, ni parti ni passé, arrivé au plus tard à la fin de cette
+  présence, et qui le finirait dans la sienne), il laisse la ligne comme à une
+  passation, et elle attend ce shift ; le vol peut finir plus tard, du temps
+  de l'attendre (décision du 21/12). Sinon, et en heures sup, comme avant.
+  Tests : `robot-shifts-passation.test` (nouveau).
+- **(b) Un shift calculé vient tous les jours** (`figerLeShift`) : au moins
+  le minimum de son équipe, même sans vol ; libre de son arrivée s'il n'a
+  jamais tenu la ligne, il aide. Un shift saisi garde son nombre ; la
+  première équipe du groupe, comme avant. Tests : `robot-shifts-passation.test`.
+- **(c) Les pages lisent le calcul**, sans code nouveau : la fiche du Robot,
+  le Planning (« Reprise par Robot · soir à … ») et la Synthèse ; un shift
+  sans vol montre son minimum et son aide, jamais « 0 pers. ». Test :
+  `robot-shifts-passation-browser` (nouveau).
+- **(d) Trois restes du PROMPT 59** (`ateliers.js`, `services-page.css`) :
+  « son code » dans le tableau par compagnie de la plonge ; « Compagnies
+  chargées » sur la largeur de la fiche du handling ; la ligne de
+  `docs/decisions.md` sur les réglages du dessin dit où est passé « Poste de
+  travail, dans la vue en direct ». Test : `handling-compagnies-browser`
+  (nouveau).
+- **(e) Les documents** : `docs/decisions.md` (deux lignes, et les phrases de
+  l'évolution 47 qu'elles remplacent, marquées sans être effacées),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 51, M31), `docs/BANC_ESSAI.md`
+  (§ 2, le robot à shifts), `README.md`.
+
+---
+
 ## 2026-12-18 — Prompt 59 : évolution 50, la fiche du handling
 
 La suite de l'audit des champs : la fiche d'une équipe de handling se range

@@ -2709,7 +2709,7 @@
           <td>${propre(cie) ? `<button class="lien-discret" data-at-action="duree-retirer" data-cie="${esc(cie)}" title="Revenir aux temps de toutes les compagnies" aria-label="Revenir aux temps de toutes les compagnies pour ${esc(cie)}">${pic('croix')}</button>` : ''}</td></tr>`).join('')}
         </tbody></table></div>
         <p class="mini-note">Vide : le temps de « Toutes les compagnies ».
-          <label class="at-inline">Ajouter une compagnie<input data-at-champ="cie-nouvelle" maxlength="40" placeholder="Ex. EZY"
+          <label class="at-inline">Ajouter une compagnie<input data-at-champ="cie-nouvelle" maxlength="40" placeholder="son code"
             aria-label="Ajouter une compagnie à ce tableau"></label></p></div>`;
     }
 
@@ -2851,7 +2851,7 @@
           <option value="ordre" ${h24 ? '' : 'selected'}>dans l’ordre des départs</option>
           <option value="24h" ${h24 ? 'selected' : ''}>24 h/24, en tournées</option></select></label>
         <div class="at-champs at-handling" data-fh="compagnies">
-          <label>Compagnies chargées<input value="${esc((a.compagnies || []).join(', '))}" placeholder="toutes" data-at-champ="compagnies"
+          <label class="at-cies-chargees">Compagnies chargées<input value="${esc((a.compagnies || []).join(', '))}" placeholder="toutes" data-at-champ="compagnies"
             title="Vide : toutes les compagnies. Sinon, leurs codes, séparés par des virgules"></label>
           ${sansCh.length ? `<div class="at-sans-chargement" title="Ce qui est produit pour ces compagnies ne part pas en camion : aucun avis n’est levé. Ôter une compagnie fait revenir l’avis tant qu’aucun handling ne la charge.">
             <span>Compagnies sans chargement</span>${sansCh.map(c => `<span class="at-sc-cie"><b>${esc(c)}</b><button type="button" class="lien-discret" data-at-action="sans-chargement-oter" data-cie="${esc(c)}"

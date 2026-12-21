@@ -270,3 +270,6 @@ span.fa-vers{display:inline-flex;margin:0 0 0 8px}
 #mu-services .se-equipe .at-champs > .se-liste-large{grid-column:span 2}
 #mu-services .se-equipe .at-champs > .se-liste-pleine{grid-column:1/-1}
 #mu-services .se-equipe .at-champs > .se-liste-pleine select{width:auto;max-width:100%;justify-self:start}
+/* « Compagnies chargées » du handling (évolution 51 d) : sur la largeur de la fiche, la liste se lit en entier. */
+#mu-services .se-equipe .at-champs > .at-cies-chargees{grid-column:1/-1}
+#mu-services .se-equipe .at-champs > .at-cies-chargees input{width:100%;max-width:none}

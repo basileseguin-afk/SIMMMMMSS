@@ -879,6 +879,13 @@ qui a au moins deux shifts.
   son minimum de personnes. Le shift qui arrive la prend au premier vol fini
   après son arrivée : un vol entamé se finit toujours, par le shift qui l'a
   commencé. Le shift qui arrive reprend au premier vol non fait.
+- **Un vol qu'il ne finirait pas** (évolution 51 a). Avant ses heures sup, le
+  shift qui tient la ligne ne commence pas un vol qu'il ne finirait pas avant
+  la fin de sa présence (arrêts de la ligne compris) si un shift suivant peut
+  le prendre (`suivantQuiLePrend` : un rang plus grand, son minimum, ni parti
+  ni passé, arrivé au plus tard à la fin de cette présence, qui le finirait
+  dans la sienne en le commençant à son arrivée) : il laisse la ligne comme à
+  une passation (`passer`) et elle attend ce shift. Sinon, comme avant.
 - **La passation.** La ligne ne s'arrête pas. Le shift qui part prend sa
   grande pause (la plus longue de son régime) à cette heure-là, et ne la prend
   pas avant quand un shift armé arrive pendant sa présence ; ses autres pauses
@@ -888,8 +895,10 @@ qui a au moins deux shifts.
 - **Les personnes.** Un shift saisi garde son nombre ; un shift calculé se
   compte, quand il ne tient plus la ligne (`figerLeShift`), sur le travail
   autour de la ligne pendant les vols qu'il a faits (le barème du service),
-  entre le minimum et les postes de travail (§ 10). Le minimum qui arme la
-  ligne vaut pendant ce temps : le calcul ne revient pas en arrière.
+  entre le minimum et les postes de travail (§ 10) ; depuis l'évolution 51 b,
+  au moins le minimum même sans vol (la première équipe du groupe, l'équipe
+  elle-même, comme avant : 0 sans vol). Le minimum qui arme la ligne vaut
+  pendant ce temps : le calcul ne revient pas en arrière.
 - **Les heures sup.** Après la fin de sa présence, le shift qui tient la ligne
   n'enchaîne que des vols prêts, sans attendre ni pause, jusqu'à la fin de ses
   heures sup ; il ne commence pas un vol qu'il ne finirait pas avant.
@@ -908,7 +917,9 @@ par son shift, ses heures sup ; un shift calculé entre minimum et postes ; un
 shift sous son minimum ; sans shifts ou avec un seul, la journée d'avant à
 l'octet ; un shift illisible bloque la journée) ;
 `tests/shifts.test.cjs` (l'entrée de sauvegarde) ; `tests/robots-reunir.test.cjs`
-(sur la grande unité fictive, deux robots réunis).
+(sur la grande unité fictive, deux robots réunis) ; `tests/robot-shifts-passation.test.cjs`
+(évolution 51 : le vol laissé au shift suivant, les cas où rien ne change, un
+shift calculé sans vol à son minimum, qui aide).
 
 ## 3. Le handling 24 h/24 : des tournées qui chargent puis déchargent
 
