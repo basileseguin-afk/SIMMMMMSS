@@ -779,8 +779,11 @@ le rouge ne sert qu’aux retards.
         (chacun son nom, 30 caractères au plus depuis l’évolution 48, son
         heure, son jour, ses personnes ; « + Ajouter un shift »),
         une seule grille ; la ligne passe d’un shift au suivant sans
-        s’arrêter, et le temps libre de ses personnes aide les autres
-        services (« 5 (6 sans le robot) ») ; deux équipes de robot d’une
+        s’arrêter, sauf qu’un shift ne commence pas un vol qu’il ne finirait
+        pas dans sa présence quand le suivant peut le prendre : la ligne
+        l’attend (évolution 51) ; le temps libre de ses personnes aide les
+        autres services (« 5 (6 sans le robot) »), et un shift calculé
+        compte au moins son minimum, même sans vol ; deux équipes de robot d’une
         ligne se réunissent en une par « Contrôles » (« Réunir en une
         équipe »). Un service qui sert tout le monde se règle en une fiche
         (horaires, vagues) et une grille « Qui en a besoin ? » ; la plonge et

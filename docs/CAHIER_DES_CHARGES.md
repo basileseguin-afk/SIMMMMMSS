@@ -113,7 +113,7 @@ de relire le cahier des charges initial :
 | M28 | **L'effectif calculé d'un robot ne dépasse pas ses postes de travail** : autour d'une ligne, il y a toujours entre un minimum et un maximum de personnes, quel que soit le nombre de vols | Banc d'essai, évolution 21 (b) | ✅ | Version 1 (`BANC_ESSAI.md` § 10). Le réglage « Postes de travail » d'une équipe (`personnesMax`), qui ne limitait que ses renforts, plafonne aussi l'effectif **calculé** d'une équipe de robot : de son minimum (« Minimum pour tourner ») à ce maximum. Des personnes en plus n'accélèrent pas la ligne : sa durée ne change pas. Vide : pas de plafond. Dans la fiche d'une équipe de robot, le champ est toujours visible, à côté du minimum (« au plus, renforts compris ») ; un maximum sous le minimum est refusé, sous le champ ; venu d'un fichier d'avant, il ne s'applique pas (le minimum l'emporte, la journée se joue) et un avis « à corriger » le dit. Le besoin du service, les indicateurs de charge et les classeurs lisent l'effectif plafonné. Ne changent pas : un robot dont l'effectif est saisi, les équipes à la main, un calcul qui n'atteint pas le maximum |
 | M29 | **Les clients d'un fournisseur valent pour toute l'unité** : un service qui se sert chez un fournisseur s'y sert pour toutes ses commandes | Évolution 24 (a) | ✅ | Version 1. Un **fournisseur** est un service de mise à disposition où rien n'arrive : aucun lien n'y entre, dans aucun chemin (une mise à disposition qui reçoit d'un autre service reste une étape comme les autres). Ses clients se cochent une fois, dans « Chemins › Fournisseurs » ; le lien « fournisseur → client » est écrit dans chaque chemin où le client est une étape. **Le calcul ne change pas** : le moteur lit toujours les liens des chemins (voir §9, « Les fournisseurs ») |
 | M30 | **Une équipe enchaîne les commandes d'une même compagnie** tant que cela ne met aucune autre commande en retard ; sinon la commande la plus urgente passe devant | Décisions du 01/12 et du 02/12 ; évolution 31 | ✅ | Version 1 (ci-dessous, « Une équipe enchaîne les commandes d'une même compagnie »). Toutes les équipes qui préparent des commandes (à la main, robot) ; le handling, ses tournées et la plonge gardent leur ordre. La règle joue par défaut, sans réglage dans la page ; un interrupteur du moteur (`enchainer: false`, `--sans-enchainer` dans les outils) la coupe pour les tests et les mesures : la journée est alors celle d'avant, octet pour octet. La condition se juge avec ce que l'équipe sait à cet instant : une commande prête, à l'heure ou déjà en retard, ne finit pas plus tard après son échéance (retouche 49.1) ; sa limite est écrite (une commande pas encore prête) |
-| M31 | **Le robot à shifts** : une seule équipe Robot, avec ses shifts ; la ligne prend les commandes à la suite et ne s'arrête pas à la passation ; le temps libre de ses personnes aide les autres services, et le calcul de ces services compte sur cette aide | Décisions du 11/12, maquette validée le 15/12 ; évolution 47 | ✅ | Version 1 (ci-dessous, « Le robot à shifts » ; `BANC_ESSAI.md` § 2, `MODELE_ATELIERS.md`). Les shifts d'une équipe Robot (son heure, son jour, ses personnes) tiennent une seule ligne, qui prend les commandes de l'équipe dans l'ordre de ses lots, vol par vol ; à la passation, le shift qui part prend sa grande pause. Une personne libre d'un shift aide selon « Qui peut aider qui » ; une équipe aidée calculée l'est sur son travail moins l'aide prévue, mesurée par un premier passage de la journée (deux passages, pas de troisième). Les pages disent « 5 (6 sans le robot) ». « Contrôles » réunit deux équipes de robot d'une ligne en une, par un geste qui se défait. Sans robot à shifts, la journée est celle d'avant, à l'octet ; deux équipes non réunies gardent leur relais (M27) |
+| M31 | **Le robot à shifts** : une seule équipe Robot, avec ses shifts ; la ligne prend les commandes à la suite et ne s'arrête pas à la passation ; le temps libre de ses personnes aide les autres services, et le calcul de ces services compte sur cette aide | Décisions du 11/12, maquette validée le 15/12 ; évolution 47 | ✅ | Version 1 (ci-dessous, « Le robot à shifts » ; `BANC_ESSAI.md` § 2, `MODELE_ATELIERS.md`). Les shifts d'une équipe Robot (son heure, son jour, ses personnes) tiennent une seule ligne, qui prend les commandes de l'équipe dans l'ordre de ses lots, vol par vol ; à la passation, le shift qui part prend sa grande pause. Une personne libre d'un shift aide selon « Qui peut aider qui » ; une équipe aidée calculée l'est sur son travail moins l'aide prévue, mesurée par un premier passage de la journée (deux passages, pas de troisième). Les pages disent « 5 (6 sans le robot) ». « Contrôles » réunit deux équipes de robot d'une ligne en une, par un geste qui se défait. Sans robot à shifts, la journée est celle d'avant, à l'octet ; deux équipes non réunies gardent leur relais (M27). **Depuis l'évolution 51** (ci-dessous, « Le robot à shifts, la passation après l'usage ») : avant ses heures sup, un shift ne commence pas un vol qu'il ne finirait pas dans sa présence quand un shift suivant peut le prendre, et la ligne attend ce shift ; un shift calculé compte au moins son minimum, même sans vol |
 
 ## 6. Simulation et visualisation
 
@@ -3459,6 +3459,68 @@ et `tests/listes-equipe-browser.cjs` (nouveaux), `tests/fiche-equipe.test.cjs`,
 champs (`tests/nav.cjs`, `handling-browser`, `handling-24h-browser`,
 `handling-vagues-browser`, `handling-sans-chargement-browser`,
 `chauffeurs-calcules-browser`, `direct-attente-browser`, `ajout-cie-browser`).
+
+### Le robot à shifts, la passation après l'usage (version 1, évolution 51)
+
+Décidé par le chef de projet le 18 décembre (PROMPT 60), après l'essai d'un
+robot à deux shifts : deux règles de l'évolution 47 n'étaient pas celles du
+terrain. Le calcul change, mais seulement pour une équipe Robot qui a
+plusieurs shifts : sans robot à shifts, le résultat du jour et la période
+restent ceux de la base, à l'octet. Le format de sauvegarde ne change pas.
+
+**(a) Un shift ne commence pas un vol qu'il ne finirait pas dans sa
+présence** (`moteur/production.js`, `unVol`, `suivantQuiLePrend`). Avant ses
+heures sup, le shift qui tient la ligne ne commence pas un vol qu'il ne
+finirait pas avant la fin de sa présence (arrêts de la ligne compris), si un
+shift suivant peut le prendre : un rang plus grand, son minimum de
+personnes, ni parti ni passé, arrivé au plus tard à la fin de cette
+présence, et qui finirait ce vol dans la sienne en le commençant à son
+arrivée. Il laisse alors la ligne à cet instant, comme à une passation : ses
+pauses dues, sa grande pause si elle reste à prendre, puis il est libre
+jusqu'à la fin de sa présence, et son temps libre aide (47 c). La ligne
+attend ce shift, qui prend le vol à son arrivée : le vol peut finir plus
+tard, du temps de l'attendre (décision du 21 décembre : dans l'exemple, le
+Soir arrive à la fin de la présence du Matin ; le dernier vol finit à son
+arrivée plus 75 minutes, une demi-heure plus tard qu'en heures sup du
+Matin). Sans un tel shift (le dernier, un suivant sous son minimum, un
+suivant qui arrive après, un vol plus long que sa présence), le shift finit
+le vol en heures sup, comme avant ; en heures sup, la règle d'avant reste.
+Ni l'ordre des commandes, ni « un vol entamé se finit par le shift qui l'a
+commencé », ni les arrêts de la ligne ne changent.
+
+**(b) Un shift calculé vient tous les jours** (`figerLeShift`). Un shift
+calculé compte au moins le minimum pour tourner de son équipe, même sans
+vol (avant : 0) ; le plafond (postes de travail) ne change pas. Un shift qui
+n'a jamais tenu la ligne (finie avant son arrivée, ou qui ne lui est pas
+revenue) est libre de son arrivée à la fin de sa présence ; son temps libre
+aide selon « Qui peut aider qui », comme celui d'aujourd'hui (deux
+passages). Un shift saisi garde son nombre, même sous le minimum ; la
+première équipe du groupe (l'équipe elle-même) garde son effectif calculé
+comme avant.
+
+**(c) Ce que les pages en disent.** Les pages lisent le calcul, sans code
+nouveau : « Ses shifts » (« Ce jour-là ») dit la ligne tenue jusqu'à
+l'heure où le shift l'a laissée, le Planning « Reprise par Robot · soir à
+… » et une part qui finit avant la fin de la présence, la Synthèse
+« matin 3 · soir 4 ». Un shift sans vol montre son minimum et son aide,
+jamais « 0 pers. » : « 3 pers. · pas sur la ligne », sa rangée du Planning
+(sous « Sans lot ce jour ») avec sa bande d'aide, « matin 3 · soir 3 ».
+Aucun mot ne disait que le shift qui part finit le vol entamé.
+
+**(d) Trois restes de l'évolution 50.** Le tableau par compagnie des autres
+services (`tableCompagnies`, la plonge par vol) : le texte d'attente
+d'« Ajouter une compagnie » dit « son code », comme la grille du handling,
+plus un code de compagnie. « Compagnies chargées » (onglet « Chargement »
+du handling) prend la largeur de la fiche : la liste se lit en entier.
+`docs/decisions.md` dit, dans sa ligne sur les réglages du dessin, que
+« Poste de travail, dans la vue en direct » du handling est passé dans
+« Réglages avancés », sans changer de mot.
+
+Code : `moteur/production.js`, `ateliers.js`, `services-page.css`,
+`index.html`. Contrôlé par `tests/robot-shifts-passation.test.cjs`,
+`tests/robot-shifts-passation-browser.cjs` et
+`tests/handling-compagnies-browser.cjs` (nouveaux). Aucun test de
+l'évolution 47 ne change de valeur attendue.
 
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
