@@ -1115,8 +1115,8 @@ le rouge ne sert qu’aux retards.
      résultat (« ▼ −25 min », « ▲ +1 h 05 », « ▲ +5 pts »), vert s’il est mieux, rouge s’il
      est moins bien, et le mot.
 
-**Sauvegarde** (au pied de la barre latérale) : tout le travail dans un fichier, et les limites
-connues du calcul.
+**Sauvegarde** (au pied de la barre latérale) : tout le travail dans un fichier. Les limites
+connues du calcul sont dans [docs/TRACER_L_UNITE.md](docs/TRACER_L_UNITE.md), section 9 (évolution 53).
 
 **Tout se pilote aussi depuis Excel** : ateliers (avec classes et parcours),
 barème et programme de vols s’exportent en `.xlsx`, se modifient dans le

@@ -244,15 +244,16 @@ const TREIZE=[...LIRE,...REGLER.flatMap(e=>e[1]),'Fichiers'];
   await nav.aller(page,'j-plan');
   assert.ok(await page.locator('#plan .zone-ico').count()>=10,'chaque service du plan a son médaillon');
 
-  // 8. « Fichiers », en bas du menu ; les limites du calcul y sont dites.
+  // 8. « Fichiers », en bas du menu, et son « ? ».
   await page.locator('#btn-sauvegarde').click();await attendre();
   assert.equal(await actif(),'u-sauvegarde');
   assert.equal(await courant(),'fichiers','« Fichiers » dit qu’on y est ; aucune autre entrée n’est ouverte');
   assert.equal(await page.locator('#ariane-partie').textContent(),'Fichiers');
   assert.equal(await page.locator('#menu [data-sous-onglet]:not(:visible)').count(),0,'le menu reste entier');
-  // PROMPT 45c (g) : les limites du calcul sont derrière le « ? » de la page ; le tableau des classeurs, dans sa vue.
+  // PROMPT 45c (g) : le « ? » de la page ; le tableau des classeurs, dans sa vue. (Les limites du calcul, derrière ce
+  // « ? » depuis le PROMPT 45c, sont passées dans docs/TRACER_L_UNITE.md, section 9 : PROMPT 62 b.)
   await page.locator('#page-aide-btn').click();await attendre();
-  assert.equal(await page.locator('#page-aide #model-limits').isVisible(),true);
+  assert.equal(await page.locator('#page-aide .page-aide-corps[data-sous~="u-sauvegarde"]').isVisible(),true);
   await page.locator('#page-aide-btn').click();await attendre();
   await page.locator('#panel-donnees [data-fi-vue="classeurs"]').click();await attendre();
   // (Évolution 22 e : l'export des liens est une ligne du tableau des classeurs ; leurs outils d'édition ne suivent pas.)
