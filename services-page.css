@@ -63,6 +63,23 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 .se-durees td.num{text-align:right;font-variant-numeric:tabular-nums}
 .se-vers{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}
 
+/* Évolution 54 (e) : l'onglet d'un service Robot. Deux titres au-dessus des colonnes (la ligne, autour), une rangée par
+   commande ; le calculé en texte (règle 14), le saisi et le repris dans leurs champs (visuel.css). */
+.rt-phrase{margin:0 0 8px;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
+.rt-table{width:auto;font-size:var(--ds-t-13)}
+.rt-table th,.rt-table td{padding:4px 10px;text-align:left;vertical-align:middle}
+.rt-table tbody th[scope="row"]{font-size:var(--ds-t-13);font-weight:var(--ds-g-moyen);color:var(--ds-texte-1);background:none;white-space:nowrap}
+.rt-table .rt-equipe{margin-left:4px;font-size:var(--ds-t-12);font-weight:var(--ds-g-normal);color:var(--ds-texte-3)}
+.rt-table thead .rt-groupes th{text-align:center;text-transform:none;letter-spacing:0;font-size:var(--ds-t-12);color:var(--ds-texte-2)}
+.rt-table thead .rt-groupes td{background:none;border:0}
+.rt-table thead th{white-space:normal;max-width:9.5rem;vertical-align:bottom}
+.rt-table .rt-autour{border-left:1px solid var(--ds-bordure-forte)}
+.rt-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mu-services .rt-table input[type=number]{width:6.5em;min-width:0}
+.rt-table tr.rg-autres th[scope="row"]{font-weight:var(--ds-g-normal);color:var(--ds-texte-2)}
+.rt-note{margin:8px 0 0}
+.rt-mode{margin:10px 0 0}
+
 /* Réglages avancés : le rattachement, la place sur le plan, supprimer. */
 .se-rattache{display:flex;flex-direction:column;gap:2px;margin:10px 0 0;font-size:var(--ds-t-13)}
 .se-rattache select{max-width:340px}

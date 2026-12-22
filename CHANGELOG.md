@@ -5,6 +5,59 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-22 — Prompt 63 : évolution 54, cinq défauts trompeurs
+
+Cinq défauts trouvés par un audit : ce que l'outil montrait laissait croire
+autre chose que ce qu'il calcule. Aucun calcul ne change : le résultat du
+jour et la période des deux unités fictives restent ceux de la base, à
+l'octet. Le format de la sauvegarde ne change pas ; le bilan de la période
+gagne `commandesJamaisFinies`, seulement quand il y a une commande jamais
+finie. `v2/` et les jumeaux ne changent pas.
+
+- **(a) La molette ne change plus un nombre** (`molette.js`, nouveau,
+  `index.html`) : le temps d'un événement de la molette, le champ numérique
+  qui a le clavier passe en lecture seule, et la page défile ; les flèches
+  marchent comme avant. Tests : `molette.test`, `molette-browser` (nouveaux).
+- **(b) Un mois passé dit les jours qui lui manquent** (`mois-appris.js`,
+  `calage-page.js`, `controles-constats.js`, `index.html`) : chaque jour sans vols et sans
+  heures, dans l'état du mois, son panneau et un point « À corriger » de
+  « Contrôles ». Tests : `calage-jours-manquants-browser` (nouveau),
+  `mois-appris.test`, `calage-page.test`, `controles-constats.test` ;
+  `calage-page-browser`, `calage-groupe-browser`, `calage-controles-browser`
+  (l'unité fictive a des jours manquants).
+- **(c) Une commande jamais finie se voit** (`moteur/reponses.js`,
+  `moteur/periode.js`, `periode-lecture.js`, `periode-vues.js`,
+  `periode-graphiques.js`, `periode.css`, `synthese-vue.js`, `avis.js`,
+  `controles-constats.js`, `sim.js`, les mots d'`ateliers.js`,
+  `direct-scene.js`, `resultats-vue.js`, `echanges-reponses.js`,
+  `outils/vocabulaire-regles.cjs`, `mots/`) : à part des retards, dans
+  « Période » (quatrième chiffre, losange vide), la Synthèse (« N jamais
+  chargés ») et « Contrôles » (un point « À corriger » par équipe) ; « jamais
+  finie », « jamais chargé », « jamais prêt » partout. Tests :
+  `jamais-finies.test`, `jamais-finies-browser` (nouveaux) ; les mots dans
+  dix tests et `tests/lire-base.attendu.json` ; l'unité variée de
+  « Période » (le samedi) dans cinq.
+- **(d) Les heures sup sont « indicatives »** (`synthese-vue.js`,
+  `synthese-vue.css`, `periode-vues.js`, `periode-vue.js`, `periode.css`,
+  `comparer-vue.js`, `visuel.css`, `sim.js`, `index.html`) : le mot à
+  côté d'un total, dans l'encre secondaire ; le « ? » dit pourquoi. Tests :
+  `heures-sup-indicatives.test`, `heures-sup-indicatives-browser` (nouveaux) ;
+  l'en-tête « Heures sup indicatif » des tableaux de « Période ».
+- **(e) Un robot dit ce que règle son débit, et ce que règlent ses temps**
+  (`robot-temps.js`, nouveau, `services-page.js`, `services-page.css`,
+  `commandes-recap.js`, `commande-fiche.js`, `index.html`) : l'onglet
+  « Temps par vol » d'un service où ne travaillent que des robots, une
+  rangée par commande, « La ligne : combien de temps » (plateaux par vol,
+  débit, durée d'un vol) et « Autour : combien de personnes » (« Temps par
+  vol des personnes, en heures ») ; les mêmes mots dans le récap des temps
+  et la fiche d'une commande. Tests : `robot-temps.test`,
+  `robot-temps-browser`, `robot-temps-fictif` (nouveaux).
+- **(f) Les documents** : `docs/decisions.md` (une ligne par règle, de (a)
+  à (e), l'exception à l'évolution 22 b), `docs/CAHIER_DES_CHARGES.md`
+  (évolution 54), `README.md` (l'exception, les tests).
+
+---
+
 ## 2026-12-21 — Prompt 62 : évolution 53, deux restes : la perte après une restauration, le « ? » de « Fichiers »
 
 Dans un seul onglet, juste après « Restaurer un fichier », le bandeau des

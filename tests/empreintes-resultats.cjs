@@ -19,13 +19,16 @@ const empreinte = x => crypto.createHash('sha256').update(JSON.stringify(x)).dig
 /**
  * Évolution 19 (a) — un seul mot par chose : les classeurs écrivent les nouveaux mots. Quatre phrases ont changé (deux dans
  * « Lisez-moi », deux remarques dans « Réponses ») ; aucun chiffre. Pour comparer une feuille à son empreinte d'avant, ces
- * phrases reprennent leurs mots d'avant ; tout le reste est comparé tel quel, cellule par cellule.
+ * phrases reprennent leurs mots d'avant ; tout le reste est comparé tel quel, cellule par cellule. Évolution 54 (c) : la
+ * feuille « Jours » du classeur de la période dit « Commandes jamais finies » (un mot pour une chose) : un en-tête, aucun
+ * chiffre.
  */
 const MOTS_D_AVANT = Object.freeze([
   ['cellule vide, raison dans la colonne', 'case vide, raison dans la colonne'],
   ['PROTOTYPE — temps par vol non calibrés', 'PROTOTYPE — barème non calibré'],
   ['aucun temps par vol pour ses équipes', 'aucun travail au barème pour ses équipes'],
-  ['mises à disposition, appui, handling : sans besoin calculé', 'permanents, appui, handling : sans besoin calculé']
+  ['mises à disposition, appui, handling : sans besoin calculé', 'permanents, appui, handling : sans besoin calculé'],
+  ['Commandes jamais finies', 'Commandes pas finies']
 ]);
 const avecLesMotsDAvant = lignes => lignes.map(l => l.map(c => (typeof c === 'string' ? MOTS_D_AVANT.reduce((t, [de, vers]) => t.split(de).join(vers), c) : c)));
 

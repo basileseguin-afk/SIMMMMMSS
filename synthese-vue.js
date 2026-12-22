@@ -74,11 +74,25 @@
   }
 
   /** Les vols et les commandes des exceptions, comptés une fois chacun. Un départ fixe (`fixe`, évolution 27 c) compte
-   *  parmi les commandes, pas parmi les vols. */
+   *  parmi les commandes, pas parmi les vols. `jamais` (évolution 54 c) : parmi les vols, ceux que le handling ne charge
+   *  jamais (leur commande n'arrive jamais, son poste finit avant…) — ils ne sont pas « en retard » ; `jamaisPrets`, s'il
+   *  y en a : ceux qu'aucun handling ne charge et dont une commande n'est jamais finie. */
   function compteRetards(exceptions) {
     const deVol = x => x.type !== 'commande-en-retard';
     const vols = new Set(exceptions.filter(x => deVol(x) && !x.fixe).map(x => x.id)), fixes = new Set(exceptions.filter(x => deVol(x) && x.fixe).map(x => x.id));
-    return { vols: vols.size, commandes: exceptions.filter(x => !deVol(x)).length + fixes.size };
+    const ids = type => new Set(exceptions.filter(x => x.type === type && !x.fixe).map(x => x.id)), jamais = ids('vol-pas-charge'), prets = ids('vol-pas-pret');
+    return { vols: vols.size, commandes: exceptions.filter(x => !deVol(x)).length + fixes.size, jamais: jamais.size, ...(prets.size ? { jamaisPrets: prets.size } : {}) };
+  }
+  /** Les vols en retard, hors ceux qui ne partent jamais chargés ou prêts (évolution 54 c), et les commandes, en mots. */
+  const volsEnRetard = n => n.vols - (n.jamais || 0) - (n.jamaisPrets || 0);
+  const enRetardSeuls = n => { const tard = volsEnRetard(n);
+    return [tard ? pluriel(tard, 'vol', 'vols') : null, n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : null].filter(Boolean); };
+  /** Évolution 54 (c) : ce qui part en retard, puis les vols jamais chargés (et jamais prêts) — « 2 vols et 1 commande en
+   *  retard, 1 vol jamais chargé » ; sans eux, les mots d'avant. Rien : null. */
+  function enRetardEtJamais(n) {
+    const qui = enRetardSeuls(n), l = [qui.length ? qui.join(' et ') + ' en retard' : null, n.jamais ? pluriel(n.jamais, 'vol jamais chargé', 'vols jamais chargés') : null,
+      n.jamaisPrets ? pluriel(n.jamaisPrets, 'vol jamais prêt', 'vols jamais prêts') : null].filter(Boolean);
+    return l.length ? l.join(', ') : null;
   }
   /**
    * Le nombre de vols affiché ne compte pas les départs des commandes fixes (évolution 27 c) : `fixes`, leurs identifiants
@@ -112,8 +126,11 @@
     const mot = g ? motDuGoulot(rep.coince) : null;
     const coince = g ? g.nom + (mot ? ' (' + mot + ')' : '') + ' coince : ' + consequences(g, 'il')
       + (autres > 0 ? ' (et ' + pluriel(autres, 'autre service', 'autres services') + ')' : '') : 'Rien ne coince';
-    const qui = [n.vols ? pluriel(n.vols, 'vol', 'vols') : null, n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : null].filter(Boolean);
-    const retard = !qui.length ? 'rien ne part en retard' : qui.join(' et ') + (n.vols + n.commandes >= 2 ? ' partent en retard' : ' part en retard');
+    // Évolution 54 (c) : un vol jamais chargé ne « part » pas en retard : il est dit à part.
+    const qui = enRetardSeuls(n), jamaisDit = (k, mot) => (k ? pluriel(k, 'vol n’est', 'vols ne sont') + ' jamais ' + mot + (k >= 2 ? 's' : '') : '');
+    const jamais = [jamaisDit(n.jamais, 'chargé'), jamaisDit(n.jamaisPrets, 'prêt')].filter(Boolean).join(' ; ');
+    const enRetard = qui.length ? qui.join(' et ') + (volsEnRetard(n) + n.commandes >= 2 ? ' partent en retard' : ' part en retard') : '';
+    const retard = [enRetard, jamais].filter(Boolean).join(' ; ') || 'rien ne part en retard';
     const entier = x => nombre(Math.max(0, Math.round(x)));
     const mis = prevu && [prevu.prevu, prevu.p10, prevu.p90].every(Number.isFinite)
       ? 'D’après les heures réelles, l’unité mettrait ' + pluriel(Math.max(0, Math.round(prevu.prevu)), 'personne', 'personnes') + ' (de ' + entier(prevu.p10) + ' à ' + entier(prevu.p90) + ').' : null;
@@ -317,7 +334,7 @@
   function caseDeLaFin(l, ton, r) {
     const f = l.fin, e = f && f.equipeQuiDepasse;
     const sous = !f || f.finHoraire == null ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>';
-    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous : f && f.finHoraire != null ? '<span class="sy-sur">pas fini</span>' : '—';
+    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous : f && f.finHoraire != null ? '<span class="sy-sur">jamais fini</span>' : '—';
     const hs = f && f.heuresSup.total > EPS ? '<small class="sy-hs" title="Heures sup, en personnes × heures">heures sup ' + esc(duree(f.heuresSup.total)) + '</small>' : '';
     // La plonge par vol (évolution 18) : ce qu'elle laisse à laver le lendemain — les vols de la fin de journée, et leur temps de lavage.
     const x = l.coince && l.coince.lendemain;
@@ -506,7 +523,7 @@
    * null). La carte de la Synthèse et la vue en direct (le vol suivi) disent les mêmes.
    */
   function motsDeLException(x) {
-    const quoi = { 'sans-equipe': 'sans équipe', 'vol-pas-charge': 'pas chargé', 'vol-pas-pret': 'pas prêt', 'vol-en-retard': 'chargé ' + duree(x.retard) + ' après sa limite',
+    const quoi = { 'sans-equipe': 'sans équipe', 'vol-pas-charge': 'jamais chargé', 'vol-pas-pret': 'jamais prêt', 'vol-en-retard': 'chargé ' + duree(x.retard) + ' après sa limite',
       'commande-en-retard': 'prête ' + duree(x.retard) + ' après sa limite' }[x.type];
     // Un départ d'une commande fixe (évolution 27 c) garde sa ligne, avec le mot « fixe ».
     return { nom: x.type === 'commande-en-retard' ? x.libelle : (x.fixe ? 'Départ fixe ' : 'Vol ') + x.id, quoi,
@@ -530,14 +547,14 @@
     if (c.vols.suivis) {
       const sans = o && o.sansHandling > 0 ? ' ; ' + pluriel(o.sansHandling, 'vol', 'vols') + ' sans handling' : '';
       dire('vols', 'Vols chargés à l’heure', c.vols.aHeure + ' sur ' + c.vols.suivis + sans);
-      if (c.vols.suivis > c.vols.charges) dire('vols', 'Vols pas chargés', c.vols.suivis - c.vols.charges);
+      if (c.vols.suivis > c.vols.charges) dire('vols', 'Vols jamais chargés', c.vols.suivis - c.vols.charges);
     }
     if (c.sansAvion) dire('vols', 'Commandes sans avion', c.sansAvion);
     for (const [x, nom] of [[c.repas, 'de repas'], [c.equipement, 'd’équipement']]) {
       if (!x.suivies) continue;
       dire('commandes', 'Commandes ' + nom + ' à l’heure', x.aHeure + ' sur ' + x.suivies);
       if (x.enRetard) dire('commandes', 'Commandes ' + nom + ' en retard', x.enRetard);
-      if (x.pasFinies) dire('commandes', 'Commandes ' + nom + ' pas finies', x.pasFinies);
+      if (x.pasFinies) dire('commandes', 'Commandes ' + nom + ' jamais finies', x.pasFinies);
     }
     return l;
   }
@@ -550,7 +567,9 @@
   function carteRetard(rep) {
     const ex = rep.exceptions, n = compteRetards(ex), compte = listeDesComptes(rep.comptes);
     if (!ex.length) return { ton: 'ok', titre: 'Ce qui part en retard', corps: '<p class="sy-grand">Rien.</p>' + compte };
-    const reste = ex.length - 5, qui = [n.vols ? pluriel(n.vols, 'vol', 'vols') : '', n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : ''].filter(Boolean).join(' et ');
+    // Évolution 54 (c) : un vol jamais chargé (ou jamais prêt) ne part pas en retard, il est dit à part ; sans lui, les mots d'avant.
+    const reste = ex.length - 5, qui = n.jamais || n.jamaisPrets ? enRetardEtJamais(n)
+      : [n.vols ? pluriel(n.vols, 'vol', 'vols') : '', n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : ''].filter(Boolean).join(' et ');
     return { ton: 'retard', titre: 'Ce qui part en retard', page: n.vols ? 'v-departs' : 'at-repas', corps: '<p class="sy-grand">' + esc(qui) + '</p><ul class="sy-exceptions">'
       + ex.slice(0, 5).map(exception).join('') + '</ul>' + (reste > 0 ? '<p class="mini-note">Et ' + esc(pluriel(reste, 'autre', 'autres')) + '.</p>' : '') + compte };
   }
@@ -597,6 +616,12 @@
 
   /* ---- les quatre chiffres (évolution 29 a) ------------------------------------------------ */
 
+  /**
+   * Évolution 54 (d) : un total d'heures sup est indicatif. Le mot, à côté du chiffre (l'encre secondaire, sans couleur
+   * d'alerte : synthese-vue.css) ; et pourquoi, en deux phrases, les mêmes dans le « ? » de « Période » et de « Comparer ».
+   */
+  const INDICATIF = '<span class="sy-indicatif">indicatif</span>';
+  const HEURES_SUP_INDICATIVES = 'Les heures sup sont indicatives : elles montrent une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni les imprévus.';
   /** Les heures sup de la journée : la somme des lignes (personnes × heures), et le nombre de lignes qui en ont. */
   function heuresSup(rep) {
     const ls = ((rep.fins || {}).services || []).filter(s => s.heuresSup && s.heuresSup.total > EPS);
@@ -620,7 +645,8 @@
    */
   function chiffres(rep, r) {
     const c = rep.comptes, n = compteRetards(rep.exceptions), t = rep.personnes.total, hs = heuresSup(rep), oc = ouCaCoince(rep);
-    const retards = [n.vols ? pluriel(n.vols, 'vol', 'vols') : null, n.commandes ? pluriel(n.commandes, 'commande', 'commandes') : null].filter(Boolean);
+    // Évolution 54 (c) : « N en retard » et « N jamais chargés », à part ; la couleur, celle du pire des deux (le retard).
+    const retards = enRetardEtJamais(n);
     const suivis = c && c.vols && c.vols.suivis;
     const mot = oc ? REP().motDeLaLigne({ service: oc.g.service, jour: oc.g.jour || 0 }, rep.coince.services || []) : null;
     const att = oc && fini(oc.g.attenteMax) && oc.g.attenteMax > EPS ? oc.g.attenteMax : 0;
@@ -628,10 +654,11 @@
     const sa = presentsSansAide(rep, r);
     return [
       { cle: 'vols', titre: 'Vols chargés à l’heure', valeur: esc(suivis ? c.vols.aHeure + ' sur ' + c.vols.suivis : '—'),
-        precision: retards.length ? retards.join(' et ') + ' en retard' : 'rien ne part en retard', ton: retards.length ? 'retard' : 'ok' },
+        precision: retards || 'rien ne part en retard', ton: retards ? 'retard' : 'ok' },
       { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)) + (sa ? '<span class="sy-sur"> (' + esc(nombre(sa.presents) + ' ' + sa.mot) + ')</span>' : ''),
         precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
-      { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: esc(hs.total > EPS ? duree(hs.total) : 'aucune'),
+      // Évolution 54 (d) : un total d'heures sup est indicatif ; le mot le suit, dans l'encre secondaire (« aucune » reste seul).
+      { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: hs.total > EPS ? esc(duree(hs.total)) + ' ' + INDICATIF : 'aucune',
         precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
       { cle: 'coince', titre: 'Où ça coince', valeur: oc ? esc(oc.g.nom) + (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '') : 'rien ne coince',
         precision: !oc ? 'ni retard ni dépassement d’horaire' : (att ? 'attente la plus longue : ' + duree(att) : 'aucun arrivage n’y attend')
@@ -650,9 +677,9 @@
     const O = root.OrlyOnglets, intro = O && O.page ? (O.page('j-chiffres') || {}).intro : '';
     const d = (q, r) => '<div><dt>' + esc(q) + '</dt><dd>' + esc(r) + '</dd></div>';
     return (intro ? '<p class="mini-note">' + esc(intro) + '</p>' : '') + '<dl class="sy-p-aide">'
-      + d('Vols chargés à l’heure', 'Les vols que le handling charge avant leur limite, sur ceux qu’il suit ; les départs des commandes fixes n’y comptent pas. Dessous : ce qui part en retard.')
+      + d('Vols chargés à l’heure', 'Les vols que le handling charge avant leur limite, sur ceux qu’il suit ; les départs des commandes fixes n’y comptent pas. Dessous : ce qui part en retard, et les vols jamais chargés.')
       + d('Personnes dans la journée', 'Les présents de l’unité, en équivalents temps plein. « Il en faut » : la charge du jour ÷ un poste, sans les postes fixes ni les postes non mesurés.')
-      + d('Heures supplémentaires', 'Le travail fait après l’horaire des équipes, en personnes × heures, sur toute la journée.')
+      + d('Heures supplémentaires', 'Le travail fait après l’horaire des équipes, en personnes × heures, sur toute la journée. ' + HEURES_SUP_INDICATIVES)
       + d('Où ça coince', 'Parmi les services qui finissent au moins ' + duree(REP().DEPASSEMENT_MIN) + ' après leur horaire ou font partir une commande ou un vol en retard, celui dont un arrivage attend le plus longtemps.')
       + '</dl>';
   }
@@ -869,8 +896,8 @@
     return suivi;
   }
 
-  const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
-    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail,
+  const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, enRetardEtJamais, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
+    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, aideDesChiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail,
     motSansAide };
   if (enNode) module.exports = api;
   else root.OrlySyntheseVue = api;

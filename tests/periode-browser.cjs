@@ -213,7 +213,7 @@ const parse=t=>UI.parseFlights(t,{eta:true,spmlParCabine:true,date:true});
   assert.deepEqual((await page.locator('#pv-panneau .pv-equipes tr[data-pv-equipe]').evaluateAll(l=>l.map(x=>x.dataset.pvEquipe))).sort(),Object.keys(w.equipes).sort());
   // Évolution 44 (e) : la charge de chaque équipe (évolution 11 a) quitte le détail d'un jour ; elle se lit dans la feuille
   // « Équipes » du classeur de la période, et la charge d'un service dans « Mesure » de « Par service ».
-  assert.deepEqual((await page.locator('#pv-panneau .pv-equipes thead th').allTextContents()),['Équipe','Vols du','Personnes','Homme-heures','Heures sup (heures × personnes)','Retard']);
+  assert.deepEqual((await page.locator('#pv-panneau .pv-equipes thead th').allTextContents()),['Équipe','Vols du','Personnes','Homme-heures','Heures sup (heures × personnes) indicatif','Retard']);
   for(const [id,x] of Object.entries(w.equipes))
     assert.equal(await page.locator(`#pv-panneau .pv-equipes tr[data-pv-equipe="${id}"] td`).nth(1).innerText(),fr(x.personnes,0),id);
   const cies=Object.entries(w.services).flatMap(([s,x])=>Object.keys(x.compagnies||{}).map(c=>s+'|'+c)).sort();

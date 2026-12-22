@@ -32,6 +32,8 @@
   const FO = () => (NODE ? require('./fournisseurs.js') : root.OrlyFournisseurs);
   const J = () => (NODE ? require('./moteur/journee.js') : root.OrlyJournee);
   const CP = () => (NODE ? require('./commandes-page.js') : root.OrlyCommandesPage);
+  // Les mots d'un robot (évolution 54 e) : ceux de l'onglet « Temps par vol » de son service (robot-temps.js).
+  const MR = () => ((NODE ? require('./robot-temps.js') : root.OrlyRobotTemps) || {}).MOTS || {};
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pl = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
@@ -125,7 +127,8 @@
     if (c.source === 'constant') return { genre: 'constant', equipe: c.equipe };
     if (c.source === 'robot') return { genre: 'robot', equipe: c.equipe, debit: c.debit, debitRobot: c.debitRobot, propre: !!c.debitPropre };
     if (c.source === 'case') return { genre: 'case', minutes: c.parVol, atelier: c.atelier };
-    return { genre: c.source, minutes: c.parVol, commun: c.source === 'commun' ? c.parVol : null };
+    // Un robot dont l'effectif se calcule (évolution 54 e) : ce temps par vol donne ses personnes, il le dit.
+    return { genre: c.source, minutes: c.parVol, commun: c.source === 'commun' ? c.parVol : null, ...(c.equipe && c.equipe.type === 'robot' ? { robot: true } : {}) };
   }
 
   /**
@@ -197,8 +200,10 @@
 
   function celluleTemps(e, m, o) {
     const t = e.temps, lib = P().libelleClasse(m.id) + ' · ' + e.nom, verrou = o.verrou ? ' disabled' : '';
+    const motsRobot = t.robot ? ` title="${esc(MR().tempsDit || 'le temps par vol des personnes donne leur nombre')}"` : '';
     const champ = (valeur, classe) => `<input type="number" min="0" step="any" class="cf-saisi${classe ? ' ' + classe : ''}" value="${valeur == null ? '' : P().versHeures(valeur)}"
-      placeholder="à saisir" data-rg-champ="recap" data-service="${esc(e.service)}" data-classe="${esc(m.id)}" aria-label="Temps par vol, en heures : ${esc(lib)}"${verrou}> h`;
+      placeholder="à saisir" data-rg-champ="recap" data-service="${esc(e.service)}" data-classe="${esc(m.id)}" aria-label="${
+        t.robot ? esc((MR().temps || 'Temps par vol des personnes, en heures') + ' : ' + lib) : 'Temps par vol, en heures : ' + esc(lib)}"${motsRobot}${verrou}> h`;
     switch (t.genre) {
       case 'fournisseur': return '<span class="cf-note">toujours ouvert</span>';
       case 'handling': return 'les camions, réglés par compagnie · ' + lien(`data-cf-equipe="${esc(t.equipe.id)}" data-service="${esc(e.service)}"`, 'ses réglages');
@@ -208,11 +213,12 @@
       case 'propre': case 'manque': return champ(t.minutes);
       case 'commun':
         if ((o.modifier || []).includes(e.service)) return champ(t.minutes, 'cf-neuf');
-        return `<span class="cf-repris">${esc(heures(t.minutes))}</span> comme les autres ${esc(P().nomCabine ? P().nomCabine(m.cabine) : m.cabine)} · `
+        return `<span class="cf-repris"${motsRobot}>${esc(heures(t.minutes))}</span> comme les autres ${esc(P().nomCabine ? P().nomCabine(m.cabine) : m.cabine)} · `
           + lien(`data-cf-modifier="${esc(e.service)}"`, 'modifier', 'Lui donner son temps par vol, à elle');
       case 'case': return `${esc(heures(t.minutes))} <small class="cf-note">fixé par « ${esc(t.atelier)} »</small>`;
       case 'robot': return `<input type="number" min="1" step="10" class="cf-saisi" value="${t.propre ? t.debit : ''}" placeholder="${esc(t.debitRobot)}"
-          data-rg-champ="recap-debit" data-atelier="${esc(t.equipe.id)}" data-classe="${esc(m.id)}" aria-label="Débit, en plateaux par heure : ${esc(lib)}"${verrou}> pl/h`;
+          data-rg-champ="recap-debit" data-atelier="${esc(t.equipe.id)}" data-classe="${esc(m.id)}" aria-label="${esc((MR().debit || 'Débit, plateaux / h') + ' : ' + lib)}"
+          title="${esc(MR().debitDit || 'le débit donne la durée de la ligne')} ; vide : le débit du robot (${esc(t.debitRobot)} pl/h)"${verrou}> pl/h`;
       case 'constant': return '<span class="cf-note">constant : ne dépend pas des vols</span>';
       case 'compagnie': return `<input type="number" min="0" step="any" class="cf-saisi" value="${t.propre ? P().versHeures(t.minutes) : ''}"
           placeholder="${t.commun != null ? esc(P().heuresFr(t.commun)) : 'à saisir'}" data-rg-champ="recap-cie" data-service="${esc(e.service)}" data-cie="${esc(m.cie)}"

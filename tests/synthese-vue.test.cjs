@@ -26,7 +26,8 @@ test('en tête, deux phrases : combien de personnes ; où ça coince et ce qui p
   assert.equal(SV.phrases(rep({ service: 'cuisine', nom: 'Cuisine', jour: 0, depasse: 5, enRetard: 1 }, [], [{}, {}]))[1],
     'Cuisine coince : 1 commande ou vol part en retard par ses lots (et 2 autres services) ; rien ne part en retard.');
   const ex = [{ type: 'vol-en-retard', id: 'NO1' }, { type: 'commande-en-retard', id: 'NORD/YC' }, { type: 'sans-equipe', id: 'NO1' }, { type: 'vol-pas-charge', id: 'SU2' }];
-  assert.deepEqual(SV.phrases(rep(null, ex))[1], 'Rien ne coince ; 2 vols et 1 commande partent en retard.', 'un vol compté une fois');
+  // Évolution 54 (c) : un vol jamais chargé ne part pas en retard, il ne part jamais chargé ; la phrase le dit à part.
+  assert.deepEqual(SV.phrases(rep(null, ex))[1], 'Rien ne coince ; 1 vol et 1 commande partent en retard ; 1 vol n’est jamais chargé.', 'un vol compté une fois');
   assert.deepEqual(SV.phrases(rep(null, [ex[1]]))[1], 'Rien ne coince ; 1 commande part en retard.');
   assert.deepEqual(SV.phrases({ personnes: { total: { besoin: 1, presents: 1.5 } }, coince: { goulot: null }, exceptions: [] })[0], 'Il faut 1 personne, 1,5 est présente.');
   assert.deepEqual(SV.phrases({ personnes: { total: { besoin: 1, presents: 2 } }, coince: { goulot: null }, exceptions: [] })[0], 'Il faut 1 personne, 2 sont présentes.');

@@ -129,7 +129,7 @@ const tropDeMinutes=t=>[...String(t).matchAll(/(\d[\d   ]*) ?min\b/g)].map(m=>+m
   const nov=b.joursTravail.filter(w=>w.complet&&w.date.startsWith('2026-11')).length;
   assert.match(await caption(),new RegExp('^Novembre 2026 : '+nov+' jours? complets? ;'));
   await page.locator('#periode-mesure').selectOption('hommeMinutes');await attendre(150);
-  assert.deepEqual(await page.locator('#pv-periode .pv-services thead th').allInnerTexts(),['Service','Jour par jour','Moyenne par jour','Total','Jour le plus chargé','Heures sup','Commandes en retard']);
+  assert.deepEqual(await page.locator('#pv-periode .pv-services thead th').allInnerTexts(),['Service','Jour par jour','Moyenne par jour','Total','Jour le plus chargé','Heures sup\nindicatif','Commandes en retard']);
   assert.match(await unite.locator('[data-col="total"]').innerText(),/^\d[\d\s]* h$/,'des homme-heures en heures entières');
   await page.locator('#pv-mois-service').selectOption('');await attendre(150);
 

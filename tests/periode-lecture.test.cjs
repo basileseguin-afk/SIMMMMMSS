@@ -29,8 +29,10 @@ test('les jours : un par jour de travail, ses personnes et son état ; le pire l
     const w = B.joursTravail[i];
     assert.deepEqual([x.date, x.complet, x.personnes, x.heuresSup, x.retards], [w.date, w.complet, w.total.personnes, w.total.heuresSup || 0, w.total.commandesEnRetard || 0]);
   });
-  assert.deepEqual(new Set(j.map(x => x.etat)), new Set(['incomplet', 'retards', 'heures-sup', 'sans-souci']), 'la période fictive a les quatre états');
+  // Évolution 54 (c) : le samedi, le « Montage » de l'unité variée ne finit jamais cinq commandes ; ces jours prennent l'état « jamais-finies ».
+  assert.deepEqual(new Set(j.map(x => x.etat)), new Set(['incomplet', 'retards', 'heures-sup', 'sans-souci', 'jamais-finies']), 'la période fictive a les cinq états');
   assert.equal(j.find(x => x.date === '2031-03-04').vols, 7);
+  assert.equal(L.etatDuJour({ complet: true, jamais: 1, retards: 2, heuresSup: 90 }), 'jamais-finies');
   assert.equal(L.etatDuJour({ complet: true, retards: 2, heuresSup: 90 }), 'retards');
   assert.equal(L.etatDuJour({ complet: true, retards: 0, heuresSup: 90 }), 'heures-sup');
   assert.equal(L.etatDuJour({ complet: true, retards: 0, heuresSup: 0 }), 'sans-souci');
@@ -51,13 +53,16 @@ test('les quatre chiffres sont ceux du bilan, sur les jours complets', () => {
   assert.equal(c.retards.jours, complets(B).filter(w => w.total.commandesEnRetard > 0).length);
 });
 
-test('les jours à regarder : des retards d’abord, puis le plus d’heures sup, puis le plus chargé', () => {
+test('les jours à regarder : des commandes jamais finies d’abord, puis des retards, puis le plus d’heures sup, puis le plus chargé', () => {
   const r = L.joursARegarder(L.joursDe(B));
   assert.equal(r.length, 3);
-  const tri = complets(B).slice().sort((x, y) => y.total.commandesEnRetard - x.total.commandesEnRetard || y.total.heuresSup - x.total.heuresSup
+  const tri = complets(B).slice().sort((x, y) => (y.total.commandesJamaisFinies || 0) - (x.total.commandesJamaisFinies || 0)
+    || y.total.commandesEnRetard - x.total.commandesEnRetard || y.total.heuresSup - x.total.heuresSup
     || y.total.personnes - x.total.personnes || x.date.localeCompare(y.date));
   assert.deepEqual(r.map(x => x.date), tri.slice(0, 3).map(w => w.date));
-  assert.ok(r.every(x => x.raison === 'retards'));
+  // Évolution 54 (c) : les samedis de l'unité variée ont des commandes jamais finies ; ils passent devant.
+  assert.deepEqual(r.map(x => x.raison), ['jamais-finies', 'jamais-finies', 'jamais-finies']);
+  assert.ok(L.joursARegarder(L.joursDe(B).map(x => ({ ...x, jamais: 0 }))).every(x => x.raison === 'retards'), 'sans elles : des retards');
   const sans = [{ date: 'a', complet: true, retards: 0, heuresSup: 0, personnes: 3 }, { date: 'b', complet: true, retards: 0, heuresSup: 30, personnes: 2 },
     { date: 'c', complet: false, retards: 9, heuresSup: 0, personnes: 9 }, { date: 'd', complet: true, retards: 0, heuresSup: 0, personnes: 5 }];
   assert.deepEqual(L.joursARegarder(sans).map(x => x.date + ':' + x.raison), ['b:heures-sup', 'd:charge', 'a:charge'], 'un jour incomplet n’y entre pas');

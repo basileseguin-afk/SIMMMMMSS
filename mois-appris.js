@@ -459,11 +459,37 @@
   const joursDesHeures = (mois, h) => new Set(h.lignes.map(l => mois + '-' + String(l[0]).padStart(2, '0')));
 
   /**
+   * Évolution 54 (b) : les jours du calendrier qu'un mois doit avoir (des dates), du 1er au dernier ; un mois encore en
+   * cours (celui d'`aujourdhui`, ou plus tard) s'arrête à son dernier jour de vols ou d'heures. Sans `aujourdhui`, tout le
+   * calendrier.
+   */
+  function joursAttendus(mois, jv, jh, aujourdhui) {
+    const enCours = typeof aujourdhui === 'string' && mois >= aujourdhui.slice(0, 7);
+    const dernier = enCours ? Math.max(0, ...[...jv, ...jh].map(j => +j.slice(8, 10))) : joursDuMois(mois);
+    return Array.from({ length: Math.min(dernier, joursDuMois(mois)) }, (_, i) => mois + '-' + String(i + 1).padStart(2, '0'));
+  }
+  /**
+   * Les jours qui manquent à un mois qui a ses vols et ses heures (évolution 54 b) : `joursSansVols`, chaque jour attendu
+   * sans aucun vol ; `joursSansHeures`, chaque jour attendu sans aucune heure. Une clé ne paraît que si un jour manque : un
+   * mois complet garde la rangée d'avant, champ par champ.
+   */
+  function manquentA(m, jv, jh, aujourdhui) {
+    if (!m.vols || !m.heures) return {};
+    const attendus = joursAttendus(m.mois, jv, jh, aujourdhui);
+    const sansVols = attendus.filter(j => !jv.has(j)), sansHeures = attendus.filter(j => !jh.has(j));
+    return { ...(sansVols.length ? { joursSansVols: sansVols } : {}), ...(sansHeures.length ? { joursSansHeures: sansHeures } : {}) };
+  }
+
+  /**
    * Les mois gardés, pour une liste : leurs vols (d'où, combien, sur combien de jours), leurs heures (d'où, combien de
    * rôles et de lignes, sur combien de jours), les jours qui ont les deux, la place prise (en caractères), et s'ils
-   * apprennent : un mois apprend quand il a ses vols et ses heures ; sinon, `manque` le dit.
+   * apprennent : un mois apprend quand il a ses vols et ses heures ; sinon, `manque` le dit. Évolution 54 (b) : les jours
+   * du calendrier sans vols ou sans heures, quand il en manque (`manquentA`).
+   * @param {object} entree  l'entrée des mois appris
+   * @param {{aujourdhui?:string}} [o]  la date du jour (AAAA-MM-JJ) : un mois encore en cours ne compte que ses jours déjà
+   *   remplis ; sans elle, tout le calendrier
    */
-  function listerDe(entree) {
+  function listerDe(entree, o = {}) {
     return entree.mois.map(m => {
       const jv = m.vols ? joursDesVols(m.vols) : new Set(), jh = m.heures ? joursDesHeures(m.mois, m.heures) : new Set();
       return { mois: m.mois,
@@ -475,7 +501,8 @@
         ecartees: m.heures && m.heures.ecartees ? m.heures.ecartees.length : 0,
         ...(m.heures && m.heures.ecartees ? { raisonsEcartees: m.heures.ecartees.reduce((o, e) => ({ ...o, [e[3]]: (o[e[3]] || 0) + 1 }), {}) } : {}),
         jours: [...jh].filter(j => jv.has(j)).length, place: JSON.stringify(m).length, apprend: !!(m.vols && m.heures),
-        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’entre pas dans le calcul' : 'ce mois a ses heures, pas ses vols : il n’entre pas dans le calcul' };
+        manque: m.vols && m.heures ? null : m.vols ? 'ce mois a ses vols, pas ses heures : il n’entre pas dans le calcul' : 'ce mois a ses heures, pas ses vols : il n’entre pas dans le calcul',
+        ...manquentA(m, jv, jh, o.aujourdhui) };
     });
   }
 
@@ -554,10 +581,10 @@
   const retirer = (stockage, mois) => geste(stockage, e => retirerDe(e, mois));
   /** Remet ce qu'un geste a changé : { ok, defaire } — `defaire` refait le geste. */
   const remettre = (stockage, defaire) => geste(stockage, e => remettreDans(e, defaire));
-  /** Les mois gardés : { ok, mois } ; une entrée abîmée : { ok:false, raison }. */
-  function lister(stockage) {
+  /** Les mois gardés : { ok, mois } ; une entrée abîmée : { ok:false, raison }. `o.aujourdhui` : voir `listerDe`. */
+  function lister(stockage, o = {}) {
     const { entree, erreur } = lire(stockage);
-    return erreur ? { ok: false, raison: erreur } : { ok: true, mois: listerDe(entree) };
+    return erreur ? { ok: false, raison: erreur } : { ok: true, mois: listerDe(entree, o) };
   }
 
   /* ---- (f) dans le fichier de sauvegarde ------------------------------------------- */

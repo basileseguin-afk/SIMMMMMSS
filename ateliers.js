@@ -2285,7 +2285,7 @@
       box.innerHTML = '<p class="at-resume"><b>Sur la journée :</b> '
         + pl(i.aHeure || 0, 'commande prête', 'commandes prêtes') + ' à l’heure sur ' + (i.classesSuivies || 0)
         + (retard ? ' · <span class="at-resume-retard">' + pl(retard, 'en retard', 'en retard') + '</span>' : '')
-        + (pasFinies ? ' · <span class="at-resume-retard">' + pl(pasFinies, 'pas finie', 'pas finies') + '</span>' : '')
+        + (pasFinies ? ' · <span class="at-resume-retard">' + pl(pasFinies, 'jamais finie', 'jamais finies') + '</span>' : '')
         + (i.classesAbsentes ? ' · ' + pl(i.classesAbsentes, 'commande', 'commandes') + ' sans équipe' : '')
         + (Number.isFinite(i.finDerniere) ? ' · dernière prête à ' + P.hhmm(i.finDerniere) : '')
         + (i.volsSuivis ? ' · <b>' + pl(i.volsAHeure, 'vol chargé', 'vols chargés') + ' à l’heure sur ' + i.volsSuivis + '</b>'
@@ -3034,7 +3034,7 @@
       return `<p class="mini-note at-regle at-bilan-tournees"><b>${ts.length}</b> tournée${ts.length > 1 ? 's' : ''}
           (${parType('camion')} en gros camion, ${parType('vl')} en VL${vagues.length ? `, dont ${vagues.length} qui ${vagues.length > 1 ? 'servent' : 'sert'} plusieurs vols, jusqu’à ${Math.max(...vagues.map(x => x.charges.length))}` : ''}) · jusqu’à ${pic.camion} gros camion${pic.camion > 1 ? 's' : ''} et ${pic.vl} VL dehors en même temps
           · <b>${vols.filter(v => v.aHeure).length}</b> vol${vols.length > 1 ? 's' : ''} sur ${vols.length} chargé${vols.length > 1 ? 's' : ''} à l’heure${Object.keys(causes).length
-            ? ' ; en retard ou pas chargés : ' + Object.entries(causes).map(([c, n]) => n + ' ' + CAUSES[c]).join(', ') : ''}${vue.heuresSupChauffeurs > 0
+            ? ' ; en retard ou jamais chargés : ' + Object.entries(causes).map(([c, n]) => n + ' ' + CAUSES[c]).join(', ') : ''}${vue.heuresSupChauffeurs > 0
             ? ' · heures sup des chauffeurs : ' + P.dureeLisible(vue.heuresSupChauffeurs) : ''}.</p>`;
     }
 
@@ -3382,12 +3382,12 @@
       box.innerHTML = exclues + comptes + `<table class="at-table at-commandes"><thead><tr>
         ${entete('Commande', 'nom')}${entete('Passagers')}${entete('Vols')}
         ${entete('Prête avant', 'avant')}${entete('Prête à', 'a')}${entete('Marge', 'marge')}${entete('Où elle en est')}
-        </tr></thead><tbody>` + (enTete.length ? '' : '<tr class="at-sans-exception"><td colspan="7">Aucune commande en retard, pas finie ou sans équipe.</td></tr>') +
+        </tr></thead><tbody>` + (enTete.length ? '' : '<tr class="at-sans-exception"><td colspan="7">Aucune commande en retard, jamais finie ou sans équipe.</td></tr>') +
         [...enTete, null, ...aLHeure].map(c => {
           if (c === null) return groupe;
           const v = par[c.id] || {};
           const etat = v.absente ? '<span class="at-etat neutre">pas encore d’équipe</span>'
-            : v.fin == null ? '<span class="at-etat neutre">pas finie</span>' + (pourquoi.has(c.id) ? '<small class="at-pourquoi">' + esc(pourquoi.get(c.id)) + '</small>' : '')
+            : v.fin == null ? '<span class="at-etat neutre">jamais finie</span>' + (pourquoi.has(c.id) ? '<small class="at-pourquoi">' + esc(pourquoi.get(c.id)) + '</small>' : '')
             : v.aHeure ? '<span class="at-etat ok">à l’heure</span>'
             : '<span class="at-etat retard">+' + esc(P.dureeLisible(v.retard)) + '</span>';
           // Une classe déclarée que l'import ne porte pas n'a ni volume ni

@@ -57,8 +57,8 @@ test('la Synthèse : les comptes des vols sans les départs fixes ; leurs retard
   assert.deepEqual(sans.comptes.vols, { suivis: 2, charges: 2, aHeure: 1 }, 'les vols seuls');
   assert.equal(sans.comptes.sansAvion, 1, 'une commande fixe n’a pas d’avion');
   assert.deepEqual(SY.motsDesComptes(sans.comptes).filter(x => x.sujet === 'vols').map(x => [x.q, x.v]), [['Vols chargés à l’heure', '1 sur 2'], ['Commandes sans avion', '1']]);
-  assert.deepEqual(SY.compteRetards(sans.exceptions), { vols: 1, commandes: 2 }, 'son retard compte parmi les commandes');
-  assert.deepEqual(SY.compteRetards(exceptions), { vols: 2, commandes: 1 }, 'avant');
+  assert.deepEqual(SY.compteRetards(sans.exceptions), { vols: 1, commandes: 2, jamais: 0 }, 'son retard compte parmi les commandes');
+  assert.deepEqual(SY.compteRetards(exceptions), { vols: 2, commandes: 1, jamais: 0 }, 'avant');
   assert.equal(SY.motsDeLException(sans.exceptions[0]).nom, 'Départ fixe CANTINE-FIXE', 'sa ligne, avec le mot « fixe »');
   assert.equal(SY.motsDeLException(sans.exceptions[1]).nom, 'Vol SU1');
   assert.equal(rep.exceptions[0].fixe, undefined, 'rien n’est modifié en place');

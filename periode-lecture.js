@@ -63,11 +63,12 @@
   /* ---- les jours ------------------------------------------------------------- */
 
   /**
-   * L'état d'un jour (le calendrier, « Jour par jour ») : « incomplet », sinon le pire l'emporte — « retards », puis
-   * « heures-sup », sinon « sans-souci » (ni heures sup ni retard).
+   * L'état d'un jour (le calendrier, « Jour par jour ») : « incomplet », sinon le pire l'emporte — « jamais-finies » (une
+   * commande jamais finie, évolution 54 c), « retards », puis « heures-sup », sinon « sans-souci » (ni heures sup ni retard).
    */
   function etatDuJour(j) {
     if (!j.complet) return 'incomplet';
+    if (j.jamais > EPS) return 'jamais-finies';
     if (j.retards > EPS) return 'retards';
     if (j.heuresSup > EPS) return 'heures-sup';
     return 'sans-souci';
@@ -80,7 +81,8 @@
    * « personnes » est toujours le calcul : la mesure « Personnes » (le total des services). Avec un calage (RETOUCHE 51.1 a),
    * « cale » est le prévu calé de l'unité, arrondi comme dans la Synthèse, et sa fourchette (p10–p90) l'accompagne ; sans
    * calage, ils sont nuls.
-   * [{ date, complet, manque, personnes, calcul, cale, p10, p90, simule, prevu, heuresSup, retards, vols, etat, weekEnd }]
+   * `jamais` : les commandes jamais finies du jour (évolution 54 c ; 0 quand le bilan n'en a pas).
+   * [{ date, complet, manque, personnes, calcul, cale, p10, p90, simule, prevu, heuresSup, retards, jamais, vols, etat, weekEnd }]
    */
   function joursDe(b, o = {}) {
     const u = o.prevu && o.prevu.unite;
@@ -89,7 +91,7 @@
       const calcul = fini(t.personnes) ? t.personnes : null;
       const j = { date: w.date, complet: !!w.complet, manque: w.manque || [], personnes: calcul, calcul, cale: p ? entier(p.prevu) : null,
         p10: p ? entier(p.p10) : null, p90: p ? entier(p.p90) : null, simule: p ? p.simule : null, prevu: p ? p.prevu : null,
-        heuresSup: t.heuresSup || 0, retards: t.commandesEnRetard || 0, vols: o.vols ? o.vols(w.date) : null, weekEnd: estWeekEnd(w.date) };
+        heuresSup: t.heuresSup || 0, retards: t.commandesEnRetard || 0, jamais: t.commandesJamaisFinies || 0, vols: o.vols ? o.vols(w.date) : null, weekEnd: estWeekEnd(w.date) };
       j.etat = etatDuJour(j);
       return j;
     });
@@ -107,7 +109,8 @@
   /**
    * Les quatre chiffres de la vue d'ensemble (évolution 39 c 1), sur les jours complets :
    * personnes { moyenne, min, max, jours } ; pic { date, personnes, vols } ; heuresSup { total (minutes), jours } ;
-   * retards { total, jours } (`jours` : les jours qui en ont). Tous viennent du calcul. Avec un calage (RETOUCHE 51.1 a),
+   * retards { total, jours } (`jours` : les jours qui en ont) ; jamais { total, jours } : les commandes jamais finies (évolution
+   * 54 c), le quatrième chiffre les dit aussi. Tous viennent du calcul. Avec un calage (RETOUCHE 51.1 a),
    * cale { moyenne, min, max, jours } : le prévu calé arrondi, la seconde ligne du premier chiffre ; null sans calage.
    */
   function chiffres(jours) {
@@ -117,20 +120,22 @@
       personnes: plage(p), cale: k.length ? plage(k) : null,
       pic: pic ? { date: pic.date, personnes: pic.personnes, vols: pic.vols } : null,
       heuresSup: { total: c.reduce((n, j) => n + j.heuresSup, 0), jours: c.filter(j => j.heuresSup > EPS).length },
-      retards: { total: c.reduce((n, j) => n + j.retards, 0), jours: c.filter(j => j.retards > EPS).length }
+      retards: { total: c.reduce((n, j) => n + j.retards, 0), jours: c.filter(j => j.retards > EPS).length },
+      jamais: { total: c.reduce((n, j) => n + (j.jamais || 0), 0), jours: c.filter(j => j.jamais > EPS).length }
     };
   }
 
   /**
-   * « Les jours à regarder » (évolution 39 c 5) : les trois jours complets les plus tendus — des retards d'abord, puis le
-   * plus d'heures sup, puis le plus chargé (à égalité, le premier). `raison` : « retards », « heures-sup », « charge ».
+   * « Les jours à regarder » (évolution 39 c 5) : les trois jours complets les plus tendus — des commandes jamais finies
+   * d'abord (évolution 54 c), puis des retards, puis le plus d'heures sup, puis le plus chargé (à égalité, le premier).
+   * `raison` : « jamais-finies », « retards », « heures-sup », « charge ».
    */
   function joursARegarder(jours, n = NB_A_REGARDER) {
     return jours.filter(j => j.complet)
       .map((j, i) => ({ j, i }))
-      .sort((x, y) => y.j.retards - x.j.retards || y.j.heuresSup - x.j.heuresSup || (y.j.personnes || 0) - (x.j.personnes || 0) || x.i - y.i)
+      .sort((x, y) => (y.j.jamais || 0) - (x.j.jamais || 0) || y.j.retards - x.j.retards || y.j.heuresSup - x.j.heuresSup || (y.j.personnes || 0) - (x.j.personnes || 0) || x.i - y.i)
       .slice(0, n)
-      .map(({ j }) => ({ ...j, raison: j.retards > EPS ? 'retards' : j.heuresSup > EPS ? 'heures-sup' : 'charge' }));
+      .map(({ j }) => ({ ...j, raison: j.jamais > EPS ? 'jamais-finies' : j.retards > EPS ? 'retards' : j.heuresSup > EPS ? 'heures-sup' : 'charge' }));
   }
 
   /* ---- le calendrier --------------------------------------------------------- */
@@ -189,7 +194,7 @@
    * Une rangée de « Par service » (évolution 39 d) pour la mesure `m` (periode-vue.js, MESURES) : la petite courbe (une
    * valeur par jour de travail du bloc), la moyenne et le total (une mesure en personnes : la moyenne seule, comme les
    * lignes de cumul d'avant), le jour le plus chargé (le plus haut des jours complets), les heures sup et les commandes en
-   * retard du bloc. `id` null : la rangée « Unité ».
+   * retard du bloc ; `jamais`, s'il y en a : ses commandes jamais finies (évolution 54 c). `id` null : la rangée « Unité ».
    */
   function rangee(m, id, x) {
     const cumul = moyenne => ({ bloc: x.bloc, moyenne });
@@ -199,7 +204,7 @@
     const pic = plusHaut(serie, p => p.v), t = x.bloc.total, s = id ? (t.services || {})[id] : t;
     // Un jour le plus chargé à 0 (un service sans personne, une mesure nulle partout) ne se nomme pas.
     return { id, serie, moyenne: resume(true), total: m.personnes ? null : resume(false), pic: pic && pic.v > 0 ? { date: pic.date, v: pic.v } : null,
-      heuresSup: s ? s.heuresSup || 0 : null, retards: s ? s.commandesEnRetard || 0 : null };
+      heuresSup: s ? s.heuresSup || 0 : null, retards: s ? s.commandesEnRetard || 0 : null, ...(s && s.commandesJamaisFinies ? { jamais: s.commandesJamaisFinies } : {}) };
   }
   /** « Par service » : la rangée « Unité », puis une par service, dans l'ordre donné. `services` : [{ id, nom }]. */
   function parService(b, m, services, mois) {
@@ -216,22 +221,24 @@
    * Les rangées de « Jour par jour » (évolution 39 e) : `montrer` (« tous », « retards », « heures-sup ») et `service`
    * (null : toute l'unité). La marque compare les personnes du jour à la moyenne des jours complets telle qu'elle s'écrit
    * (en personnes entières) : « dessus », « dessous », ou rien à égalité ; un jour incomplet n'en a pas. Pour un service,
-   * ses personnes, ses heures sup et ses commandes en retard, sans prévu calé ni fourchette (le calage prévoit l'unité).
-   * { moyenne, lignes: [{ date, complet, manque, vols, personnes, marque, cale, p10, p90, heuresSup, retards, etat }] }
+   * ses personnes, ses heures sup, ses commandes en retard et jamais finies, sans prévu calé ni fourchette (le calage prévoit
+   * l'unité). « Avec des retards » garde aussi un jour qui a une commande jamais finie (évolution 54 c).
+   * { moyenne, lignes: [{ date, complet, manque, vols, personnes, marque, cale, p10, p90, heuresSup, retards, jamais, etat }] }
    */
   function jourParJour(b, jours, { montrer = 'tous', service = null } = {}) {
     const par = new Map((b.joursTravail || []).map(w => [w.date, w]));
     const lignes = jours.map(j => {
       if (!service) return { ...j };
       const s = (par.get(j.date).services || {})[service] || {};
-      const x = { ...j, personnes: fini(s.personnes) ? s.personnes : null, cale: null, p10: null, p90: null, heuresSup: s.heuresSup || 0, retards: s.commandesEnRetard || 0 };
+      const x = { ...j, personnes: fini(s.personnes) ? s.personnes : null, cale: null, p10: null, p90: null, heuresSup: s.heuresSup || 0, retards: s.commandesEnRetard || 0,
+        jamais: s.commandesJamaisFinies || 0 };
       x.etat = etatDuJour(x);
       return x;
     });
     const moyenne = moyenneDe(lignes.filter(l => l.complet && fini(l.personnes)).map(l => l.personnes));
     const repere = moyenne === null ? null : Math.round(moyenne);
     for (const l of lignes) l.marque = !l.complet || repere === null || !fini(l.personnes) || l.personnes === repere ? null : l.personnes > repere ? 'dessus' : 'dessous';
-    const garde = montrer === 'retards' ? l => l.retards > EPS : montrer === 'heures-sup' ? l => l.heuresSup > EPS : () => true;
+    const garde = montrer === 'retards' ? l => l.retards > EPS || l.jamais > EPS : montrer === 'heures-sup' ? l => l.heuresSup > EPS : () => true;
     return { moyenne, lignes: lignes.filter(garde) };
   }
 

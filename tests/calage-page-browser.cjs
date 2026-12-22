@@ -112,12 +112,14 @@ const ALLURE=()=>{
   assert.deepEqual(await mois(),['2026-09','2026-10','2026-11']);
   assert.equal(await page.locator(B+' .ca-panneau').count(),0,'le panneau se ferme');
   assert.equal(await page.locator(B+' tr[data-ca-mois="2026-10"] .ca-etat').innerText(),'2 cases écartées');
-  assert.equal(await page.locator(B+' tr[data-ca-mois="2026-11"] .ca-etat').innerText(),'complet');
-  // Retouche 50b.1 : « 2 cases écartées » a la couleur de « à refaire », « complet » celle de « tient les seuils » (règle 16).
+  // Évolution 54 (b) : novembre n'a aucun vol le 30, aucune heure les 29 et 30 (l'unité fictive s'arrête le 29 novembre).
+  assert.equal(await page.locator(B+' tr[data-ca-mois="2026-11"] .ca-etat').innerText(),'1 jour sans vols · 2 jours sans heures');
+  // Retouche 50b.1 : « 2 cases écartées » a la couleur de « à refaire » (règle 16) ; évolution 54 (b) : les jours qui manquent
+  // aussi. « Complet », la couleur de « tient les seuils » : tests/calage-jours-manquants-browser.cjs.
   const couleur=sel=>page.locator(B+' '+sel).evaluate(e=>getComputedStyle(e).color);
   const couleurEcartees=await couleur('tr[data-ca-mois="2026-10"] .ca-etat>.refaire');
   assert.equal(couleurEcartees,await page.evaluate(()=>{const d=document.createElement('span');d.style.color='var(--ds-attente-texte)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;}),'les cases écartées : la couleur de l’état « à refaire »');
-  assert.equal(await couleur('tr[data-ca-mois="2026-11"] .ca-etat>.ok'),await page.evaluate(()=>{const d=document.createElement('span');d.style.color='var(--ds-ok-texte)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;}),'complet : la couleur de « tient les seuils »');
+  assert.equal(await couleur('tr[data-ca-mois="2026-11"] .ca-etat>.refaire:first-child'),couleurEcartees,'les jours qui manquent : la couleur des cases écartées');
   await annuler();assert.deepEqual(await mois(),[],'↶ : les mois ajoutés repartent');
   await annuler(true);assert.deepEqual(await mois(),['2026-09','2026-10','2026-11'],'↷ : ils reviennent');
   await charte('la page, trois mois passés','Calculer un calage');

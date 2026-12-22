@@ -51,8 +51,10 @@
     return s;
   }
 
-  /** Une ligne de différence, telle que la page l'écrit : { lib, a, b, diff, verdict, ecart }. */
-  const ligne = (lib, a, b, o = {}) => ({ lib, a: a ?? '—', b: b ?? '—', diff: String(a ?? '—') !== String(b ?? '—'), verdict: o.verdict || '', ecart: o.ecart || null });
+  /** Une ligne de différence, telle que la page l'écrit : { lib, a, b, diff, verdict, ecart }, et `indicatif` pour un chiffre
+   *  indicatif (évolution 54 d). */
+  const ligne = (lib, a, b, o = {}) => ({ lib, a: a ?? '—', b: b ?? '—', diff: String(a ?? '—') !== String(b ?? '—'), verdict: o.verdict || '', ecart: o.ecart || null,
+    ...(o.indicatif ? { indicatif: true } : {}) });
   /** Un écart signé et fléché, et son verdict : moins, c'est mieux (`sens` −1), ou plus (+1). */
   function ecartSigne(d, sens, ecrire) {
     if (d == null || Math.abs(d) < EPS) return {};
@@ -84,7 +86,8 @@
     for (const s of d.coince.services.filter(x => x.attenteMax.d))
       out[2].push(ligne(de(s, d.coince.services) + ' : un arrivage attend jusqu’à', s.attenteMax.a == null ? '—' : dl(s.attenteMax.a), s.attenteMax.b == null ? '—' : dl(s.attenteMax.b), ecartSigne(s.attenteMax.d, -1, dl)));
     const hs = d.fins.services.reduce((m, s) => ({ a: m.a + (s.heuresSup.a || 0), b: m.b + (s.heuresSup.b || 0) }), { a: 0, b: 0 });
-    out[3].push(ligne('Heures sup (personnes × heures)', dl(hs.a), dl(hs.b), ecartSigne(hs.b - hs.a, -1, dl)));
+    // Évolution 54 (d) : un total d'heures sup est indicatif ; la page l'écrit dans la case de l'intitulé (sim.js).
+    out[3].push(ligne('Heures sup (personnes × heures)', dl(hs.a), dl(hs.b), { ...ecartSigne(hs.b - hs.a, -1, dl), indicatif: true }));
     for (const s of d.fins.services.filter(x => x.fin.d)) out[3].push(ligne(de(s, d.fins.services) + ' finit à', P().hhmm(s.fin.a), P().hhmm(s.fin.b), ecartSigne(s.fin.d, -1, dl)));
     const e = d.exceptions;
     out[4].push(ligne('Exceptions (en retard, pas prêtes, sans équipe)', String(e.nombre.a), String(e.nombre.b), ecartSigne(e.nombre.d, -1, n)));

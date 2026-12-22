@@ -6,7 +6,7 @@ Comme tout le dépôt (voir `.claude/rules/simms.md`), ce fichier ne contient au
 
 Le chef de projet décide. Une évolution qui contredirait une ligne de ce fichier s'arrête et le signale. Une décision change ici d'abord, sur accord du chef de projet. Pour l'interface, le texte de référence est `docs/CHARTE_INTERFACE.md`.
 
-Dernière mise à jour : 2026-12-21.
+Dernière mise à jour : 2026-12-22.
 
 ## 1. Conduite du projet
 
@@ -42,6 +42,7 @@ Dernière mise à jour : 2026-12-21.
 - 2026-12-04 — Une case incohérente du relevé d'heures (des heures supp plus grandes que les heures réalisées, une heure négative, des heures supp sans heures réalisées) est écartée avec sa raison, sans refuser le fichier ; « Contrôles » le dit.
 - 2026-12-04 — « Remettre l'outil à zéro », sur « Fichiers », efface tout ce que le navigateur garde de l'outil, après une question qui propose de tout sauvegarder d'abord.
 - 2026-12-10 — Les outils en ligne de commande jouent les horaires des vols de la sauvegarde : pour chaque valeur (le décalage, le délai de chargement), celle d'`options.json`, sinon celle de la sauvegarde, sinon le défaut ; une entrée invalide est refusée avec le message de la page ; chaque outil dit les deux valeurs jouées et d'où vient chacune.
+- 2026-12-22 — Un mois passé du calage dit chaque jour de son calendrier sans aucun vol et sans aucune heure : « 1 jour sans vols · 1 jour sans heures », à la couleur des cases écartées ; son panneau donne les dates, et « Contrôles » en fait un point « À corriger » par mois, qui mène au panneau. Un mois en cours (celui de la date du jour, ou plus tard) ne compte que jusqu'à son dernier jour de vols ou d'heures ; un mois sans ses vols ou sans ses heures n'a pas de liste (évolution 54 b).
 
 ## 3. Moteur
 
@@ -192,6 +193,10 @@ Dernière mise à jour : 2026-12-21.
 - 2026-12-18 — La grille « Temps par compagnie » d'un handling 24 h/24 a deux vues de 7 colonnes, « Chargement » et « Déchargement et quai », avec un choix au-dessus ; sous une compagnie, une ligne « ↳ en VL » (chargée en VL, ou une valeur en VL) et « ↳ par vol en plus » (une tournée sert plusieurs vols, ou une valeur) ; « Chauff. » part ; dans l'ordre des départs, une vue de 7 colonnes ; chaque clé se saisit une fois (évolution 50 c).
 - 2026-12-18 — En 24 h/24, la présence d'un handling se dit « Durée d'une vacation » (celle des chauffeurs calculés au plus juste), en heures et minutes, dans « Camions et chauffeurs », sur la même clé `regime.presence` ; sans valeur propre, une ligne « Durée d'une vacation : <celle des Réglages>, comme les Réglages · changer » ; dans l'ordre des départs, « Présence » garde son nom (évolution 50 b).
 - 2026-12-18 — « Vérifications au plus » (`chauffeurs.iterationsMax`) ne se montre que si la sauvegarde lui donne une valeur, dans « Réglages avancés », avec « revenir à la valeur par défaut » (évolution 50 d).
+- 2026-12-22 — Une commande qu'une équipe ne finit pas de la journée se dit « jamais finie », à part des retards. « Période » la dit dans son quatrième chiffre (« 3 jamais finies, sur 2 jours »), sans cinquième chiffre, et marque ses jours d'un losange vide, sur la courbe, dans le calendrier, « Jour par jour » et « Par service ». La Synthèse sépare, dans « Vols chargés à l'heure », « N en retard » et « N jamais chargés », à la couleur du pire des deux. « Contrôles » en fait un point « À corriger » par équipe, qui nomme la commande, mène à la fiche de l'équipe et dit quoi faire ; une équipe d'après qui attend la même commande est citée dans ce point, sans le sien (évolution 54 c).
+- 2026-12-22 — Un total d'heures sup est « indicatif » : le mot se lit à côté, dans l'encre secondaire, dans la Synthèse, « Période » et « Comparer » ; leur « ? » dit qu'elles montrent une équipe trop chargée pour sa présence, et ni les absences ni les imprévus (évolution 54 d).
+- 2026-12-22 — L'onglet « Temps par vol » d'un service où ne travaillent que des robots est un tableau : une rangée par commande de ses robots (par commande et par robot, avec le nom de l'équipe, s'il en a plusieurs), sous deux titres, « La ligne : combien de temps » (« Plateaux par vol », « Débit, plateaux / h », « Durée d'un vol ») et « Autour : combien de personnes » (« Temps par vol des personnes, en heures »), et la phrase « Le débit donne la durée de la ligne ; le temps par vol des personnes donne leur nombre. » (décision du 2026-12-22). Le débit écrit celui de la fiche du robot ; vide, il reprend celui du robot. Le temps écrit les temps par vol du service, comme avant : « Une valeur par classe » et « Autres compagnies » restent, pour lui seul. Sous le tableau : « Débit vide : celui du robot (N). Personnes : de N à M, réglé dans la fiche du robot → » (évolution 54 e).
+- 2026-12-22 — Exception voulue à l'évolution 22 b (« Services et équipes » ne montre pas de résultat) : dans l'onglet d'un service Robot, « Plateaux par vol » et « Durée d'un vol » sont calculés, la moyenne des vols de la journée chargée, et disent « — » sans vol (évolution 54 e).
 
 ## 7. Interface : règles de page (charte validée le 2026-11-26)
 
@@ -219,6 +224,7 @@ Dernière mise à jour : 2026-12-21.
 - 2026-12-08 — Règle 8 de la charte : 150 mots au plus hors tableaux et listes ; une phrase d'explication au plus, le reste derrière un « ? » ; aucune section à déplier ; 12 boutons visibles au plus, sans compter les gestes d'une rangée de tableau ou de liste ni les étapes d'un schéma ; 7 colonnes au plus par tableau. Trois exceptions : la grille de tous les temps, dense par rôle ; la Synthèse, à huit colonnes ; la vue « Étapes » de « Détails › Commandes », une colonne par service. Les exceptions de « Contrôles » et de « Planche retour » disparaissent : la règle générale les couvre. Une liste, pour la mesure, est une liste plate au sens de la règle 11 (un seul cadre, des rangées) ; les phrases longues d'une rangée ne comptent pas comme phrases d'explication. Cette ligne remplace celles du 2026-11-26 (budget d'une page) et du 2026-12-07 (« Contrôles », « Étapes », « Planche retour »).
 - 2026-12-14 — Une notification dit ce qui a changé en moins de douze mots, sur toute page (évolution 46 a).
 - 2026-12-14 — La grille du Planning est un tableau (rôle `table`) : une rangée par équipe, son nom en en-tête de rangée, ses barres dans une cellule ; un groupe de rangées par service, son nom en en-tête. Ses noms d'équipe et de service ne comptent pas dans le budget de mots de la règle 8 ; la navigation de barre en barre au clavier, le panneau d'une barre et la légende restent (évolution 46 d).
+- 2026-12-22 — Un champ numérique ne change jamais à la molette ni au pavé tactile : la page ou la liste défile ; les flèches du clavier et celles du champ le changent toujours. Une seule règle vaut pour tous les champs de la version 1, à un seul endroit (`molette.js`) (évolution 54 a).
 
 ## 8. Visuel
 
@@ -251,6 +257,8 @@ Dernière mise à jour : 2026-12-21.
 - 2026-12-11 — « D'un bloc » : une équipe qui fait aussi l'étape d'avant de son chemin (`fusion`) la fait « d'un bloc » : « Fait aussi l'étape d'avant ? », « Prépa + Montage, d'un bloc », « D'un bloc avec » dans le classeur des équipes. « Chaîne » et « chaîne manuelle » ne nomment plus que la chaîne manuelle.
 - 2026-12-11 — « Classeur des mois passés » : le classeur qui donne au calage les vols et les heures de mois passés (avant, « classeur standard d'apprentissage ») ; son modèle s'appelle `classeur-mois-passes.xlsx` ; un classeur à l'ancien nom se lit toujours.
 - 2026-12-11 — « Shift » : le passage d'une équipe, à son heure (« Matin », « Après-midi », « Nuit »). Il ne se confond pas avec « Postes de travail », qui compte les places autour de la ligne (évolution 47).
+- 2026-12-22 — « Jamais finie » : une commande qu'une équipe ne finit pas de la journée ; « jamais chargé », « jamais prêt » : le vol qui l'attend (en-tête du classeur : « Commandes jamais finies », l'ancien se lit toujours). « Pas finie » et « pas chargé » ne se disent plus ; « en retard » ne les compte pas (évolution 54 c).
+- 2026-12-22 — Pour un robot seulement, « Temps par vol des personnes, en heures » : dans l'onglet de son service, la fiche d'une commande et le récap des temps, avec les mêmes mots ; ailleurs, « temps par vol » ne change pas (décision du 2026-12-22, évolution 54 e).
 
 ## 10. Questions ouvertes
 

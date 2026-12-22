@@ -63,7 +63,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   // Évolution 15 (c) : un compteur dit son périmètre (les commandes de repas), et un compte nul ne se dit pas.
   if(r.enRetard)assert.match(bilan,new RegExp('Commandes de repas en retard\\s*'+r.enRetard+'\\b'));
   else assert.doesNotMatch(bilan,/en retard\s*0\b/,'aucune en retard : rien à dire');
-  assert.match(bilan,new RegExp('Commandes de repas pas finies\\s*'+r.pasFinies+'\\b'));
+  // Évolution 54 (c) : un mot pour une chose, « jamais finie ».
+  assert.match(bilan,new RegExp('Commandes de repas jamais finies\\s*'+r.pasFinies+'\\b'));
 
   // 5. Le plan rejoué : « J 00:00 », pas « 00:00 », sur une journée qui commence la veille.
   await nav.aller(page,'j-plan');await attendre();
@@ -77,7 +78,8 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas');
   assert.ok(await page.locator('#mu-pas .ct-niveau.information .ct-point').count()>=1,'les postes trop courts sont des résultats : une information');
   // (Évolution 43 b : le constat de chaque sorte ; le texte du calcul, dans son panneau.)
-  assert.match(await page.locator('#mu-pas .ct-niveau.information').evaluate(e=>e.textContent),/(finit|finissent) après la fin du poste|ne lave pas tous les vols à temps|charge des vols en retard/);
+  // Évolution 54 (c) : un poste trop court qui laisse une commande jamais finie est « à corriger », au nom de l'équipe.
+  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').evaluate(e=>e.textContent),/ne finit jamais|ne finissent jamais/);
   assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/À corriger\s*\d+/i);
   // Une étape du chemin sans case : un point à corriger, compté dans le badge.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;const p=st.parcours.find(x=>x.id==='ch');

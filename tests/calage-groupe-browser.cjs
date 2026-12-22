@@ -124,7 +124,9 @@ function memeCalage(page,module,nom){
   assert.match(heuresDAvant.split('\n')[0],/^date;role;heures_titulaires;heures_interim;heures_supp/,'le format d’avant');
   apports=await ajouter(fichier('heures-avant.csv',heuresDAvant));
   assert.deepEqual(apports.map(r=>[r[0],r[1],r[3]]),MOIS.map(m=>[m,'—','complète ce mois']),'les heures d’avant complètent chaque mois');
-  assert.ok((await rangees('tr[data-ca-mois]')).every(r=>r.includes('complet')),'chaque mois : complet');
+  // Évolution 54 (b) : chaque mois a ses vols et ses heures, sans case écartée ; les jours d'avant le 28 septembre et d'après
+  // le 29 novembre, hors de l'unité fictive, se disent (« N jours sans vols »).
+  assert.ok((await rangees('tr[data-ca-mois]')).every(r=>!r.some(c=>/vols sans heures|heures sans vols|écartée/.test(c))),'chaque mois a ses vols et ses heures');
   const calageA=await apprendreEtGarder(),rA=await apprendreEnNode(),attenduA=A.calageDe(rA);
   memeCalage(calageA,attenduA,'A');
   assert.deepEqual(calageA.verdict.lignes.map(l=>[l.nom,l.etat]),[['Cuisine','cale'],['Plonge','constante'],['Bureau','non-simule']]);

@@ -124,8 +124,15 @@ function classeur(dossier){
       detail:'Octobre 2026 : 2 cases écartées du relevé d’heures. Heures supp titulaires plus grandes que les heures réalisées ; une heure négative (titulaires). Corrigez le classeur et réimportez-le pour les garder.'},
     {titre:'Un rôle du relevé n’est dans aucun groupe de rôles.',detail:'Un rôle du relevé n’est dans aucun groupe de rôles. Secteur magasin · Magasinier : ses heures n’entrent dans aucun calage.'},
     {titre:'Décembre 2026 a ses heures réelles, pas ses vols.',detail:'Décembre 2026 a ses heures réelles, pas ses vols. Il n’entre pas dans le calcul : ajoutez ses vols avec « Ajouter des mois ».'}];
-  assert.deepEqual(pts.map(p=>({titre:p.titre,detail:p.detail})),infos,'trois informations, rien à corriger');
-  assert.ok(pts.every(p=>p.boutons.length===1&&p.boutons[0]==='Voir dans Calage →'),JSON.stringify(pts.map(p=>p.boutons)));
+  // Évolution 54 (b) : un point à corriger, les jours qui manquent à septembre et à novembre (l'unité fictive va du 28
+  // septembre au 29 novembre) ; chacun mène au panneau de son mois.
+  const manquent={niveau:'corriger',titre:'2 mois ont des jours sans vols ou sans heures.',
+    detail:'Septembre 2026 : sans vols du 1er au 27, sans heures du 1er au 27. Ajoutez-les au classeur, puis réimportez-le. | Novembre 2026 : sans vols le 30, sans heures les 29 et 30. Ajoutez-les au classeur, puis réimportez-le.',
+    boutons:['Régler dans Calage →']};
+  assert.deepEqual(pts.filter(p=>p.niveau==='corriger'),[manquent],'à corriger : les jours qui manquent à deux mois');
+  assert.deepEqual(pts.filter(p=>p.niveau!=='corriger').map(p=>({titre:p.titre,detail:p.detail})),infos,'trois informations');
+  assert.ok(pts.filter(p=>p.niveau!=='corriger').every(p=>p.boutons.length===1&&p.boutons[0]==='Voir dans Calage →'),JSON.stringify(pts.map(p=>p.boutons)));
+  assert.equal(await ouvrir('2 mois ont des jours'),'Septembre 2026','le point des jours qui manquent : le panneau de son premier mois');
   // Chaque bouton ouvre le bon panneau.
   assert.equal(await ouvrir('Octobre 2026'),'Octobre 2026','le mois');
   assert.equal(await page.locator(B+' .ca-panneau [data-ca-ecartees] tbody tr').count(),2,'ses cases écartées');
@@ -143,7 +150,7 @@ function classeur(dossier){
   assert.equal(refaire.niveau,'corriger');
   assert.equal(refaire.detail,'Le calage utilisé, « '+calage.nom+' », est à refaire. '+noms.join(', ').replace(/^./,x=>x.toUpperCase())+' ont changé.');
   assert.deepEqual(refaire.boutons,['Régler dans Calage →']);
-  assert.equal(pts.length,4,'les trois informations restent');
+  assert.equal(pts.length,5,'les trois informations restent, et les jours qui manquent');
   // Retouche 50b.1 : le budget de « Contrôles » avec ces points (la règle 8), dans les deux thèmes, informations repliées.
   const budgets=[];
   await page.evaluate(()=>{const d=document.querySelector('#mu-pas details.ct-plus');if(d)d.open=false;});
@@ -151,7 +158,7 @@ function classeur(dossier){
     await page.evaluate(t=>{if(t==='sombre')document.documentElement.dataset.theme='sombre';else delete document.documentElement.dataset.theme;},theme);
     await page.waitForTimeout(60);
     const m=await page.evaluate(mesurer,'#workspace');
-    budgets.push('« Contrôles », un point à corriger et trois informations ('+theme+') : '+Object.keys(BUDGET).map(k=>k+' '+m.mesures[k]).join(', '));
+    budgets.push('« Contrôles », deux points à corriger et trois informations ('+theme+') : '+Object.keys(BUDGET).map(k=>k+' '+m.mesures[k]).join(', '));
   }
   await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
   assert.equal(await ouvrir('Le calage utilisé'),calage.nom,'le calage');

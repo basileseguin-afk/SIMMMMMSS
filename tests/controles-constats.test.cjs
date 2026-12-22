@@ -133,6 +133,33 @@ test('évolution 43 (b) : « Repas prêts … avant le départ » qui ne vaut pa
   assert.deepEqual(C.boutons(l[0], x => x).map(b => b.texte), ['Voir dans Réglages › Horaires des vols']);
 });
 
+test('évolution 54 (b) : un mois aux jours qui manquent est à corriger ; son point nomme le mois et les dates, et mène au panneau du mois', () => {
+  const P = require('../calage-page.js');
+  const j = (...n) => n.map(x => '2031-06-' + String(x).padStart(2, '0'));
+  const juin = { mois: '2031-06', vols: {}, heures: {}, ecartees: 0, joursSansVols: j(12), joursSansHeures: j(20) };
+  const l = A.lister({ points: P.pointsDeControle({ mois: [juin] }) });
+  assert.equal(l.length, 1);
+  assert.ok(A.estProbleme(l[0]), 'à corriger : il compte');
+  const [pt] = K.points(l, noms);
+  assert.deepEqual([pt.niveau, pt.constat, pt.n], ['corriger', 'Juin 2031 : sans vols le 12, sans heures le 20.', 1]);
+  assert.match(pt.conseil, /Un jour sans vols vide aussi le travail des jours d’avant/);
+  assert.match(pt.conseil, /Un jour vraiment sans activité est possible/);
+  assert.match(pt.conseil, /Ajoutez ces jours au classeur, puis réimportez-le\./);
+  assert.deepEqual(pt.rangees.map(r => r.texte), ['Juin 2031 : sans vols le 12, sans heures le 20. Ajoutez-les au classeur, puis réimportez-le.']);
+  assert.deepEqual(C.destination(l[0]), { page: 'rg-calage', lieu: 'mois:2031-06' });
+  assert.deepEqual(C.boutons(l[0], x => x).map(b => b.texte), ['Régler dans rg-calage']);
+  // Trop de dates pour la phrase : le constat les compte, la liste du panneau les nomme.
+  const long = P.pointsDeControle({ mois: [{ ...juin, joursSansVols: j(2, 5, 9, 12, 15) }] });
+  const [p2] = K.points(A.lister({ points: long }), noms);
+  assert.equal(p2.constat, 'Juin 2031 : 5 jours sans vols, 1 jour sans heures.');
+  assert.match(p2.rangees[0].texte, /^Juin 2031 : sans vols les 2, 5, 9, 12 et 15, sans heures le 20\./);
+  // Deux mois : un point, compté ; chacun sa rangée, qui mène à son panneau.
+  const deux = A.lister({ points: P.pointsDeControle({ mois: [juin, { ...juin, mois: '2031-07', joursSansVols: ['2031-07-04'], joursSansHeures: undefined }] }) });
+  const [p3] = K.points(deux, noms);
+  assert.deepEqual([p3.constat, p3.n, p3.rangees.length], ['2 mois ont des jours sans vols ou sans heures.', 2, 2]);
+  assert.deepEqual(deux.map(x => C.destination(x).lieu), ['mois:2031-06', 'mois:2031-07']);
+});
+
 test('un point groupé dont les objets se règlent ici (l’import) : « Régler un par un » ouvre son panneau, où sont leurs gestes', () => {
   const geste = c => [{ action: 'ajouter-cie', valeur: c, texte: 'L’ajouter' }, { action: 'ignorer', valeur: c, texte: 'L’ignorer' }];
   const l = A.lister({ points: [{ niveau: 'corriger', cle: 'import:ZX', importCode: 'ZX', titre: 'ZX : 3 vols de l’import ne sont dans aucune compagnie de votre liste', gestes: geste('ZX') },

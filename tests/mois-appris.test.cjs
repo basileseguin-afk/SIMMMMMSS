@@ -84,6 +84,44 @@ test('retirer un mois rend de quoi le remettre ; le remettre rend l’entrée d�
   assert.equal(st.m.has(MA.CLE), false);
 });
 
+test('évolution 54 (b) : un mois dit chaque jour du calendrier sans vols et sans heures ; complet, rien de plus ; en cours, jusqu’à son dernier jour', () => {
+  const vol = j => ['2031-06-' + String(j).padStart(2, '0'), 'ZX101', 'Compagnie fictive', 'A320', 'DEP', '07:10', '', 0, 0, 150, 6, 2];
+  const du1erAu = n => Array.from({ length: n }, (_, i) => i + 1);
+  const volsDe = jours => [VOLS[0], ...jours.map(vol)];
+  const h = AF.heures({ mois: 1, debut: '2031-06', roles: 2 });
+  const heuresDe = garde => [h[0], ...h.slice(1).filter(l => garde(+l[0].slice(8, 10)))];
+  // Juin 2031, 30 jours : aucun vol le 12, aucune heure le 20.
+  const st = nouveau();
+  MA.ajouter(st, classeur(heuresDe(j => j !== 20), volsDe(du1erAu(30).filter(j => j !== 12))));
+  const [juin] = MA.lister(st).mois;
+  assert.deepEqual([juin.joursSansVols, juin.joursSansHeures, juin.jours, juin.apprend], [['2031-06-12'], ['2031-06-20'], 28, true]);
+  assert.deepEqual(MA.listerDe(JSON.parse(st.m.get(MA.CLE))), MA.lister(st).mois, 'lister et listerDe disent la même chose');
+  // Un mois complet : aucune clé de plus, la rangée d'avant.
+  const st2 = nouveau();
+  MA.ajouter(st2, classeur(h, volsDe(du1erAu(30))));
+  const [plein] = MA.lister(st2, { aujourdhui: '2031-07-01' }).mois;
+  assert.deepEqual(Object.keys(plein), ['mois', 'vols', 'heures', 'ecartees', 'jours', 'place', 'apprend', 'manque']);
+  // Un mois encore en cours (celui d'aujourd'hui), rempli jusqu'au 15 : rien ne manque ; passé, ses quinze derniers jours manquent.
+  const st3 = nouveau();
+  MA.ajouter(st3, classeur(heuresDe(j => j <= 15), volsDe(du1erAu(15))));
+  const [enCours] = MA.lister(st3, { aujourdhui: '2031-06-16' }).mois;
+  assert.ok(!('joursSansVols' in enCours) && !('joursSansHeures' in enCours), 'en cours, rempli jusqu’au 15 : rien ne manque');
+  const [plusTard] = MA.lister(st3, { aujourdhui: '2031-05-20' }).mois;
+  assert.ok(!('joursSansVols' in plusTard), 'un mois d’après aujourd’hui se lit comme un mois en cours');
+  const [passe] = MA.lister(st3, { aujourdhui: '2031-07-01' }).mois;
+  assert.deepEqual([passe.joursSansVols.length, passe.joursSansVols[0], passe.joursSansHeures.length], [15, '2031-06-16', 15]);
+  assert.deepEqual(MA.lister(st3).mois[0].joursSansVols, passe.joursSansVols, 'sans aujourd’hui : tout le calendrier');
+  // En cours, un trou avant le dernier jour se dit.
+  const st4 = nouveau();
+  MA.ajouter(st4, classeur(heuresDe(j => j <= 15), volsDe(du1erAu(15).filter(j => j !== 3))));
+  assert.deepEqual(MA.lister(st4, { aujourdhui: '2031-06-16' }).mois[0].joursSansVols, ['2031-06-03']);
+  // Un mois sans ses heures, ou sans ses vols : pas de liste (« vols sans heures » le dit déjà).
+  const st5 = nouveau();
+  MA.ajouter(st5, MA.lireClasseur([{ nom: 'Vols', lignes: volsDe([1, 2]) }], { importeLe: LE }));
+  const [seul] = MA.lister(st5).mois;
+  assert.ok(!('joursSansVols' in seul) && !('joursSansHeures' in seul));
+});
+
 test('une entrée abîmée est refusée, sans rien perdre : aucun geste n’y touche', () => {
   const st = nouveau();
   MA.ajouter(st, classeur(HEURES));

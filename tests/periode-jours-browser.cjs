@@ -30,7 +30,7 @@ const ATTENDU = ({ service, calage }) => {
     const x = service ? w.services[service] || {} : w.total, p = u ? u[i] : null;
     return { date: w.date, complet: !!w.complet, vols: vols.has(w.date) ? vols.get(w.date) : null,
       personnes: Number.isFinite(x.personnes) ? x.personnes : null, cale: p ? rond(p.prevu) : null, p10: p ? rond(p.p10) : null, p90: p ? rond(p.p90) : null,
-      heuresSup: x.heuresSup || 0, retards: x.commandesEnRetard || 0 };
+      heuresSup: x.heuresSup || 0, retards: x.commandesEnRetard || 0, jamais: x.commandesJamaisFinies || 0 };
   });
   const c = jours.filter(j => j.complet && j.personnes !== null), moyenne = c.length ? Math.round(c.reduce((s, j) => s + j.personnes, 0) / c.length) : null;
   for (const j of jours) j.marque = !j.complet || moyenne === null || j.personnes === null || j.personnes === moyenne ? null : j.personnes > moyenne ? 'dessus' : 'dessous';
@@ -56,9 +56,9 @@ const NOMS = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moy
 
 /** Le tableau contre le bilan, pour les choix faits. */
 async function contre(page, U, o) {
-  const A = await page.evaluate(ATTENDU, o), L = await page.evaluate(LU), garde = o.montrer === 'retards' ? j => j.retards > 0 : o.montrer === 'heures-sup' ? j => j.heuresSup > 0 : () => true;
+  const A = await page.evaluate(ATTENDU, o), L = await page.evaluate(LU), garde = o.montrer === 'retards' ? j => j.retards > 0 || j.jamais > 0 : o.montrer === 'heures-sup' ? j => j.heuresSup > 0 : () => true;
   const cale = !!o.calage && !o.service, quoi = U + (o.service || 'unité') + ', ' + (o.montrer || 'tous') + ' : ';
-  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles (ETP)'] : []), 'Heures sup', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
+  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles (ETP)'] : []), 'Heures sup indicatif', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
   assert.ok(L.colonnes.length <= 7, quoi + 'sept colonnes au plus');
   assert.equal(L.cale, cale, quoi + 'le prévu calé, avec un calage et pour l’unité seulement');
   const jours = A.jours.filter(garde);
@@ -68,13 +68,15 @@ async function contre(page, U, o) {
   for (const [i, j] of jours.entries()) {
     const r = L.rangs[i], T = quoi + j.date + ' : ';
     assert.equal(r.jour, jourCourt(j.date) + (j.complet ? '' : ' incomplet'), T + 'le jour');
-    assert.equal(r.etat, !j.complet ? 'incomplet' : j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'sans-souci', T + 'son état');
+    // Évolution 54 (c) : une commande jamais finie l'emporte sur le retard ; la case le dit, avec son mot.
+    assert.equal(r.etat, !j.complet ? 'incomplet' : j.jamais > 0 ? 'jamais-finies' : j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'sans-souci', T + 'son état');
     assert.equal(r.vols, j.vols === null ? '—' : fr0(j.vols), T + 'les vols');
     assert.equal(r.personnes, j.personnes === null ? '—' : fr0(j.personnes), T + 'les personnes');
     assert.deepEqual(r.marque, j.marque ? [j.marque, 'img', NOMS[j.marque]] : null, T + 'la marque des personnes');
     assert.equal(r.cale, cale ? (j.cale === null ? '—' : fr0(j.cale) + (j.p10 === null ? '' : ' (' + j.p10 + ' à ' + j.p90 + ')')) : null, T + 'le prévu calé et sa fourchette, dans la même case');
     assert.equal(r.heuresSup, heures(j.heuresSup), T + 'les heures sup');
-    assert.equal(r.commandes, j.retards > 0 ? fr0(j.retards) + ' en retard' : 'à l’heure', T + 'les commandes');
+    const tard = j.retards > 0 ? fr0(j.retards) + ' en retard' : 'à l’heure';
+    assert.equal(r.commandes, j.jamais > 0 ? fr0(j.jamais) + (j.jamais >= 2 ? ' jamais finies' : ' jamais finie') + (j.retards > 0 ? ' · ' + tard : '') : tard, T + 'les commandes');
     assert.equal(r.ouvrir, 'Ouvrir →', T + '« Ouvrir → »');
     assert.equal(r.tab, 0, T + 'la rangée se prend au clavier');
   }

@@ -727,7 +727,7 @@
    */
   function etiquettesDesVols(avions) {
     return (avions || []).filter(a => !(a.decolle > 0)).map(a => ({ id: 'vol:' + a.id, vol: a.id, x: a.x, y: a.y, z: H.avion, compacte: true, lignes: [],
-      titre: a.id + ' · ' + heureEnClair(a.depart) + (a.enRetard ? ' · ' + (a.retard > 0 ? 'retard ' + dureeEnClair(a.retard) : 'pas chargé') : ''), ...(a.enRetard ? { ton: 'critique' } : {}) }));
+      titre: a.id + ' · ' + heureEnClair(a.depart) + (a.enRetard ? ' · ' + (a.retard > 0 ? 'retard ' + dureeEnClair(a.retard) : 'jamais chargé') : ''), ...(a.enRetard ? { ton: 'critique' } : {}) }));
   }
 
   /* ---- les bulles : l'état des personnes dit aussi par un signe (évolution 40, règle 16) ------------------------ */

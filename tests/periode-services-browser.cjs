@@ -30,7 +30,7 @@ const ATTENDU = ({ mesure, mois }) => {
     const t = id ? bloc.total.services[id] || {} : bloc.total;
     return { id: id || '', nom, moyenne: e(id ? (bloc.moyenne.services[id] || {})[m.id] : bloc.moyenne[m.id]),
       total: m.personnes ? null : e(id ? (bloc.total.services[id] || {})[m.id] : bloc.total[m.id]),
-      pic: pic && { date: pic.date, v: e(pic.v) }, heuresSup: t.heuresSup || 0, retards: t.commandesEnRetard || 0, n: jours.length };
+      pic: pic && { date: pic.date, v: e(pic.v) }, heuresSup: t.heuresSup || 0, retards: t.commandesEnRetard || 0, jamais: t.commandesJamaisFinies || 0, n: jours.length };
   };
   const office = b.joursTravail.some(w => w.total && (w.total.heuresSupOffice > 0 || w.total.heuresSupOfficeEncadrement > 0));
   return { personnes: !!m.personnes, complets: complets.length, mesures: PV.MESURES.filter(x => !x.office || office).map(x => x.nom),
@@ -52,7 +52,7 @@ const LU = () => {
 /** Le tableau contre le bilan, pour la mesure et le mois choisis. */
 async function contre(page, U, mesure, mois) {
   const A = await page.evaluate(ATTENDU, { mesure, mois }), L = await page.evaluate(LU);
-  const cols = ['Service', 'Jour par jour', 'Moyenne par jour', ...(A.personnes ? [] : ['Total']), 'Jour le plus chargé', 'Heures sup', 'Commandes en retard'];
+  const cols = ['Service', 'Jour par jour', 'Moyenne par jour', ...(A.personnes ? [] : ['Total']), 'Jour le plus chargé', 'Heures sup indicatif', 'Commandes en retard'];
   assert.deepEqual(L.colonnes, cols, U + mesure + ' : les colonnes');
   assert.ok(cols.length <= 7, U + 'sept colonnes au plus');
   assert.equal(L.mesure, mesure, U + 'la mesure choisie');
@@ -65,7 +65,8 @@ async function contre(page, U, mesure, mois) {
     assert.equal(l.total, a.total === null ? null : net(a.total), T + 'le total');
     assert.equal(l.pic, a.pic ? net(a.pic.v) + ' ' + jourCourt(a.pic.date) : '—', T + 'le jour le plus chargé');
     assert.equal(l.heuresSup, heures(a.heuresSup), T + 'les heures sup');
-    assert.equal(l.retards, fr(a.retards), T + 'les commandes en retard');
+    // Évolution 54 (c) : à côté, avec sa marque, les commandes jamais finies, quand il y en a.
+    assert.equal(l.retards, fr(a.retards) + (a.jamais ? ' ' + (a.jamais >= 2 ? fr(a.jamais) + ' jamais finies' : '1 jamais finie') : ''), T + 'les commandes en retard');
     assert.equal(l.n, a.n, T + 'la petite courbe : un point par jour');
     assert.equal(l.ronds, a.pic ? 1 : 0, T + 'le jour le plus chargé, marqué dans la petite courbe');
     assert.ok(l.nomCourbe.startsWith(a.nom + ', '), T + 'la petite courbe a un nom : ' + l.nomCourbe);

@@ -102,18 +102,21 @@
   function decrirePersonnes(jours, o) {
     if (!jours.length) return 'Aucun jour.';
     const c = jours.filter(j => j.complet && fini(j.personnes)), r = c.filter(j => j.retards > 0).length, inc = jours.filter(j => !j.complet).length;
+    const jf = c.filter(j => j.jamais > 0).length;
     const v = c.map(j => j.personnes);
     return 'Personnes de l’unité, jour par jour, du ' + jourCourt(jours[0].date) + ' au ' + jourCourt(jours[jours.length - 1].date)
       + (v.length ? ' : ' + nombre(o.moyenne, 0) + ' en moyenne, de ' + Math.min(...v) + ' à ' + Math.max(...v) + ' selon le jour' : '')
       + (o.pic ? ' ; jour le plus chargé ' + etiquette(o.pic.date) + ' (' + o.pic.personnes + ')' : '')
       + (o.calage ? ' ; d’après les heures réelles, ' + (fini(o.cale) ? nombre(o.cale, 0) + ' ETP en moyenne, ' : '') + 'fourchette (8 jours sur 10) autour de chaque jour' : '')
-      + (r ? ' ; des retards ' + (r > 1 ? r + ' jours' : 'un jour') : '') + (inc ? ' ; ' + inc + (inc > 1 ? ' jours incomplets' : ' jour incomplet') : '') + '.';
+      + (r ? ' ; des retards ' + (r > 1 ? r + ' jours' : 'un jour') : '') + (jf ? ' ; des commandes jamais finies ' + (jf > 1 ? jf + ' jours' : 'un jour') : '')
+      + (inc ? ' ; ' + inc + (inc > 1 ? ' jours incomplets' : ' jour incomplet') : '') + '.';
   }
 
   /**
    * La courbe « Personnes de l'unité, jour par jour » : un rond par jour (creux pour un jour incomplet), le trait entre les
    * jours complets qui se suivent, la moyenne en pointillé, le jour le plus chargé marqué et nommé, un cercle autour des
-   * jours qui ont des retards, les week-ends sur un fond discret ; avec un calage utilisé (RETOUCHE 51.1 a 2), une seconde
+   * jours qui ont des retards, un losange autour de ceux qui ont une commande jamais finie (évolution 54 c), les week-ends
+   * sur un fond discret ; avec un calage utilisé (RETOUCHE 51.1 a 2), une seconde
    * ligne, le prévu calé, et sa fourchette autour d'elle ; la ligne des personnes reste celle du calcul.
    * `jours` : PL.joursDe ; `o` : { largeur, moyenne, pic: { date, personnes }, calage, cale }.
    */
@@ -129,7 +132,8 @@
     const ronds = jours.map((j, i) => {
       if (!fini(j.personnes)) return '';
       const cx = f1(g.x(i)), cy = f1(y(j.personnes)), pic = o.pic && o.pic.date === j.date;
-      return (j.complet && j.retards > 0 ? '<circle class="pvg-retard" cx="' + cx + '" cy="' + cy + '" r="8"/>' : '')
+      return (j.complet && j.jamais > 0 ? '<rect class="pvg-jamais" x="' + f1(g.x(i) - 9) + '" y="' + f1(y(j.personnes) - 9) + '" width="18" height="18" transform="rotate(45 ' + cx + ' ' + cy + ')"/>' : '')
+        + (j.complet && j.retards > 0 ? '<circle class="pvg-retard" cx="' + cx + '" cy="' + cy + '" r="8"/>' : '')
         + '<circle class="pvc-point pvg-point' + (j.complet ? '' : ' pvc-incomplet') + (pic ? ' pvg-pic' : '') + '" cx="' + cx + '" cy="' + cy + '" r="' + (pic ? 5.5 : 4) + '"/>';
     }).join('');
     const i = o.pic ? jours.findIndex(j => j.date === o.pic.date) : -1;

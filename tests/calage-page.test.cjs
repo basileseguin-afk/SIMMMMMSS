@@ -108,6 +108,34 @@ test('un mois passé : ses vols, ses heures, son état en mots', () => {
   assert.equal(P.refusDuNom(' Été fictif ', 80), null);
 });
 
+test('évolution 54 (b) : les jours qui manquent à un mois, en mots ; son état ; son point de « Contrôles », à corriger, qui mène à son panneau', () => {
+  const j = (...n) => n.map(x => '2031-06-' + String(x).padStart(2, '0'));
+  assert.equal(P.joursEnMots(j(12)), 'le 12');
+  assert.equal(P.joursEnMots(j(1)), 'le 1er');
+  assert.equal(P.joursEnMots(j(12, 20)), 'les 12 et 20');
+  assert.equal(P.joursEnMots(j(12, 13)), 'les 12 et 13');
+  assert.equal(P.joursEnMots(j(3, 12, 20)), 'les 3, 12 et 20');
+  assert.equal(P.joursEnMots(j(1, 2, 3, 20)), 'du 1er au 3 et le 20');
+  assert.equal(P.joursEnMots(j(16, 17, 18, 19, 20)), 'du 16 au 20');
+  assert.equal(P.joursEnMots(j(1, 2, 3, 10, 11, 12, 20)), 'du 1er au 3, du 10 au 12 et le 20');
+  assert.equal(P.joursEnMots(j(5, 9, 10, 11)), 'le 5 et du 9 au 11');
+  const juin = { mois: '2031-06', vols: { vols: 29 }, heures: { roles: 2, jours: 29 }, ecartees: 0, joursSansVols: j(12), joursSansHeures: j(20) };
+  assert.equal(P.etatDuMois(juin), '1 jour sans vols · 1 jour sans heures');
+  assert.deepEqual(P.partiesDeLEtatDuMois(juin), [{ texte: '1 jour sans vols', etat: 'refaire' }, { texte: '1 jour sans heures', etat: 'refaire' }]);
+  assert.equal(P.etatDuMois({ ...juin, joursSansHeures: undefined, joursSansVols: j(1, 2), ecartees: 1 }), '2 jours sans vols · 1 case écartée');
+  // Le point : à corriger, le mois et ses dates, le panneau du mois.
+  const [pt] = P.pointsDeControle({ mois: [juin] });
+  assert.deepEqual(pt, { niveau: 'corriger', cle: 'mois-jours:2031-06', page: 'rg-calage', lieu: 'mois:2031-06',
+    titre: 'Juin 2031 : sans vols le 12, sans heures le 20', enComptes: 'Juin 2031 : 1 jour sans vols, 1 jour sans heures',
+    detail: 'Ajoutez-les au classeur, puis réimportez-le.' });
+  const [seul] = P.pointsDeControle({ mois: [{ ...juin, joursSansHeures: undefined, joursSansVols: j(1, 2, 3, 20) }] });
+  assert.deepEqual([seul.titre, seul.enComptes], ['Juin 2031 : sans vols du 1er au 3 et le 20', 'Juin 2031 : 4 jours sans vols']);
+  // Il vient après le calage à refaire, avant les autres points des mois ; un mois complet n'en a pas.
+  const l = P.pointsDeControle({ utilise: { id: 'c1', nom: 'Essai' }, refaire: { aRefaire: true, parties: [], noms: ['les mois passés'] },
+    mois: [{ mois: '2031-05', vols: {}, heures: {}, ecartees: 0 }, { ...juin, ecartees: 2 }], ecartees: [] });
+  assert.deepEqual(l.map(p => p.cle), ['calage-a-refaire', 'mois-jours:2031-06', 'mois-ecartees:2031-06']);
+});
+
 test('ce qu’un fichier apporte, mois par mois, à côté des mois gardés', () => {
   const lu = { mois: [
     { mois: '2031-03', vols: { source: 'programme', vols: [{}, {}] }, heures: { roles: ['A / B'], lignes: [['2031-03-01'], ['2031-03-02']] } },
