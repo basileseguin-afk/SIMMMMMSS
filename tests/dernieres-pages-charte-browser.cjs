@@ -31,8 +31,9 @@
  *      sont ceux du registre ; sans point bloquant, la page tient encore le budget ;
  *   7. « Fichiers » : la phrase de la page ; deux vues, « Sauvegarde » et « Classeurs Excel » ; « Sauvegarde » : les quatre
  *      boutons, trois rangées (la dernière sauvegarde, la place prise, ce que l'outil garde), une ligne d'alerte de moins
- *      de douze mots, la version servie ; un seul « ? », qui porte ce que disaient ses quatre replis et la carte « Ce que
- *      le calcul ne sait pas faire » ; « Classeurs Excel » : le même tableau, un classeur vide est un lien, « Importer »
+ *      de douze mots, la version servie ; un seul « ? », de 150 mots au plus (PROMPT 62 b : de quoi choisir entre les
+ *      quatre boutons et les classeurs, l'avertissement sur le plan réel ; le reste est dans docs/TRACER_L_UNITE.md,
+ *      section 9) ; « Classeurs Excel » : le même tableau, un classeur vide est un lien, « Importer »
  *      et « Exporter » des boutons de rangée, une phrase de moins de douze mots ; un lien venu d'ailleurs ouvre les
  *      classeurs ; la vue vaut pour la visite ;
  *   9. tests/charte-dette.json ne porte plus aucune page (`pages` est vide) ;
@@ -579,17 +580,27 @@ async function fichiers(page) {
   assert.match(v.version, /^Version servie : [0-9a-f]{4,}$/);
   assert.equal(v.replis, 0, 'plus rien ne se replie');
   assert.deepEqual(v.ordre.filter(c => ['row-btns', 'fi-rangees', 'fi-alerte', 'rg-version'].includes(c)), ['row-btns', 'fi-rangees', 'fi-alerte', 'rg-version'], 'dans cet ordre');
-  // Un seul « ? » : ce que disaient les quatre replis, la carte des limites, les phrases d'avant.
+  // Un seul « ? », de 150 mots au plus (PROMPT 62 b) : de quoi choisir entre les quatre boutons et les classeurs, et
+  // l'avertissement sur le plan réel. Le reste (où vivent les données, le site et le fichier local, ce que le calcul ne
+  // sait pas faire, les limites connues) est dans docs/TRACER_L_UNITE.md, section 9.
   assert.equal(await page.locator('#page-aide-btn').isVisible(), true, 'le « ? » de la page, seul : rien ne se replie plus');
   const t = await aide(page);
-  for (const x of ['Tout sauvegarder ou restaurer un fichier ; et, classeur par classeur : importer, exporter, classeur vide à remplir.',
-    'Sauvegardez avant de fermer, et à chaque étape importante de votre tracé.',
-    'Ce fichier contient le plan réel de l’unité : gardez-le hors du dépôt public.',
-    'Où vivent vos données ?', 'Un seul fichier les réunit tous.', 'Comment se passe la restauration ?',
-    'La restauration est refusée en entier si une partie est invalide', 'Site et fichier local : deux stockages',
-    'ne partagent pas le même stockage', 'Ce que le calcul ne sait pas faire', 'C’est un prototype : il sert à comparer des essais entre eux',
-    'Les limites connues', 'Temps par vol non calibrés', 'Calcul sans aléa', 'aucun temps pour changer de compagnie',
-    'Un classeur par ligne : exportez-le, modifiez-le dans Excel, réimportez-le.', 'Une équipe, un service ou un temps par vol se règle aussi un par un']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
+  for (const x of ['Ce que vous réglez reste dans ce navigateur, sur cet appareil : seul un fichier le garde ailleurs.',
+    '« Tout sauvegarder » : toute l’unité, vols et mois passés compris.', 'Avant de fermer, et à chaque étape importante.',
+    '« Exporter sans les vols » : un fichier sans les vols, ni les mois passés.',
+    '« Restaurer un fichier » remplace tout, après une question ; un fichier abîmé est refusé en entier.',
+    'Rechargez ensuite vos autres onglets.', '« Remettre l’outil à zéro » efface tout ; la question propose de tout sauvegarder d’abord.',
+    'Ce fichier contient le plan réel de l’unité : ne le publiez pas.', 'Classeurs Excel',
+    'Un classeur par ligne du tableau : exportez-le, modifiez-le dans Excel, réimportez-le, ou partez d’un classeur vide.',
+    'Une équipe ou un temps par vol se règle aussi un par un : Services et équipes →']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
+  for (const x of ['Où vivent vos données ?', 'Site et fichier local', 'github.io', 'Ce que le calcul ne sait pas faire', 'Les limites connues',
+    'dépôt public']) assert.ok(!t.includes(x), 'plus derrière le « ? » (docs/TRACER_L_UNITE.md, section 9) : ' + x);
+  await page.locator('#page-aide-btn').click(); await attendre(page, 200);
+  const mots = (await L.mesurer(page, 'u-sauvegarde', '#page-aide')).mesures.mots;
+  const texte = L.net(await page.locator('#page-aide .page-aide-corps[data-sous~="u-sauvegarde"]').innerText());
+  await page.locator('#page-aide-btn').click(); await attendre(page, 100);
+  assert.ok(mots <= 150 && nMots(texte) <= 150 && texte.split(' ').length <= 150,
+    'le « ? » de « Fichiers » tient en 150 mots : ' + [mots, nMots(texte), texte.split(' ').length].join(', '));
   // « Classeurs Excel » : le même tableau ; un classeur vide est un lien ; une phrase de moins de douze mots.
   await vueFichiers(page, 'classeurs');
   const p = L.net(await page.locator('#fichiers-classeurs > p').innerText());

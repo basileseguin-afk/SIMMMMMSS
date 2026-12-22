@@ -1,7 +1,8 @@
 /* « Fichiers » (version 1, évolution 22 e) — tous les classeurs au même endroit, sur l'unité fictive.
- *   1. La vue « Sauvegarde » : « Tout sauvegarder » et « Restaurer un fichier », la date de la dernière sauvegarde ; les
- *      limites du calcul, derrière le « ? » de la page (PROMPT 45c g). La date est une préférence du navigateur : elle
- *      n'entre pas dans le fichier de sauvegarde.
+ *   1. La vue « Sauvegarde » : « Tout sauvegarder » et « Restaurer un fichier », la date de la dernière sauvegarde ; le
+ *      « ? » de la page dit à quoi sert chaque bouton (PROMPT 62 b : les limites du calcul sont passées dans
+ *      docs/TRACER_L_UNITE.md, section 9). La date est une préférence du navigateur : elle n'entre pas dans le fichier
+ *      de sauvegarde.
  *   2. La vue « Classeurs Excel » : le tableau des classeurs, une ligne par classeur, trois colonnes — « Importer »,
  *      « Exporter », « Classeur vide à remplir » ; « sans objet » pour un sens qui n'existe pas. Un classeur vide est un
  *      lien (PROMPT 45c g).
@@ -48,19 +49,19 @@ const TABLE='#fi-classeurs';
   assert.equal(await page.locator('#view-title').textContent(),'Fichiers');
   assert.deepEqual(await page.locator('#sauvegarde-export, #sauvegarde-import-btn').allInnerTexts().then(t=>t.map(x=>x.trim())),['Tout sauvegarder','Restaurer un fichier']);
   assert.equal(await page.locator('#sauvegarde-date').innerText(),'Aucune sauvegarde faite depuis ce navigateur.');
-  // PROMPT 45c (g) : la page s'ouvre sur « Sauvegarde » ; les limites du calcul sont derrière le « ? » de la page.
+  // PROMPT 45c (g) : la page s'ouvre sur « Sauvegarde ». PROMPT 62 (b) : son « ? » dit à quoi sert chaque bouton ; les
+  // limites du calcul n'y sont plus (docs/TRACER_L_UNITE.md, section 9).
   assert.deepEqual(await page.locator('#panel-donnees [data-fi-vue]').evaluateAll(bs=>bs.map(b=>[b.textContent.trim(),b.getAttribute('aria-pressed')])),
     [['Sauvegarde','true'],['Classeurs Excel','false']]);
   assert.deepEqual([await page.locator('#fi-sauvegarde').isVisible(),await page.locator('#fichiers-classeurs').isVisible()],[true,false]);
-  assert.equal(await page.locator('#model-limits').isVisible(),false);
+  assert.equal(await page.locator('#model-limits, .limits-list').count(),0,'les limites du calcul ne sont plus dans la page');
   await page.locator('#page-aide-btn').click();await attendre(page,200);
-  assert.equal(await page.locator('#page-aide #model-limits').isVisible(),true,'les limites du calcul, derrière le « ? »');
+  const aide=await page.locator('#page-aide .page-aide-corps[data-sous~="u-sauvegarde"]');
+  assert.equal(await aide.isVisible(),true,'le « ? » de « Fichiers »');
+  const tAide=(await aide.innerText()).replace(/\s+/g,' ');
+  for(const b of ['« Tout sauvegarder »','« Exporter sans les vols »','« Restaurer un fichier »','« Remettre l’outil à zéro »','Classeurs Excel'])
+    assert.ok(tAide.includes(b),'le « ? » dit à quoi sert : '+b);
   await page.locator('#page-aide-btn').click();await attendre(page,150);
-  assert.match(await page.locator('#model-limits').evaluate(e=>e.textContent),/Temps par vol non calibrés[\s\S]*Calcul sans aléa/);
-  // Retouche 49.1 (h) : la page dit que la règle d'enchaînement joue (évolution 31), en une ligne, avec les mots du métier.
-  const limites=await page.locator('#model-limits .limits-list li').evaluateAll(l=>l.map(e=>e.textContent));
-  assert.equal(limites.length,6,'une ligne de plus, rien d’autre');
-  assert.deepEqual(limites.filter(t=>t.includes('enchaîne')),['Une équipe enchaîne les commandes d’une même compagnie quand cela ne met rien en retard. Le calcul ne compte aucun temps pour changer de compagnie : cela change l’ordre et les heures de fin, pas le nombre de personnes.']);
   const sauve=await telecharger(page,()=>page.locator('#sauvegarde-export').click());
   assert.match(sauve.nom,/^ory-sauvegarde-\d{4}-\d\d-\d\d\.json$/);
   await attendre(page);

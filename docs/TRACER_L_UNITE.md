@@ -117,3 +117,42 @@ Ces points bloquent le calcul et vous seul pouvez les trancher :
 Sauvegardez, puis dites-le : le raccordement du reste de l'aménagement au
 moteur — débits des chaînes, contenances, calibration du barème — se fait à
 partir de vos chiffres, pas avant.
+
+## 9. Ce que le « ? » de « Fichiers » ne dit plus (évolution 53)
+
+Depuis l'évolution 53, le « ? » de la page **Fichiers** tient en 150 mots : à
+quoi sert chacun des quatre boutons (« Tout sauvegarder », « Exporter sans les
+vols », « Restaurer un fichier », « Remettre l’outil à zéro »), les classeurs
+Excel, et l'avertissement sur le plan réel. Ce qu'il disait de plus est ici.
+
+**Où vivent vos données.** Le plan, les équipes de travail, les chemins et les
+vols disparaissent si vous videz vos données de site, et ils ne suivent pas
+d’un appareil à l’autre. Un seul fichier les réunit tous.
+
+**La restauration.** Elle est refusée en entier si une partie est invalide, et
+demande confirmation avant de remplacer quoi que ce soit. Les autres onglets
+ouverts de l'outil devront être rechargés : chacun le dit par un bandeau, et
+n’enregistre plus rien d’ici là. L'onglet qui restaure, lui, ne montre jamais
+ce bandeau et enregistre dès le premier réglage (évolution 53).
+
+**Site et fichier local : deux stockages.** Une page ouverte depuis le site et
+un fichier ouvert depuis votre disque ne partagent pas le même stockage :
+travaillez toujours au même endroit, ou passez par ce fichier (section 1).
+
+**Ce que le calcul ne sait pas faire.** C’est un prototype : il sert à
+comparer des essais entre eux, pas à dire combien de personnes embaucher. Les
+limites connues :
+
+- Temps par vol **non calibrés** : valeurs de démonstration tant que l’étude de
+  l’unité n’est pas importée.
+- Calcul **sans aléa** : pas de panne, d’absence ni de retard de livraison. Une
+  même journée donne toujours le même résultat.
+- Un seul compte de matériel propre, consommé et relavé ; les stocks de
+  denrées, les trolleys et les transferts physiques ne sont pas modélisés.
+- Les compétences ne sont pas modélisées : une personne d’une équipe ne va pas
+  aider dans une autre.
+- Une équipe enchaîne les commandes d’une même compagnie quand cela ne met rien
+  en retard. Le calcul ne compte **aucun temps pour changer de compagnie** : cela
+  change l’ordre et les heures de fin, pas le nombre de personnes.
+- L’export de l’ERP (onglet Flights) se lit tel quel, mais ne donne que des
+  départs : un programme tiré de lui n’a pas de retours.

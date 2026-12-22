@@ -126,3 +126,67 @@ test('tout effacer (un seul onglet) : comme avant, le stockage est vide ; l’on
   a.stockage.setItem('ory-modele-v1', '{}');
   assert.deepEqual([vrai.getItem(G.REVISION), a.enRetard()], ['2', false]);
 });
+
+/* Évolution 53 (PROMPT 62 a) — l'événement `storage` seul ne dit pas qu'un autre onglet a écrit : le navigateur l'envoie
+ * aussi au document rechargé, pour ce que le document d'avant, dans le même onglet, a écrit avant de recharger. Le retard
+ * se lit à la révision enregistrée ; une donnée sans la révision attend la révision qui la suit. Minuterie simulée. */
+function minuterie() {
+  const m = { taches: new Map(), n: 0, delais: [] };
+  m.attendre = (f, ms) => { m.n++; m.taches.set(m.n, f); m.delais.push(ms); return m.n; };
+  m.oublier = t => { m.taches.delete(t); };
+  m.jouer = () => { for (const [t, f] of [...m.taches]) { m.taches.delete(t); f(); } };
+  return m;
+}
+const ecoute = (vrai, m) => { const vu = []; const g = G.creerGarde(vrai, { surRetard: () => vu.push(1), attendre: m.attendre, oublier: m.oublier }); g.vu = vu; return g; };
+
+test('évolution 53 — le document rechargé reçoit les événements du document d’avant : rien de nouveau, il écrit', () => {
+  const vrai = stockage(), m = minuterie(), avant = onglet(vrai);
+  avant.stockage.setItem('ory-ateliers-v1', '{"v":"restaurée"}'); avant.stockage.setItem('ory-horaires-vols-v1', '{"d":45}');
+  const recharge = ecoute(vrai, m);
+  assert.equal(recharge.revision(), '2', 'il a lu la révision de la restauration');
+  // Les événements des quatre écritures du document d'avant, dans leur ordre : la donnée, puis sa révision.
+  for (const k of ['ory-ateliers-v1', G.REVISION, 'ory-horaires-vols-v1', G.REVISION, 'ory-ui-theme']) if (G.concerne(k)) recharge.entendre(k);
+  assert.deepEqual([recharge.enRetard(), recharge.vu.length, m.taches.size], [false, 0, 0], 'ni retard, ni bandeau, ni attente');
+  recharge.stockage.setItem('ory-horaires-vols-v1', '{"d":50}');
+  assert.deepEqual([vrai.getItem('ory-horaires-vols-v1'), vrai.getItem(G.REVISION)], ['{"d":50}', '3'], 'la première modification est écrite');
+  // Ils peuvent aussi arriver après sa première écriture : la révision enregistrée est la sienne.
+  recharge.entendre('ory-ateliers-v1'); recharge.entendre(G.REVISION);
+  assert.deepEqual([recharge.enRetard(), recharge.vu.length, m.taches.size], [false, 0, 0]);
+});
+
+test('évolution 53 — après une remise à zéro dans le même onglet : la révision effacée, lue effacée, pas de retard', () => {
+  const vrai = stockage(), m = minuterie(), avant = onglet(vrai);
+  avant.stockage.setItem('ory-ateliers-v1', '{}');
+  // Comme « Remettre l'outil à zéro » : chaque donnée retirée par le garde, puis la révision, en dernier, sans lui.
+  avant.stockage.removeItem('ory-ateliers-v1'); vrai.removeItem(G.REVISION);
+  const recharge = ecoute(vrai, m);
+  for (const k of ['ory-ateliers-v1', G.REVISION, 'ory-ateliers-v1', G.REVISION, G.REVISION]) recharge.entendre(k);
+  assert.deepEqual([recharge.enRetard(), recharge.vu.length, m.taches.size], [false, 0, 0]);
+});
+
+test('évolution 53 — un autre onglet écrit : sa révision dit le retard, tout de suite', () => {
+  const vrai = stockage(), m = minuterie(), b = ecoute(vrai, m), a = onglet(vrai);
+  a.stockage.setItem('ory-ateliers-v1', '{"v":"A"}');
+  b.entendre('ory-ateliers-v1');
+  assert.deepEqual([b.vu.length, m.taches.size], [1, 0], 'la révision enregistrée n’est plus celle lue : le bandeau');
+  b.stockage.setItem('ory-ateliers-v1', '{"v":"B"}');
+  assert.equal(vrai.getItem('ory-ateliers-v1'), '{"v":"A"}', 'B n’écrit rien');
+  // Tout effacé ailleurs : la révision lue n'est plus là.
+  const c = ecoute(vrai, m); vrai.clear(); c.entendre(null);
+  assert.equal(c.vu.length, 1);
+});
+
+test('évolution 53 — une donnée changée ailleurs sans la révision (un stockage plein) : la donnée seule avertit, après l’attente', () => {
+  const vrai = stockage({ 'ory-ateliers-v1': '{"v":0}' }), m = minuterie(), b = ecoute(vrai, m);
+  vrai.setItem('ory-ateliers-v1', '{"v":"A"}');   // l'autre onglet : la donnée écrite, sa révision refusée
+  b.entendre('ory-ateliers-v1');
+  assert.deepEqual([b.vu.length, m.taches.size, m.delais], [0, 1, [G.ATTENTE_REVISION]], 'une attente, pas encore de bandeau');
+  b.entendre('orly-plan-v3');
+  assert.equal(m.taches.size, 1, 'une seule attente à la fois');
+  m.jouer();
+  assert.deepEqual([b.enRetard(), b.vu.length], [true, 1], 'sans révision venue : le retard');
+  // La révision suit la donnée, et elle est celle lue : l'attente s'arrête, sans bandeau.
+  const c = ecoute(vrai, m);
+  c.entendre('ory-ateliers-v1'); c.entendre(G.REVISION);
+  assert.deepEqual([c.vu.length, m.taches.size], [0, 0]);
+});

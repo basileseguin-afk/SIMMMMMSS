@@ -5,6 +5,40 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-21 — Prompt 62 : évolution 53, deux restes : la perte après une restauration, le « ? » de « Fichiers »
+
+Dans un seul onglet, juste après « Restaurer un fichier », le bandeau des
+autres onglets pouvait s'afficher, et les réglages suivants n'étaient plus
+enregistrés. Le « ? » de « Fichiers » faisait 395 mots. Aucun calcul ne
+change : le résultat du jour et la période des deux unités fictives restent
+ceux de la base, à l'octet. Le format de la sauvegarde ne change pas. `v2/`
+et les jumeaux ne changent pas.
+
+- **(a) Après une restauration, un seul onglet n'affiche plus le bandeau et
+  enregistre** (`stockage.js`, `index.html`) : le document rechargé recevait
+  les événements `storage` des écritures du document d'avant, et le garde
+  des onglets les prenait pour un autre onglet (l'écouteur de `storage`,
+  `g.signaler()`). Un événement fait maintenant relire la révision
+  enregistrée : changée, le bandeau ; la même, rien ; une donnée sans
+  révision avertit au bout d'une seconde (`ATTENTE_REVISION`). La remise à
+  zéro et la page de secours, qui rechargent aussi, sont couvertes ; deux
+  onglets gardent le bandeau (correction 14). Tests :
+  `restaurer-un-onglet-browser` (nouveau, 20 restaurations et 4 remises à
+  zéro : la base échoue 15 et 3 fois, la tête jamais),
+  `plusieurs-onglets.test` (quatre tests de plus). Le banc d'essai
+  (`docs/BANC_ESSAI.md`, § 11) dit la cause et l'essai.
+- **(b) Le « ? » de « Fichiers » en 150 mots** (`index.html`) : à quoi sert
+  chacun des quatre boutons, les classeurs Excel, l'avertissement sur le plan
+  réel ; le reste (où vivent les données, la restauration, le site et le
+  fichier local, ce que le calcul ne sait pas faire, les limites connues)
+  passe dans `docs/TRACER_L_UNITE.md`, section 9. Tests :
+  `dernieres-pages-charte-browser` (le « ? » en 150 mots, ses phrases),
+  `fichiers-page-browser`, `menu-browser`.
+- **(c) Les documents** : `docs/decisions.md` (une ligne pour (a)),
+  `docs/CAHIER_DES_CHARGES.md` (évolution 53), `README.md`.
+
+---
+
 ## 2026-12-21 — Prompt 61 : évolution 52, l'heure où les repas doivent être prêts, et un shift sans lot dans le Planning
 
 « Repas prêts combien de minutes avant le départ ? » va jusqu'à 12 heures,

@@ -3622,6 +3622,66 @@ et `tests/planning-shift-sans-lot-browser.cjs` (nouveaux, avec l'unité
 `tests/handling-24h.test.cjs`, l'échéance de l'escale courte d'EST (09:20 →
 09:15).
 
+### Deux restes : un seul onglet perdait ses réglages après une restauration ; le « ? » de « Fichiers » (version 1, évolution 53)
+
+Décidé par le chef de projet le 21 décembre (PROMPT 62). Aucun calcul ne
+change : le résultat du jour et la période des deux unités fictives restent
+ceux de la base, à l'octet. Le format de la sauvegarde ne change pas.
+
+**(a) Après une restauration, l'onglet qui l'a faite enregistre.** Le
+constat : dans un seul onglet, sur un profil neuf, environ une fois sur
+trois, le bandeau « Les données ont changé dans un autre onglet » s'affichait
+juste après « Restaurer un fichier », et le premier réglage n'était pas
+enregistré (« Repas prêts… » mis à 50 dans « Réglages › Horaires des
+vols » : `ory-horaires-vols-v1` absente, `ory-revision` immobile, 45 au
+rechargement).
+
+La cause : le navigateur envoie un événement `storage` à chaque autre
+document du même site, pour chaque écriture, quand le stockage la confirme.
+Le document rechargé par la restauration n'est pas celui qui a écrit : si la
+confirmation arrive après son ouverture, il reçoit l'événement des écritures
+de la restauration. Le garde des onglets le prenait pour l'écriture d'un
+autre onglet (`stockage.js`, `installer`, l'écouteur de `storage` :
+`if (concerne(e.key)) g.signaler();`) : le bandeau, puis plus aucune écriture
+permise, alors que la révision enregistrée était celle que le document avait
+lue.
+
+La correction : l'événement seul ne prouve plus rien ; il fait relire la
+révision enregistrée (`entendre`). Différente de celle que l'onglet a lue :
+le bandeau, comme avant. La même : rien. Une donnée changée ailleurs sans
+changement de révision (un autre onglet dont le stockage est plein) attend
+l'événement de la révision ; sans lui au bout d'une seconde
+(`ATTENTE_REVISION`), elle avertit seule, comme avant. Avec deux onglets, une
+restauration, une remise à zéro ou un réglage dans l'un montre toujours le
+bandeau dans l'autre (correction 14).
+
+« Remettre l'outil à zéro » recharge aussi la page après avoir tout effacé :
+même course, même correction. Aucun import de classeur ne recharge la page ;
+la page de secours rouvre l'outil après avoir tout écrit, couverte aussi. Le
+détail, et ce qui rend la course visible dans un test : `docs/BANC_ESSAI.md`,
+§ 11.
+
+**(b) Le « ? » de « Fichiers » tient en 150 mots.** Il en faisait 395.
+Il dit à quoi sert chacun des quatre boutons (« Tout sauvegarder »,
+« Exporter sans les vols », « Restaurer un fichier », « Remettre l'outil à
+zéro ») et les classeurs Excel, et garde l'avertissement : « Ce fichier
+contient le plan réel de l'unité : ne le publiez pas. » Son lien vers
+« Services et équipes » ne dit plus « L'unité › », une partie que le menu ne
+montre plus. Ce qu'il disait de plus (où vivent les données, la restauration
+et les autres onglets, le site et le fichier local, ce que le calcul ne sait
+pas faire et les six limites connues) est dans `docs/TRACER_L_UNITE.md`,
+section 9.
+
+Code : `stockage.js`, `index.html`. Contrôlé par
+`tests/restaurer-un-onglet-browser.cjs` (nouveau : vingt restaurations et
+quatre remises à zéro, chacune dans un profil vide, avec les événements du
+document d'avant rejoués dans le document rechargé ; la base échoue 15 fois
+sur 20 et 3 fois sur 4, la correction jamais), `tests/plusieurs-onglets.test.cjs`
+(quatre tests de plus), `tests/plusieurs-onglets-browser.cjs` (deux onglets,
+inchangé), `tests/dernieres-pages-charte-browser.cjs` (le « ? » en 150 mots),
+`tests/fichiers-page-browser.cjs` et `tests/menu-browser.cjs` (les limites ne
+sont plus dans la page).
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
