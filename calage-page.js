@@ -170,14 +170,39 @@
   function etatDuMois(m) {
     return partiesDeLEtatDuMois(m).map(p => p.texte).join(' · ');
   }
+  /** La date du jour, à l'heure du navigateur : « 2031-06-16 ». */
+  const jourDuJour = () => { const d = new Date(), deux = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate()); };
+  /** Un jour du mois, en mots : « 1er », « 12 ». */
+  const quantieme = d => { const n = +d.slice(8, 10); return n === 1 ? '1er' : String(n); };
+  /**
+   * Des jours d'un même mois (des dates, dans l'ordre), en mots (évolution 54 b) : « le 12 », « les 12 et 20 », « les 3,
+   * 12 et 20 » ; trois jours et plus qui se suivent font une plage : « du 1er au 3 et le 20 ».
+   */
+  function joursEnMots(dates) {
+    const n = dates.map(d => +d.slice(8, 10)), plages = [];
+    for (let i = 0; i < n.length; i++) {
+      const p = plages[plages.length - 1];
+      if (p && n[i] === p[1] + 1) p[1] = n[i]; else plages.push([n[i], n[i]]);
+    }
+    // Une plage de deux jours se dit jour par jour.
+    const morceaux = plages.flatMap(([a, b]) => (b - a >= 2 ? [[a, b]] : b > a ? [[a, a], [b, b]] : [[a, a]]));
+    const jour = x => quantieme(dates[n.indexOf(x)]);
+    const avecPlage = morceaux.some(([a, b]) => b > a);
+    const mots = morceaux.map(([a, b]) => (b > a ? 'du ' + jour(a) + ' au ' + jour(b) : (avecPlage ? 'le ' : '') + jour(a)));
+    const liste = mots.length > 1 ? mots.slice(0, -1).join(', ') + ' et ' + mots[mots.length - 1] : mots[0] || '';
+    return avecPlage ? liste : (mots.length > 1 ? 'les ' : 'le ') + liste;
+  }
   /**
    * L'état d'un mois, partie par partie, chacune avec son état (charte, règle 16 ; retouche 50b.1) : « complet » (ok),
    * « N cases écartées » (refaire, la couleur de « à refaire »), « vols sans heures » ou « heures sans vols » (info).
+   * Évolution 54 (b) : « N jours sans vols », « N jours sans heures » (refaire, comme les cases écartées).
    * @returns {{texte:string, etat:'ok'|'refaire'|'info'}[]}
    */
   function partiesDeLEtatDuMois(m) {
     const t = [];
     if (!m.vols) t.push({ texte: 'heures sans vols', etat: 'info' }); else if (!m.heures) t.push({ texte: 'vols sans heures', etat: 'info' });
+    if ((m.joursSansVols || []).length) t.push({ texte: pluriel(m.joursSansVols.length, 'jour sans vols', 'jours sans vols'), etat: 'refaire' });
+    if ((m.joursSansHeures || []).length) t.push({ texte: pluriel(m.joursSansHeures.length, 'jour sans heures', 'jours sans heures'), etat: 'refaire' });
     if (m.ecartees) t.push({ texte: m.ecartees + (m.ecartees > 1 ? ' cases écartées' : ' case écartée'), etat: 'refaire' });
     return t.length ? t : [{ texte: 'complet', etat: 'ok' }];
   }
@@ -250,6 +275,7 @@
    * Les points de « Contrôles » (évolution 32, seconde moitié), chacun avec le panneau de la page « Calage » qui le règle
    * (`lieu`, que `allerA` ouvre) :
    *   — à corriger : le calage utilisé est à refaire, avec ce qui a changé ;
+   *   — à corriger : un mois passé a des jours sans vols ou sans heures (évolution 54 b), un point par mois, avec ses dates ;
    *   — information : un mois passé a des cases écartées (combien, pourquoi) ;
    *   — information : des rôles du relevé ne sont dans aucun groupe ; un mois a ses vols sans ses heures, ou l'inverse.
    * Un mois incomplet ouvre « Ajouter des mois », où il se complète.
@@ -265,6 +291,16 @@
       out.push({ niveau: 'corriger', cle: 'calage-a-refaire', page: ici, lieu: 'calage:' + o.utilise.id,
         titre: 'Le calage utilisé, « ' + o.utilise.nom + ' », est à refaire',
         detail: majuscule(r.noms.join(', ')) + (r.parties.length ? ' ont changé' : '') + '.' });
+    for (const m of o.mois || []) {
+      const sv = m.joursSansVols || [], sh = m.joursSansHeures || [];
+      if (!sv.length && !sh.length) continue;
+      // Le titre nomme les dates ; `enComptes`, les mêmes jours comptés, quand les dates ne tiennent pas dans un constat.
+      const nom = majuscule(nomDuMois(m.mois));
+      out.push({ niveau: 'corriger', cle: 'mois-jours:' + m.mois, page: ici, lieu: 'mois:' + m.mois,
+        titre: nom + ' : ' + [sv.length ? 'sans vols ' + joursEnMots(sv) : '', sh.length ? 'sans heures ' + joursEnMots(sh) : ''].filter(Boolean).join(', '),
+        enComptes: nom + ' : ' + [sv.length ? pluriel(sv.length, 'jour sans vols', 'jours sans vols') : '', sh.length ? pluriel(sh.length, 'jour sans heures', 'jours sans heures') : ''].filter(Boolean).join(', '),
+        detail: 'Ajoutez-les au classeur, puis réimportez-le.' });
+    }
     for (const m of o.mois || []) {
       if (!m.ecartees) continue;
       // Pourquoi, raison par raison, dans l'ordre où elles viennent : « heures supp titulaires plus grandes… (2) ».
@@ -305,7 +341,7 @@
 
   const api = { MOIS, SEUILS, BASE_PROPOSEE, reglagesDe, pointsDeControle, nomDuMois, periodeEnMots, nomPropose, joursDesMois, moisApprisEnMots, blocsEnMots, resultatDuSeuil, seuilsDuVerdict,
     tientLesSeuils, raisonCourte, etatDuCalage, ecartMoyen, etatDuGroupe, effectifPrevu, groupesDuCalage, roleEnMots, jourEnMots, volsEnMots,
-    heuresEnMots, etatDuMois, partiesDeLEtatDuMois, refusDuNom, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
+    heuresEnMots, etatDuMois, partiesDeLEtatDuMois, joursEnMots, refusDuNom, apportsDuFichier, estUnExport, rolesDuReleve, couvreEnMots, prevuDuCalage, reelDesMois };
   if (NODE) { module.exports = api; return; }
 
   /* ==========================================================================
@@ -363,15 +399,20 @@
 
     /** Les calages gardés : l'entrée, ou l'erreur d'une entrée abîmée. */
     calages() { return CG().lire(this.st()); }
-    /** Les mois passés : l'entrée relue une fois tant que le stockage ne change pas (elle peut peser des Mo). */
+    /**
+     * Les mois passés : l'entrée relue une fois tant que le stockage ne change pas (elle peut peser des Mo). Évolution 54
+     * (b) : leur liste sait la date du jour (un mois en cours ne compte que ses jours déjà remplis) ; elle se refait quand
+     * la date change.
+     */
     mois() {
       let brut = null;
       try { brut = this.st().getItem(MA().CLE); } catch (e) { brut = null; }
-      const c = this.cacheMois;
+      const c = this.cacheMois, aujourdhui = jourDuJour();
       if (brut !== c.brut || (!c.entree && !c.erreur)) {
         const l = MA().lire(this.st());
-        Object.assign(c, { brut, entree: l.entree, erreur: l.erreur, signatures: new Map(), liste: l.entree ? MA().listerDe(l.entree) : [] });
+        Object.assign(c, { brut, entree: l.entree, erreur: l.erreur, signatures: new Map(), liste: [], aujourdhui: null });
       }
+      if (c.entree && c.aujourdhui !== aujourdhui) Object.assign(c, { aujourdhui, liste: MA().listerDe(c.entree, { aujourdhui }) });
       return c;
     }
     /** Les réglages du calage (« ory-calage-v1 ») : la correspondance, les décisions, les facteurs appliqués. Rien de réglé : la base proposée. */
@@ -886,11 +927,21 @@
         <p>Vols : ${m.vols ? esc(volsEnMots(m.vols)) + ', de « ' + esc(m.vols.fichier) + ' »' : 'aucun'}.</p>
         <p>Heures réelles : ${m.heures ? esc(heuresEnMots(m.heures)) + ', de « ' + esc(m.heures.fichier) + ' »' : 'aucune'}.</p>
         ${m.manque ? `<p class="ca-note">${esc(majuscule(m.manque))}.</p>` : ''}
+        ${this.htmlJoursManquants(m)}
         ${ec.length ? `<div class="ca-p-liste"><table class="ca-table ca-petite" data-ca-ecartees><caption>${pluriel(ec.length, 'case écartée', 'cases écartées')}</caption>
           <thead><tr><th scope="col">Jour</th><th scope="col">Secteur · rôle</th><th scope="col">Pourquoi</th></tr></thead>
           <tbody>${ec.map(x => `<tr><td>${esc(jourEnMots(x.date))}</td><td>${esc(roleEnMots(x.role))}</td><td>${esc(x.raison)}</td></tr>`).join('')}</tbody></table></div>
           <p class="ca-note">Corrigez le classeur et réimportez-le pour les garder.</p>` : ''}
         <div class="ca-actions ca-bas">${simple('Retirer ce mois', 'data-ca-retirer="' + p.mois + '"' + (this.verrouille() ? ' disabled' : ''))}</div></div>`;
+    }
+
+    /** Évolution 54 (b) : les jours sans vols et sans heures d'un mois, leurs dates, et quoi faire ; rien s'il n'en manque pas. */
+    htmlJoursManquants(m) {
+      const sv = m.joursSansVols || [], sh = m.joursSansHeures || [];
+      if (!sv.length && !sh.length) return '';
+      const ligne = (genre, jours, un, plusieurs) => (jours.length ? `<p data-ca-jours="${genre}"><b class="ca-etat refaire">${esc(pluriel(jours.length, un, plusieurs))}</b> : ${esc(joursEnMots(jours))}.</p>` : '');
+      return `<div class="ca-manquent">${ligne('vols', sv, 'jour sans vols', 'jours sans vols')}${ligne('heures', sh, 'jour sans heures', 'jours sans heures')}
+          <p class="ca-note">Ajoutez-les au classeur, puis réimportez-le.</p></div>`;
     }
 
     /* ---- les événements ------------------------------------------------------------------- */

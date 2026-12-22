@@ -197,6 +197,10 @@
     // ---- les points de la page « Calage » (calage-page.js) -------------------------------------------------------------------
     'calage-a-refaire': { fixe: p => court(p.titre, 'Le calage utilisé est à refaire.'),
       conseil: 'Ce qu’il utilise a changé depuis son calcul : son effectif prévu ne suit plus vos réglages. Refaites-le dans « Calage ».' },
+    // Évolution 54 (b) : un mois aux jours sans vols ou sans heures ; le constat nomme ses dates quand elles tiennent, sinon les compte.
+    'mois-jours': { objet: 'mois', un: (m, p) => court(p.titre, court(p.enComptes, m + ' a des jours sans vols ou sans heures.')),
+      compte: n => pl(n, 'mois a', 'mois ont') + ' des jours sans vols ou sans heures.',
+      conseil: 'Un jour sans vols vide aussi le travail des jours d’avant, qui préparent ses vols : le calage les compare à un travail trop petit. Un jour sans heures n’est pas comparé. Ajoutez ces jours au classeur, puis réimportez-le. Un jour vraiment sans activité est possible : le point reste, vérifiez-le.' },
     'mois-ecartees': { objet: 'mois', un: (m, p) => court(p.titre, m + ' a des cases écartées du relevé d’heures.'), compte: n => pl(n, 'mois a', 'mois ont') + ' des cases écartées du relevé d’heures.',
       conseil: 'Une case incohérente du relevé d’heures n’est pas comptée. Corrigez le classeur et réimportez-le pour la garder.' },
     'roles-libres': { fixe: p => String(p.titre || '').replace(/\.?$/, '.'),
