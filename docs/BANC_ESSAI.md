@@ -226,8 +226,10 @@ jour-là. La journée ne se refuse plus pour autant (correction du banc d'essai,
 trouvée en rejouant des journées réelles), dans la page comme dans l'outil :
 
 - **Bien écrite** — `compagnie/cabine` (BC, PC, YC, CREW, SPML), ou
-  `compagnie/@catégorie` d'une catégorie déclarée —, sans vol ce jour-là : elle
-  est **absente de la journée**. Elle est écartée des lots avant de jouer :
+  `compagnie/@catégorie` d'une catégorie déclarée, avec le nom de la compagnie
+  tel que la liste l'accepte : des espaces au milieu (« EST JET/YC »), aucun
+  autour (évolution 55 e : avant, un espace faisait refuser toute la journée) —,
+  sans vol ce jour-là : elle est **absente de la journée**. Elle est écartée des lots avant de jouer :
   l'équipe passe ce lot et fait les autres (un lot qui la mêle à d'autres
   commandes les fait sans elle). Une **information** le dit, équipe par équipe
   (`commande-absente`, non bloquante) ; une équipe dont aucune commande ne vole
@@ -242,7 +244,8 @@ trouvée en rejouant des journées réelles), dans la page comme dans l'outil :
   journée se calcule quand même : une journée refusée est perdue en entier pour
   le banc.
 - **Mal écrite** — une cabine qui n'existe pas (`NORD/CRWE`), une forme fausse
-  (`NORDCREW`, `nord/YC`, `NORD/YC/BC`), une catégorie non déclarée — : la
+  (`NORDCREW`, `nord/YC`, `NORD/YC/BC`, ` NORD/YC` avec un espace autour du nom),
+  une catégorie non déclarée — : la
   journée reste **refusée**, comme avant (`lot` : « compagnie × classe
   inconnue »).
 
@@ -263,6 +266,9 @@ garde son effectif saisi.
   de l'équipe sont faites ; une commande mal écrite est toujours refusée ; une
   compagnie jamais vue est signalée sans bloquer ; une commande ajoutée,
   l'armement, l'outil ;
+- `tests/compagnie-espace.test.cjs` (évolution 55 e) : « EST JET » sans vol,
+  un jour seul et dans une période, donne le même résultat qu'« EST », au nom
+  près ; une commande mal écrite (minuscules, espace autour) reste refusée ;
 - `tests/equipe-sans-vol.test.cjs` (correction 10) : 315 min par vol au
   barème et aucun vol ce jour-là, 0 personne, sa commande faite en temps nul et
   l'équipe en aval servie ; l'armement d'une compagnie qui ne vole pas ; sans
