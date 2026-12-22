@@ -2994,6 +2994,25 @@ function majGoulotInfo() {
   // « À regarder » ne s'affiche que s'il a quelque chose à dire (évolution 15 c).
   const panneau=el.closest('.panneau');if(panneau)panneau.hidden=!html;
   document.body.classList.toggle('journee-vide',!lots.length);
+  majChiffresVide();
+}
+
+/* Évolution 55 (e) : la carte de la Synthèse sans journée (index.html, `.chiffres-vide`). Le calcul s'est arrêté sur un
+ * point bloquant alors que l'unité a des équipes : elle ne dit plus qu'aucune équipe ne prépare de commande, elle dit que
+ * le calcul s'est arrêté, et mène à « Contrôles ». Sinon, ses mots d'avant. */
+const CHIFFRES_ARRET='<b>Rien à compter : le calcul est arrêté</b><p>Un point bloquant l’arrête : « Contrôles » dit lequel, et où le régler.</p>'
+  +'<button class="btn" data-page="mu-pas">Voir les contrôles →</button>';
+/** Le calcul s'est arrêté (un point bloquant), et l'unité a des équipes. */
+function calculArrete(){const at=Sim.ateliers,r=at&&at.resultat;return !!(r&&r.ok===false&&((at.state&&at.state.ateliers)||[]).length);}
+function majChiffresVide(){
+  const c=document.querySelector('#journee-chiffres .chiffres-vide');if(!c)return;
+  const arret=calculArrete();
+  if(c.dataset.arret===String(arret))return;
+  if(c._avant==null)c._avant=c.innerHTML;
+  c.dataset.arret=String(arret);
+  c.innerHTML=arret?(window.OrlyIcones?OrlyIcones.ico('alerte'):'')+CHIFFRES_ARRET:c._avant;
+  // Gardée avant que l'ouverture ne dessine ses icônes, la carte d'avant reprend la sienne.
+  if(!arret&&window.OrlyIcones)c.querySelectorAll('[data-ico]').forEach(e=>{if(!e.firstChild)e.innerHTML=OrlyIcones.ico(e.dataset.ico);});
 }
 
 /* ==========================================================================
@@ -3494,7 +3513,7 @@ function initVueSimulation() {
         // L'import qui rattache (évolution 26 e) : le bandeau compte les compagnies hors de la liste (les points de « Contrôles »).
         ...(ra && ra.nonRattaches.length ? { horsListe: ra.nonRattaches.length } : {}),
         // L'ordre des services, tiré de tous les chemins (correction 17 b) : le même que le planning et la page Période.
-        ordre: window.OrlyPlanningVue ? OrlyPlanningVue.ordreDesServices(j.r, (j.args || {}).parcours) : [] } : null);
+        ordre: window.OrlyPlanningVue ? OrlyPlanningVue.ordreDesServices(j.r, (j.args || {}).parcours) : [] } : calculArrete() ? { arret: true } : null);
     };
     Sim.vue.rendreBilan();
   } else if (window.OrlyResultatsVue) {

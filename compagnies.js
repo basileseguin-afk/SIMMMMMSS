@@ -67,8 +67,9 @@
 
   /** Le plus de compagnies qu'une liste garde. */
   const MAX_COMPAGNIES = 500;
-  /** Un nom de compagnie s'écrit comme partout ailleurs : sans espaces autour, en majuscules, 40 caractères au plus. */
-  const normaliser = c => String(c ?? '').trim().toUpperCase().slice(0, 40);
+  /** Un nom de compagnie s'écrit comme partout ailleurs : sans espaces autour, en majuscules, 40 caractères au plus.
+   *  Évolution 55 (e) : sans espace autour après la coupe aussi (un 40e caractère blanc ne reste pas au bout). */
+  const normaliser = c => String(c ?? '').trim().toUpperCase().slice(0, 40).trim();
 
   /**
    * La liste lue et mise au propre, ou `null` quand l'unité n'en a pas (une unité d'avant). Une liste vide est une liste.

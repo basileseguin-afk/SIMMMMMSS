@@ -860,7 +860,9 @@
     rangerLeCalage(box);
     if (s.observateur) { s.observateur.disconnect(); s.observateur = null; }
     s.rep = rep; s.o = o;
-    if (!rep) { box.innerHTML = '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
+    // Évolution 55 (e) : le calcul s'est arrêté alors que l'unité a des équipes (`o.arret`) : la carte de la page le dit
+    // (sim.js, `majChiffresVide`), cette ligne ne dit plus qu'aucune équipe ne prépare de commande.
+    if (!rep) { box.innerHTML = o && o.arret ? '' : '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
     const k = o.resultat && o.resultat.indicateurs;
     box.innerHTML = probleme(k, o.horsListe)
       + '<div class="sy-page"><div class="sy-principal">' + blocDesChiffres(rep, o.resultat)
