@@ -3682,6 +3682,95 @@ inchangé), `tests/dernieres-pages-charte-browser.cjs` (le « ? » en 150 mots),
 `tests/fichiers-page-browser.cjs` et `tests/menu-browser.cjs` (les limites ne
 sont plus dans la page).
 
+### Cinq défauts trompeurs (version 1, évolution 54)
+
+Décidé par le chef de projet le 22 décembre (PROMPT 63), après un audit. Aucun
+calcul ne change : le résultat du jour et la période des deux unités fictives
+restent ceux de la base, à l'octet. Le format de la sauvegarde ne change pas ;
+le bilan de la période gagne une clé, `commandesJamaisFinies`, seulement
+quand il y a une commande jamais finie.
+
+**(a) La molette ne change plus un nombre.** Dans Chrome, un champ numérique
+qui avait le clavier tournait d'un cran à chaque cran de molette ou de pavé
+tactile, le pointeur dessus, et la page ne défilait pas. Une seule règle, à un
+seul endroit (`molette.js`, chargé juste après `champs.js`), vaut pour tous les
+champs numériques de la version 1, ceux que les pages dessinent plus tard
+compris : le temps d'un événement de la molette, le champ passe en lecture
+seule, Chrome laisse défiler la page ; il revient à la saisie à l'image
+suivante, et ce qui est tapé reste. Les flèches du clavier et du champ
+marchent comme avant. Contrôlé par `tests/molette.test.cjs` et
+`tests/molette-browser.cjs`.
+
+**(b) Un mois passé dit les jours qui lui manquent.** Un mois du calage qui a
+ses vols et ses heures pouvait manquer de jours sans que rien ne le dise ; un
+jour sans vols vide pourtant aussi le travail des jours d'avant. La liste des
+mois (`mois-appris.js`) dit chaque jour du calendrier sans aucun vol et sans
+aucune heure ; un mois en cours (celui de la date du jour, ou plus tard) ne
+compte que jusqu'à son dernier jour de vols ou d'heures. « Calage » le dit
+(« 1 jour sans vols · 1 jour sans heures », à la couleur des cases écartées),
+son panneau donne les dates, et « Contrôles » en fait un point « À corriger »
+par mois, qui mène au panneau. Contrôlé par `tests/mois-appris.test.cjs`,
+`tests/calage-page.test.cjs`, `tests/controles-constats.test.cjs` et
+`tests/calage-jours-manquants-browser.cjs`.
+
+**(c) Une commande jamais finie se voit.** Une commande qu'une équipe ne finit
+pas de la journée (son poste, son matériel, ou inachevée) se comptait avec les
+retards. Le calcul la dit à part (`moteur/reponses.js`, `jamaisFinies` : un
+point par équipe, ses commandes, ses vols, les équipes d'après qui
+l'attendent), et la période la garde par service et au total. « Période » la
+dit dans son quatrième chiffre (« 5 en retard », « 3 jamais finies, sur
+2 jours »), sans cinquième chiffre, et marque ses jours d'un losange vide, à
+la couleur du retard, sur la courbe, dans le calendrier, « Jour par jour » et
+« Par service ». La Synthèse sépare, dans « Vols chargés à l'heure », « N en
+retard » et « N jamais chargés », à la couleur du pire des deux. « Contrôles »
+en fait un point « À corriger » qui nomme l'équipe et la commande ; son bouton
+ouvre la fiche de l'équipe ; son conseil dit quoi faire (plus de monde, une
+autre équipe, ou un débit à vérifier) ; une équipe d'après qui attend la même
+commande est citée dans ce point, sans le sien. Un mot pour une chose :
+« jamais finie », « jamais chargé », « jamais prêt », partout. Contrôlé par
+`tests/jamais-finies.test.cjs` et `tests/jamais-finies-browser.cjs`.
+
+**(d) Les heures sup sont « indicatives ».** Partout où un total d'heures sup
+est un chiffre principal (la Synthèse, « Période », « Comparer »), le mot
+« indicatif » se lit à côté, dans l'encre secondaire, jamais dans une couleur
+d'état ; leur « ? » dit : « Les heures sup sont indicatives : elles montrent
+une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni
+les imprévus. » Contrôlé par `tests/heures-sup-indicatives.test.cjs` et
+`tests/heures-sup-indicatives-browser.cjs`.
+
+**(e) Un robot dit ce que règle son débit, et ce que règlent ses temps.** Dans
+le moteur, la durée de la ligne vaut plateaux ÷ débit ; les temps par vol du
+service ne servent qu'au nombre de personnes, entre le minimum et les postes
+de travail. L'onglet « Temps par vol » d'un service où ne travaillent que des
+robots le dit (`robot-temps.js`) : une rangée par commande de ses robots (par
+commande et par robot, avec le nom de l'équipe, s'il en a plusieurs), cinq
+colonnes sous deux titres, « La ligne : combien de temps » (colonnes 2 à 4)
+et « Autour : combien de personnes » (colonne 5) :
+
+| Commande | Plateaux par vol | Débit, plateaux / h | Durée d'un vol | Temps par vol des personnes, en heures |
+|---|---|---|---|---|
+| NORD · Économie | 240 | *300* | 48 min | 2 |
+| EST · Économie | 180 | *300* | 36 min | (le même champ) |
+
+Au-dessus : « Le débit donne la durée de la ligne ; le temps par vol des
+personnes donne leur nombre. » (décision du chef de projet, le 22 décembre).
+« Plateaux par vol » et « Durée d'un vol » sont calculés, la moyenne des vols
+de la journée chargée, « — » sans vol : une exception voulue à l'évolution
+22 b. « Débit » écrit la même clé que la fiche du robot (`debits`) ; vide, il
+reprend le débit du robot, en italique. Le temps écrit les temps par vol du
+service, comme avant : « Une valeur par classe » (un seul champ couvre les
+commandes de la classe) et la rangée « Autres compagnies » restent, pour lui
+seul. Sous le tableau : « Débit vide : celui du robot (300). Personnes : de 3
+à 5, réglé dans la fiche du robot → ». La fiche d'une commande et le récap
+des temps disent la même chose avec les mêmes mots, pour un robot seulement :
+« Débit, plateaux / h » et « le débit donne la durée de la ligne » à côté de
+son débit, « Temps par vol des personnes, en heures » et « le temps par vol
+des personnes donne leur nombre » à côté de son temps ; ailleurs, « temps par
+vol » ne change pas. Un service qui mêle robots et équipes manuelles garde
+l'onglet d'avant : ses temps par vol y sont aussi les heures de ses équipes.
+Contrôlé par `tests/robot-temps.test.cjs` et `tests/robot-temps-browser.cjs`,
+sur l'unité fictive de `tests/robot-temps-fictif.cjs`.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |
