@@ -113,8 +113,13 @@ async function essayer(page, nom, sel, { taper = null, defait } = {}) {
   const v1 = await champ(page, sel);
   assert.notEqual(v1.valeur, v0.valeur, nom + ' : ↑ change la valeur');
   await page.keyboard.press('ArrowDown');
+  // Une saisie d'une équipe s'applique un instant après son « change », puis la fiche se redessine (ateliers.js) : sur une
+  // machine chargée, le dessin de la saisie d'avant peut passer entre la flèche et la lecture. On lit la valeur posée.
+  const posee = (v, egale) => page.waitForFunction(([s, x, e]) => { const el = document.querySelector(s); return !!el && (el.value === x) === e; },
+    [sel, v, egale], { timeout: 5000 }).catch(() => {});
+  await posee(v0.valeur, true);
   assert.equal((await champ(page, sel)).valeur, v0.valeur, nom + ' : ↓ la ramène');
-  await page.keyboard.press('ArrowUp'); await attendre(page, 150);
+  await page.keyboard.press('ArrowUp'); await attendre(page, 150); await posee(v0.valeur, false);
   const v2 = await champ(page, sel);
   await page.keyboard.press('Tab'); await attendre(page, 700);
   assert.notEqual(donnees((await etat(page)).garde), donnees(garde.garde), nom + ' : la valeur des flèches s’enregistre (' + JSON.stringify([v0, v1, v2]) + ')');

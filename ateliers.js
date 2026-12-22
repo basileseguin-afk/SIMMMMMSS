@@ -1784,9 +1784,12 @@
         setTimeout(() => this.appliquerMateriel(champ, v, data), 0);
         return;
       }
-      const a = this.state.ateliers.find(x => x.id === id); if (!a) return;
+      if (!this.state.ateliers.some(x => x.id === id)) return;
       const v = el.value;
-      setTimeout(() => this.appliquerSaisie(champ, a, el, v), 0);
+      // L'équipe se cherche quand la saisie s'applique, pas avant (PROMPT 64) : chaque changement remplace l'état des
+      // équipes (`valider`) ; une seconde saisie arrivée avant que la première ne soit appliquée changeait l'équipe de
+      // l'état d'avant, et se perdait sans rien dire.
+      setTimeout(() => { const a = this.state.ateliers.find(x => x.id === id); if (a) this.appliquerSaisie(champ, a, el, v); }, 0);
     }
 
     appliquerMateriel(champ, v, data) {

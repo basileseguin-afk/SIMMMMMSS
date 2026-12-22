@@ -64,6 +64,15 @@ pas. `v2/` et les jumeaux ne changent pas.
   (j) ; le niveau de l'évolution 54 c remplacé), `docs/CAHIER_DES_CHARGES.md`
   (évolution 55), `docs/BANC_ESSAI.md` (« Une commande qui ne vole pas ce
   jour-là »), `README.md` (les tests).
+- **Trouvé par la batterie : deux saisies rapides d'un même champ ne se
+  perdent plus** (`ateliers.js`) : une saisie d'une équipe s'applique un
+  instant après son « change », et chaque changement remplace l'état des
+  équipes ; une seconde saisie arrivée avant que la première ne soit
+  appliquée changeait l'état d'avant et se perdait. L'équipe se cherche
+  maintenant quand la saisie s'applique. Un défaut d'avant : la base
+  échouait autant, sur une machine chargée. Tests : `saisies-rapides-browser`
+  (nouveau) ; `molette-browser` lit la valeur posée au lieu de la valeur à
+  l'instant de la flèche.
 
 ---
 
