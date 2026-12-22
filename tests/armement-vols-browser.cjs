@@ -19,7 +19,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    await page.goto(pathToFileURL(path.resolve(__dirname,fichier)).href);await attendre();
    await page.evaluate(()=>localStorage.clear());await page.reload();await attendre();
    // Un handling, et un armement qu'un ancien réglage disait constant (service et équipe).
-   await page.evaluate(()=>Sim.ateliers.changer(()=>{const s=Sim.ateliers.state;
+   // Une sauvegarde d'avant (évolution 55 a) : sans marque de mise à niveau, elle est mise à niveau au chargement.
+   await page.evaluate(()=>Sim.ateliers.changer(()=>{const s=Sim.ateliers.state;delete s.migrations;
      s.ateliers.push({id:'h',nom:'Quais',service:'quais',type:'handling',debut:'04:00',jour:0,personnes:2,pauses:[],lots:[],regime:{actif:true},durees:{'*':20}},
        {id:'ar',nom:'Armement matin',service:'armement',type:'manuel',debut:'04:00',jour:0,personnes:2,effectif:'fixe',pauses:[],lots:[['AF/YC'],['TX/YC']],regime:{actif:true}});},''));
    await page.reload();await attendre();

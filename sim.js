@@ -5347,9 +5347,14 @@ function renderFlights() {
  * Montage sur le chemin de TX, CRL et FBU Économie. Fait une fois : l'état
  * des cases le retient (« robot-eco »), et « Annuler » le défait. */
 const ROBOT_ECO=['TX/YC','CRL/YC','FBU/YC'];
+/* Évolution 55 (a) : une unité ouverte depuis le 02/10 porte « sans-qr-dl » — la page le marque à la première ouverture
+ * de toute unité, et elle savait déjà faire le Robot, l'armement et « le handling seul ». Une unité créée depuis (une unité
+ * neuve, ou sa sauvegarde) n'a donc rien d'ancien à reprendre : ces mises à niveau-là ne valent que pour une sauvegarde
+ * d'avant, à sa première ouverture, avant « sans-qr-dl ». Une unité neuve naît avec toutes (ateliers.js, MISES_A_NIVEAU). */
+const ouverteDepuisLe0210=at=>(at.state.migrations||[]).includes('sans-qr-dl');
 function migrerRobot(){
   const at=Sim.ateliers;if(!at||!Sim.editor)return;
-  if((at.state.migrations||[]).includes('robot-eco'))return;
+  if((at.state.migrations||[]).includes('robot-eco')||ouverteDepuisLe0210(at))return;
   const presentes=ROBOT_ECO.filter(c=>at.classes.some(k=>k.id===c));
   // Seulement une organisation décrite : l'une de ces commandes a déjà son
   // chemin, par le Montage. Sinon (première visite, chiffres d'exemple), rien.
@@ -5428,6 +5433,8 @@ function migrerSansQrDl(){
  * dans chaque chemin ; CF départ food redevient un service avec ses équipes. */
 function migrerCfDepart(){
   const at=Sim.ateliers;if(!at)return;
+  // Une unité neuve (évolution 55 a) : née avec « cf-depart », elle n'a pas de handling d'avant à séparer.
+  if((at.state.migrations||[]).includes('cf-depart'))return;
   const zone=(Sim.editor&&Sim.editor.state.zones||[]).find(z=>z.id==='handling');
   if(!zone||/handling|chargement/i.test(zone.nom||''))return;      // la zone EST le handling : rien à séparer
   if(!at.state.ateliers.some(a=>a.service==='handling'&&a.type==='handling'))return;
@@ -5442,6 +5449,8 @@ function migrerArmement(){
   const at=Sim.ateliers;if(!at)return;
   const faites=at.state.migrations||[];
   if(faites.includes('armement-handling')&&faites.includes('handling-seul'))return;
+  // Évolution 55 (a) : une unité créée ou ouverte depuis le 02/10 n'a pas d'armement d'avant à intégrer.
+  if(ouverteDepuisLe0210(at))return;
   const handlings=[...new Set(at.state.ateliers.filter(a=>a.type==='handling').map(a=>a.service))];
   if(!handlings.length)return;                       // rien à quoi le relier : on attend un handling
   const armements=servicesDisponibles().filter(s=>/armement/i.test(s.nom)&&!handlings.includes(s.id));

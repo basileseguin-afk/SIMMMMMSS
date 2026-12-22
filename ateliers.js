@@ -624,9 +624,16 @@
   /** 420 → « 7 h », 60 → « 1 h », 15 → « 15 min », 495 → « 8 h 15 ». */
   const dureeLue = m => { m = Math.round(m || 0); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
 
+  /**
+   * Les mises à niveau des sauvegardes d'avant que la page fait à l'ouverture (sim.js : `migrerRobot`, `migrerArmement`,
+   * `migrerSansQrDl`, `migrerCfDepart`). Évolution 55 (a) : une unité neuve — premier lancement, ou remise à zéro — naît
+   * avec elles toutes déjà faites ; elle n'a rien d'ancien à reprendre. « cf-depart » n'est écrit que là : une
+   * sauvegarde d'avant ne le porte jamais, sa mise à niveau se décide comme avant, sur son plan et ses équipes.
+   */
+  const MISES_A_NIVEAU = Object.freeze(['robot-eco', 'armement-handling', 'handling-seul', 'sans-qr-dl', 'cf-depart']);
   const vide = () => ({ schema: 'ory-ateliers', version: 1, ateliers: [], exclues: [], ajoutees: [],
     materiel: { actif: false, unites: P.UNITES_DEFAUT, stockInitial: 0, delaiRetour: 30 },
-    ...PC.parcoursTypes() });
+    ...PC.parcoursTypes(), migrations: [...MISES_A_NIVEAU] });
 
   /* ======================================================================
    *  Le panneau
@@ -3420,7 +3427,7 @@
     }
   }
 
-  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling };
+  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling, MISES_A_NIVEAU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyAteliers = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
