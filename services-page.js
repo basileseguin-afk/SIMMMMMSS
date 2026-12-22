@@ -31,6 +31,8 @@
 (function (root) {
   'use strict';
 
+  /** Évolution 55 (g) : à côté du choix « constant », ce qu'il ne fait pas (fiche-equipe.js dit le même). */
+  const SANS_TEMPS = ' <small class="se-sans-temps">aucun temps compté</small>';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const pl = (n, mot, pluriel) => n + ' ' + (n > 1 ? (pluriel || mot + 's') : mot);
@@ -770,8 +772,9 @@
       const calcul = parCie ? 'le nombre de personnes de chaque équipe se calcule : heures par vol × vols de chaque compagnie ÷ heures de son poste. Plus une compagnie a de vols, plus il faut de monde.'
         : nature === 'lavage' ? 'les équipes hors tunnel se calculent : heures par vol × vols qui reviennent de chaque compagnie ÷ heures de leur poste. Les tunnels gardent leur effectif.'
           : 'le nombre de personnes de chaque équipe se calcule : heures par vol × vols de chaque compagnie ÷ heures de son poste. Un robot garde le sien.';
+      // Évolution 55 (g) : « Constant » ne compte aucun temps ; l'aide nomme l'autre choix pour essayer un nombre de personnes.
       const dits = [['Calculé', calcul]]
-        .concat(parCie ? [] : [['Constant', 'ses équipes gardent le nombre de personnes saisi, quel que soit le nombre de vols.']])
+        .concat(parCie ? [] : [['Constant', 'ses équipes gardent le nombre de personnes saisi, quel que soit le nombre de vols ; aucun temps par vol n’est compté. Pour essayer un nombre de personnes avec les temps par vol : « Imposé (essai) ».']])
         .concat([['Imposé (essai)', 'les heures par vol s’appliquent, mais à l’effectif saisi, sans le calculer : « et avec 2 personnes, ça tient ? »']]);
       // Évolution 49 (c) : ce que règle la ligne, en une phrase ; puis chaque choix.
       aide.push({ titre: 'Effectif de ses équipes', html: 'Le service choisit pour toutes ses équipes comment se compte leur nombre de personnes'
@@ -781,7 +784,7 @@
         : [['calcule', 'calculé, d’après ses temps par vol et les vols'], ['fixe', 'constant : le nombre de personnes saisi'], ['impose', 'imposé (essai)']];
       const v = !parCie && this.at.effectifConstant(s.id) ? 'fixe' : this.at.effectifImpose(s.id) ? 'impose' : 'calcule';
       return `<p class="se-effectif"><label>Effectif de ses équipes <select data-se-effectif="${esc(s.id)}">${options.map(([k, t]) =>
-        `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label></p>`;
+        `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>${v === 'fixe' ? SANS_TEMPS : ''}</p>`;
     }
 
     /** Régler l'effectif de ses équipes depuis sa liste de choix : un seul réglage, qui se défait d'un « Annuler ». */
@@ -933,7 +936,9 @@
       const aide = [];
       // Évolution 49 (a) : la présence, les pauses, l'ordre des lots ne se montrent qu'en exception (fiche-equipe.js).
       if (a) this.visiteDe('equipe:' + a.id);
-      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visite.ouverts, aide });
+      // Évolution 55 (g) : une équipe à effectif constant (le sien, ou celui de son service) ne compte aucun temps.
+      const constant = !!a && (a.type === 'manuel' || a.type === 'appui') && !this.at.dependDesVols(a);
+      if (a && root.OrlyFicheEquipe) root.OrlyFicheEquipe.poser(bloc, a, { ouverts: this.visite.ouverts, aide, constant });
       // Évolution 50 : la fiche d'un handling, en trois onglets (fiche-handling.js) ; l'onglet choisi vaut pour la visite.
       if (a && a.type === 'handling' && root.OrlyFicheHandling) root.OrlyFicheHandling.poser(bloc, a, { onglet: this.visite.onglet, vue: this.visite.vue, aide, generale: this.presenceGenerale() });
       this.ficheEquipeAuBudget(bloc, a, aide, s);

@@ -184,6 +184,8 @@ body[data-sous="mu-services"] #view-ateliers{padding-bottom:12px}
 .se-effectif{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--ds-bordure)}
 .se-effectif label{display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;min-width:0;font-weight:var(--ds-g-moyen)}
 .se-effectif label{white-space:nowrap}
+/* Évolution 55 (g) : à côté du choix « constant », ce qu'il ne fait pas. */
+.se-sans-temps{color:var(--ds-texte-2);font-size:var(--ds-t-12);font-weight:var(--ds-g-normal,400);white-space:nowrap}
 .se-effectif select{flex:0 1 auto;width:auto;min-width:0;max-width:340px}
 .fa-vers{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0}
 span.fa-vers{display:inline-flex;margin:0 0 0 8px}

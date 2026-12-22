@@ -198,6 +198,9 @@
   /** L'occupation, sa barre de 0 à 100 %. */
   function caseOccupation(l, ton) {
     if (!fini(l.occupation)) return '<td class="num sy-vide">—</td>';
+    // Évolution 55 (g) : un service dont aucune équipe ne compte de temps (effectif constant) n'a pas d'occupation à
+    // dire : « — », pas « 0 % ». L'affichage seulement : les indicateurs ne changent pas.
+    if (l.nonMesure && !(l.occupation > EPS)) return '<td class="num sy-vide" title="Aucun temps compté pour ses équipes : leur effectif est constant.">—</td>';
     const pc = Math.round(l.occupation * 100);
     return '<td class="num sy-occ"' + marque(ton, '<span class="sy-v">' + pc + ' %</span><span class="sy-occ-barre" aria-hidden="true"><i style="width:'
       + Math.min(100, pc) + '%"></i></span>') + '</td>';

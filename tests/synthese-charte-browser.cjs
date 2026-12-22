@@ -71,7 +71,10 @@ async function verifierUnite(page, unite) {
   assert.deepEqual(rangs.map(r => r.service + '|' + r.jour), base.lignes.map(l => l.service + '|' + l.jour), 'les mêmes rangées, dans le même ordre' + U);
   rangs.forEach((r, i) => {
     const g = base.lignes[i].gardees;
-    assert.deepEqual(r.cases, [base.lignes[i].nom, g.besoin, g.presents, g.ecart, g.matin, g.apresMidi, g.occupation, g.fin], r.service + ' : les cases d’avant' + U);
+    // Évolution 55 (g) : un service à effectif constant (« non mesuré ») ne compte aucun temps : son occupation se lit « — »,
+    // plus « 0 % ».
+    const occupation = g.besoin === 'non mesuré' && g.occupation === '0 %' ? '—' : g.occupation;
+    assert.deepEqual(r.cases, [base.lignes[i].nom, g.besoin, g.presents, g.ecart, g.matin, g.apresMidi, occupation, g.fin], r.service + ' : les cases d’avant' + U);
   });
   // 4. Chaque service : son panneau dit ce que la page montrait à la base.
   for (const l of base.lignes) {
