@@ -96,7 +96,7 @@ const UNITE=({sud,cies,faute})=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.
   assert.match(await page.locator(`${C} .ct-niveau.bloquant h3`).innerText(),/^Bloquant\s*1$/i);
   assert.match(await page.locator(`${C} .ct-niveau.corriger h3`).innerText(),new RegExp('^À corriger\\s*'+pC+'$','i'));
   assert.match(await page.locator(`${C} .ct-niveau.information h3`).innerText(),new RegExp('^Information\\s*'+pI+'$','i'));
-  assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-dit`).innerText(),/^Le calcul ne se fait pas, ou une commande n’est préparée par personne\.$/);
+  assert.match(await page.locator(`${C} .ct-niveau.bloquant .ct-dit`).innerText(),/^Le calcul ne se fait pas, ou une commande n’est préparée par personne, ou n’est jamais finie\.$/);
   assert.match(await page.locator(`${C} .ct-niveau.corriger .ct-dit`).innerText(),/^Le calcul se fait, mais il est faux pour une part\.$/);
   // Les mêmes avis, au même niveau : colonne par colonne, le constat de chaque point, dans l'ordre (évolution 43 b ; avant :
   // les titres du registre, un par avis).

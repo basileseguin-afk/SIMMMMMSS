@@ -292,11 +292,16 @@
       g.appendChild(t);
       if (dit) aide.push({ titre: 'Personnes calculées', html: esc('Calculé ' + dit.textContent.trim().replace(/^calculé\s*·?\s*/, '') + '.') });
     }
+    // Évolution 55 (g) : constante (son choix, ou celui de son service), elle ne compte aucun temps : la ligne le dit, à
+    // côté de son nombre ; l'aide nomme l'autre choix, l'effectif imposé, pour essayer un nombre de personnes.
+    if (o.constant) g.insertAdjacentHTML('beforeend', '<small class="se-sans-temps">aucun temps compté</small>');
     avant.before(g);
     if (eff.label !== eff.el) eff.label.remove();
     avant.remove();
     aide.push({ titre: 'Personnes', html: 'Le service choisit pour ses équipes comment se compte leur nombre de personnes ; '
-      + 'cette équipe peut faire autrement : sa liste, à côté de son nombre.' });
+      + 'cette équipe peut faire autrement : sa liste, à côté de son nombre.'
+      + (o.constant ? ' Constante, elle garde le nombre saisi et ne compte aucun temps par vol. Pour essayer un nombre de personnes'
+        + ' avec les temps par vol, choisissez « Dépend des vols, effectif imposé (essai) ».' : '') });
     return true;
   }
 

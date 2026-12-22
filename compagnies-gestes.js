@@ -189,10 +189,23 @@
   /**
    * Les classes retirées et ajoutées d'avant, alignées sur la liste (celles que le calcul lit) : le code d'avant, qui ne
    * lit pas la liste, lit alors les mêmes commandes. Sans liste, l'état lui-même.
+   * Évolution 55 (f) : avec l'état d'avant le geste (`avant`, qui a sa liste), les classes retirées ne sont plus que celles
+   * que l'utilisateur a retirées : les retirées d'avant qui restent hors de la liste, et les classes du programme que ce
+   * geste ôte de la liste. Une classe du programme que sa compagnie n'a jamais cochée n'y entre plus : elle n'est pas
+   * retirée, « Contrôles » dit ses repas (`classesNonCochees`). Le calcul n'en dépend pas (`etatEffectif` la retire).
    */
-  function aligner(etat, idsProgramme) {
+  function aligner(etat, idsProgramme, avant) {
     const eff = CO().etatEffectif(etat, idsProgramme);
-    return eff === etat ? etat : { ...etat, exclues: eff.exclues.slice(), ajoutees: eff.ajoutees.map(c => ({ ...c })) };
+    if (eff === etat) return etat;
+    return { ...etat, exclues: avant && Array.isArray(avant.compagnies) ? retireesParLUtilisateur(etat, idsProgramme, avant) : eff.exclues.slice(),
+      ajoutees: eff.ajoutees.map(c => ({ ...c })) };
+  }
+  /** Les classes que l'utilisateur a retirées après un geste (voir `aligner`). */
+  function retireesParLUtilisateur(etat, idsProgramme, avant) {
+    const L = CO().idsDeLaListe(etat.compagnies), avantL = CO().idsDeLaListe(avant.compagnies);
+    const exclues = (Array.isArray(etat.exclues) ? etat.exclues : []).map(String).filter(x => !L.has(x)), deja = new Set(exclues);
+    for (const x of [...new Set(idsProgramme || [])].map(String).sort()) if (!L.has(x) && avantL.has(x) && !deja.has(x)) exclues.push(x);
+    return [...new Set(exclues)];
   }
 
   /**

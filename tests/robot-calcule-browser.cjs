@@ -37,6 +37,9 @@ const VolsExemple=require('./vols-exemple.cjs');
     await page.waitForFunction(c=>!!OrlyParcours.cheminDe(Sim.ateliers.state,c),c);
     await nav.enregistre(page,'ory-ateliers-v1',(v,c)=>!!(v.parcoursClasse&&v.parcoursClasse[c]),c);
   }
+  // Une sauvegarde d'avant (évolution 55 a) : sans marque de mise à niveau ; une unité neuve naît avec le Robot déjà fait.
+  await page.evaluate(()=>Sim.ateliers.changer(()=>{delete Sim.ateliers.state.migrations;},''));
+  await nav.enregistre(page,'ory-ateliers-v1',v=>!v.migrations);
   await nav.recharger(page);
   // Au redémarrage, le site pose le Robot (une organisation décrite) : on l'attend.
   await page.waitForFunction(()=>{const z=Sim.editor.state.zones.find(z=>/^robot$/i.test(z.nom));return !!z&&Sim.ateliers.state.ateliers.some(a=>a.service===z.id);},null,{timeout:60000});

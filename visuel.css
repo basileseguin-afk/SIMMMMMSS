@@ -487,6 +487,8 @@ button.se-afaire-nom,.pg-replier{padding-block:2px;margin-block:-1px}
    sur toute la largeur (un lien, comme « Voir « Contrôles » » de l'import). */
 .notif:has(>.notif-aller[data-cf-pareil]){flex-wrap:wrap}
 .notif-aller[data-cf-pareil]{order:1;flex:1 1 100%;min-width:0;margin:0 0 2px -8px;padding:2px 8px;text-align:left;white-space:normal}
+/* Évolution 55 (j) : les refus restent, à part, sous les autres notifications (refus.js). */
+.notifs-pile:not(:empty)+.notifs-refus:not(:empty){margin-top:var(--ds-e-2)}
 
 /* ---- Prompt 45b : le « ? » d'une page, son panneau à côté ; les deux vues de « Détails › Commandes » --------------- */
 .page-aide-btn{min-width:32px;justify-content:center;font-weight:var(--ds-g-fort)}

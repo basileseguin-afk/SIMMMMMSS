@@ -621,12 +621,23 @@
       .map(([k, x]) => [k, [...new Set(x.filter(v => typeof v === 'string' && v && v.length <= 160))].slice(0, 300)]));
   }
 
+  /** Un objet écrit clés triées : deux états égaux à l'ordre des clés près s'écrivent pareil (évolution 55 b). */
+  const canonique = x => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v));
+
   /** 420 → « 7 h », 60 → « 1 h », 15 → « 15 min », 495 → « 8 h 15 ». */
   const dureeLue = m => { m = Math.round(m || 0); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
 
+  /**
+   * Les mises à niveau des sauvegardes d'avant que la page fait à l'ouverture (sim.js : `migrerRobot`, `migrerArmement`,
+   * `migrerSansQrDl`, `migrerCfDepart`). Évolution 55 (a) : une unité neuve — premier lancement, ou remise à zéro — naît
+   * avec elles toutes déjà faites ; elle n'a rien d'ancien à reprendre. « cf-depart » n'est écrit que là : une
+   * sauvegarde d'avant ne le porte jamais, sa mise à niveau se décide comme avant, sur son plan et ses équipes.
+   */
+  const MISES_A_NIVEAU = Object.freeze(['robot-eco', 'armement-handling', 'handling-seul', 'sans-qr-dl', 'cf-depart']);
   const vide = () => ({ schema: 'ory-ateliers', version: 1, ateliers: [], exclues: [], ajoutees: [],
     materiel: { actif: false, unites: P.UNITES_DEFAUT, stockInitial: 0, delaiRetour: 30 },
-    ...PC.parcoursTypes() });
+    ...PC.parcoursTypes(), migrations: [...MISES_A_NIVEAU] });
 
   /* ======================================================================
    *  Le panneau
@@ -659,6 +670,11 @@
      */
     constructor(a) {
       this.a = a;
+      // Évolution 55 (b) : pendant l'ouverture de la page (`a.ouverture`), rien ne s'écrit — ni l'effectif calculé reporté
+      // sur des données encore partielles, ni les mises à niveau ; `finirOuverture` écrit une fois, à la fin, et seulement
+      // si l'état diffère vraiment de celui qui est gardé.
+      this.ouverture = !!a.ouverture;
+      this.aEnregistrer = false;
       this.state = vide();
       this.ouvert = null;         // atelier en cours d'édition
       this.resultat = null;
@@ -765,7 +781,10 @@
      * Évolution 41 (PROMPT 45g a) : une commande retirée qui reste déclarée à la main se lit aussi les jours où aucun vol
      * ne la porte. Elle s'y lisait, déclarée, avant d'être retirée : sans cela, ce jour-là, elle disparaîtrait sans trace. */
     get retirees() {
-      const exclues = new Set(this.etatPourLeCalcul().exclues || []);
+      // Évolution 55 (f) : avec la liste, seulement celles que l'utilisateur a retirées (ou dites voulues) : une classe que
+      // sa compagnie n'a jamais cochée n'est pas retirée — « Contrôles » dit ses repas (sim.js, `pointsDesCompagnies`).
+      const eff = this.etatPourLeCalcul(), retirees = new Set(this.state.exclues || []);
+      const exclues = new Set(eff === this.state ? eff.exclues || [] : (eff.exclues || []).filter(x => retirees.has(x)));
       const duJour = (this.a.classes() || []).filter(c => exclues.has(c.id)), vues = new Set(duJour.map(c => c.id));
       const declarees = (this.state.ajoutees || []).filter(c => { const id = P.idClasse(c.cie, c.cabine); return exclues.has(id) && !vues.has(id); });
       return declarees.length ? [...duJour, ...J().classesDuProgramme([], { ajoutees: declarees })] : duJour;
@@ -1410,6 +1429,7 @@
     }
 
     enregistrer() {
+      if (this.ouverture) { this.aEnregistrer = true; return; }
       // Les shifts des équipes Robot (évolution 47) ont leur entrée (shifts.js) : l'entrée des équipes reste celle d'avant.
       try {
         const { shifts, ...equipes } = this.state;
@@ -1417,6 +1437,26 @@
         if (SH()) SH().ecrire(localStorage, shifts || {});
       }
       catch { this.a.notify('Enregistrement impossible : exportez vos équipes.'); }
+    }
+
+    /**
+     * La fin de l'ouverture de la page (évolution 55 b) : ce qu'elle a changé d'elle-même s'écrit maintenant, en une fois —
+     * une mise à niveau d'une sauvegarde d'avant, un effectif calculé qui a vraiment changé. Un état égal à celui qui est
+     * gardé, à l'ordre des clés près, ne s'écrit pas : la révision du stockage ne bouge pas, un autre onglet n'est pas
+     * averti. Rend vrai si l'entrée des équipes a été écrite.
+     */
+    finirOuverture() {
+      if (!this.ouverture) return false;
+      this.ouverture = false;
+      if (!this.aEnregistrer) return false;
+      this.aEnregistrer = false;
+      let garde = null;
+      try { garde = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { garde = null; }
+      const { shifts, ...equipes } = this.state;
+      const shiftsGardes = SH() ? SH().lire(localStorage).equipes : {};
+      if (garde && canonique(garde) === canonique(JSON.parse(JSON.stringify(equipes))) && canonique(shiftsGardes) === canonique(shifts || {})) return false;
+      this.enregistrer();
+      return true;
     }
 
     /**
@@ -1744,9 +1784,12 @@
         setTimeout(() => this.appliquerMateriel(champ, v, data), 0);
         return;
       }
-      const a = this.state.ateliers.find(x => x.id === id); if (!a) return;
+      if (!this.state.ateliers.some(x => x.id === id)) return;
       const v = el.value;
-      setTimeout(() => this.appliquerSaisie(champ, a, el, v), 0);
+      // L'équipe se cherche quand la saisie s'applique, pas avant (PROMPT 64) : chaque changement remplace l'état des
+      // équipes (`valider`) ; une seconde saisie arrivée avant que la première ne soit appliquée changeait l'équipe de
+      // l'état d'avant, et se perdait sans rien dire.
+      setTimeout(() => { const a = this.state.ateliers.find(x => x.id === id); if (a) this.appliquerSaisie(champ, a, el, v); }, 0);
     }
 
     appliquerMateriel(champ, v, data) {
@@ -2100,6 +2143,19 @@
         else this.state.exclues = [...new Set([...(this.state.exclues || []), id])];
         this.classeDansLaListe(id, false);
       }, message);
+    }
+
+    /**
+     * Évolution 55 (f) : « C'est voulu », dans « Contrôles » — les repas d'une classe que la compagnie n'a pas cochée
+     * restent hors du calcul, et le point ne revient plus : ces classes sont retirées (`exclues`), comme par « Retirer du
+     * programme » ; elles se lisent dans « Retirées du programme », et « La remettre au programme » les ramène.
+     */
+    classesVoulues(cie, ids) {
+      const l = (ids || []).map(String).filter(id => !(this.state.exclues || []).includes(id));
+      if (!l.length) return false;
+      this.changer(() => { this.state.exclues = [...new Set([...(this.state.exclues || []), ...l])]; },
+        cie + ' : ces repas restent hors du calcul, c’est voulu.');
+      return true;
     }
 
     retablirClasse(id) {
@@ -3420,7 +3476,7 @@
     }
   }
 
-  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling };
+  const api = { CentreAteliers, valider, vide, CLE, phraseDuHandling, MISES_A_NIVEAU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyAteliers = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

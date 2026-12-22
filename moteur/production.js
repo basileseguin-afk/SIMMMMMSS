@@ -2213,8 +2213,10 @@
    */
   function commandesSansVol(ateliers, parClasse, opts, bareme, aLeurCase) {
     const categories = new Set(Object.values(opts.categories || {}).flatMap(l => (Array.isArray(l) ? l : []).map(k => k && k.id).filter(Boolean)));
+    // Évolution 55 (e) : le nom d'une compagnie s'écrit comme la liste l'accepte (compagnies.js, `lire`) — des espaces au
+    // milieu (« EST JET »), aucun autour ; avant, un espace refusait la commande, et tout le calcul s'arrêtait (« lot »).
     const ecrite = id => {
-      const m = /^([^/\s]+)\/([^/\s]+)$/.exec(String(id));
+      const m = /^([^/\s](?:[^/]*[^/\s])?)\/([^/\s]+)$/.exec(String(id));
       if (!m || m[1] !== m[1].toUpperCase()) return null;
       return CABINES.includes(m[2]) || (m[2][0] === '@' && categories.has(m[2].slice(1))) ? m[1] : null;
     };

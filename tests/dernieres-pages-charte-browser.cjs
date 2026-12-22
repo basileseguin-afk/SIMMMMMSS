@@ -523,7 +523,7 @@ async function controles(page) {
   assert.ok(nMots(phrase) < 12, 'la phrase de la page tient en moins de douze mots');
   const t = await aide(page);
   for (const x of ['Ce qui bloque le calcul, ce qui est à corriger et ce qui se lit : chaque point mène là où il se règle.',
-    '« Rien de bloquant » : le calcul se fait, et chaque commande a une équipe pour la préparer.']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
+    '« Rien de bloquant » : le calcul se fait, chaque commande a une équipe pour la préparer, et elle est finie.']) assert.ok(t.includes(x), 'derrière le « ? » : ' + x);
   // Évolution 43 (b) : chaque point dit son constat (le texte du registre est dans son panneau, derrière son « ? »).
   const r = await page.evaluate(() => [...document.querySelectorAll('#mu-pas .ct-point')].map(li => ({
     page: li.querySelector('.ct-corps b').textContent, constat: Sim.unite.pointsMontres.find(p => p.cle === li.dataset.ctCle).constat,
@@ -650,6 +650,9 @@ function uniteExceptions() {
   st.parcours.push(aPart, { ...copie('sans-cuisine'), id: 'sans-commande', nom: 'Sans commande', type: true });
   st.parcoursClasse['RIVE/BC'] = aPart.id;
   for (const c of st.compagnies) if (['LAC', 'MONT', 'PIC', 'VAL', 'RIVE'].includes(c.nom)) c.classes = c.classes.filter(k => k !== 'SPML');
+  // Évolution 55 (f) : retirées comme la page les retire (ôtées de la liste et écrites parmi les retirées) ; ôtées de la
+  // liste seulement, elles ne seraient que « non cochées », pas « Retirées du programme ».
+  st.exclues = [...new Set([...(st.exclues || []), ...['LAC', 'MONT', 'PIC', 'VAL', 'RIVE'].map(c => c + '/SPML')])];
   return s;
 }
 

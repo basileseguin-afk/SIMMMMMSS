@@ -818,6 +818,8 @@ function lectureDuGraphe(){
 }
 function initAteliers(){
   Sim.ateliers=new OrlyAteliers.CentreAteliers({
+    // Évolution 55 (b) : rien ne s'écrit avant la fin du démarrage (Sim.ateliers.finirOuverture, plus bas).
+    ouverture:true,
     hote:()=>document.getElementById('view-ateliers'),
     services:servicesDisponibles,
     vols:()=>flights,
@@ -1199,6 +1201,15 @@ function pointsDesCompagnies(){
       detail:'C’est une commande fixe : donnez-lui une quantité par jour et au moins un jour coché.',
       page:'mu-commandes'});
   }
+  // Évolution 55 (f) : les repas d'une classe que sa compagnie n'a pas cochée (un vol importé, ce jour-là) : un point par
+  // compagnie, « À corriger » ; son bouton ouvre la fiche de la compagnie, où la classe se coche ; « C'est voulu ».
+  for(const x of nonCocheesDuJour()){
+    const repas=x.classes.map(k=>k.repas+' repas '+(k.cabine==='SPML'?'spéciaux':P.NOM_CABINE[k.cabine])).join(' et ');
+    out.push({niveau:'corriger',cle:'non-cochee:'+x.cie,compagnie:x.cie,repas:x.repas,classes:x.classes.map(k=>P.idClasse(x.cie,k.cabine)),
+      titre:x.cie+' : '+repas+(x.repas>1?' ne comptent pas':' ne compte pas')+' ('+x.vols+(x.vols>1?' vols)':' vol)'),
+      detail:(x.classes.length>1?'Ces classes ne sont pas cochées':'Cette classe n’est pas cochée')+' dans la fiche de la compagnie : cochez-'+(x.classes.length>1?'les':'la')+' dans « Commandes », ou dites que c’est voulu.',
+      page:'mu-commandes',gestes:[{action:'voulu-classes',valeur:x.cie,texte:'C’est voulu'}]});
+  }
   // Les vols de l'import qu'aucune compagnie de la liste ne prend (évolution 26 e) : un point par code, trois gestes.
   // « La rattacher à… » et « L'ignorer » écrivent une règle de tri, que la notification montre.
   const ra=rattachementDeLImport(),noms=(at.compagnies||[]).map(c=>c.nom);
@@ -1213,6 +1224,20 @@ function pointsDesCompagnies(){
   }
   return out;
 }
+/** Évolution 55 (f) : les repas du jour d'une classe non cochée, par compagnie (compagnies.js, `classesNonCochees`) : un
+ *  programme importé seulement (les vols d'exemple ne sont pas un fichier) ; ni les départs des commandes fixes, ni les
+ *  vols fictifs de l'import (leurs repas se comptent ailleurs). Sans liste, aucun. */
+function nonCocheesDuJour(){
+  const at=Sim.ateliers;
+  if(!at||!window.OrlyCompagnies||!Array.isArray(at.state.compagnies)||origineVols!=='importe')return [];
+  const lues=window.OrlyWinrest?reglesWinrest().regles:null,fictifs=((lues&&lues.fictifs)||[]).map(f=>f.volId);
+  return OrlyCompagnies.classesNonCochees(at.state,flights,{ignores:[...fictifs,...departsFixesDuJour()]});
+}
+/** « C'est voulu » : les classes non cochées d'une compagnie restent hors du calcul (ateliers.js, `classesVoulues`). */
+function classesVoulues(cie){
+  const x=nonCocheesDuJour().find(y=>y.cie===cie);
+  return !!(x&&Sim.ateliers&&!lectureSeule&&Sim.ateliers.classesVoulues(cie,x.classes.map(k=>MoteurProduction.idClasse(cie,k.cabine))));
+}
 /** Un geste fait dans « Contrôles » (évolution 26). Rend vrai s'il a été fait. */
 function gesteControles(action,valeur,p){return unGeste(()=>gesteControlesSeul(action,valeur,p));}
 function gesteControlesSeul(action,valeur,p){
@@ -1221,6 +1246,7 @@ function gesteControlesSeul(action,valeur,p){
   if(action==='ajouter-cie')return ajouterDepuisLImport(valeur);
   if(action==='rattacher')return rattacherCode(p&&p.importCode,valeur);
   if(action==='ignorer')return ignorerCode(valeur);
+  if(action==='voulu-classes')return classesVoulues(valeur);
   // PROMPT 45c (e) : les gestes des points de l'organisation d'avant, ceux de « Points à regarder ici » (ateliers.js).
   if(GESTES_ANCIENS.has(action)&&Sim.ateliers&&!lectureSeule){Sim.ateliers.action(action,null,{service:valeur});return true;}
   return false;
@@ -1397,7 +1423,9 @@ function gesteSurLaListe(etat,bareme,phrase,couleurs){
   const rg=Sim.reglages;
   if(bareme&&rg&&JSON.stringify(bareme)!==JSON.stringify(rg.etat.bareme))rg.changer(()=>{rg.etat.bareme=bareme;},'');
   garderLesCouleurs(couleurs);
-  Sim.ateliers.changer(()=>{Sim.ateliers.state=OrlyCompagniesGestes.aligner(etat,idsDuBrut());},phrase);
+  // Évolution 55 (f) : l'état d'avant le geste dit les classes que ce geste ôte de la liste (les seules retirées).
+  const avant=avecLaListe();
+  Sim.ateliers.changer(()=>{Sim.ateliers.state=OrlyCompagniesGestes.aligner(etat,idsDuBrut(),avant);},phrase);
   return '';
 }
 /** « Ajouter les 3 commandes » : une phrase d'erreur quand le geste est refusé, sinon rien. */
@@ -1458,8 +1486,8 @@ function classeCompagnie(nom,cabine,dedans){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes,P=MoteurProduction;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
   const lib=P.libelleClasse(P.idClasse(nom,cabine));
-  const etat=G.classe(avecLaListe(),programmeImporte(),nom,cabine,dedans);
-  Sim.ateliers.changer(()=>{Sim.ateliers.state=G.aligner(etat,idsDuBrut());},lib+(dedans?' ajoutée.':' ôtée de la liste.'));
+  const avant=avecLaListe(),etat=G.classe(avant,programmeImporte(),nom,cabine,dedans);
+  Sim.ateliers.changer(()=>{Sim.ateliers.state=G.aligner(etat,idsDuBrut(),avant);},lib+(dedans?' ajoutée.':' ôtée de la liste.'));
   return '';
 }
 /** « Avec des vols » ou « Fixe, sans vol » (évolution 26 d). */
@@ -2992,6 +3020,25 @@ function majGoulotInfo() {
   // « À regarder » ne s'affiche que s'il a quelque chose à dire (évolution 15 c).
   const panneau=el.closest('.panneau');if(panneau)panneau.hidden=!html;
   document.body.classList.toggle('journee-vide',!lots.length);
+  majChiffresVide();
+}
+
+/* Évolution 55 (e) : la carte de la Synthèse sans journée (index.html, `.chiffres-vide`). Le calcul s'est arrêté sur un
+ * point bloquant alors que l'unité a des équipes : elle ne dit plus qu'aucune équipe ne prépare de commande, elle dit que
+ * le calcul s'est arrêté, et mène à « Contrôles ». Sinon, ses mots d'avant. */
+const CHIFFRES_ARRET='<b>Rien à compter : le calcul est arrêté</b><p>Un point bloquant l’arrête : « Contrôles » dit lequel, et où le régler.</p>'
+  +'<button class="btn" data-page="mu-pas">Voir les contrôles →</button>';
+/** Le calcul s'est arrêté (un point bloquant), et l'unité a des équipes. */
+function calculArrete(){const at=Sim.ateliers,r=at&&at.resultat;return !!(r&&r.ok===false&&((at.state&&at.state.ateliers)||[]).length);}
+function majChiffresVide(){
+  const c=document.querySelector('#journee-chiffres .chiffres-vide');if(!c)return;
+  const arret=calculArrete();
+  if(c.dataset.arret===String(arret))return;
+  if(c._avant==null)c._avant=c.innerHTML;
+  c.dataset.arret=String(arret);
+  c.innerHTML=arret?(window.OrlyIcones?OrlyIcones.ico('alerte'):'')+CHIFFRES_ARRET:c._avant;
+  // Gardée avant que l'ouverture ne dessine ses icônes, la carte d'avant reprend la sienne.
+  if(!arret&&window.OrlyIcones)c.querySelectorAll('[data-ico]').forEach(e=>{if(!e.firstChild)e.innerHTML=OrlyIcones.ico(e.dataset.ico);});
 }
 
 /* ==========================================================================
@@ -3492,7 +3539,7 @@ function initVueSimulation() {
         // L'import qui rattache (évolution 26 e) : le bandeau compte les compagnies hors de la liste (les points de « Contrôles »).
         ...(ra && ra.nonRattaches.length ? { horsListe: ra.nonRattaches.length } : {}),
         // L'ordre des services, tiré de tous les chemins (correction 17 b) : le même que le planning et la page Période.
-        ordre: window.OrlyPlanningVue ? OrlyPlanningVue.ordreDesServices(j.r, (j.args || {}).parcours) : [] } : null);
+        ordre: window.OrlyPlanningVue ? OrlyPlanningVue.ordreDesServices(j.r, (j.args || {}).parcours) : [] } : calculArrete() ? { arret: true } : null);
     };
     Sim.vue.rendreBilan();
   } else if (window.OrlyResultatsVue) {
@@ -3845,6 +3892,12 @@ function placerAuPic(regardee) {
  *  dans la Synthèse, par service et par équipe. Désactivée, rien ne se montre.
  * ==========================================================================*/
 const HEURES_SUP_DEFAUT={actif:false,plafond:180};
+/* Évolution 55 (c), décision du chef de projet : une équipe finit le lot qu'elle a commencé, dans la limite de 3 h de plus
+ * par personne. Une unité neuve naît avec ce réglage coché (`naissanceDuModele`) ; une sauvegarde qui ne l'a pas, ou l'a
+ * décoché, se relit telle quelle : décoché (HEURES_SUP_DEFAUT, reglages.js inchangé). */
+const HEURES_SUP_NEUVE={actif:true,plafond:180};
+/** Le modèle d'une unité neuve, tel qu'il s'écrit (ory-modele-v1) : les défauts, et les heures sup permises. */
+const modeleNe=()=>window.OrlyReglages?OrlyReglages.valider({heuresSup:{...HEURES_SUP_NEUVE}}):null;
 const heuresSup=()=>(Sim.reglages&&Sim.reglages.etat.heuresSup)||HEURES_SUP_DEFAUT;
 /** « 3 », « 2,5 » : des heures écrites à la française, sans zéro inutile. */
 const heuresFr=m=>String(Math.round(m/60*100)/100).replace('.',',');
@@ -4467,7 +4520,13 @@ async function restaurerSauvegarde(e) {
     let stockagesRetires = 0;
     for (const p of PARTIES) {
       const part = brut.contenu[p.cle];
-      if (part === undefined) { if (p.siAbsente === 'retirer') aRetirer.push(p.cle); continue; }
+      if (part === undefined) {
+        if (p.siAbsente === 'retirer') aRetirer.push(p.cle);
+        // Une sauvegarde sans modèle, restaurée dans une unité neuve (évolution 55 c) : le modèle né ici s'en va, et la
+        // sauvegarde se relit telle quelle — heures sup décochées. Un modèle réglé ici reste, comme avant.
+        else if (p.cle === 'ory-modele-v1' && modeleNe() && localStorage.getItem(p.cle) === JSON.stringify(modeleNe())) aRetirer.push(p.cle);
+        continue;
+      }
       if (p.activite) continue;   // les mois appris : à part, plus bas
       try { p.valider(JSON.parse(JSON.stringify(part))); }
       // Un message qui nomme déjà sa partie (« règles d’import, … ») ne la répète pas. Le module des règles (moteur/, que le
@@ -5347,9 +5406,14 @@ function renderFlights() {
  * Montage sur le chemin de TX, CRL et FBU Économie. Fait une fois : l'état
  * des cases le retient (« robot-eco »), et « Annuler » le défait. */
 const ROBOT_ECO=['TX/YC','CRL/YC','FBU/YC'];
+/* Évolution 55 (a) : une unité ouverte depuis le 02/10 porte « sans-qr-dl » — la page le marque à la première ouverture
+ * de toute unité, et elle savait déjà faire le Robot, l'armement et « le handling seul ». Une unité créée depuis (une unité
+ * neuve, ou sa sauvegarde) n'a donc rien d'ancien à reprendre : ces mises à niveau-là ne valent que pour une sauvegarde
+ * d'avant, à sa première ouverture, avant « sans-qr-dl ». Une unité neuve naît avec toutes (ateliers.js, MISES_A_NIVEAU). */
+const ouverteDepuisLe0210=at=>(at.state.migrations||[]).includes('sans-qr-dl');
 function migrerRobot(){
   const at=Sim.ateliers;if(!at||!Sim.editor)return;
-  if((at.state.migrations||[]).includes('robot-eco'))return;
+  if((at.state.migrations||[]).includes('robot-eco')||ouverteDepuisLe0210(at))return;
   const presentes=ROBOT_ECO.filter(c=>at.classes.some(k=>k.id===c));
   // Seulement une organisation décrite : l'une de ces commandes a déjà son
   // chemin, par le Montage. Sinon (première visite, chiffres d'exemple), rien.
@@ -5428,6 +5492,8 @@ function migrerSansQrDl(){
  * dans chaque chemin ; CF départ food redevient un service avec ses équipes. */
 function migrerCfDepart(){
   const at=Sim.ateliers;if(!at)return;
+  // Une unité neuve (évolution 55 a) : née avec « cf-depart », elle n'a pas de handling d'avant à séparer.
+  if((at.state.migrations||[]).includes('cf-depart'))return;
   const zone=(Sim.editor&&Sim.editor.state.zones||[]).find(z=>z.id==='handling');
   if(!zone||/handling|chargement/i.test(zone.nom||''))return;      // la zone EST le handling : rien à séparer
   if(!at.state.ateliers.some(a=>a.service==='handling'&&a.type==='handling'))return;
@@ -5442,6 +5508,8 @@ function migrerArmement(){
   const at=Sim.ateliers;if(!at)return;
   const faites=at.state.migrations||[];
   if(faites.includes('armement-handling')&&faites.includes('handling-seul'))return;
+  // Évolution 55 (a) : une unité créée ou ouverte depuis le 02/10 n'a pas d'armement d'avant à intégrer.
+  if(ouverteDepuisLe0210(at))return;
   const handlings=[...new Set(at.state.ateliers.filter(a=>a.type==='handling').map(a=>a.service))];
   if(!handlings.length)return;                       // rien à quoi le relier : on attend un handling
   const armements=servicesDisponibles().filter(s=>/armement/i.test(s.nom)&&!handlings.includes(s.id));
@@ -5696,6 +5764,10 @@ const lireCle=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 const continuer=/[?&]continuer=1/.test(location.search);
 if(lireCle(CLE_DEMARRAGE)==='1'&&!continuer){location.replace('secours.html?bloque=1');return;}
 try{localStorage.setItem(CLE_DEMARRAGE,'1');}catch(e){/* stockage indisponible */}
+/* Une unité neuve (évolution 55 c) : ce navigateur ne garde aucune donnée du site à l'ouverture — premier lancement, ou
+ * remise à zéro. Une préférence d'affichage ne compte pas (stockage.js, estDonnee). */
+const uniteNeuve=(()=>{try{const est=window.OrlyStockage&&OrlyStockage.estDonnee;if(!est)return false;
+  for(let i=0;i<localStorage.length;i++)if(est(localStorage.key(i)))return false;return true;}catch(e){return false;}})();
 const pannes=[];
 const etape=(nom,fn)=>{try{fn();}catch(e){pannes.push(nom+' : '+(e&&e.message||e));console.error('Démarrage — '+nom,e);}};
 // Les horaires des vols gardés (évolution 38) : avant les vols, que le décalage déplace, et avant la première journée.
@@ -5707,6 +5779,8 @@ etape('vols',()=>{ouvrirVols();chargerVols(Sim.dataCourante);});
 etape('valeur inhabituelle',()=>{if(window.OrlyInhabituel)OrlyInhabituel.brancher();});
 etape('dernier réglage',initDernierReglage); etape('contrôles',initControles); etape('édition du plan',initEdition); etape('liens',initFlux);
 etape('équipes et chemins',initAteliers); etape('réglages',initWorkbench); etape('services',initServices);
+// Une unité neuve naît avec les heures sup permises, plafond 3 h (évolution 55 c) : son seul enregistrement à l'ouverture.
+etape('unité neuve',()=>{if(uniteNeuve&&Sim.reglages&&window.OrlyReglages){Sim.reglages.etat=modeleNe();Sim.reglages.enregistrer();renderReglageHeuresSup(true);}});
 etape('handling',initHandlingVols); etape('CF départ food',migrerCfDepart); etape('robot',migrerRobot); etape('armement',migrerArmement);
 // La première journée calculée avec tous les réglages : jusqu'ici, c'est le premier passage des vols d'essai qui la
 // déclenchait toujours ; avec un programme enregistré (évolution 30 a), il n'y a pas de vols d'essai, et elle se fait de même.
@@ -5731,6 +5805,9 @@ etape('lecture seule',initLectureSeule);
 etape('couleurs des compagnies',initPastilles);
 etape('état de sauvegarde',initEtatSauvegarde);
 etape('affichage',()=>{majHorloge();majPlan();majDashboard();majStocks();});
+// Évolution 55 (b) : ce que l'ouverture a changé dans les équipes s'écrit maintenant, une fois, et seulement si l'état
+// diffère vraiment de celui qui est gardé — ouvrir une unité à jour n'écrit rien, et la révision ne bouge pas.
+etape('enregistrement des équipes',()=>{if(Sim.ateliers&&Sim.ateliers.finirOuverture)Sim.ateliers.finirOuverture();});
 // Le démarrage est allé au bout : la marque s'efface.
 try{localStorage.removeItem(CLE_DEMARRAGE);}catch(e){/* rien */}
 // Ce que la page a écrit en s'ouvrant n'était pas un geste : les changements se comptent à partir d'ici (correction 24 b).

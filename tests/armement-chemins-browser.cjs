@@ -22,7 +22,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    await page.evaluate(()=>localStorage.clear());await page.reload();await attendre();
    await page.waitForTimeout(200);await nav.effectifSaisi(page);   // les personnes se saisissent ici (05/10)
    // Une unité décrite : des repas, un handling « Quais », et un armement coché par classe, au milieu d'un chemin.
-   await page.evaluate(()=>Sim.ateliers.changer(()=>{const s=Sim.ateliers.state;
+   // Une sauvegarde d'avant (évolution 55 a) : sans marque de mise à niveau, elle est mise à niveau au chargement.
+   await page.evaluate(()=>Sim.ateliers.changer(()=>{const s=Sim.ateliers.state;delete s.migrations;
      s.ateliers.push({id:'mo',nom:'Montage',service:'prepa',type:'manuel',debut:'04:00',jour:0,personnes:6,pauses:[],lots:Sim.ateliers.classes.map(c=>[c.id]),regime:{actif:true}},
        {id:'h',nom:'Quais',service:'quais',type:'handling',debut:'04:00',jour:0,personnes:2,pauses:[],lots:[],regime:{actif:true},durees:{'*':20}},
        {id:'ar',nom:'Armement matin',service:'armement',type:'manuel',debut:'04:00',jour:0,personnes:2,pauses:[],lots:[['AF/YC','AF/BC'],['TX/YC']],regime:{actif:true}});
@@ -85,7 +86,8 @@ const VolsExemple=require('./vols-exemple.cjs');
    // 6. Une unité intégrée par la première version (CF food → handling) : la flèche s'en va, celle de l'armement reste.
    // (Une sauvegarde d'avant, écrite telle quelle : depuis l'évolution 24 a, un geste de la page ne crée plus de lien de fournisseur.)
    await page.evaluate(()=>{const s=JSON.parse(JSON.stringify(Sim.ateliers.state));
-     s.migrations=s.migrations.filter(m=>m!=='handling-seul');
+     // (Évolution 55 a : une sauvegarde de la première version n'a pas non plus « sans-qr-dl », marqué depuis le 02/10.)
+     s.migrations=s.migrations.filter(m=>m!=='handling-seul'&&m!=='sans-qr-dl');
      s.parcours.find(p=>p.id==='complet').liens.push({de:'magasin',vers:'quais'});
      localStorage.setItem('ory-ateliers-v1',JSON.stringify(s));});
    await page.reload();await attendre();

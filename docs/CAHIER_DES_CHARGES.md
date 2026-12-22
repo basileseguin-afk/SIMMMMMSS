@@ -3771,6 +3771,115 @@ l'onglet d'avant : ses temps par vol y sont aussi les heures de ses équipes.
 Contrôlé par `tests/robot-temps.test.cjs` et `tests/robot-temps-browser.cjs`,
 sur l'unité fictive de `tests/robot-temps-fictif.cjs`.
 
+### Un résultat affiché en vert doit être vrai (version 1, évolution 55)
+
+Décidé par le chef de projet le 22 décembre (PROMPT 64), après un essai fait
+comme un débutant, sur une unité neuve. Le calcul du jour et de la période des
+deux unités fictives reste celui de la base, à l'octet ; une sauvegarde d'avant
+donne le même résultat qu'avant ; le format de la sauvegarde ne change pas.
+`v2/` et les fichiers jumeaux ne changent pas.
+
+**(a) Une unité neuve ne subit pas les mises à niveau des anciennes.** Une
+unité neuve sans équipe d'armement, « Mettre en place le handling », puis un
+rechargement : `migrerArmement` ajoutait l'armement aux chemins (des commandes
+sans équipe, des vols en retard) ; le Robot faisait de même. Un état des
+équipes jamais enregistré naît avec toutes ses marques de mise à niveau
+(`MISES_A_NIVEAU`, dans `ateliers.js`, dont « cf-depart », nouvelle). Une
+unité créée par la version d'aujourd'hui, ou sa sauvegarde, porte « sans-qr-dl »,
+que toute unité reçoit à sa première ouverture depuis le 02/10, par une version
+qui savait déjà faire le Robot et l'armement : `migrerRobot` et
+`migrerArmement` la laissent. Une vraie sauvegarde d'avant ne la porte pas, et
+garde sa mise à niveau. Contrôlé par `tests/unite-neuve-browser.cjs`.
+
+**(b) Ouvrir l'outil n'écrit rien.** `reporterEffectifs` enregistrait l'effectif
+calculé deux fois à chaque ouverture : la révision avançait sans geste, et un
+second onglet figeait le premier. Pendant l'ouverture, l'enregistrement ne fait
+que noter ; à la fin du démarrage, l'état s'écrit une fois, et seulement s'il
+diffère de celui qui est gardé. L'effectif calculé se lit partout comme avant ;
+`personnesSaisies` reste. Ne s'écrivent encore à l'ouverture que la mise à
+niveau d'une sauvegarde d'avant (une fois), un effectif qui a vraiment changé,
+et la naissance d'une unité neuve (point c). Le garde entre onglets ne change
+pas. Contrôlé par `tests/ouvrir-sans-ecrire-browser.cjs`.
+
+**(c) Les heures sup sont permises dans une unité neuve.** Une équipe finit le
+lot qu'elle a commencé, dans la limite de 3 h de plus par personne. Une unité
+neuve (aucune donnée du site à l'ouverture : premier lancement, ou remise à
+zéro) naît avec « Une équipe qui n'a pas fini reste en heures
+supplémentaires » coché, plafond 3 h, écrit dans `ory-modele-v1` ; « Réglages »
+le montre. Une sauvegarde sans ce réglage, ou qui l'a décoché, se relit
+décochée. Le moteur ne change pas. Contrôlé par
+`tests/heures-sup-neuve-browser.cjs`.
+
+**(d) Une commande jamais finie bloque, et la Synthèse ne reste pas verte.**
+Dans « Contrôles », le point « jamais finie » est « Bloquant » (il remplace le
+niveau « À corriger » de l'évolution 54 c). La phrase du niveau : « Le calcul
+ne se fait pas, ou une commande n'est préparée par personne, ou n'est jamais
+finie. » ; seul un calcul arrêté se dit « Calcul arrêté ». La case « Heures
+supplémentaires » de la Synthèse dit « N commandes jamais finies », au ton du
+retard, dès qu'il y en a une (le compte de « Période »). Une tâche que la fin
+du poste arrête « s'arrête à la fin du poste, avant d'être finie ». Contrôlé
+par `tests/heures-sup-neuve-browser.cjs`, `tests/jamais-finies.test.cjs` et
+`tests/controles-constats.test.cjs`.
+
+**(e) Un nom de compagnie avec un espace.** « EST JET », sans vol ce jour-là,
+arrêtait tout le calcul (« compagnie × classe inconnue ») : `commandesSansVol`
+refusait tout espace. Une commande s'écrit maintenant avec le nom tel que la
+liste l'accepte, des espaces au milieu, aucun autour ; une commande vraiment
+mal écrite reste refusée. Relus : `enClair` (`moteur/production.js`), l'import
+des lots (`echanges.js`), la lecture de la liste (`compagnies.js`), les
+initiales d'un nom (`unite.js`, `sim.js`, affichage seulement). Quand le
+calcul s'est arrêté et que l'unité a des équipes, la Synthèse dit « Rien à
+compter : le calcul est arrêté », et son bouton mène à « Contrôles ». Contrôlé
+par `tests/compagnie-espace.test.cjs` et `tests/compagnie-espace-browser.cjs`.
+
+**(f) Des repas du fichier ne disparaissent plus en silence.** Un vol importé
+qui porte des repas d'une classe que sa compagnie n'a pas cochée donne un
+point « À corriger » de « Contrôles », par compagnie : la classe, ses repas,
+ses vols ; son bouton ouvre la fiche de la compagnie, où la classe se coche.
+« C'est voulu » retire ces classes du programme : l'avis ne revient plus. Pas
+de point pour des repas comptés ailleurs : des repas spéciaux réunis à leur
+cabine par les règles d'import, une commande fixe, un vol fictif de l'import.
+« Retirées du programme » ne range que ce que l'utilisateur a retiré. Sans
+liste de compagnies, rien ne change. Contrôlé par
+`tests/classes-non-cochees.test.cjs` et `tests/classes-non-cochees-browser.cjs`.
+
+**(g) « Constant (saisi) » dit qu'il ne compte aucun temps.** À côté du choix,
+dans la fiche d'une équipe et celle d'un service : « aucun temps compté » ;
+leur aide nomme l'effectif imposé, pour essayer un nombre de personnes avec
+les temps par vol. Dans la Synthèse, l'occupation d'un tel service est « — »,
+pas « 0 % » : de l'affichage, les indicateurs ne changent pas. Contrôlé par
+`tests/effectif-constant-browser.cjs`.
+
+**(h) Un handling 24 h/24 n'a pas d'horaire de fin.** Sans créneaux de
+chauffeurs, il n'a pas de fin d'horaire (`finHoraireDe`, `moteur/reponses.js`) :
+ni dépassement, ni « horaire … », ni point « Le poste de … finit avant certains
+vols » ; il coince encore s'il fait partir un vol en retard. Une ligne dont
+l'équipe qui finit la dernière est un tel handling n'a pas d'horaire ; une
+autre équipe qui dépasse se dit encore. Contrôlé par
+`tests/handling-24h-horaire.test.cjs` et `tests/handling-24h-horaire-browser.cjs`.
+
+**(i) Un nombre tapé est le nombre enregistré.** Dans Chrome en anglais, un
+champ numérique ôtait la virgule sans rien dire : « 0,2 » enregistrait 2. Une
+seule règle, à un seul endroit (`nombres.js`, chargé juste après
+`molette.js`), vaut pour tous les champs numériques de la version 1, quelle
+que soit la langue : la virgule et le point sont la virgule décimale, l'espace
+sépare les milliers, tapés ou collés ; une saisie illisible est refusée sous
+le champ, l'ancienne valeur reste. Dans un champ en heures, une flèche avance
+d'une heure juste à partir des minutes que l'heure affichée représente :
+71,5 min (1,192 h) ↑ donnent 131,5 min, et ↓ ramène à 71,5 min (et non plus 71,52). Ailleurs,
+les flèches, les bornes et la molette marchent comme avant. Contrôlé par
+`tests/nombres.test.cjs` et `tests/nombres-browser.cjs` (Chrome en anglais et
+en français).
+
+**(j) Un refus reste affiché.** Une confirmation part seule. Une notification
+de refus reste jusqu'à ce qu'on la ferme, ou qu'une saisie au même endroit la
+remplace (acceptée, elle l'efface ; refusée, son refus prend sa place) ; un
+refus sans champ est remplacé par le message suivant de sa source. Les refus
+se rangent à part, sous les autres notifications, qui ne les poussent pas.
+`notifications.js` est commun avec la version 2 : `refus.js`, propre à la
+version 1, l'enveloppe. Contrôlé par `tests/refus.test.cjs` et
+`tests/refus-browser.cjs`.
+
 ## 10. Méthode et fiabilité (feuille de route d'Astra)
 
 | # | Exigence | État | Écart |

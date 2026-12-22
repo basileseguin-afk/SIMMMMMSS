@@ -198,6 +198,9 @@
   /** L'occupation, sa barre de 0 à 100 %. */
   function caseOccupation(l, ton) {
     if (!fini(l.occupation)) return '<td class="num sy-vide">—</td>';
+    // Évolution 55 (g) : un service dont aucune équipe ne compte de temps (effectif constant) n'a pas d'occupation à
+    // dire : « — », pas « 0 % ». L'affichage seulement : les indicateurs ne changent pas.
+    if (l.nonMesure && !(l.occupation > EPS)) return '<td class="num sy-vide" title="Aucun temps compté pour ses équipes : leur effectif est constant.">—</td>';
     const pc = Math.round(l.occupation * 100);
     return '<td class="num sy-occ"' + marque(ton, '<span class="sy-v">' + pc + ' %</span><span class="sy-occ-barre" aria-hidden="true"><i style="width:'
       + Math.min(100, pc) + '%"></i></span>') + '</td>';
@@ -333,8 +336,11 @@
    */
   function caseDeLaFin(l, ton, r) {
     const f = l.fin, e = f && f.equipeQuiDepasse;
-    const sous = !f || f.finHoraire == null ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>';
-    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous : f && f.finHoraire != null ? '<span class="sy-sur">jamais fini</span>' : '—';
+    // Évolution 55 (h) : une ligne sans horaire (un handling 24 h/24 sans créneaux) dit encore l'équipe qui dépasse, et
+    // « jamais fini » quand ses équipes travaillent sans finir.
+    const sous = !f ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : f.finHoraire != null ? '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>' : '';
+    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous
+      : f && (f.finHoraire != null || (f.equipes || []).length) ? '<span class="sy-sur">jamais fini</span>' : '—';
     const hs = f && f.heuresSup.total > EPS ? '<small class="sy-hs" title="Heures sup, en personnes × heures">heures sup ' + esc(duree(f.heuresSup.total)) + '</small>' : '';
     // La plonge par vol (évolution 18) : ce qu'elle laisse à laver le lendemain — les vols de la fin de journée, et leur temps de lavage.
     const x = l.coince && l.coince.lendemain;
@@ -645,6 +651,8 @@
    */
   function chiffres(rep, r) {
     const c = rep.comptes, n = compteRetards(rep.exceptions), t = rep.personnes.total, hs = heuresSup(rep), oc = ouCaCoince(rep);
+    // Les commandes jamais finies du jour (évolution 55 d) : celles de « Période », une fois chacune (moteur/reponses.js).
+    const jamais = r ? REP().jamaisFinies(r).reduce((k, p) => k + p.commandes.length, 0) : 0;
     // Évolution 54 (c) : « N en retard » et « N jamais chargés », à part ; la couleur, celle du pire des deux (le retard).
     const retards = enRetardEtJamais(n);
     const suivis = c && c.vols && c.vols.suivis;
@@ -658,8 +666,12 @@
       { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)) + (sa ? '<span class="sy-sur"> (' + esc(nombre(sa.presents) + ' ' + sa.mot) + ')</span>' : ''),
         precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
       // Évolution 54 (d) : un total d'heures sup est indicatif ; le mot le suit, dans l'encre secondaire (« aucune » reste seul).
+      // Évolution 55 (d) : une commande jamais finie, et la case ne dit plus que tout finit dans l'horaire — sa précision
+      // les compte (le nombre de « Période »), au ton du retard.
       { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: hs.total > EPS ? esc(duree(hs.total)) + ' ' + INDICATIF : 'aucune',
-        precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
+        precision: jamais ? pluriel(jamais, 'commande jamais finie', 'commandes jamais finies')
+          : hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire',
+        ton: jamais ? 'retard' : hs.total > EPS ? 'attente' : 'ok' },
       { cle: 'coince', titre: 'Où ça coince', valeur: oc ? esc(oc.g.nom) + (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '') : 'rien ne coince',
         precision: !oc ? 'ni retard ni dépassement d’horaire' : (att ? 'attente la plus longue : ' + duree(att) : 'aucun arrivage n’y attend')
           + (oc.autres ? ' ; ' + pluriel(oc.autres, 'autre service', 'autres services') : ''), ton: oc ? 'attente' : 'ok' }
@@ -854,7 +866,9 @@
     rangerLeCalage(box);
     if (s.observateur) { s.observateur.disconnect(); s.observateur = null; }
     s.rep = rep; s.o = o;
-    if (!rep) { box.innerHTML = '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
+    // Évolution 55 (e) : le calcul s'est arrêté alors que l'unité a des équipes (`o.arret`) : la carte de la page le dit
+    // (sim.js, `majChiffresVide`), cette ligne ne dit plus qu'aucune équipe ne prépare de commande.
+    if (!rep) { box.innerHTML = o && o.arret ? '' : '<p class="mini-note">Rien à résumer : aucune équipe ne prépare encore de commande.</p>'; return; }
     const k = o.resultat && o.resultat.indicateurs;
     box.innerHTML = probleme(k, o.horsListe)
       + '<div class="sy-page"><div class="sy-principal">' + blocDesChiffres(rep, o.resultat)

@@ -31,7 +31,8 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
    assert.equal(await page.locator(`${M} [data-at-champ=durees], ${M} .at-chauffeurs`).count(),0,'pas les réglages du handling');
 
    // 2. Un handling rangé dans CF départ food (comme le faisait « Mettre en place le handling »).
-   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
+   // Une sauvegarde d'avant (évolution 55 a) : sans marque de mise à niveau, elle est mise à niveau au chargement.
+   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;delete st.migrations;
      st.ateliers.push({id:'h-cf',nom:'Handling',service:'handling',type:'handling',debut:'04:00',jour:0,personnes:4,pauses:[],lots:[],regime:{actif:true},durees:{'*':30,AF:45},simultanes:3,avance:180,compagnies:[]});
      for(const p of st.parcours){p.noeuds.push('handling');p.liens.push({de:'prepa',vers:'handling'});}},''));
    await page.reload();await attendre();

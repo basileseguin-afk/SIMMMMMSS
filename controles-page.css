@@ -78,8 +78,12 @@ body.avec-panneau-controle #workspace>.workbench{display:none}
 .ct-corps.ct-constat{grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
 .ct-constat>.ct-aide{align-self:start;margin-top:-2px}
 .ct-aide[aria-pressed="true"]{background:var(--ds-accent-pale);border-color:var(--ds-accent);color:var(--ds-accent-texte)}
-/* Le point dont le panneau est ouvert : la rangée choisie, sur le fond pâle de l'accent, un trait d'accent à gauche (règle 11). */
-.ct-point:has(.ct-aide[aria-pressed="true"]){margin:0 -14px;padding-left:11px;padding-right:14px;border-left:3px solid var(--ds-accent);background:var(--ds-accent-pale)}
+/* Le point dont le panneau est ouvert : la rangée choisie, sur le fond pâle de l'accent, un trait d'accent à gauche (règle 11).
+   Évolution 55 (d) : le fond et le trait débordent dans la marge de la colonne par des ombres, plus par des marges
+   négatives : la rangée garde la place et la largeur des autres, elle reste une rangée de leur liste (la mesure de la
+   règle 8 ne compte plus ses mots, ni ceux de sa voisine seule) ; à l'écran, rien ne change. */
+.ct-point:has(.ct-aide[aria-pressed="true"]){background:var(--ds-accent-pale);
+  box-shadow:-11px 0 0 var(--ds-accent-pale),-14px 0 0 var(--ds-accent),14px 0 0 var(--ds-accent-pale)}
 .ct-panneau .vp-regles-tete h2{font-size:var(--ds-t-16)}
 .ct-niveau-dit{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--ds-t-13);color:var(--ds-texte-2)}
 .ct-conseil{margin:0;color:var(--ds-texte-1)}

@@ -5,6 +5,77 @@ Le plus récent est en haut.
 
 ---
 
+## 2026-12-22 — Prompt 64 : évolution 55, un résultat affiché en vert doit être vrai
+
+Un essai fait comme un débutant, sur une unité neuve, a trouvé des résultats
+faux ou trompeurs que rien ne signalait. Le calcul du jour et de la période
+des deux unités fictives reste celui de la base, à l'octet ; une sauvegarde
+d'avant donne le même résultat qu'avant ; le format de la sauvegarde ne change
+pas. `v2/` et les jumeaux ne changent pas.
+
+- **(a) Une unité neuve ne subit pas les mises à niveau des anciennes**
+  (`ateliers.js`, `sim.js`) : elle naît avec toutes ses marques (dont
+  « cf-depart », nouvelle) ; une unité qui porte « sans-qr-dl » n'a ni Robot
+  ni armement d'avant à reprendre. Tests : `unite-neuve-browser` (nouveau) ;
+  six tests retirent les marques pour jouer une sauvegarde d'avant.
+- **(b) Ouvrir l'outil n'écrit rien** (`ateliers.js`, `sim.js`) :
+  l'effectif calculé s'écrit une fois, à la fin du démarrage, s'il a changé.
+  Tests : `ouvrir-sans-ecrire-browser` (nouveau).
+- **(c) Les heures sup sont permises dans une unité neuve** (`sim.js`,
+  `stockage.js`) : cochées, plafond 3 h ; une sauvegarde sans elles se relit
+  décochée. Tests : `heures-sup-neuve-browser` (nouveau), `heures-sup-browser`.
+- **(d) Une commande jamais finie bloque** (`avis.js`,
+  `controles-constats.js`, `controles-page.css`, `synthese-vue.js`,
+  `index.html`) : « Bloquant » dans « Contrôles » (remplace le niveau de
+  l'évolution 54 c), la phrase du niveau, la case des heures sup de la
+  Synthèse, « s'arrête à la fin du poste, avant d'être finie ». Tests :
+  `heures-sup-neuve-browser`, `jamais-finies.test`, `controles-constats.test` ;
+  les mots dans huit tests.
+- **(e) Un nom de compagnie avec un espace** (`moteur/production.js`,
+  `compagnies.js`, `sim.js`, `synthese-vue.js`) : « EST JET » sans vol ne
+  fait plus tout arrêter ; la Synthèse dit un calcul arrêté et mène à
+  « Contrôles ». Tests : `compagnie-espace.test`, `compagnie-espace-browser`
+  (nouveaux).
+- **(f) Des repas du fichier ne disparaissent plus en silence**
+  (`compagnies.js`, `compagnies-gestes.js`, `ateliers.js`, `sim.js`,
+  `controles-constats.js`) : un point par compagnie, « C'est voulu » ;
+  « Retirées du programme » ne range que ce que l'utilisateur a retiré.
+  Tests : `classes-non-cochees.test`, `classes-non-cochees-browser`
+  (nouveaux), `dernieres-pages-charte-browser`.
+- **(g) « Constant (saisi) » dit qu'il ne compte aucun temps**
+  (`services-page.js`, `fiche-equipe.js`, `services-page.css`,
+  `synthese-vue.js`) : à côté du choix, dans l'aide, et « — » dans la
+  Synthèse. Tests : `effectif-constant-browser` (nouveau),
+  `synthese-charte-browser`.
+- **(h) Un handling 24 h/24 n'a pas d'horaire de fin**
+  (`moteur/reponses.js`, `synthese-vue.js`) : sans créneaux, ni dépassement
+  ni « horaire » ; il coince encore s'il met un vol en retard. Tests :
+  `handling-24h-horaire.test`, `handling-24h-horaire-browser` (nouveaux).
+- **(i) Un nombre tapé est le nombre enregistré** (`nombres.js`, nouveau,
+  `index.html`) : « 0,2 » et « 0.2 » donnent 0,2 dans toutes les langues,
+  tapés ou collés ; l'illisible est refusé sous le champ ; une flèche, une
+  heure juste dans un champ en heures. Tests : `nombres.test`,
+  `nombres-browser` (nouveaux).
+- **(j) Un refus reste affiché** (`refus.js`, nouveau, `visuel.css`,
+  `index.html`) : jusqu'à ce qu'on le ferme, ou qu'une saisie au même endroit
+  le remplace ; une confirmation part seule. Tests : `refus.test`,
+  `refus-browser` (nouveaux), `notifications-browser`.
+- **(k) Les documents** : `docs/decisions.md` (une ligne par règle, de (a) à
+  (j) ; le niveau de l'évolution 54 c remplacé), `docs/CAHIER_DES_CHARGES.md`
+  (évolution 55), `docs/BANC_ESSAI.md` (« Une commande qui ne vole pas ce
+  jour-là »), `README.md` (les tests).
+- **Trouvé par la batterie : deux saisies rapides d'un même champ ne se
+  perdent plus** (`ateliers.js`) : une saisie d'une équipe s'applique un
+  instant après son « change », et chaque changement remplace l'état des
+  équipes ; une seconde saisie arrivée avant que la première ne soit
+  appliquée changeait l'état d'avant et se perdait. L'équipe se cherche
+  maintenant quand la saisie s'applique. Un défaut d'avant : la base
+  échouait autant, sur une machine chargée. Tests : `saisies-rapides-browser`
+  (nouveau) ; `molette-browser` lit la valeur posée au lieu de la valeur à
+  l'instant de la flèche.
+
+---
+
 ## 2026-12-22 — Prompt 63 : évolution 54, cinq défauts trompeurs
 
 Cinq défauts trouvés par un audit : ce que l'outil montrait laissait croire

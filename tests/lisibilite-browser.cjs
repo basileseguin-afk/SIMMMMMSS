@@ -78,8 +78,9 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(await page.evaluate(()=>document.body.dataset.sous),'mu-pas');
   assert.ok(await page.locator('#mu-pas .ct-niveau.information .ct-point').count()>=1,'les postes trop courts sont des résultats : une information');
   // (Évolution 43 b : le constat de chaque sorte ; le texte du calcul, dans son panneau.)
-  // Évolution 54 (c) : un poste trop court qui laisse une commande jamais finie est « à corriger », au nom de l'équipe.
-  assert.match(await page.locator('#mu-pas .ct-niveau.corriger').evaluate(e=>e.textContent),/ne finit jamais|ne finissent jamais/);
+  // Évolution 54 (c) : un poste trop court qui laisse une commande jamais finie a un point, au nom de l'équipe ;
+  // évolution 55 (d) : il est « Bloquant » (« à corriger » avant).
+  assert.match(await page.locator('#mu-pas .ct-niveau.bloquant').evaluate(e=>e.textContent),/ne finit jamais|ne finissent jamais/);
   assert.match(await page.locator('#mu-pas .ct-niveau.corriger').innerText(),/À corriger\s*\d+/i);
   // Une étape du chemin sans case : un point à corriger, compté dans le badge.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;const p=st.parcours.find(x=>x.id==='ch');

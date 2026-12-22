@@ -24,7 +24,14 @@ const VolsExemple=require('./vols-exemple.cjs');
     await nav.creerChemin(page,c);
   }
   assert.ok(await page.evaluate(()=>{const st=Sim.ateliers.state;return st.parcours.find(p=>p.id===st.parcoursClasse['TX/YC']).noeuds.includes('prepa');}));
-  // 3. À l'ouverture suivante, le Robot remplace le Montage pour TX, CRL et FBU Économie.
+  // 3. À l'ouverture suivante, le Robot remplace le Montage pour TX, CRL et FBU Économie — dans une sauvegarde d'avant :
+  // sans marque de mise à niveau (évolution 55 a ; une unité neuve, elle, naît avec le Robot déjà fait).
+  await page.evaluate(()=>Sim.ateliers.changer(()=>{delete Sim.ateliers.state.migrations;},''));
+  // Ce que la page dit en s'ouvrant : « QR et DL » (sa marque aussi est partie) passe ensuite et vide la ligne d'état ; les
+  // notifications dites sont relevées dès le chargement de notifications.js.
+  await page.addInitScript(()=>{window.__dits=[];Object.defineProperty(window,'OrlyNotif',{configurable:true,get(){return undefined;},set(v){
+    const n=v.notifier;v.notifier=(t,o)=>{window.__dits.push(String(t||''));return n(t,o);};
+    Object.defineProperty(window,'OrlyNotif',{value:v,writable:true,configurable:true,enumerable:true});}});});
   await page.reload();await page.waitForTimeout(700);
   const rid=await robotId();
   assert.ok(rid,'le service Robot est créé');
@@ -38,7 +45,7 @@ const VolsExemple=require('./vols-exemple.cjs');
   assert.equal(robots[0].type,'robot');
   assert.deepEqual([...robots[0].lots].sort(),['CRL/YC','FBU/YC','TX/YC']);
   assert.equal(await page.evaluate(()=>Sim.ateliers.state.ateliers.some(a=>a.service==='prepa'&&a.lots.some(l=>l.includes('TX/YC')))),false,'TX YC a quitté le Montage');
-  assert.match(await page.locator('#at-status').innerText(),/Robot : il remplace le Montage/);
+  assert.ok((await page.evaluate(()=>window.__dits)).some(t=>/Robot : il remplace le Montage/.test(t)),'la page le dit');
   // Une seule fois : recharger ne refait rien.
   await page.reload();await page.waitForTimeout(700);
   assert.equal(await page.evaluate(()=>Sim.editor.state.zones.filter(z=>/^robot$/i.test(z.nom)).length),1);

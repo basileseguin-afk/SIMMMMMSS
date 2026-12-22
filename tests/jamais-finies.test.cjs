@@ -138,6 +138,11 @@ test('« Période » sans commande jamais finie : rien de plus qu’avant', () =
 test('la Synthèse : « Vols chargés à l’heure » distingue les vols en retard et les vols jamais chargés, à la couleur du pire', () => {
   const { r, args } = journee(), rep = REP.reponses(r, args), c = SV.chiffres(rep, r)[0];
   assert.deepEqual([c.valeur, c.precision, c.ton], ['2 sur 4', '2 vols jamais chargés', 'retard']);
+  // Évolution 55 (d) : la case « Heures supplémentaires » n'est pas verte dès une commande jamais finie ; elle les compte,
+  // comme « Période » (chaque commande d'une équipe, une fois par jour).
+  const hs = SV.chiffres(rep, r).find(x => x.cle === 'heures-sup');
+  assert.deepEqual([hs.precision, hs.ton], ['1 commande jamais finie', 'retard']);
+  assert.equal(SV.chiffres(rep).find(x => x.cle === 'heures-sup').ton !== 'retard', true, 'sans la journée : les mots d’avant');
   assert.equal(SV.enRetardEtJamais({ vols: 3, commandes: 1, jamais: 1 }), '2 vols et 1 commande en retard, 1 vol jamais chargé');
   assert.equal(SV.enRetardEtJamais({ vols: 2, commandes: 0, jamais: 0 }), '2 vols en retard', 'sans vol jamais chargé : les mots d’avant');
   assert.equal(SV.enRetardEtJamais({ vols: 0, commandes: 0, jamais: 0 }), null);
@@ -152,13 +157,14 @@ test('la Synthèse : « Vols chargés à l’heure » distingue les vols en reta
   assert.equal(SV.motsDeLException(rep.exceptions[0]).quoi, 'jamais chargé');
 });
 
-test('« Contrôles » : un point « à corriger » nomme l’équipe et la commande et mène à sa fiche ; l’équipe d’après n’en a pas', () => {
+// Évolution 55 (d) : le point est « Bloquant » (il était « À corriger », évolution 54 c).
+test('« Contrôles » : un point bloquant nomme l’équipe et la commande et mène à sa fiche ; l’équipe d’après n’en a pas', () => {
   const { r } = journee(), jamais = REP.jamaisFinies(r).map(p => ({ ...p, service: 'prepa' }));
   const src = { anomalies: r.anomalies, enClair: P.enClair, libelle: c => P.libelleClasse(c) };
   const avec = AV.lister({ ...src, jamaisFinies: jamais }), sans = AV.lister(src);
   const p = avec.find(x => x.cle === 'jamais-finie:' + JF.EQUIPE);
   assert.ok(p, 'le point');
-  assert.deepEqual([p.niveau, p.equipe, p.service, p.classes, p.nomsCommandes, p.vols, p.attendent], ['corriger', JF.EQUIPE, 'prepa', [JF.COMMANDE], ['EST · Économie'], 2, ['h']]);
+  assert.deepEqual([p.niveau, p.equipe, p.service, p.classes, p.nomsCommandes, p.vols, p.attendent], ['bloquant', JF.EQUIPE, 'prepa', [JF.COMMANDE], ['EST · Économie'], 2, ['h']]);
   assert.equal(p.titre, 'Robot ne finit jamais EST · Économie (2 vols)');
   assert.match(p.detail, /Attendue aussi : Quais attend toujours le vol ES307/);
   assert.match(p.detail, /n’est jamais chargé\.$/, 'les mots du calcul, avec « jamais »');

@@ -3,7 +3,9 @@
  *      notification le dit, et son « Annuler » le défait.
  *   2. Une notification par source ; trois au plus. Un refus se voit (rouge,
  *      annoncé) ; un enregistrement de routine ne s'affiche pas. L'ancienne
- *      ligne d'état n'est plus à l'écran.
+ *      ligne d'état n'est plus à l'écran. En v1 (évolution 55 j, refus.js), le
+ *      refus reste, à part : les trois autres ne le poussent pas
+ *      (tests/refus-browser.cjs).
  *   3. « Annuler » ne défait que ce qu'il dit : quand l'historique bouge
  *      autrement, la notification se ferme.
  *   4. Un geste qui touche deux historiques (le barème et les cases) se défait
@@ -74,6 +76,8 @@ const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?path.joi
    assert.equal(n[0].annuler,false,V+'rien à annuler');
    await page.evaluate(()=>{for(const c of ['a','b','c','d'])OrlyNotif.notifier('Message '+c+'.',{cle:'essai-'+c});});await attendre();
    n=await notifs();
+   // v1 (évolution 55 j) : le refus reste, sous les trois autres.
+   if(v1){assert.deepEqual(n.filter(x=>x.retard).map(x=>x.texte.replace(/\u00a0/g,' ')),['Refusé : essai.'],V+'le refus reste');n=n.filter(x=>!x.retard);}
    assert.equal(n.length,3,V+'trois au plus');assert.equal(n[2].texte,'Message d.',V+'la plus ancienne s’en va');
 
    // 3. Le barème bouge autrement : la notification d'un geste du barème se ferme.
