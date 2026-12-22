@@ -170,6 +170,8 @@
     /** Un autre onglet a écrit depuis l'ouverture de celui-ci (la révision enregistrée relue) : il n'écrit plus rien. */
     enRetard: function () { return !!g && g.enRetard(); },
     installe: !!g,
+    /** Une clé est-elle une donnée du site (pas une préférence d'affichage, ni la révision) ? Évolution 55 (c). */
+    estDonnee: estDonnee,
     bandeaux: function () { return bandeaux(root.document); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

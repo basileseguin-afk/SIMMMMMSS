@@ -33,17 +33,20 @@ const UNITE=()=>Sim.ateliers.changer(()=>{const st=Sim.ateliers.state;
   await page.locator('#imp-vols').setInputFiles(csv);
   await page.waitForFunction(()=>document.getElementById('source-label').textContent==='vols-hs.csv');
 
-  // 1. Désactivées par défaut : la case n'est pas cochée, rien dans la Synthèse.
+  // 1. Une unité neuve naît la case cochée, plafond 3 h (évolution 55 c : avant, désactivées par défaut). Décochée : rien
+  // dans la Synthèse.
   // (Évolution 23 e : « Réglages » montre une section à la fois — `nav.reglage` choisit celle du réglage, comme un clic dans sa liste.)
   await nav.aller(page,'rg-simulation');await nav.reglage(page,'#rg-sim-heures-sup');
   const caseHS=page.locator('#rg-sim-heures-sup [data-hs-actif]'),plafond=page.locator('#rg-sim-heures-sup [data-hs-plafond]');
   assert.equal(await caseHS.isVisible(),true,'le réglage est dans les réglages de la simulation');
-  assert.equal(await caseHS.isChecked(),false);
+  assert.equal(await caseHS.isChecked(),true,'une unité neuve : cochée');
+  assert.deepEqual((await modele()).heuresSup,{actif:true,plafond:180},'enregistré à sa naissance');
+  await caseHS.uncheck();await attendre();
   assert.equal(await plafond.isDisabled(),true);
   assert.equal(await plafond.inputValue(),'3','3 h par défaut');
   assert.equal(await page.evaluate(()=>!!document.getElementById('bilan-heures-sup')),false);
   assert.deepEqual(await sup(),{mo:0});
-  assert.equal(((await modele())||{}).heuresSup,undefined,'rien d’enregistré tant qu’on n’y touche pas');
+  assert.deepEqual((await modele()).heuresSup,{actif:false,plafond:180},'décochée, enregistrée');
 
   // 2. Cochée : rangée avec le barème, la journée se recalcule.
   await caseHS.check();await attendre();

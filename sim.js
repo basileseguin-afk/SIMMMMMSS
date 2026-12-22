@@ -3847,6 +3847,12 @@ function placerAuPic(regardee) {
  *  dans la Synthèse, par service et par équipe. Désactivée, rien ne se montre.
  * ==========================================================================*/
 const HEURES_SUP_DEFAUT={actif:false,plafond:180};
+/* Évolution 55 (c), décision du chef de projet : une équipe finit le lot qu'elle a commencé, dans la limite de 3 h de plus
+ * par personne. Une unité neuve naît avec ce réglage coché (`naissanceDuModele`) ; une sauvegarde qui ne l'a pas, ou l'a
+ * décoché, se relit telle quelle : décoché (HEURES_SUP_DEFAUT, reglages.js inchangé). */
+const HEURES_SUP_NEUVE={actif:true,plafond:180};
+/** Le modèle d'une unité neuve, tel qu'il s'écrit (ory-modele-v1) : les défauts, et les heures sup permises. */
+const modeleNe=()=>window.OrlyReglages?OrlyReglages.valider({heuresSup:{...HEURES_SUP_NEUVE}}):null;
 const heuresSup=()=>(Sim.reglages&&Sim.reglages.etat.heuresSup)||HEURES_SUP_DEFAUT;
 /** « 3 », « 2,5 » : des heures écrites à la française, sans zéro inutile. */
 const heuresFr=m=>String(Math.round(m/60*100)/100).replace('.',',');
@@ -4469,7 +4475,13 @@ async function restaurerSauvegarde(e) {
     let stockagesRetires = 0;
     for (const p of PARTIES) {
       const part = brut.contenu[p.cle];
-      if (part === undefined) { if (p.siAbsente === 'retirer') aRetirer.push(p.cle); continue; }
+      if (part === undefined) {
+        if (p.siAbsente === 'retirer') aRetirer.push(p.cle);
+        // Une sauvegarde sans modèle, restaurée dans une unité neuve (évolution 55 c) : le modèle né ici s'en va, et la
+        // sauvegarde se relit telle quelle — heures sup décochées. Un modèle réglé ici reste, comme avant.
+        else if (p.cle === 'ory-modele-v1' && modeleNe() && localStorage.getItem(p.cle) === JSON.stringify(modeleNe())) aRetirer.push(p.cle);
+        continue;
+      }
       if (p.activite) continue;   // les mois appris : à part, plus bas
       try { p.valider(JSON.parse(JSON.stringify(part))); }
       // Un message qui nomme déjà sa partie (« règles d’import, … ») ne la répète pas. Le module des règles (moteur/, que le
@@ -5707,6 +5719,10 @@ const lireCle=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
 const continuer=/[?&]continuer=1/.test(location.search);
 if(lireCle(CLE_DEMARRAGE)==='1'&&!continuer){location.replace('secours.html?bloque=1');return;}
 try{localStorage.setItem(CLE_DEMARRAGE,'1');}catch(e){/* stockage indisponible */}
+/* Une unité neuve (évolution 55 c) : ce navigateur ne garde aucune donnée du site à l'ouverture — premier lancement, ou
+ * remise à zéro. Une préférence d'affichage ne compte pas (stockage.js, estDonnee). */
+const uniteNeuve=(()=>{try{const est=window.OrlyStockage&&OrlyStockage.estDonnee;if(!est)return false;
+  for(let i=0;i<localStorage.length;i++)if(est(localStorage.key(i)))return false;return true;}catch(e){return false;}})();
 const pannes=[];
 const etape=(nom,fn)=>{try{fn();}catch(e){pannes.push(nom+' : '+(e&&e.message||e));console.error('Démarrage — '+nom,e);}};
 // Les horaires des vols gardés (évolution 38) : avant les vols, que le décalage déplace, et avant la première journée.
@@ -5718,6 +5734,8 @@ etape('vols',()=>{ouvrirVols();chargerVols(Sim.dataCourante);});
 etape('valeur inhabituelle',()=>{if(window.OrlyInhabituel)OrlyInhabituel.brancher();});
 etape('dernier réglage',initDernierReglage); etape('contrôles',initControles); etape('édition du plan',initEdition); etape('liens',initFlux);
 etape('équipes et chemins',initAteliers); etape('réglages',initWorkbench); etape('services',initServices);
+// Une unité neuve naît avec les heures sup permises, plafond 3 h (évolution 55 c) : son seul enregistrement à l'ouverture.
+etape('unité neuve',()=>{if(uniteNeuve&&Sim.reglages&&window.OrlyReglages){Sim.reglages.etat=modeleNe();Sim.reglages.enregistrer();renderReglageHeuresSup(true);}});
 etape('handling',initHandlingVols); etape('CF départ food',migrerCfDepart); etape('robot',migrerRobot); etape('armement',migrerArmement);
 // La première journée calculée avec tous les réglages : jusqu'ici, c'est le premier passage des vols d'essai qui la
 // déclenchait toujours ; avec un programme enregistré (évolution 30 a), il n'y a pas de vols d'essai, et elle se fait de même.
