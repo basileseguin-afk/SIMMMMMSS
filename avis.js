@@ -64,6 +64,10 @@
   function niveauDuCode(code) { return PAR_CODE.get(code) || 'bloquant'; }
 
   const pl = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
+  /** Évolution 54 (c) : un mot pour une chose — un vol que le calcul dit « pas chargé » ne l'est jamais de la journée : les
+   *  mots du calcul (moteur/production.js) se corrigent ici, là où ils s'affichent. */
+  const JAMAIS = [[/n’est pas chargé/g, 'n’est jamais chargé'], [/ne sont pas chargés/g, 'ne sont jamais chargés']];
+  const motsDuCalcul = t => (typeof t === 'string' ? JAMAIS.reduce((x, [re, m]) => x.replace(re, m), t) : t);
   /** Un nombre, dit avec le mot de son niveau : « 2 bloquants », « 3 à corriger », « 1 information ». */
   function dire(n, id) { const nv = niveau(id); return n + ' ' + (n > 1 ? nv.plusieurs : nv.un); }
 
@@ -133,6 +137,22 @@
       groupes: liste.filter((_, k) => enCause.has(k)).map(g => ({ chemin: g.chemin, classes: g.classes, etapes: g.rangs.map(i => trous[i].service) })) };
   }
 
+  /**
+   * Le point d'une équipe qui laisse des commandes jamais finies (évolution 54 c) : « Robot ne finit jamais EST · Économie
+   * (2 vols) » ; son détail, ce que le calcul en dit, puis les équipes d'après qui les attendent. Il mène à la fiche de
+   * l'équipe (controles-page.js, `destination` : son `equipe`).
+   */
+  function pointJamaisFini(p, s, clair) {
+    const lib = typeof s.libelle === 'function' ? s.libelle : (c => c), noms = p.commandes.map(c => String(lib(c)));
+    const vols = (p.vols || []).length, phrase = t => { const x = String(clair(t) || '').trim(); return x && !/[.!?…]$/.test(x) ? x + '.' : x; };
+    const dits = (p.dit || []).map(x => phrase(x.message)).filter(Boolean), attendent = (p.attendent || []).map(x => phrase(x.message)).filter(Boolean);
+    return { niveau: 'corriger', cle: 'jamais-finie:' + p.equipe,
+      titre: (p.nom || p.equipe) + ' ne finit jamais ' + nommer(noms, 3) + (vols ? ' (' + pl(vols, 'vol') + ')' : ''),
+      detail: dits.concat(attendent.length ? ['Attendue aussi : ' + attendent.join(' ')] : []).join(' '),
+      page: 'mu-services', aussi: ['mu-pas'], equipe: p.equipe, ...(p.service ? { service: p.service } : {}),
+      classes: p.commandes.slice(), nomsCommandes: noms, vols, attendent: (p.attendent || []).map(x => x.equipe) };
+  }
+
   /** Le point d'un groupe : « <commande> n'a pas d'équipe à n étapes du chemin <nom> », et ce qu'il y a à faire. */
   function pointDuGroupe(g, s) {
     const lib = typeof s.libelle === 'function' ? s.libelle : (c => c), nomDe = typeof s.nomService === 'function' ? s.nomService : (x => x);
@@ -184,6 +204,11 @@
    *   points : des points déjà formés ({niveau, titre, detail?, page, cle, gestes:[{action, texte, valeur?, choix?}]}), la
    *   liste des compagnies et ce que l'import n'a pas rattaché ; ils viennent en tête de leur niveau. Un geste se fait
    *   dans « Contrôles » même (`action`) ; `choix` : une liste où choisir sa valeur.
+   *   Évolution 54 (c), facultatif — sans lui, le registre d'avant :
+   *   jamaisFinies : les commandes jamais finies, par l'équipe qui les laisse (moteur/reponses.js, `jamaisFinies`, et le
+   *   `service` de l'équipe) ; chacune fait un point « à corriger » (clé `jamais-finie:<équipe>`), qui nomme l'équipe et ses
+   *   commandes (`nomsCommandes`, `vols` : le nombre de vols qui les attendent) et mène à sa fiche ; ce que le calcul en
+   *   disait, et les équipes d'après qui les attendent, y sont cités (`detail`, `attendent`), sans point à eux.
    * @returns {Array<{niveau:string, titre:string, detail:string, page:string, aussi:string[], service?:string, voulu?:string,
    *   code?:string, equipe?:string, classes?:string[], etape?:string, services?:string[], fantome?:string, lien?:boolean}>}
    *   page : où il se règle ; aussi : les pages qui le montrent aussi (et le comptent) ; voulu : la compagnie d'un
@@ -196,7 +221,7 @@
    *   noms des `services` d'une étape (un bouton par service) ; `vu` — le service où se lit ce que la journée montre.
    */
   function lister(s = {}) {
-    const clair = typeof s.enClair === 'function' ? s.enClair : (t => t);
+    const enClair = typeof s.enClair === 'function' ? s.enClair : (t => t), clair = t => motsDuCalcul(enClair(t));
     const out = [];
     // Les points de la liste des compagnies (évolution 26) : en tête de leur niveau.
     for (const p of s.points || []) if (p && p.titre && NIVEAUX.some(n => n.id === p.niveau))
@@ -208,12 +233,19 @@
         detail: (cite ? cite + ' le citent encore. ' : '') + 'Effacez-le partout, ou faites passer son travail dans un autre service.',
         page: 'mu-services', aussi: ['mu-pas'], fantome: f.id });
     }
+    // Évolution 54 (c) : une commande jamais finie est « à corriger » — un point par équipe qui la laisse ; ce que le calcul
+    // en disait, et les équipes d'après qui l'attendent, n'ont plus de point à eux : ils sont cités dans le sien.
+    const jamais = Array.isArray(s.jamaisFinies) ? s.jamaisFinies.filter(p => p && p.equipe && (p.commandes || []).length) : [];
+    const cleDit = a => a.code + '|' + a.atelier + '|' + String(a.message || '');
+    const dejaDit = new Set(jamais.flatMap(p => (p.dit || []).concat(p.attendent || [])).map(cleDit));
+    for (const p of jamais) out.push(pointJamaisFini(p, s, clair));
     // Ce que le calcul dit : son code donne le niveau. Ce que la journée montre se lit dans les résultats.
     // Les étapes sans équipe se regroupent quand on sait nommer le chemin d'une commande (correction 23 c) ; un
     // fournisseur sans équipe garde son point : il se règle dans la fiche d'une de ses commandes.
     const trous = typeof s.cheminDe === 'function' ? (s.anomalies || []).filter(a => a.code === 'parcours-trou' && !a.fournisseur && a.service && Array.isArray(a.classes)) : [];
     const regroupes = trous.length ? regrouperTrous(trous, s.cheminDe) : null;
     for (const a of s.anomalies || []) {
+      if (dejaDit.size && a.atelier && dejaDit.has(cleDit(a))) continue;
       const resultat = JOURNEE.includes(a.code);
       // Un groupe vient à la place de sa première étape ; une étape dont toutes les commandes sont dans un groupe n'a plus de point.
       const groupes = regroupes && trous.includes(a) ? regroupes.groupes.filter(g => g.etapes[0] === a.service).map(g => pointDuGroupe(g, s)) : [];
@@ -347,7 +379,7 @@
     }
   }
 
-  const api = { NIVEAUX, JOURNEE, INFORMATIONS, A_CORRIGER, FACULTATIF, VOULU, niveauDuCode, dire, nommer, regrouperTrous, lister, estProbleme, pages, compte, parNiveau, resume, ton, blocs, facultatif, marquerFacultatifs, Registre };
+  const api = { NIVEAUX, JOURNEE, INFORMATIONS, A_CORRIGER, FACULTATIF, VOULU, niveauDuCode, dire, nommer, motsDuCalcul, regrouperTrous, lister, estProbleme, pages, compte, parNiveau, resume, ton, blocs, facultatif, marquerFacultatifs, Registre };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OrlyAvis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

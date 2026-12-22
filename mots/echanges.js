@@ -1818,7 +1818,7 @@
     const vols = [['Journée de vols', 'Vol', 'Compagnie', 'Équipe', 'Départ', 'Commandes prêtes', 'Arrivée de l’avion', 'Début du déchargement', 'Fin du déchargement',
       'Début du chargement', 'Fin du chargement', 'Véhicule', 'Tournée', 'Limite', 'Retard (min)', 'À l’heure', 'Cause']];
     const plonge = [['Journée de vols', 'Vol', 'Compagnie', 'Arrivée du sale', 'Équipe', 'Tunnel', 'Début', 'Fin', 'Attente (min)']];
-    const jours = [['Journée de vols', 'Jour', 'Départs', 'Retours', 'Calcul abouti', 'Anomalies', 'Commandes', 'Commandes à l’heure', 'Commandes en retard', 'Commandes pas finies',
+    const jours = [['Journée de vols', 'Jour', 'Départs', 'Retours', 'Calcul abouti', 'Anomalies', 'Commandes', 'Commandes à l’heure', 'Commandes en retard', 'Commandes jamais finies',
       'Retard max (min)', 'Vols suivis', 'Vols chargés', 'Vols à l’heure', 'Retard vol max (min)', 'Homme-minutes', 'Sale de la veille (u)', 'Sale restant le soir (u)',
       'Stock propre initial (u)', 'Stock propre le soir (u)', 'Plonge de nuit', 'Chauffeurs camion', 'Chauffeurs VL', 'Borne basse chauffeurs', 'Heures sup chauffeurs (min)']];
     for (const j of journees) {

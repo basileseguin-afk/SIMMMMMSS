@@ -50,7 +50,7 @@
     }
     groupes.push({ titre: 'Commandes', page: 'at-repas', lignes: [
       ['Commandes en retard', String(enRetard), enRetard > 0 ? 'retard' : 'neutre'],
-      ...(k.pasFinies ? [['Commandes pas finies', String(k.pasFinies), 'retard']] : []),
+      ...(k.pasFinies ? [['Commandes jamais finies', String(k.pasFinies), 'retard']] : []),
       ['Dernière commande prête à', k.finDerniere != null && Number.isFinite(k.finDerniere) ? P().hhmm(k.finDerniere) : '—', 'heure']] });
     groupes.push({ titre: 'Équipes', page: 'j-stocks', lignes: [
       ['Temps passé à attendre', (k.attenteTotale >= 1 ? P().dureeLisible(k.attenteTotale) : 'aucun') + ', tous services', k.attenteTotale >= 1 ? 'attente' : 'neutre']] });
@@ -61,12 +61,12 @@
   function resume(k) {
     const suivies = k.classesSuivies || 0;
     if (!suivies && !k.volsSuivis) return 'Aucune commande suivie.';
-    const bouts = [suivies ? pluriel(k.aHeure || 0, 'commande', 'commandes') + ' à l’heure sur ' + suivies + (k.pasFinies ? ', ' + pluriel(k.pasFinies, 'pas finie', 'pas finies') : '')
+    const bouts = [suivies ? pluriel(k.aHeure || 0, 'commande', 'commandes') + ' à l’heure sur ' + suivies + (k.pasFinies ? ', ' + pluriel(k.pasFinies, 'jamais finie', 'jamais finies') : '')
       : 'aucune commande suivie'];
     if (k.volsSuivis) {
       const tard = (k.volsCharges || 0) - (k.volsAHeure || 0), non = k.volsSuivis - (k.volsCharges || 0), v = [];
       if (tard > 0) v.push(pluriel(tard, 'vol chargé', 'vols chargés') + ' en retard, ' + (tard > 1 ? 'jusqu’à ' : 'de ') + P().dureeLisible(k.retardVolMax || 0));
-      if (non > 0) v.push(pluriel(non, 'vol pas chargé', 'vols pas chargés'));
+      if (non > 0) v.push(pluriel(non, 'vol jamais chargé', 'vols jamais chargés'));
       if (!v.length) v.push(k.volsSuivis > 1 ? 'les ' + k.volsSuivis + ' vols chargés à l’heure' : 'le vol chargé à l’heure');
       bouts.push(v.join(', '));
     }

@@ -86,6 +86,9 @@ body[data-vue="plan"][data-sous="j-periode"] .app{grid-template-columns:minmax(0
 .pv-l-fourchette{margin-left:8px}
 .pv-jours [data-col="commandes"]{white-space:nowrap}
 .pv-jours [data-col="commandes"] .pv-marque{margin-right:8px}
+/* Évolution 54 (c) : « 5 jamais finies · 3 en retard » ; le détail du jour ouvert, les retards passent dessous. */
+.pv-panneau-large .pv-jours [data-col="commandes"] .pv-c-plus{display:block;margin-top:2px}
+.pv-panneau-large .pv-jours .pv-c-sep{display:none}
 .pv-jours .pv-ouvrir{text-align:right;white-space:nowrap}
 .pv-jours tr.pv-vide td{color:var(--ds-texte-2);cursor:default}
 /* Le détail d'un jour ouvert à côté (évolution 39 e) : « Jour par jour » se resserre pour tenir sans défiler sur le côté ;
@@ -244,6 +247,10 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-chiffre>.pv-ch-cale{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;margin-top:4px;padding-top:4px;border-top:1px solid var(--ds-bordure);color:var(--ds-texte-2)}
 .pv-ch-cale .pv-marque{align-self:center}
 .pv-ch-cale b{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
+/* Évolution 54 (c) : la seconde ligne du quatrième chiffre, les commandes jamais finies, comme celle du prévu calé. */
+.pv-chiffre>.pv-ch-jamais{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;margin-top:4px;padding-top:4px;border-top:1px solid var(--ds-bordure);color:var(--ds-texte-2)}
+.pv-ch-jamais .pv-marque{align-self:center}
+.pv-ch-jamais b{color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-ch-valeur{margin-top:2px;white-space:nowrap}
 .pv-ch-nombre{font-size:var(--ds-t-24);line-height:1.2;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-ch-unite{color:var(--ds-texte-2)}
@@ -258,6 +265,10 @@ th>.pv-indicatif{display:block}
 .pv-m-pic{border-radius:50%;background:var(--ds-d4)}
 .pv-m-heures-sup{width:7px;height:12px;border-radius:1px;background:var(--ds-d6)}
 .pv-m-retards{box-sizing:border-box;width:12px;height:12px;border:2px solid var(--ds-retard);border-radius:50%;background:none}
+/* Évolution 54 (c) : une commande jamais finie — le jeton du retard, le pire des deux, mais sa forme à elle : un losange vide
+   (l'anneau dit le retard), le même dans la légende et autour du jour sur la courbe ; un cadre dans le calendrier ; et
+   toujours son mot. */
+.pv-m-jamais-finies{box-sizing:border-box;width:9px;height:9px;margin:0 2px;border:2px solid var(--ds-retard);background:none;transform:rotate(45deg)}
 .pv-bloc{min-width:0;padding:var(--ds-e-4);border:1px solid var(--ds-bordure);border-radius:var(--ds-r-3);background:var(--ds-surface-1)}
 .pv-titre{margin:0 0 6px;font-size:var(--ds-t-14);font-weight:var(--ds-g-fort);color:var(--ds-texte-1)}
 .pv-bloc-tete{display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -272,6 +283,7 @@ th>.pv-indicatif{display:block}
 .pvg-l-moyenne::before{width:14px;height:0;border-top:2px dotted var(--ds-texte-2)}
 .pvg-l-pic::before{width:9px;height:9px;border-radius:50%;background:var(--ds-d4)}
 .pvg-l-retard::before{box-sizing:border-box;width:12px;height:12px;border:2px solid var(--ds-retard);border-radius:50%}
+.pvg-l-jamais::before{box-sizing:border-box;width:9px;height:9px;margin-left:2px;border:2px solid var(--ds-retard);transform:rotate(45deg)}
 .pvg-l-incomplet::before{box-sizing:border-box;width:8px;height:8px;border:2px solid var(--ds-d1);border-radius:50%}
 .pvg-l-weekend::before{width:12px;height:12px;background:color-mix(in srgb,var(--ds-texte-1) 7%,transparent)}
 .pvg-cadre{position:relative;border-radius:var(--ds-r-2)}
@@ -290,6 +302,7 @@ th>.pv-indicatif{display:block}
 .pvg-moyenne-mot{fill:var(--ds-texte-2);font-size:var(--ds-t-11);text-anchor:end}
 .pvc-point.pvg-pic,.pvg-mini .pvg-pic{fill:var(--ds-d4);stroke:var(--ds-surface-1)}
 .pvg-retard{fill:none;stroke:var(--ds-retard);stroke-width:2}
+.pvg-jamais{fill:none;stroke:var(--ds-retard);stroke-width:2}
 .pvg-pic-mot{fill:var(--ds-texte-1);font-size:var(--ds-t-12);font-weight:var(--ds-g-fort)}
 .pvg-barre{fill:var(--ds-d6)}
 .pvg-barre.pvc-incomplet{fill:var(--ds-surface-1);stroke:var(--ds-d6);stroke-width:1.5}
@@ -309,6 +322,7 @@ th>.pv-indicatif{display:block}
 .pvm-jour[data-etat="sans-souci"]{background:var(--ds-jour-sans-souci)}
 .pvm-jour[data-etat="heures-sup"]{background:var(--ds-jour-heures-sup)}
 .pvm-jour[data-etat="retards"]{background:var(--ds-jour-retards)}
+.pvm-jour[data-etat="jamais-finies"]{background:var(--ds-jour-retards);box-shadow:inset 0 0 0 2px var(--ds-retard)}
 .pvm-jour[data-etat="incomplet"]{background:var(--ds-surface-1);box-shadow:inset 0 0 0 1px var(--ds-bordure-forte)}
 .pvm-hors{color:var(--ds-texte-3);background:var(--ds-surface-2)}
 .pvm-hors .pvm-num{display:block;padding:4px 6px}
@@ -331,6 +345,7 @@ th>.pv-indicatif{display:block}
 .pvm-l[data-etat="sans-souci"]::before{background:var(--ds-jour-sans-souci)}
 .pvm-l[data-etat="heures-sup"]::before{background:var(--ds-jour-heures-sup)}
 .pvm-l[data-etat="retards"]::before{background:var(--ds-jour-retards)}
+.pvm-l[data-etat="jamais-finies"]::before{background:var(--ds-jour-retards);box-shadow:inset 0 0 0 2px var(--ds-retard)}
 .pvm-l[data-etat="incomplet"]::before{background:var(--ds-surface-1);border:1px solid var(--ds-bordure-forte)}
 /* « Les jours à regarder » : une liste plate, un seul cadre, des rangées séparées par un trait (règle 11). */
 .pv-liste{margin:0;padding:0;list-style:none;border:1px solid var(--ds-bordure);border-radius:var(--ds-r-2);overflow:hidden}

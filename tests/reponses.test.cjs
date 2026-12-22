@@ -226,7 +226,7 @@ test('4. un vol pas chargé, un vol sans équipe : en tête de la liste, avec le
   const ex = R.reponses(r, args).exceptions;
   assert.deepEqual(ex.map(x => [x.type, x.id]), [['sans-equipe', 'ES1'], ['vol-pas-charge', 'SU1'], ['vol-en-retard', 'NO1'], ['commande-en-retard', 'NORD/YC']]);
   assert.deepEqual(ex[0].cause, { code: 'sans-equipe', mot: 'commandes sans équipe', phrase: 'pas encore d’équipe : EST · Économie' });
-  assert.deepEqual([ex[1].retard, ex[1].cause], [null, { code: 'poste', mot: 'pas chargé', phrase: 'poste du handling fini' }]);
+  assert.deepEqual([ex[1].retard, ex[1].cause], [null, { code: 'poste', mot: 'jamais chargé', phrase: 'poste du handling fini' }]);
   assert.deepEqual([ex[2].retard, ex[2].cause.code], [20, 'commande']);
   assert.deepEqual(ex[3].cause, { code: 'travail', mot: 'finie trop tard', phrase: 'Montage la finit à 09:00, sans attendre l’amont.' });
 });

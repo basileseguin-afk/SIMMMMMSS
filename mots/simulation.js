@@ -239,7 +239,7 @@
         ['Vol le plus en retard', k.retardVolMax ? '+' + P.dureeLisible(k.retardVolMax) + ' après son départ' : k.volsCharges ? 'aucun' : '— aucun vol chargé', 'retard']] });
       groupes.push({ titre: 'Commandes', page: 'at-repas', lignes: [
         ['Commandes en retard', String(k.enRetard ?? ((k.classesSuivies || 0) - (k.aHeure || 0))), 'retard'],
-        ...(k.pasFinies ? [['Commandes pas finies', String(k.pasFinies), 'retard']] : []),
+        ...(k.pasFinies ? [['Commandes jamais finies', String(k.pasFinies), 'retard']] : []),
         ['Dernière commande prête à', k.finDerniere != null && Number.isFinite(k.finDerniere) ? P.hhmm(k.finDerniere) : '—', 'heure']] });
       groupes.push({ titre: 'Équipes', page: 'j-stocks', lignes: [
         ['Temps passé à attendre', (k.attenteTotale >= 1 ? P.dureeLisible(k.attenteTotale) : 'aucun') + ', tous services', 'attente']] });

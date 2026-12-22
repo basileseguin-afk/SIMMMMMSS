@@ -25,8 +25,10 @@
   const jourCourt = d => PL().jourDeSemaine(d) + ' ' + PE().dateCourte(d);
   const heures = min => PG().heures(min);
   const surJours = n => (n ? 'sur ' + pluriel(n, 'jour', 'jours') : 'aucun jour');
-  /** Les mots des états d'un jour (le calendrier, sa légende, « Jour par jour »). */
-  const ETATS = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', incomplet: 'incomplet' };
+  /** Les mots des états d'un jour (le calendrier, sa légende, « Jour par jour ») ; « jamais finies » : évolution 54 (c). */
+  const ETATS = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', 'jamais-finies': 'jamais finies', incomplet: 'incomplet' };
+  /** « 1 commande jamais finie », « 3 commandes jamais finies » (évolution 54 c : un mot pour une chose, « jamais finie »). */
+  const jamaisFinies = n => pluriel(n, 'commande jamais finie', 'commandes jamais finies');
 
   /**
    * La bulle d'un jour : le jour et ses valeurs (évolution 39 h). `j` : PL.joursDe(…)[i] ; `calage` : un calage est utilisé,
@@ -36,7 +38,8 @@
   function bulleDuJour(j, calage) {
     return jourCourt(j.date) + ' : ' + (fini(j.personnes) ? pluriel(j.personnes, 'personne', 'personnes') : '—')
       + (calage && fini(j.cale) ? ' · d’après les heures réelles ' + j.cale + ' ETP' + (fini(j.p10) ? ' (fourchette ' + j.p10 + ' à ' + j.p90 + ')' : '') : '')
-      + ' · heures sup ' + heures(j.heuresSup) + ' · ' + (j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : 'commandes à l’heure')
+      + ' · heures sup ' + heures(j.heuresSup) + ' · ' + (j.jamais > 0 ? jamaisFinies(j.jamais) + (j.retards > 0 ? ', ' : '') : '')
+      + (j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : j.jamais > 0 ? '' : 'commandes à l’heure')
       + (fini(j.vols) ? ' · ' + pluriel(j.vols, 'vol', 'vols') : '') + (j.complet ? '' : ' (jour incomplet, hors des totaux)');
   }
 
@@ -69,9 +72,20 @@
   const ligneDuCale = (k, c) => `<p class="pv-ch-cale"${surTout(c)}><span class="pv-marque pv-m-cale" aria-hidden="true"></span>d’après les heures réelles : <b>${nombre(k.moyenne, 0)}</b> ETP${esc(partiel(c))}</p>`;
 
   /**
+   * Le quatrième chiffre, quand la période a des commandes jamais finies (évolution 54 c) : il dit les deux — « Commandes »,
+   * « 5 en retard », et une seconde ligne, « 3 jamais finies, sur 2 jours », avec sa marque. Sans elles, celui d'avant :
+   * « Commandes en retard », « 5 commandes ».
+   */
+  function chiffreDesCommandes(ch) {
+    const r = ch.retards, j = ch.jamais;
+    if (!j || !(j.total > 0)) return chiffre('retards', 'Commandes en retard', nombre(r.total, 0), r.total >= 2 ? 'commandes' : 'commande', surJours(r.jours));
+    return chiffre('retards', 'Commandes', nombre(r.total, 0), 'en retard', surJours(r.jours),
+      `<p class="pv-ch-jamais"><span class="pv-marque pv-m-jamais-finies" aria-hidden="true"></span><b>${nombre(j.total, 0)}</b> ${j.total >= 2 ? 'jamais finies' : 'jamais finie'}, ${surJours(j.jours)}</p>`);
+  }
+  /**
    * Les quatre chiffres (évolution 39 c 1) : « Personnes par jour », « Jour le plus chargé », « Heures sup », « Commandes en
-   * retard » ; tous du calcul, avec ou sans calage. Avec un calage utilisé, le premier a une seconde ligne, le prévu calé
-   * (RETOUCHE 51.1 a). `o` : { calage, couverture }.
+   * retard » (et jamais finies, évolution 54 c) ; tous du calcul, avec ou sans calage. Avec un calage utilisé, le premier a
+   * une seconde ligne, le prévu calé (RETOUCHE 51.1 a). `o` : { calage, couverture }.
    */
   function chiffres(ch, o = {}) {
     const p = ch.personnes, pic = ch.pic;
@@ -80,7 +94,7 @@
         o.calage && ch.cale ? ligneDuCale(ch.cale, o.couverture) : ''),
       chiffre('pic', 'Jour le plus chargé', pic ? nombre(pic.personnes, 0) : '—', 'personnes', pic ? jourCourt(pic.date) + (fini(pic.vols) ? ', ' + pluriel(pic.vols, 'vol', 'vols') : '') : 'aucun jour complet'),
       chiffre('heures-sup', 'Heures sup', ...PG().enDeux(ch.heuresSup.total), surJours(ch.heuresSup.jours), '', true),
-      chiffre('retards', 'Commandes en retard', nombre(ch.retards.total, 0), ch.retards.total >= 2 ? 'commandes' : 'commande', surJours(ch.retards.jours))].join('')}</div>`;
+      chiffreDesCommandes(ch)].join('')}</div>`;
   }
 
   /** La légende de la courbe des personnes, en mots et en formes (elle n'est pas lue : le graphique a son nom). */
@@ -89,6 +103,7 @@
     if (calage) l.push(['cale', 'd’après les heures réelles (ETP)'], ['fourchette', 'fourchette (8 jours sur 10)']);
     l.push(['moyenne', 'moyenne'], ['pic', 'jour le plus chargé']);
     if (jours.some(j => j.complet && j.retards > 0)) l.push(['retard', 'des retards']);
+    if (jours.some(j => j.complet && j.jamais > 0)) l.push(['jamais', 'des commandes jamais finies']);
     if (jours.some(j => !j.complet)) l.push(['incomplet', 'jour incomplet']);
     if (jours.some(j => j.weekEnd)) l.push(['weekend', 'week-end']);
     return `<p class="pvg-legende" aria-hidden="true">${l.map(([k, t]) => `<span class="pvg-l-${k}">${esc(t)}</span>`).join('')}</p>`;
@@ -139,11 +154,12 @@
         <tbody>${c.semaines.map(s => '<tr>' + s.map(p => placeDuJour(p, max)).join('') + '</tr>').join('')}</tbody>
         <tfoot><tr class="pvm-moyennes">${c.moyennes.map((v, i) => `<td title="La moyenne des ${PL().SEMAINE[i].replace('.', '')} complets du mois"><span class="pvm-moy">moy.</span> ${nombre(v, 0)}</td>`).join('')}</tr></tfoot></table>
         <p class="pvg-bulle" role="status" aria-live="polite" hidden></p></div>
-      <p class="pvm-legende">${['sans-souci', 'heures-sup', 'retards', 'incomplet'].map(k => `<span class="pvm-l" data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`;
+      <p class="pvm-legende">${['sans-souci', 'heures-sup', 'retards', ...(L.jours.some(j => j.etat === 'jamais-finies') ? ['jamais-finies'] : []), 'incomplet']
+    .map(k => `<span class="pvm-l" data-etat="${k}">${ETATS[k]}</span>`).join('')}</p></section>`;
   }
 
-  /** Pourquoi regarder ce jour : ses retards, ses heures sup, ou il est parmi les plus chargés. */
-  const POURQUOI = { retards: 'des retards', 'heures-sup': 'des heures sup', charge: 'parmi les plus chargés' };
+  /** Pourquoi regarder ce jour : ses commandes jamais finies, ses retards, ses heures sup, ou il est parmi les plus chargés. */
+  const POURQUOI = { 'jamais-finies': 'des commandes jamais finies', retards: 'des retards', 'heures-sup': 'des heures sup', charge: 'parmi les plus chargés' };
   /** « Les jours à regarder » (évolution 39 c 5) : une liste plate ; « Tous les jours → » mène à la vue « Jour par jour ». */
   function blocARegarder(L) {
     const l = L.regarder;
@@ -154,7 +170,7 @@
           <span class="pv-r-tete"><span class="pv-r-jour">${esc(jourCourt(j.date))}</span>
             <span class="pv-r-pourquoi"><span class="pv-marque pv-m-${j.raison === 'charge' ? 'pic' : j.raison}" aria-hidden="true"></span>${POURQUOI[j.raison]}</span></span>
           <span class="pv-r-n"><span class="pv-r-personnes">${pluriel(j.personnes, 'personne', 'personnes')}</span> · <span class="pv-r-heures-sup">heures sup ${heures(j.heuresSup)}</span>
-            · <span class="pv-r-retards">${j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : 'commandes à l’heure'}</span></span>
+            · <span class="pv-r-retards">${j.jamais > 0 ? jamaisFinies(j.jamais) + (j.retards > 0 ? ', ' : '') : ''}${j.retards > 0 ? pluriel(j.retards, 'commande en retard', 'commandes en retard') : j.jamais > 0 ? '' : 'commandes à l’heure'}</span></span>
           <a href="#" class="lien-discret pv-r-ouvrir" data-pv="journee" data-date="${j.date}">Ouvrir la journée →</a></li>`).join('')}</ul>`
         : '<p class="mini-note">Aucun jour complet.</p>'}</section>`;
   }
@@ -195,7 +211,7 @@
       <td class="pv-n" data-col="moyenne">${ecrireMesure(m, r.moyenne)}</td>${m.personnes ? '' : `<td class="pv-n" data-col="total">${ecrireMesure(m, r.total)}</td>`}
       <td class="pv-n" data-col="pic">${r.pic ? `${ecrireMesure(m, r.pic.v)} <span class="pv-quand"><span class="pv-marque pv-m-pic" aria-hidden="true"></span>${jourCourt(r.pic.date)}</span>` : '—'}</td>
       <td class="pv-n" data-col="heures-sup">${fini(r.heuresSup) ? heures(r.heuresSup) : '—'}</td>
-      <td class="pv-n" data-col="retards">${fini(r.retards) ? nombre(r.retards, 0) : '—'}</td></tr>`;
+      <td class="pv-n" data-col="retards">${fini(r.retards) ? nombre(r.retards, 0) : '—'}${r.jamais ? ` <span class="pv-quand"><span class="pv-marque pv-m-jamais-finies" aria-hidden="true"></span>${r.jamais >= 2 ? nombre(r.jamais, 0) + ' jamais finies' : '1 jamais finie'}</span>` : ''}</td></tr>`;
   }
   /**
    * La vue « Par service » (évolution 39 d) : les choix (la mesure, le mois), puis un tableau, la rangée « Unité » d'abord,
@@ -216,9 +232,15 @@
   }
   /* ---- « Jour par jour » (évolution 39 e) --------------------------------------------------------------- */
 
-  /** La cellule « Commandes » : « à l'heure », ou « N en retard », chacun avec sa marque. */
-  const commandes = n => (n > 0 ? `<span class="pv-marque pv-m-retards" aria-hidden="true"></span>${nombre(n, 0)} en retard`
+  /** La cellule « Commandes » : « à l'heure », ou « N en retard », chacun avec sa marque ; d'abord « N jamais finies », avec
+   *  la sienne, quand le jour en a (évolution 54 c) : les retards suivent, sur la même ligne, ou dessous quand le détail
+   *  du jour est ouvert à côté (le tableau se resserre). */
+  const enRetard = n => (n > 0 ? `<span class="pv-marque pv-m-retards" aria-hidden="true"></span>${nombre(n, 0)} en retard`
     : '<span class="pv-marque pv-m-a-l-heure" aria-hidden="true"></span>à l’heure');
+  const commandes = (n, jamais = 0) => (jamais > 0
+    ? `<span class="pv-marque pv-m-jamais-finies" aria-hidden="true"></span>${nombre(jamais, 0)} ${jamais >= 2 ? 'jamais finies' : 'jamais finie'}${
+      n > 0 ? '<span class="pv-c-plus"><span class="pv-c-sep"> · </span>' + enRetard(n) + '</span>' : ''}`
+    : enRetard(n));
   /** La marque des personnes d'un jour : au-dessus ou en dessous de la moyenne (une forme, un nom). */
   const MARQUES = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moyenne' };
   const marque = m => (m ? ` <span class="pv-marque pv-m-${m}" role="img" aria-label="${MARQUES[m]}" title="${MARQUES[m]}"></span>` : '');
@@ -234,7 +256,7 @@
       <td class="pv-n" data-col="personnes">${fini(l.personnes) ? nombre(l.personnes, 0) : '—'}<span class="pv-place-marque">${marque(l.marque)}</span></td>
       ${cale ? `<td class="pv-n" data-col="heures-reelles">${caleDuJour(l)}</td>` : ''}
       <td class="pv-n" data-col="heures-sup">${l.heuresSup > 0 ? heures(l.heuresSup) : '<span class="pv-zero">0 h</span>'}</td>
-      <td data-col="commandes">${commandes(l.retards)}</td>
+      <td data-col="commandes">${commandes(l.retards, l.jamais)}</td>
       <td class="pv-ouvrir"><a href="#" class="lien-discret" data-pv="journee" data-date="${l.date}" aria-label="Ouvrir la journée du ${esc(jourCourt(l.date))}">Ouvrir →</a></td></tr>`;
   }
   /**

@@ -294,7 +294,10 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   r=await s.registre();
   assert.deepEqual(r.filter(p=>p.code==='parcours-trou'&&!p.fournisseur),[],'plus aucune étape sans équipe');
   const avant=await s.compte();
-  assert.equal(await s.pastille(),avant);
+  // Évolution 54 (c) : les équipes ajoutées, à deux personnes, laissent des commandes jamais finies — un avis « à corriger »
+  // par équipe, réunis en un point. La pastille compte les points (évolution 43 b), le registre compte les avis.
+  const pointsAvant=await page.evaluate(()=>Sim.pointsDeControles().filter(OrlyAvis.estProbleme).length),pastilleAvant=await s.pastille();
+  assert.equal(pastilleAvant,pointsAvant);
   // La commande ajoutée, cochée dans une seule équipe (la cuisine du matin) : son chemin, celui de sa classe, passe par
   // trois autres étapes où personne ne la prépare.
   await page.evaluate(()=>Sim.ateliers.changer(()=>{Sim.ateliers.state.ateliers.find(a=>a.id==='cu1').lots.push(['NEUF/CREW']);},''));
@@ -314,7 +317,7 @@ const CSV_NEUF=F.volsCsv()+'NE900,NEUF,MOYEN,DEP,18:00,,4,0,90,4,0\n';
   assert.deepEqual(parEtape,g.etapes,'le calcul dit ces trois étapes, une par une');
   assert.equal(r.filter(p=>p.code==='parcours-trou'&&!p.fournisseur).length,1,'un point, pas trois');
   assert.equal(await s.compte(),avant+1,'un point à corriger de plus qu’avant la commande, pas trois');
-  assert.equal(await s.pastille(),avant+1,'la pastille suit');
+  assert.equal(await s.pastille(),pastilleAvant+1,'la pastille suit');
   assert.equal(await page.locator(`${C} .ct-niveau.corriger .ct-point`).filter({hasText:'NEUF · Équipage'}).count(),1);
   // « Vos services et leurs équipes » : ses services (ces trois étapes) sont déjà cités par ce point — il ne s'affiche pas.
   assert.equal(r.some(p=>p.etape==='services'),false,'« Vos services et leurs équipes » ne s’affiche pas');

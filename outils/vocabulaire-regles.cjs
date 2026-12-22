@@ -239,7 +239,9 @@ const parFichier = {
   'simulation.js': [
     ['=heures de travail', 'heures travaillées'],
     // Une commande que personne ne prépare : un avis « bloquant » (évolution 19 d).
-    ['un problème à compléter', 'un problème bloquant']
+    ['un problème à compléter', 'un problème bloquant'],
+    // Évolution 54 (c) : un mot pour une chose, « jamais finie ».
+    ['=Commandes pas finies', 'Commandes jamais finies']
   ],
   // Les classeurs : leurs feuilles, leurs en-têtes et leurs « Lisez-moi » disent les nouveaux mots. Les classeurs d'avant
   // se relisent : classeurs-anciens.js ramène leurs anciens noms de feuilles et leurs anciens en-têtes à ceux-ci.
@@ -270,7 +272,9 @@ const parFichier = {
     ['Ouverte comme une boutique : Permanent = oui', 'Ouverte de … à … : Permanent = oui'],
     ['PROTOTYPE — barème non calibré', 'PROTOTYPE — temps par vol non calibrés'],
     // Évolution 45 (d) : le calage gardé de l'export de « Période » est « calculé du … au … » (les mots de « Calage »).
-    [', appris du ', ', calculé du ']
+    [', appris du ', ', calculé du '],
+    // Évolution 54 (c) : un mot pour une chose, « jamais finie ».
+    ['=Commandes pas finies', 'Commandes jamais finies']
   ]
 };
 

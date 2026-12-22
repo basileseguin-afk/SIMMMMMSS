@@ -104,7 +104,7 @@ const VolsExemple=require('./vols-exemple.cjs');
      attendus['Commandes '+nom+' à l’heure']=l.filter(c=>c.aHeure).length+' sur '+l.length;
      const tard=l.filter(c=>c.fin!=null&&!c.aHeure).length,pas=l.filter(c=>c.fin==null).length;
      if(tard)attendus['Commandes '+nom+' en retard']=String(tard);
-     if(pas)attendus['Commandes '+nom+' pas finies']=String(pas);
+     if(pas)attendus['Commandes '+nom+' jamais finies']=String(pas);   // évolution 54 (c) : un mot pour une chose
    }
    if(k.volsSuivis)attendus['Vols chargés à l’heure']=k.volsAHeure+' sur '+k.volsSuivis;
    for(const [q,v] of Object.entries(attendus))assert.equal(comptes[q],v,V+q);

@@ -19,15 +19,19 @@ const { nav, VUES, SECONDE, jourCourt, net, fr, enDeux, lancer, ouvrir, simuler,
 
 /** Ce que le bilan dit, sans passer par la page : les jours, leur état, les quatre chiffres, les jours à regarder. */
 function attendu(b, vols) {
-  const jours = b.joursTravail.map(w => ({ date: w.date, complet: w.complet, personnes: w.total.personnes, heuresSup: w.total.heuresSup || 0, retards: w.total.commandesEnRetard || 0 }));
-  for (const j of jours) j.etat = !j.complet ? 'incomplet' : j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'sans-souci';
+  // Évolution 54 (c) : les commandes jamais finies du jour (le samedi, le « Montage » de l'unité variée en laisse cinq) ;
+  // elles l'emportent sur le retard.
+  const jours = b.joursTravail.map(w => ({ date: w.date, complet: w.complet, personnes: w.total.personnes, heuresSup: w.total.heuresSup || 0, retards: w.total.commandesEnRetard || 0,
+    jamais: w.total.commandesJamaisFinies || 0 }));
+  for (const j of jours) j.etat = !j.complet ? 'incomplet' : j.jamais > 0 ? 'jamais-finies' : j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'sans-souci';
   const c = jours.filter(j => j.complet), p = c.map(j => j.personnes), max = Math.max(...p), pic = c.find(j => j.personnes === max);
-  const regarder = c.map((j, i) => ({ j, i })).sort((x, y) => y.j.retards - x.j.retards || y.j.heuresSup - x.j.heuresSup || y.j.personnes - x.j.personnes || x.i - y.i).slice(0, 3).map(x => x.j);
+  const regarder = c.map((j, i) => ({ j, i })).sort((x, y) => y.j.jamais - x.j.jamais || y.j.retards - x.j.retards || y.j.heuresSup - x.j.heuresSup || y.j.personnes - x.j.personnes || x.i - y.i).slice(0, 3).map(x => x.j);
   return { jours, regarder, pic,
     chiffres: { personnes: [fr(b.periode.moyenne.personnes), Math.min(...p) === max ? 'chaque jour' : 'de ' + Math.min(...p) + ' à ' + max + ' selon le jour'],
       pic: [fr(pic.personnes), jourCourt(pic.date) + (vols.has(pic.date) ? ', ' + vols.get(pic.date) + (vols.get(pic.date) >= 2 ? ' vols' : ' vol') : '')],
       heuresSup: [enDeux(b.periode.total.heuresSup), c.filter(j => j.heuresSup > 0).length],
-      retards: [fr(b.periode.total.commandesEnRetard), c.filter(j => j.retards > 0).length] } };
+      retards: [fr(b.periode.total.commandesEnRetard), c.filter(j => j.retards > 0).length],
+      jamais: [b.periode.total.commandesJamaisFinies || 0, c.filter(j => j.jamais > 0).length] } };
 }
 const surJours = n => (n ? 'sur ' + n + (n >= 2 ? ' jours' : ' jour') : 'aucun jour');
 
@@ -36,16 +40,16 @@ const ENSEMBLE = () => {
   const n = s => String(s || '').replace(/\s+/g, ' ').trim(), q = s => document.querySelector('#pv-periode ' + s);
   const chiffre = k => { const e = q('[data-chiffre="' + k + '"]'); return e && [n(e.querySelector('.pv-ch-nom').textContent), n(e.querySelector('.pv-ch-nombre').textContent), n(e.querySelector('.pv-ch-unite').textContent), n(e.querySelector('.pv-ch-contexte').textContent)]; };
   const svg = q('svg.pvg-personnes'), barres = q('svg.pvg-heures-sup');
-  return { chiffres: Object.fromEntries(['personnes', 'pic', 'heures-sup', 'retards'].map(k => [k, chiffre(k)])),
+  return { chiffres: Object.fromEntries(['personnes', 'pic', 'heures-sup', 'retards'].map(k => [k, chiffre(k)])), jamais: n((q('[data-chiffre="retards"] .pv-ch-jamais') || {}).textContent),
     titre: n((q('#pv-t-courbe') || {}).textContent),
     courbe: svg && { nom: svg.getAttribute('aria-label'), points: svg.querySelectorAll('circle.pvg-point').length, creux: svg.querySelectorAll('circle.pvg-point.pvc-incomplet').length,
-      retards: svg.querySelectorAll('circle.pvg-retard').length, pic: svg.querySelectorAll('circle.pvg-pic').length, picMot: n((svg.querySelector('.pvg-pic-mot') || {}).textContent),
+      retards: svg.querySelectorAll('circle.pvg-retard').length, jamais: svg.querySelectorAll('.pvg-jamais').length, pic: svg.querySelectorAll('circle.pvg-pic').length, picMot: n((svg.querySelector('.pvg-pic-mot') || {}).textContent),
       moyenne: !!svg.querySelector('.pvg-moyenne'), weekends: svg.querySelectorAll('.pvg-weekend').length, n: +svg.dataset.n, largeur: svg.getBoundingClientRect().width },
     barres: barres && { nom: barres.getAttribute('aria-label'), n: barres.querySelectorAll('.pvg-barre').length, memeAxe: barres.dataset.n === (svg && svg.dataset.n) && barres.getAttribute('width') === (svg && svg.getAttribute('width')) },
     legende: [...document.querySelectorAll('#pv-periode .pvg-legende span')].map(e => n(e.textContent)),
     mois: n((q('.pvm-nom') || {}).textContent),
     places: [...document.querySelectorAll('#pv-periode .pvm-jour')].map(td => ({ etat: td.dataset.etat, date: td.querySelector('a').dataset.date, pers: n(td.querySelector('.pvm-pers').textContent), mot: n(td.querySelector('.pvm-mot').textContent),
-      fond: getComputedStyle(td).backgroundColor, texte: getComputedStyle(td.querySelector('.pvm-pers')).color })),
+      fond: getComputedStyle(td).backgroundColor, cadre: getComputedStyle(td).boxShadow, texte: getComputedStyle(td.querySelector('.pvm-pers')).color })),
     colonnes: [...document.querySelectorAll('#pv-periode .pvm-table thead th')].map(th => n(th.textContent)),
     moyennes: [...document.querySelectorAll('#pv-periode .pvm-moyennes td')].map(td => n(td.textContent)),
     legendeMois: [...document.querySelectorAll('#pv-periode .pvm-legende .pvm-l')].map(e => e.dataset.etat + ':' + n(e.textContent)),
@@ -62,12 +66,21 @@ async function ensemble(page, U, bilan, o = {}) {
   assert.deepEqual(e.chiffres.personnes, ['Personnes par jour', A.chiffres.personnes[0], 'personnes', A.chiffres.personnes[1]], U + 'personnes par jour');
   assert.deepEqual(e.chiffres.pic, ['Jour le plus chargé', A.chiffres.pic[0], 'personnes', A.chiffres.pic[1]], U + 'le jour le plus chargé');
   assert.deepEqual(e.chiffres['heures-sup'], ['Heures sup', ...A.chiffres.heuresSup[0], surJours(A.chiffres.heuresSup[1])], U + 'les heures sup');
-  assert.deepEqual(e.chiffres.retards, ['Commandes en retard', A.chiffres.retards[0], +r.b.periode.total.commandesEnRetard >= 2 ? 'commandes' : 'commande', surJours(A.chiffres.retards[1])], U + 'les commandes en retard');
+  const [jamais, joursJamais] = A.chiffres.jamais;
+  if (!jamais) {
+    assert.deepEqual(e.chiffres.retards, ['Commandes en retard', A.chiffres.retards[0], +r.b.periode.total.commandesEnRetard >= 2 ? 'commandes' : 'commande', surJours(A.chiffres.retards[1])], U + 'les commandes en retard');
+    assert.equal(e.jamais, '', U + 'sans commande jamais finie : le chiffre d’avant');
+  } else {
+    // Évolution 54 (c) : le quatrième chiffre dit les deux, « N en retard » et « N jamais finies, sur N jours ».
+    assert.deepEqual(e.chiffres.retards, ['Commandes', A.chiffres.retards[0], 'en retard', surJours(A.chiffres.retards[1])], U + 'les commandes en retard');
+    assert.equal(e.jamais, fr(jamais) + (jamais >= 2 ? ' jamais finies, ' : ' jamais finie, ') + surJours(joursJamais), U + 'les commandes jamais finies');
+  }
   // 2. La courbe et les barres, sur le même axe des jours.
   const n = A.jours.length;
   assert.equal(e.titre, 'Personnes de l’unité, jour par jour');
   assert.deepEqual([e.courbe.n, e.courbe.points, e.courbe.creux, e.courbe.retards, e.courbe.pic, e.courbe.moyenne],
     [n, n, A.jours.filter(j => !j.complet).length, A.jours.filter(j => j.complet && j.retards > 0).length, 1, true], U + 'la courbe : ' + JSON.stringify(e.courbe));
+  assert.equal(e.courbe.jamais, A.jours.filter(j => j.complet && j.jamais > 0).length, U + 'un losange par jour qui a une commande jamais finie');
   assert.equal(e.courbe.picMot, 'le plus chargé : ' + jourCourt(A.pic.date) + ', ' + A.pic.personnes, U + 'le jour le plus chargé, nommé');
   assert.equal(e.courbe.weekends, A.jours.filter(j => [0, 6].includes(new Date(j.date + 'T12:00:00Z').getUTCDay())).length, U + 'les week-ends');
   assert.match(e.courbe.nom, /^Personnes de l’unité, jour par jour, du \d\d\/\d\d au \d\d\/\d\d : /, U + 'la courbe a un nom');
@@ -87,24 +100,32 @@ async function ensemble(page, U, bilan, o = {}) {
   // 3. Le calendrier du premier mois : chaque jour, son état, ses personnes ; la moyenne de chaque jour de la semaine.
   const premier = r.mois[0], duMois = A.jours.filter(j => j.date.startsWith(premier));
   const lirePlaces = p => p.map(x => x.date + ':' + x.etat + ':' + x.pers + ':' + x.mot);
-  const ETAT = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', incomplet: 'incomplet' };
+  const ETAT = { 'sans-souci': 'sans souci', 'heures-sup': 'heures sup', retards: 'retards', 'jamais-finies': 'jamais finies', incomplet: 'incomplet' };
   assert.deepEqual(e.colonnes, ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'], U + 'sept colonnes, du lundi au dimanche');
   assert.deepEqual(lirePlaces(e.places), duMois.map(j => j.date + ':' + j.etat + ':' + fr(j.personnes) + ':' + ETAT[j.etat]), U + 'chaque jour du mois : son état, ses personnes');
   const moy = [1, 2, 3, 4, 5, 6, 0].map(d => { const l = duMois.filter(j => j.complet && new Date(j.date + 'T12:00:00Z').getUTCDay() === d).map(j => j.personnes); return 'moy. ' + (l.length ? fr(l.reduce((a, x) => a + x, 0) / l.length) : '—'); });
   assert.deepEqual(e.moyennes, moy, U + 'la moyenne de chaque jour de la semaine');
-  assert.deepEqual(e.legendeMois, ['sans-souci:sans souci', 'heures-sup:heures sup', 'retards:retards', 'incomplet:incomplet'], U + 'la légende dit les états en mots');
+  assert.deepEqual(e.legendeMois, ['sans-souci:sans souci', 'heures-sup:heures sup', 'retards:retards', ...(A.jours.some(j => j.etat === 'jamais-finies') ? ['jamais-finies:jamais finies'] : []),
+    'incomplet:incomplet'], U + 'la légende dit les états en mots');
   const fonds = new Map(); for (const x of e.places) { if (!fonds.has(x.etat)) fonds.set(x.etat, new Set()); fonds.get(x.etat).add(x.fond); }
   for (const [etat, f] of fonds) assert.equal(f.size, 1, U + 'une teinte par état : ' + etat);
-  assert.equal(new Set([...fonds.values()].map(f => [...f][0])).size, fonds.size, U + 'des teintes différentes d’un état à l’autre');
+  // Évolution 54 (c) : « jamais finies » garde la teinte du retard (le pire des deux, aucun jeton de plus), avec un cadre à elle.
+  const teintes = [...fonds].filter(([etat]) => etat !== 'jamais-finies');
+  assert.equal(new Set(teintes.map(([, f]) => [...f][0])).size, teintes.length, U + 'des teintes différentes d’un état à l’autre');
+  for (const x of e.places.filter(p => p.etat === 'jamais-finies')) {
+    assert.ok(x.cadre && x.cadre !== 'none' && (!fonds.has('retards') || [...fonds.get('retards')][0] === x.fond), U + 'jamais finies : la teinte du retard, et son cadre — ' + JSON.stringify(x));
+    assert.equal(e.places.filter(p => p.etat === 'retards').some(p => p.cadre === x.cadre), false, U + 'le cadre la distingue du retard');
+  }
   // La bulle d'un jour du calendrier, au survol.
   const un = duMois.find(j => j.complet);
   await page.locator(`#pv-periode .pvm-lien[data-date="${un.date}"]`).hover(); await page.waitForTimeout(60);
   assert.match(await page.evaluate(() => { const b = document.querySelector('#pv-periode .pvm-cadre > .pvg-bulle'); return b.hidden ? '' : b.textContent; }), new RegExp('^' + jourCourt(un.date) + ' : '), U + 'la bulle d’un jour du calendrier');
   // 4. Les jours à regarder.
-  assert.deepEqual(e.regarder.map(x => x.date + ':' + x.raison), A.regarder.map(j => j.date + ':' + (j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'charge')), U + 'les trois jours à regarder');
+  assert.deepEqual(e.regarder.map(x => x.date + ':' + x.raison), A.regarder.map(j => j.date + ':' + (j.jamais > 0 ? 'jamais-finies' : j.retards > 0 ? 'retards' : j.heuresSup > 0 ? 'heures-sup' : 'charge')), U + 'les trois jours à regarder');
   for (const [i, x] of e.regarder.entries()) {
-    const j = A.regarder[i];
-    assert.ok(x.texte.startsWith(jourCourt(j.date)) && x.texte.includes('Ouvrir la journée →') && x.texte.includes(j.retards > 0 ? j.retards + (j.retards >= 2 ? ' commandes en retard' : ' commande en retard') : 'commandes à l’heure'), U + 'jour à regarder : ' + x.texte);
+    const j = A.regarder[i], tard = j.retards > 0 ? j.retards + (j.retards >= 2 ? ' commandes en retard' : ' commande en retard') : 'commandes à l’heure';
+    const dit = j.jamais > 0 ? j.jamais + (j.jamais >= 2 ? ' commandes jamais finies' : ' commande jamais finie') + (j.retards > 0 ? ', ' + tard : '') : tard;
+    assert.ok(x.texte.startsWith(jourCourt(j.date)) && x.texte.includes('Ouvrir la journée →') && x.texte.includes(dit), U + 'jour à regarder : ' + x.texte + ' — ' + dit);
   }
   // Plusieurs mois : « › » passe au mois suivant, « ‹ » revient.
   if (r.mois[0] !== r.mois[1]) {

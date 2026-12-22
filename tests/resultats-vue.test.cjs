@@ -38,9 +38,9 @@ test('la phrase de résumé', () => {
   assert.equal(RV.resume(K), '30 commandes à l’heure sur 32 ; 1 vol chargé en retard, de 8 min.');
   assert.equal(RV.resume({ ...K, volsAHeure: 9, retardVolMax: 70 }), '30 commandes à l’heure sur 32 ; 3 vols chargés en retard, jusqu’à 1 h 10.');
   assert.equal(RV.resume({ ...K, aHeure: 32, volsAHeure: 12 }), '32 commandes à l’heure sur 32 ; les 12 vols chargés à l’heure.');
-  assert.equal(RV.resume({ ...K, volsCharges: 10, volsAHeure: 10 }), '30 commandes à l’heure sur 32 ; 2 vols pas chargés.');
+  assert.equal(RV.resume({ ...K, volsCharges: 10, volsAHeure: 10 }), '30 commandes à l’heure sur 32 ; 2 vols jamais chargés.');
   assert.equal(RV.resume({ classesSuivies: 1, aHeure: 1 }), '1 commande à l’heure sur 1.');
-  assert.equal(RV.resume({ classesSuivies: 3, aHeure: 2, pasFinies: 1 }), '2 commandes à l’heure sur 3, 1 pas finie.');
+  assert.equal(RV.resume({ classesSuivies: 3, aHeure: 2, pasFinies: 1 }), '2 commandes à l’heure sur 3, 1 jamais finie.');
   assert.equal(RV.resume({ classesSuivies: 0 }), 'Aucune commande suivie.');
 });
 

@@ -82,7 +82,7 @@ async function principal(){
     assert.equal(empreinte({...reste,controles:[...reste.controles,EN_PARTIE_D5D2883]}),SANS_VOLS_80B61D5,'le texte lu des pages, celui de 80b61d5 (et de d5d2883)');
     // « Vols » (prompt 45b c) : les mêmes comptes, les mêmes compteurs, les chiffres du handling ; les lignes de tous les vols.
     // Retouche 45b.1 (b) : « Le handling ↓ », à droite des compteurs, mène à la carte du handling, sous la liste.
-    assert.ok(vols.includes('Vols chargés à l’heure 1 sur 16')&&vols.includes('1 vol chargé à l’heure 15 vols chargés en retard 0 vol pas chargé ou sans équipe Le handling ↓'),JSON.stringify(vols.slice(0,3)));
+    assert.ok(vols.includes('Vols chargés à l’heure 1 sur 16')&&vols.includes('1 vol chargé à l’heure 15 vols chargés en retard 0 vol jamais chargé ou sans équipe Le handling ↓'),JSON.stringify(vols.slice(0,3)));
     assert.ok(vols.includes('Handling « Quais » dès 04:00 (jour J) · 1 vol à la fois · pas avant départ − 3 h'),'les chiffres du handling : '+vols[0]);
     assert.equal(empreinte((await tousLesVols(page)).sort()),LIGNES_80B61D5.tousPartent,'les lignes de tous les vols, celles de 80b61d5');
     assert.deepEqual(erreurs,[]);site.effacer();await page.close();

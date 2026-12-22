@@ -1133,7 +1133,11 @@ function sourcesProblemes(){
   // Évolution 43 (b) : « Repas prêts … avant le départ » qui ne vaut pas 45 min se lit aussi (une information).
   const horaires=window.OrlyHorairesVols?[OrlyHorairesVols.point({decalage:CFG.shift}),
     OrlyHorairesVols.pointDelai?OrlyHorairesVols.pointDelai({delaiChargement:CFG.loadDelay}):null].filter(Boolean):[];
+  // Évolution 54 (c) : les commandes jamais finies, à l'équipe qui les laisse (moteur/reponses.js) : un point « à corriger » chacune.
+  const resultat=Sim.ateliers&&Sim.ateliers.resultat;
+  const jamaisFinies=resultat&&window.OrlyReponses&&OrlyReponses.jamaisFinies?OrlyReponses.jamaisFinies(resultat).map(p=>({...p,service:serviceDe({atelier:p.equipe})})):[];
   return avecSitePret({points:pointsDesCompagnies().concat(anciens,horaires),anomalies:duCalcul.map(situer).map(a=>({...a,service:serviceDe(a)})).map(fourni),fantomes:servicesFantomes(),
+    jamaisFinies,
     liens:sansChemin()?lectureDuGraphe().alertes.filter(a=>!a.fantomes):[],
     etapes,enClair:MoteurProduction.enClair,
     // Correction 23 (c) : de quoi regrouper les étapes sans équipe d'une même commande, et nommer ce qui est en cause.
@@ -5252,7 +5256,7 @@ function departsSuivis() {
 }
 
 /* Prompt 45b (c) : « Détails › Vols » ne replie plus rien. Les trois compteurs du haut choisissent ce que montre la
- * liste : les vols à l'heure, en retard, ou pas chargés (ou sans équipe) ; « en retard » par défaut s'il y en a, sinon
+ * liste : les vols à l'heure, en retard, ou jamais chargés (ou sans équipe) ; « en retard » par défaut s'il y en a, sinon
  * « à l'heure ». Le choix tient pour la visite (`Sim.volsGroupe`). Une recherche cherche dans tous les vols. */
 const GROUPES_DES_VOLS={ontime:['ready'],late:['late'],pending:['pending','overdue','orphan']};
 /** « 12 vols et 1 départ fixe chargés à l'heure » : ce que montre la liste, quand elle porte des départs fixes (les
@@ -5260,7 +5264,7 @@ const GROUPES_DES_VOLS={ontime:['ready'],late:['late'],pending:['pending','overd
 function direGroupeDesVols(liste,charge,groupe){
   const n=liste.filter(d=>!d.fixe).length,f=liste.length-n,pl=n+f>1;
   const qui=[n?n+(n>1?' vols':' vol'):'',f?f+(f>1?' départs fixes':' départ fixe'):''].filter(Boolean).join(' et ');
-  const etat=groupe==='pending'?(charge?(pl?'pas chargés':'pas chargé'):(pl?'pas prêts':'pas prêt'))+' ou sans équipe'
+  const etat=groupe==='pending'?(charge?(pl?'jamais chargés':'jamais chargé'):(pl?'pas prêts':'pas prêt'))+' ou sans équipe'
     :(charge?(pl?'chargés':'chargé'):(pl?'prêts':'prêt'))+(groupe==='late'?' en retard':' à l’heure');
   return qui+' '+etat;
 }
@@ -5268,7 +5272,7 @@ function direGroupeDesVols(liste,charge,groupe){
  *  que personne ne charge n'est pas dit chargé (règle 24). La ligne du haut, elle, ne compte que les vols du handling. */
 const chargesParLeHandling=liste=>liste.length>0&&liste.every(d=>!!d.handling);
 /** Le groupe que montre la liste : celui qu'on a choisi, sinon « en retard » s'il y en a, sinon « à l'heure » ; et, quand
- *  aucun vol n'est à l'heure non plus, « pas chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
+ *  aucun vol n'est à l'heure non plus, « jamais chargés » (une liste vide ne dirait rien). Les compteurs ne comptent pas les
  *  départs fixes (évolution 27 c) : le choix non plus. */
 function groupeDesVols(tous,etatDe){
   if(Sim.volsGroupe&&GROUPES_DES_VOLS[Sim.volsGroupe])return Sim.volsGroupe;
@@ -5580,7 +5584,7 @@ function renderFriseVols(tous, etatDe, mot, icoEtat, groupe) {
   // Évolution 46 (e) : « chargés » seulement si le handling charge chaque vol compté ; leur nombre à l'heure est alors celui
   // de la ligne du haut (« Vols chargés à l'heure N sur M »). Sinon, des vols que personne ne charge : « prêts ».
   const pret = chargesParLeHandling(tous.filter(d => !d.fixe).length ? tous.filter(d => !d.fixe) : tous)
-    ? ['vol chargé', 'vols chargés', 'vol pas chargé', 'vols pas chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
+    ? ['vol chargé', 'vols chargés', 'vol jamais chargé', 'vols jamais chargés'] : ['vol prêt', 'vols prêts', 'vol pas prêt', 'vols pas prêts'];
   // Retouche 45b.1 (b) : la carte du handling est sous la liste ; un lien y mène, près des compteurs, s'il y a un handling.
   const handling = !!(Sim.ateliers && Sim.ateliers.state.ateliers.some(a => a.type === 'handling'));
   box.innerHTML = '<div class="vf-comptes">'

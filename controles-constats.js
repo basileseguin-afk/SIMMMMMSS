@@ -144,6 +144,12 @@
       conseil: 'Elle a moins de personnes que son minimum : ses commandes ne se font pas. Ajoutez du monde, ou baissez le minimum.' },
     fantome: { objet: 'guillemets', un: s => guill(s) + ' n’existe plus mais reste cité.', compte: n => pl(n, 'service supprimé reste cité', 'services supprimés restent cités') + '.',
       conseil: 'Ses étapes sont sautées. Effacez-le partout, ou faites passer son travail dans un autre service, dans « Services et équipes ».' },
+    // Évolution 54 (c) : une équipe laisse des commandes jamais finies (avis.js, `pointJamaisFini`) ; le constat nomme l'équipe,
+    // la commande et ses vols ; la ligne du panneau cite ce que le calcul en dit et les équipes d'après qui l'attendent.
+    'jamais-finie': { objet: 'equipe', un: (e, p) => e + ' ne finit jamais ' + ((p.nomsCommandes || []).length === 1 ? p.nomsCommandes[0] : pl((p.nomsCommandes || []).length, 'commande', 'commandes'))
+      + (p.vols ? ' (' + pl(p.vols, 'vol', 'vols') + ')' : '') + '.',
+    compte: n => pl(n, 'équipe ne finit', 'équipes ne finissent') + ' jamais certaines commandes.',
+    conseil: 'Même avec les heures sup, la commande n’est jamais finie. Ajoutez du monde, ou confiez-la à une autre équipe. Un robot, une chaîne manuelle : vérifiez son débit.' },
     // ---- à lire (information) ------------------------------------------------------------------------------------------------
     'commande-absente': { objet: 'commandes', un: c => c + ' n’a aucun vol ce jour-là.', compte: n => pl(n, 'commande n’a', 'commandes n’ont') + ' aucun vol ce jour-là.',
       conseil: 'Rien à faire : une commande sans vol ce jour-là n’entre pas dans la journée. Elle y revient le jour où elle a un vol.' },
@@ -162,11 +168,11 @@
     'handling-bloque': { objet: 'prefixe', un: e => e + ' attend toujours un vol.', compte: n => pl(n, 'handling attend', 'handlings attendent') + ' toujours un vol.',
       conseil: 'Le handling charge dans l’ordre des départs : une commande qui n’arrive jamais bloque les vols suivants. La ligne ci-dessous dit laquelle ; voyez le service qui la prépare.' },
     'handling-poste': { objet: 'prefixe', un: e => 'Le poste de ' + e + ' finit avant certains vols.', compte: n => pl(n, 'handling finit', 'handlings finissent') + ' son poste avant certains vols.',
-      conseil: 'Ces vols ne sont pas chargés. Ajoutez une équipe de handling plus tard, ou allongez sa présence.' },
+      conseil: 'Ces vols ne sont jamais chargés. Ajoutez une équipe de handling plus tard, ou allongez sa présence.' },
     'handling-retard': { objet: 'prefixe', un: e => e + ' charge des vols en retard.', compte: n => pl(n, 'handling charge', 'handlings chargent') + ' des vols en retard.',
       conseil: 'Des vols sont chargés après leur heure limite ou leur départ. Voyez dans la Synthèse d’où vient le retard.' },
     'handling-chauffeurs': { objet: 'prefixe', un: e => e + ' manque de chauffeurs pour certains vols.', compte: n => pl(n, 'handling manque', 'handlings manquent') + ' de chauffeurs.',
-      conseil: 'Ces vols ne sont pas chargés. Ajoutez des chauffeurs dans un créneau qui couvre ces départs.' },
+      conseil: 'Ces vols ne sont jamais chargés. Ajoutez des chauffeurs dans un créneau qui couvre ces départs.' },
     // ---- les liens entre services, quand ils servent au calcul (une commande sans chemin) ---------------------------------
     'lien-sans-equipe': { objet: 'noms', un: s => s + ' fournit sans avoir d’équipe.', compte: n => pl(n, 'service fournit', 'services fournissent') + ' sans avoir d’équipe.',
       conseil: 'Rien n’en sort, et personne ne l’attend. Donnez-lui une équipe (une mise à disposition suffit pour un magasin ou des appros), ou supprimez-le s’il n’existe pas dans l’unité.' },

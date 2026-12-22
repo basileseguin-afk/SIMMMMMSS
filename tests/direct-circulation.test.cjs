@@ -291,11 +291,11 @@ test('un vol chargé en retard porte la couleur critique et dit son retard', () 
     const v = U.r.vols.find(y => y.id === x.vol);
     assert.equal(x.ton === 'critique', v.retard > 0 && t >= v.depart, v.id + ' à ' + P.hhmm(t));
   }
-  // Un vol jamais chargé reste là, en critique : « pas chargé ».
+  // Un vol jamais chargé reste là, en critique : « jamais chargé » (évolution 54 c : un mot pour une chose).
   const jamais = resultat({ vols: [{ id: 'ZZ901', cie: 'ZZ', depart: 300, fin: null, retard: null, etat: 'impossible' }] });
   const reste = D.etiquettesDesVols(D.circulation(sceneDe(jamais), { r: jamais }, 900).avions)[0];
   assert.equal(reste.ton, 'critique');
-  assert.equal(reste.titre, 'ZZ901 · 05:00 · pas chargé');
+  assert.equal(reste.titre, 'ZZ901 · 05:00 · jamais chargé');
   // Posée à l'écran, l'étiquette garde sa couleur ; compacte, elle tient sur une ligne.
   const cam = require('../direct-camera.js'), ecran = { w: 1280, h: 700, haut: 44, bas: 48, gauche: 0, droite: 0 };
   const camera = cam.cadrer(cam.camera({ cap: cam.CAP_MAQUETTE, site: cam.SITE_MAQUETTE }), ecran, D.boite(U.site, U.aire));

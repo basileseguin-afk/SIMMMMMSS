@@ -80,6 +80,7 @@
   const A = () => module_('OrlyAteliers', '../ateliers.js');
   const PL = () => module_('OrlyPlanning', './planning.js');
   const IND = () => module_('OrlyIndicateurs', './indicateurs.js');
+  const REP = () => module_('OrlyReponses', './reponses.js');
   const clone = x => JSON.parse(JSON.stringify(x));
   const up = x => String(x ?? '').trim().toUpperCase();
 
@@ -286,6 +287,9 @@
     const poids = (service, c) => (P().minutesParVol(bareme[service], c) ?? 0) * ((c.vols || []).length);
     const paxDuVol = l => (l.pax && typeof l.pax === 'object' ? somme(Object.values(l.pax), x => +x) : 0);
     const definitions = new Map((args.ateliers || []).map(a => [a.id, a]));
+    // Évolution 54 (c) : les commandes jamais finies, à l'équipe qui les laisse (moteur/reponses.js, une seule règle) ; la clé
+    // ne paraît qu'auprès d'une équipe qui en laisse.
+    const jamais = new Map(REP().jamaisFinies(r).map(p => [p.equipe, p.commandes.slice().sort()]));
     const equipes = (r.ateliers || []).map(a => {
       const ls = parEquipe.get(a.id) || [], e = effectifs[a.id], cies = {};
       // Le besoin exact : homme-minutes ÷ poste ÷ rendement pour une équipe à effectif calculé, ses personnes sinon.
@@ -331,6 +335,7 @@
         fin: fini(a.fin), travail: a.travail || 0, attente: a.attente || 0, pauses: a.arret || 0,
         heuresSup: (a.heuresSupPersonnes || 0) + (a.renfortsHeuresSup || 0), renfortsPretes: a.renfortsPretes || 0, renfortsRecus: a.renfortsRecus || 0,
         lots: ls.length, lotsEnRetard: ls.filter(enRetard).length, commandesEnRetard: [...tard].sort(), retardMax,
+        ...(jamais.has(a.id) ? { commandesJamaisFinies: jamais.get(a.id) } : {}),
         ...(a.conditionSale ? { ouverte: !!a.conditionSale.ouverte } : {}),
         // Un vol dont le lavage s'est arrêté à une fin de présence (évolution 18) n'est pas lavé : il le sera le lendemain.
         ...(a.type === 'lavage' ? { volsLaves: ls.filter(l => l.vol != null && !(l.impossible && l.fait > 0)).length } : {}),
@@ -476,6 +481,8 @@
   function ajouter(m, x) {
     for (const k of ADDITIVES) m[k] += x[k] || 0;
     if (x.retardMax != null) m.retardMax = Math.max(m.retardMax ?? 0, x.retardMax);
+    // Évolution 54 (c) : les commandes jamais finies, une clé qui ne paraît que quand il y en a (sans elles, le bilan d'avant).
+    if (x.commandesJamaisFinies > 0) m.commandesJamaisFinies = (m.commandesJamaisFinies || 0) + x.commandesJamaisFinies;
     return m;
   }
   /** Les mesures d'une équipe un jour de travail. */
@@ -484,7 +491,7 @@
     retardMax: e.retardMax, volsCharges: e.volsCharges || 0, volsEnRetard: e.volsEnRetard || 0,
     chauffeursCamion: e.chauffeurs ? e.chauffeurs.camion : 0, chauffeursVL: e.chauffeurs ? e.chauffeurs.vl : 0, borneBasse: e.borneBasse || 0,
     heuresSupChauffeurs: e.heuresSupChauffeurs || 0, volsLaves: e.volsLaves || 0, encadrement: 0, charge: e.charge || 0,
-    heuresSupOffice: e.heuresSupOffice || 0 });
+    heuresSupOffice: e.heuresSupOffice || 0, ...(e.commandesJamaisFinies ? { commandesJamaisFinies: e.commandesJamaisFinies.length } : {}) });
 
   /**
    * Le bilan de la période, par jour de travail : chaque équipe d'une journée de
@@ -522,8 +529,10 @@
         const s = w.services[e.service] = w.services[e.service] || { ...vide(), _tard: new Set(), compagnies: {} };
         const m = mesuresEquipe(e), kc = j.extrait.indicateursCharge && j.extrait.indicateursCharge.equipes.find(x => x.id === e.id);
         w.equipes[e.id] = { ...m, service: e.service, vols: j.date, ...('ouverte' in e ? { ouverte: e.ouverte } : {}), ...(kc ? { indicateursCharge: kc } : {}) };
-        ajouter(s, { ...m, commandesEnRetard: 0 });
+        ajouter(s, { ...m, commandesEnRetard: 0, commandesJamaisFinies: 0 });
         for (const id of e.commandesEnRetard) s._tard.add(id);
+        // Évolution 54 (c) : les commandes jamais finies, comptées une fois par service, comme les commandes en retard.
+        if (e.commandesJamaisFinies) { s._jamais = s._jamais || new Set(); for (const id of e.commandesJamaisFinies) s._jamais.add(id); }
         if ('ouverte' in e) w.nuits.push({ equipe: e.id, ouverte: e.ouverte });
         for (const [cie, x] of Object.entries(e.compagnies)) {
           const c = s.compagnies[cie] = s.compagnies[cie] || { _classes: {}, _vols: new Set(), hommeMinutes: 0, retardMax: null };
@@ -554,6 +563,7 @@
       }
       for (const [id, s] of Object.entries(w.services)) {
         s.commandesEnRetard = s._tard.size; delete s._tard;
+        if (s._jamais) { s.commandesJamaisFinies = s._jamais.size; delete s._jamais; }
         // L'arrondi au service : ses équipes arrondies une fois, ensemble (évolution 11 a).
         s.personnesService = Math.ceil(s.charge - 1e-9) || 0; s.surplusArrondi = s.personnes - s.personnesService;
         for (const c of Object.values(s.compagnies)) {

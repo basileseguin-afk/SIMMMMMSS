@@ -623,7 +623,8 @@
     for (const v of r.vols || []) if (!out.has(v.id)) out.set(v.id, { id: v.id, cie: v.cie, depart: v.depart, classes: (v.classes || []).slice() });
     return [...out.values()].map(d => ({ ...d, handling: charges.get(d.id) || null }));
   }
-  /** Un vol : sans équipe, pas chargé, pas prêt, ou chargé après sa limite ; sinon rien. */
+  /** Un vol : sans équipe, jamais chargé, jamais prêt (sa commande n'est jamais finie), ou chargé après sa limite ; sinon rien
+   *  (évolution 54 c : « jamais », un mot pour une chose). */
   function exceptionVol(d, r, args, seuils) {
     const par = r.parClasse || {}, lib = ids => ids.map(id => P().libelleClasse(id)).join(', '), v = d.handling;
     const base = { id: d.id, cie: d.cie, depart: d.depart, limite: v && fini(v.limite) ? v.limite : d.depart };
@@ -631,11 +632,11 @@
     if (sans.length) return { type: 'sans-equipe', ...base, fin: null, retard: null, cause: { code: 'sans-equipe', mot: 'commandes sans équipe', phrase: 'pas encore d’équipe : ' + lib(sans) } };
     if (v && v.fin == null) {
       const etat = PAS_CHARGE[v.etat] ? v.etat : 'poste';
-      return { type: 'vol-pas-charge', ...base, fin: null, retard: null, cause: { code: etat, mot: 'pas chargé', phrase: PAS_CHARGE[etat](v) } };
+      return { type: 'vol-pas-charge', ...base, fin: null, retard: null, cause: { code: etat, mot: 'jamais chargé', phrase: PAS_CHARGE[etat](v) } };
     }
     if (v) return !v.aHeure && v.retard >= seuils.retard - EPS ? { type: 'vol-en-retard', ...base, fin: v.fin, retard: net(v.retard), cause: causeVol(v, r, args) } : null;
     const pas = d.classes.filter(id => par[id] && par[id].fin == null);
-    return pas.length ? { type: 'vol-pas-pret', ...base, fin: null, retard: null, cause: { code: 'pas-prete', mot: 'pas prêt', phrase: 'pas prête : ' + lib(pas) } } : null;
+    return pas.length ? { type: 'vol-pas-pret', ...base, fin: null, retard: null, cause: { code: 'pas-prete', mot: 'jamais prêt', phrase: 'jamais finie : ' + lib(pas) } } : null;
   }
   const RANG = { 'sans-equipe': 0, 'vol-pas-charge': 1, 'vol-pas-pret': 1, 'vol-en-retard': 2, 'commande-en-retard': 3 };
   /** Les seules exceptions : les vols sans équipe, pas chargés ou pas prêts, puis chargés en retard, puis les commandes prêtes en retard. */
@@ -645,6 +646,75 @@
       .map(c => ({ type: 'commande-en-retard', id: c.id, cie: c.cie, libelle: P().libelleClasse(c.id), limite: c.echeance, fin: c.fin, retard: net(c.fin - c.echeance),
         cause: causeCommande(r, args, c.id) }));
     return vols.concat(commandes).sort((p, q) => RANG[p.type] - RANG[q.type] || (q.retard || 0) - (p.retard || 0) || p.limite - q.limite || String(p.id).localeCompare(String(q.id)));
+  }
+
+  /* ----------------------------------------------------------------------
+   *  Les commandes jamais finies (évolution 54 c) : qui les laisse, qui les attend
+   * --------------------------------------------------------------------*/
+
+  /** Ce que le calcul dit d'une équipe qui laisse une commande : coupée (son poste finit, son matériel manque), ou jamais préparée. */
+  const LAISSE = new Set(['poste', 'materiel', 'inacheve']);
+  /** Une équipe d'après, qui attend une commande que son amont ne livre jamais (« … l'équipe attend toujours … »). */
+  const attendAmont = a => a.code === 'inacheve' && a.cause === 'amont';
+  /**
+   * Les commandes jamais finies de la journée, par l'équipe qui les laisse (évolution 54 c). Une commande jamais finie : une
+   * commande suivie (elle a une équipe) qui n'est pas finie à la fin de la journée, heures sup comprises — celles que
+   * `comptes` compte « pasFinies ». L'équipe qui la laisse : celle dont le calcul dit qu'elle la coupe (son poste finit, son
+   * matériel manque) ou ne la prépare jamais, sans attendre personne. Une équipe d'après qui attend la même commande (« ne
+   * prépare jamais … : l'équipe attend toujours … », un handling qui attend son vol) n'en fait pas un second point : elle est
+   * citée dans le premier. Une commande qu'aucune équipe ne laisse ainsi va à la première équipe qui l'attend. Rien n'est
+   * modifié ; sans commande jamais finie, une liste vide.
+   * @param {object} r  ce que rend MoteurProduction.simuler
+   * @returns {Array<{equipe:string, nom:string, commandes:string[], vols:string[], dit:Array<{code:string, atelier:string,
+   *   message:string}>, attendent:Array<{equipe:string, nom:string|null, code:string, message:string}>}>}
+   *   un point par équipe qui laisse des commandes, dans l'ordre du calcul : ses commandes jamais finies, les vols qui les
+   *   attendent, ce que le calcul en dit (`dit`), et les équipes d'après qui les attendent (`attendent`).
+   */
+  function jamaisFinies(r) {
+    const par = (r && r.parClasse) || {}, jamais = new Set(Object.values(par).filter(c => c && !c.absente && c.fin == null).map(c => c.id));
+    if (!jamais.size) return [];
+    const an = (r.anomalies || []).filter(a => a && a.atelier), out = [], parEquipe = new Map();
+    const lesSiennes = a => (Array.isArray(a.classes) ? a.classes : []).filter(id => jamais.has(id));
+    const dit = a => ({ code: a.code, atelier: a.atelier, message: String(a.message || '') });
+    const point = a => {
+      if (!parEquipe.has(a.atelier)) { const p = { equipe: a.atelier, nom: a.case || a.atelier, commandes: [], vols: [], dit: [], attendent: [] }; parEquipe.set(a.atelier, p); out.push(p); }
+      return parEquipe.get(a.atelier);
+    };
+    const laisser = (a, ids) => { const p = point(a); for (const id of ids) if (!p.commandes.includes(id)) p.commandes.push(id); p.dit.push(dit(a)); };
+    const tenue = id => out.find(p => p.commandes.includes(id)) || null;
+    const citer = (p, a) => { if (!p.attendent.some(x => x.equipe === a.atelier && x.message === String(a.message || ''))) p.attendent.push({ equipe: a.atelier, nom: a.case || null, ...dit(a) }); };
+    // Les équipes qui laissent la commande : elles la coupent, ou ne la préparent jamais sans rien attendre. Une commande
+    // reste à la première (l'ordre du calcul) : une autre qui la laisse aussi est citée dans son point, pour ne la compter
+    // qu'une fois (« Période », la Synthèse et « Contrôles » disent le même nombre).
+    for (const a of an) {
+      if (!LAISSE.has(a.code) || attendAmont(a) || !lesSiennes(a).length) continue;
+      const ids = lesSiennes(a), autre = ids.map(tenue).find(p => p && p.equipe !== a.atelier);
+      const siennes = ids.filter(id => { const p = tenue(id); return !p || p.equipe === a.atelier; });
+      if (autre) citer(autre, a);
+      if (siennes.length) laisser(a, siennes);
+    }
+    // Les équipes d'après qui l'attendent : citées dans le point de celle qui la laisse ; ce qu'aucune ne laisse est à elles.
+    for (const a of an) {
+      if (!attendAmont(a)) continue;
+      const ids = lesSiennes(a), cite = ids.map(tenue).find(Boolean), reste = ids.filter(id => !tenue(id));
+      if (cite) citer(cite, a);
+      if (reste.length) laisser(a, reste);
+    }
+    // Un handling qui attend toujours un vol dont une commande ne vient jamais : cité dans le point de celle-ci.
+    for (const a of an) {
+      if (a.code !== 'handling-bloque') continue;
+      const v = (r.vols || []).find(x => x.id === a.vol && x.atelier === a.atelier);
+      const cite = ((v && v.attendu) || []).map(x => x.classe).filter(id => jamais.has(id)).map(tenue).find(Boolean);
+      if (cite) citer(cite, a);
+    }
+    // Les vols qui attendent ses commandes : ceux du jour, une fois chacun, dans l'ordre des départs.
+    const volsDe = new Map((r.classes || []).map(c => [c.id, c.vols || []]));
+    for (const p of out) {
+      const vols = new Map();
+      for (const id of p.commandes) for (const v of volsDe.get(id) || []) if (v && v.id != null && !vols.has(String(v.id))) vols.set(String(v.id), fini(v.depart) ? v.depart : Infinity);
+      p.vols = [...vols.entries()].sort((x, y) => x[1] - y[1] || x[0].localeCompare(y[0])).map(x => x[0]);
+    }
+    return out;
   }
 
   /* ----------------------------------------------------------------------
@@ -816,7 +886,7 @@
   }
 
   const api = { CLE_STOCKAGE, SEUILS_DEFAUT, SEUILS, DEPASSEMENT_MIN, CAUSES_VOL, seuilsComplets, enveloppe, lireEnveloppe, seuilsDeLaSauvegarde, stockTropLong,
-    reponses, quand, comparer, comptes, equipement, motDuJour, motDeLaLigne, lotsTenus, lendemainDeLEquipe };
+    reponses, quand, comparer, comptes, equipement, motDuJour, motDeLaLigne, lotsTenus, lendemainDeLEquipe, jamaisFinies };
   if (enNode) module.exports = api;
   else root.OrlyReponses = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

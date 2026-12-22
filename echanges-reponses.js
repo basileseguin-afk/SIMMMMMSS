@@ -50,7 +50,7 @@
     '3. À quelle heure chaque service finit-il, et avec combien d’heures sup ?', '4. Qu’est-ce qui part en retard ?', '5. Que change mon scénario ?']);
   const TETE = Object.freeze(['Question', 'Sujet', 'Jour de travail', 'Mesure', 'Valeur', 'Unité', 'Seuil', 'Au-delà du seuil', 'Détail']);
   const CAUSES = Object.freeze({ personnel: 'personnel : il manque du monde', amont: 'l’amont : le service d’avant', materiel: 'le matériel propre' });
-  const TYPES = Object.freeze({ 'vol-en-retard': 'Vol chargé en retard', 'vol-pas-charge': 'Vol pas chargé', 'vol-pas-pret': 'Vol pas prêt',
+  const TYPES = Object.freeze({ 'vol-en-retard': 'Vol chargé en retard', 'vol-pas-charge': 'Vol jamais chargé', 'vol-pas-pret': 'Vol jamais prêt',
     'commande-en-retard': 'Commande en retard', 'sans-equipe': 'Vol sans équipe' });
 
   /** Une ligne de la feuille : la question (0 à 4), puis les colonnes de TETE. */
@@ -163,14 +163,14 @@
         ...(s.avances || []).map(x => ligne(2, s.nom, j, 'Commande avancée', entier(x.parts.filter(p => p.avance).reduce((n, p) => n + p.travail, 0)), 'min', null, null,
           x.commande + ' (' + x.equipe.nom + ') : ' + x.parts.filter(p => p.avance || p.travail > 0).map(p => (p.avance ? 'avancée par ' : 'reprise par ') + p.nom + ' ' + heure(p.debut) + ' → ' + heure(p.fin)
             + ' (' + p.vols + (p.vols > 1 ? ' vols, ' : ' vol, ') + entier(p.travail) + ' min)').join(', ')
-          + (x.fin === null ? ' ; pas finie' : ' ; finie à ' + heure(x.fin))))];
+          + (x.fin === null ? ' ; jamais finie' : ' ; finie à ' + heure(x.fin))))];
     });
   }
 
   /** R4 : une ligne par exception, son retard et sa cause ; sans exception, une ligne qui le dit. */
   function retards(rep) {
     if (!rep.exceptions.length) return [ligne(3, null, null, 'Aucune exception', 0, 'exceptions', rep.seuils.retard, 'non', 'rien ne part en retard')];
-    // Chaque exception est au-delà de son seuil : un retard d'au moins le seuil, ou un vol pas chargé, pas prêt, sans équipe.
+    // Chaque exception est au-delà de son seuil : un retard d'au moins le seuil, ou un vol jamais chargé, jamais prêt, sans équipe.
     return rep.exceptions.map(e => ligne(3, e.id, null, TYPES[e.type] || e.type, entier(e.retard), 'min', rep.seuils.retard, 'oui',
       e.cause ? e.cause.phrase : null));
   }

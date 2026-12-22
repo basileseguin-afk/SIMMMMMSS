@@ -145,7 +145,8 @@ async function verifier(page, U, theme, avecCalage, varie, bilan) {
     seul(s.ajoute, 'd4', 'ce que le calage ajoute'); seul(s.heuresSup, 'd6', 'les heures sup'); seul(s.retards, 'retard', 'les retards');
     seul(s.ok, 'ok', 'à l’heure, tient'); seul(s.gris, 'texte-2', 'en dessous, ce que le calage retire');
     seul(s.nombres, 'texte-1', 'les nombres'); seul(s.incomplets, 'texte-2', 'les jours incomplets');
-    const TEINTE = { 'sans-souci': J['jour-sans-souci'], 'heures-sup': J['jour-heures-sup'], retards: J['jour-retards'] };
+    // Évolution 54 (c) : un jour qui a une commande jamais finie garde la teinte du retard, avec son cadre.
+    const TEINTE = { 'sans-souci': J['jour-sans-souci'], 'heures-sup': J['jour-heures-sup'], retards: J['jour-retards'], 'jamais-finies': J['jour-retards'] };
     for (const c of s.cases) { const [etat, fond] = c.split(/:(.*)/); if (TEINTE[etat]) assert.equal(fond, TEINTE[etat], T + 'la case « ' + etat + ' » : sa teinte pâle'); else assert.equal(etat, 'incomplet', T + c); }
     vus.cases = (vus.cases || 0) + s.cases.length;
     // (h) Au repos, puis une bulle ouverte (le focus sur le premier graphique de la vue).
