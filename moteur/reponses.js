@@ -526,12 +526,17 @@
 
   /** Les heures sup d'une équipe, en minutes × personnes : celles que la Synthèse compte (une plonge à tunnels : ses seules personnes restées). */
   const heuresSupDe = v => (v.heuresSup > 0 ? (fini(v.heuresSupPersonnes) ? v.heuresSupPersonnes : (+v.personnes || 0) * v.heuresSup) : 0);
-  /** La fin de l'horaire d'une équipe : au handling, celle de ses vacations de chauffeurs ; ailleurs, son début de poste + sa présence. */
+  /** La fin de l'horaire d'une équipe : au handling, celle de ses vacations de chauffeurs ; ailleurs, son début de poste + sa présence.
+   *  Évolution 55 (h) : un handling 24 h/24 sans créneaux de chauffeurs n'a pas de fin d'horaire (null) : il ne « dépasse »
+   *  pas, aucune « horaire … » ne se dit ; il coince encore s'il fait partir un vol en retard (`coince`, par ses retards). */
   function finHoraireDe(v, def) {
     const chauffeurs = v.type === 'handling' ? IND().chauffeursDe(v, def) : null;
     if (chauffeurs) return Math.max(...chauffeurs.map(x => x.a));
+    if (sansFinDHoraire(v, def)) return null;
     return fini(v.debutPoste) && fini(v.presence) ? v.debutPoste + v.presence : null;
   }
+  /** Un handling 24 h/24 sans créneaux de chauffeurs (évolution 55 h) : pas de fin d'horaire. */
+  const sansFinDHoraire = (v, def) => v.type === 'handling' && !!def && def.handling24h === true && !IND().chauffeursDe(v, def);
   /**
    * Une équipe travaille ce jour-là : elle a des lots à elle. Une équipe dont la commande n'a pas de vol ce jour-là n'a pas
    * d'horaire à tenir : elle ne prête pas le sien à son service. Une équipe d'appui, sans lot à elle, travaille quand elle
@@ -570,8 +575,12 @@
       // L'équipe qui dépasse le plus ; à égalité, la première de la liste.
       const pire = parEquipe.reduce((m, e) => (e.depasse > EPS && (!m || e.depasse > m.depasse + EPS) ? e : m), null);
       const relais = relaisDe(eqs), avances = avancesDe(eqs);
+      // Évolution 55 (h) : quand l'équipe qui finit la dernière est un handling 24 h/24 sans créneaux, la ligne n'a pas
+      // d'horaire (« 23:00, horaire 14:00 » se lirait comme un dépassement) ; l'équipe qui dépasse, s'il y en a une, se dit.
+      const derniere = parEquipe.reduce((m, e) => (e.fin !== null && (!m || e.fin > m.fin) ? e : m), null);
+      const sansHoraire = !!derniere && sansFinDHoraire(travail.find(v => v.id === derniere.id), defs.get(derniere.id));
       return { service: s.service, nom: nom(s.service), jour: s.jour, fin: max(parEquipe.map(e => e.fin).filter(fini)),
-        finHoraire: max(parEquipe.map(e => e.finHoraire).filter(fini)), depasse: max(parEquipe.map(e => e.depasse).filter(fini)),
+        finHoraire: sansHoraire ? null : max(parEquipe.map(e => e.finHoraire).filter(fini)), depasse: max(parEquipe.map(e => e.depasse).filter(fini)),
         equipeQuiDepasse: pire ? { ...pire } : null, heuresSup: { ...hs, total: net(hs.equipes + hs.renforts + hs.chauffeurs) }, equipes: parEquipe,
         ...(relais.length ? { relais } : {}), ...(avances.length ? { avances } : {}) };
     });

@@ -336,8 +336,11 @@
    */
   function caseDeLaFin(l, ton, r) {
     const f = l.fin, e = f && f.equipeQuiDepasse;
-    const sous = !f || f.finHoraire == null ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>';
-    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous : f && f.finHoraire != null ? '<span class="sy-sur">jamais fini</span>' : '—';
+    // Évolution 55 (h) : une ligne sans horaire (un handling 24 h/24 sans créneaux) dit encore l'équipe qui dépasse, et
+    // « jamais fini » quand ses équipes travaillent sans finir.
+    const sous = !f ? '' : e ? '<small class="sy-depasse">' + esc(motsDeLEquipe(e)) + '</small>' : f.finHoraire != null ? '<small>horaire ' + esc(heure(f.finHoraire)) + '</small>' : '';
+    const fin = f && f.fin != null ? '<span class="sy-v">' + esc(heure(f.fin)) + '</span>' + sous
+      : f && (f.finHoraire != null || (f.equipes || []).length) ? '<span class="sy-sur">jamais fini</span>' : '—';
     const hs = f && f.heuresSup.total > EPS ? '<small class="sy-hs" title="Heures sup, en personnes × heures">heures sup ' + esc(duree(f.heuresSup.total)) + '</small>' : '';
     // La plonge par vol (évolution 18) : ce qu'elle laisse à laver le lendemain — les vols de la fin de journée, et leur temps de lavage.
     const x = l.coince && l.coince.lendemain;
