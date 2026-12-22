@@ -153,8 +153,10 @@
     // ---- à lire (information) ------------------------------------------------------------------------------------------------
     'commande-absente': { objet: 'commandes', un: c => c + ' n’a aucun vol ce jour-là.', compte: n => pl(n, 'commande n’a', 'commandes n’ont') + ' aucun vol ce jour-là.',
       conseil: 'Rien à faire : une commande sans vol ce jour-là n’entre pas dans la journée. Elle y revient le jour où elle a un vol.' },
-    poste: { objet: 'prefixe', un: l => l + ' finit après la fin du poste.', compte: n => pl(n, 'tâche finit', 'tâches finissent') + ' après la fin du poste.',
-      conseil: 'La journée le montre : une part du travail se fait hors du poste. Commencez plus tôt, ajoutez du monde, ou confiez ce travail à une autre équipe.' },
+    // Évolution 55 (d) : le lot n'est pas fini — il ne « finit » pas après le poste : il s'arrête avec lui (« pas finie » ne se
+    // dit plus, évolution 54 c). Une tâche déjà dite par un point « jamais finie » n'est pas redite ici (avis.js, `lister`).
+    poste: { objet: 'prefixe', un: l => l + ' s’arrête à la fin du poste, avant d’être finie.', compte: n => pl(n, 'tâche s’arrête', 'tâches s’arrêtent') + ' à la fin du poste, avant d’être ' + (n > 1 ? 'finies.' : 'finie.'),
+      conseil: 'La journée le montre : une part du travail n’est pas faite dans le poste. Commencez plus tôt, ajoutez du monde, ou confiez ce travail à une autre équipe.' },
     materiel: { objet: 'prefixe', un: l => l + ' manque de matériel propre.', compte: n => pl(n, 'tâche manque', 'tâches manquent') + ' de matériel propre.',
       conseil: 'Le matériel propre n’arrive jamais : la plonge ne le rend pas à temps, ou il n’y en a pas assez. Voyez la plonge dans la Synthèse.' },
     inacheve: { objet: 'prefixe', un: e => e + ' ne prépare jamais certaines commandes.', compte: n => pl(n, 'équipe ne prépare', 'équipes ne préparent') + ' jamais certaines commandes.',

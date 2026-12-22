@@ -5,7 +5,7 @@
  * commande EST · Économie ; ses deux vols (ES307, ES309) ne partent jamais chargés ; le handling, qui charge dans l'ordre
  * des départs, les attend. Trois jours de vols datés.
  *   — la Synthèse : « Vols chargés à l'heure » dit « 2 sur 4 », puis « 2 vols jamais chargés », à la couleur du retard ;
- *   — « Contrôles » : un point « À corriger », « Robot ne finit jamais EST · Économie (2 vols). » ; son « ? » dit quoi
+ *   — « Contrôles » : un point « Bloquant » (évolution 55 d ; « À corriger » à l'évolution 54 c), « Robot ne finit jamais EST · Économie (2 vols). » ; son « ? » dit quoi
  *     faire et cite le handling qui attend ; son bouton ouvre la fiche du robot ; ni le handling ni le poste du robot n'ont
  *     de second point ;
  *   — « Période » : le quatrième chiffre, « Commandes », dit « 0 en retard » et « 1 jamais finie, sur 1 jour », sans
@@ -62,9 +62,9 @@ const constats = page => page.$$eval('#mu-pas .ct-niveau', ns => ns.map(n => [n.
         /* ---- « Contrôles » ---- */
         await nav.aller(page, 'mu-pas'); await page.waitForTimeout(400);
         const c = await constats(page), tous = c.flatMap(([, l]) => l);
-        assert.deepEqual(c.find(([n]) => n === 'corriger')[1].filter(t => /jamais/.test(t)), ['Robot ne finit jamais EST · Économie (2 vols).'], T + 'Contrôles : le point, à corriger');
+        assert.deepEqual(c.find(([n]) => n === 'bloquant')[1].filter(t => /jamais/.test(t)), ['Robot ne finit jamais EST · Économie (2 vols).'], T + 'Contrôles : le point, bloquant');
         assert.deepEqual(tous.filter(t => /EST · Économie|ES307|Quais|jamais/.test(t)), ['Robot ne finit jamais EST · Économie (2 vols).'], T + 'Contrôles : un seul point — ' + JSON.stringify(c));
-        const point = page.locator('#mu-pas [data-ct-niveau="corriger"] .ct-point', { hasText: 'Robot ne finit jamais' });
+        const point = page.locator('#mu-pas [data-ct-niveau="bloquant"] .ct-point', { hasText: 'Robot ne finit jamais' });
         await point.locator('[data-ct-aide]').click(); await page.waitForTimeout(250);
         const panneau = net(await page.locator('#ct-panneau').innerText()).replace(/[\u00a0\u202f]/g, ' ');
         for (const mot of ['Ajoutez du monde', 'confiez-la à une autre équipe', 'vérifiez son débit', 'Attendue aussi : Quais attend toujours le vol ES307'])
@@ -128,6 +128,6 @@ const constats = page => page.$$eval('#mu-pas .ct-niveau', ns => ns.map(n => [n.
       assert.deepEqual(erreurs, [], 'sans : aucune erreur de la page');
     } finally { site.effacer(); await ctx.close(); }
 
-    console.log('OK une commande jamais finie se voit (évolution 54 c) : la Synthèse (2 vols jamais chargés), « Contrôles » (un point à corriger, la fiche du robot) et « Période » (1 jamais finie, sur 1 jour ; la courbe, « Jour par jour »), dans les deux thèmes ; sans ce cas, rien de plus. Les budgets :\n  ' + bilan.join('\n  '));
+    console.log('OK une commande jamais finie se voit (évolution 54 c) : la Synthèse (2 vols jamais chargés), « Contrôles » (un point bloquant, la fiche du robot) et « Période » (1 jamais finie, sur 1 jour ; la courbe, « Jour par jour »), dans les deux thèmes ; sans ce cas, rien de plus. Les budgets :\n  ' + bilan.join('\n  '));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

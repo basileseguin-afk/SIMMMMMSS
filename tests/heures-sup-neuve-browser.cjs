@@ -6,6 +6,9 @@
  *    l'ouverture ; les rechargements suivants n'écrivent rien.
  * 2. Une unité au réglage coché, un lot qui dépasse d'un quart d'heure la présence de son équipe : il est fini, et compté
  *    en heures sup.
+ *    Évolution 55 (d) : un lot qui dépasse de plus de 3 h n'est jamais fini : « Contrôles » le dit « Bloquant », et la case
+ *    « Heures supplémentaires » de la Synthèse n'est pas verte, elle compte les commandes jamais finies ; aucun lecteur
+ *    ne dit que le calcul s'est arrêté (il s'est fait).
  * 3. Une sauvegarde sans ce réglage, ou qui l'a décoché, se relit telle quelle : décoché ; une sauvegarde sans modèle,
  *    restaurée dans une unité neuve, aussi.
  * Unité, vols, compagnies et équipes fictifs. */
@@ -61,6 +64,26 @@ async function caseDesHeuresSup(page) {
       return { hs: a.heuresSup, pasFinis: r.lots.filter(l => l.atelier === i && l.fin == null).length }; }, eq.id);
     assert.equal(v.pasFinis, 0, 'le lot qui dépasse est fini');
     assert.ok(v.hs >= 14 && v.hs <= 16, 'compté en heures sup : ' + v.hs + ' min');
+
+    // 2 bis. Évolution 55 (d) : le même lot dépasse de plus de 3 h (le plafond) : jamais fini, bloquant, rien de vert.
+    await F.retablirEquipe(page, eq);
+    await page.waitForFunction(i => { const v = Sim.ateliers.resultat.ateliers.find(a => a.id === i); return v && !(v.heuresSup > 0); }, eq.id, { timeout: 10000 });
+    await F.faireDepasser(page, 200);
+    await page.waitForFunction(() => Sim.ateliers.resultat && OrlyReponses.jamaisFinies(Sim.ateliers.resultat).length > 0, null, { timeout: 10000 });
+    const jamais = await page.evaluate(() => { const r = Sim.ateliers.resultat;
+      return { ok: r.ok, n: OrlyReponses.jamaisFinies(r).reduce((k, p) => k + p.commandes.length, 0) }; });
+    assert.equal(jamais.ok, true, 'le calcul se fait');
+    await nav.aller(page, 'j-chiffres'); await attendre(page, 500);
+    const hsCase = page.locator('#bilan-journee [data-chiffre="heures-sup"]');
+    const precision = (await hsCase.locator('.sy-chiffre-p').innerText()).replace(/\s+/g, ' ').trim();
+    assert.equal(await hsCase.getAttribute('data-ton'), 'retard', 'la case des heures sup n’est pas verte : le ton du retard');
+    assert.equal(precision, jamais.n + (jamais.n > 1 ? ' commandes jamais finies' : ' commande jamais finie'), 'elle compte les commandes jamais finies');
+    assert.equal(await page.locator('#bilan-journee [data-chiffre][data-ton="ok"]').filter({ hasText: /heures sup/i }).count(), 0, 'aucune case verte pour les heures sup');
+    await nav.aller(page, 'mu-pas'); await attendre(page, 500);
+    assert.match(await page.locator('#mu-pas .ct-niveau.bloquant').innerText(), /ne finit jamais|ne finissent jamais/, 'Contrôles : un point bloquant');
+    assert.match(await page.locator('#mu-pas .ct-niveau.bloquant .ct-dit').innerText(), /n’est jamais finie\.$/, 'la phrase du niveau le dit');
+    assert.equal(await page.locator('#mu-pas .ct-etat').getAttribute('data-ct-etat'), 'ok', 'Contrôles : le calcul est à jour, pas arrêté');
+    assert.equal(await page.locator('#calcul-etat').getAttribute('data-etat'), 'ok', 'la barre du haut : « Calcul à jour »');
     await site.effacer(); site = null;
 
     // 3. Une sauvegarde sans le réglage : décoché. Puis une sauvegarde sans modèle, dans une unité neuve : décoché aussi.
@@ -77,7 +100,7 @@ async function caseDesHeuresSup(page) {
     assert.deepEqual(await caseDesHeuresSup(page), { coche: false, plafond: '3' }, 'et le réglage se lit décoché');
 
     assert.deepEqual(erreurs, [], 'aucune erreur de la page');
-    console.log('OK heures-sup-neuve (évolution 55 c) : une unité neuve naît cochée, 3 h, et c’est son seul enregistrement ; un lot qui dépasse d’un quart d’heure est fini, en heures sup ; une sauvegarde sans le réglage, qui l’a décoché, ou sans modèle se relit décochée');
+    console.log('OK heures-sup-neuve (évolution 55 c, d) : une unité neuve naît cochée, 3 h, et c’est son seul enregistrement ; un lot qui dépasse d’un quart d’heure est fini, en heures sup ; de plus de 3 h, jamais fini : bloquant, aucune case verte ; une sauvegarde sans le réglage, qui l’a décoché, ou sans modèle se relit décochée');
   } finally {
     if (site) site.effacer();
     await browser.close();

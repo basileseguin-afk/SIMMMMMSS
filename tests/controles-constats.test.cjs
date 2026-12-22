@@ -54,8 +54,12 @@ test('un point par constat : les avis de même sorte et de même niveau n’en f
     ['corriger', '2 étapes de chemin n’ont aucune équipe.', 2],
     // L'exemple du prompt : les commandes, comptées une à une.
     ['information', '3 commandes n’ont aucun vol ce jour-là.', 3],
-    ['information', '2 tâches finissent après la fin du poste.', 2]
+    ['information', '2 tâches s’arrêtent à la fin du poste, avant d’être finies.', 2]
   ]);
+  // Évolution 55 (d) : la tâche n'est pas finie, elle s'arrête avec le poste (« finissent après la fin du poste » avant) ;
+  // « pas finie » ne se dit plus (évolution 54 c).
+  assert.equal(K.SORTES.poste.compte(1), '1 tâche s’arrête à la fin du poste, avant d’être finie.');
+  assert.equal(K.SORTES.poste.un('Montage'), 'Montage s’arrête à la fin du poste, avant d’être finie.');
   // Aucun avis ne se perd : chacun est dans un point, une fois ; les niveaux et l'ordre de leur premier avis ne changent pas.
   assert.deepEqual(pts.flatMap(pt => pt.avis).sort((a, b) => a - b), l.map((_, i) => i));
   assert.deepEqual(pts.map(pt => pt.avis[0]), [...pts.map(pt => pt.avis[0])].sort((a, b) => a - b));

@@ -40,7 +40,8 @@ const niveaux = l => l.map(p => p.niveau);
 test('trois niveaux, les mêmes mots : « Bloquant », « À corriger », « Information »', () => {
   assert.deepEqual(A.NIVEAUX.map(n => [n.id, n.nom, n.probleme]), [['bloquant', 'Bloquant', true], ['corriger', 'À corriger', true], ['information', 'Information', false]]);
   // Chaque niveau se dit en une phrase : celle de sa définition.
-  assert.match(A.NIVEAUX[0].dit, /^Le calcul ne se fait pas, ou une commande n’est préparée par personne\.$/);
+  // Évolution 55 (d) : une commande jamais finie est bloquante.
+  assert.match(A.NIVEAUX[0].dit, /^Le calcul ne se fait pas, ou une commande n’est préparée par personne, ou n’est jamais finie\.$/);
   assert.match(A.NIVEAUX[1].dit, /^Le calcul se fait, mais il est faux pour une part\.$/);
   assert.equal(A.NIVEAUX[2].dit, 'À lire : rien n’est demandé. Un geste proposé est facultatif.');
 });

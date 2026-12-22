@@ -645,6 +645,8 @@
    */
   function chiffres(rep, r) {
     const c = rep.comptes, n = compteRetards(rep.exceptions), t = rep.personnes.total, hs = heuresSup(rep), oc = ouCaCoince(rep);
+    // Les commandes jamais finies du jour (évolution 55 d) : celles de « Période », une fois chacune (moteur/reponses.js).
+    const jamais = r ? REP().jamaisFinies(r).reduce((k, p) => k + p.commandes.length, 0) : 0;
     // Évolution 54 (c) : « N en retard » et « N jamais chargés », à part ; la couleur, celle du pire des deux (le retard).
     const retards = enRetardEtJamais(n);
     const suivis = c && c.vols && c.vols.suivis;
@@ -658,8 +660,12 @@
       { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)) + (sa ? '<span class="sy-sur"> (' + esc(nombre(sa.presents) + ' ' + sa.mot) + ')</span>' : ''),
         precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
       // Évolution 54 (d) : un total d'heures sup est indicatif ; le mot le suit, dans l'encre secondaire (« aucune » reste seul).
+      // Évolution 55 (d) : une commande jamais finie, et la case ne dit plus que tout finit dans l'horaire — sa précision
+      // les compte (le nombre de « Période »), au ton du retard.
       { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: hs.total > EPS ? esc(duree(hs.total)) + ' ' + INDICATIF : 'aucune',
-        precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
+        precision: jamais ? pluriel(jamais, 'commande jamais finie', 'commandes jamais finies')
+          : hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire',
+        ton: jamais ? 'retard' : hs.total > EPS ? 'attente' : 'ok' },
       { cle: 'coince', titre: 'Où ça coince', valeur: oc ? esc(oc.g.nom) + (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '') : 'rien ne coince',
         precision: !oc ? 'ni retard ni dépassement d’horaire' : (att ? 'attente la plus longue : ' + duree(att) : 'aucun arrivage n’y attend')
           + (oc.autres ? ' ; ' + pluriel(oc.autres, 'autre service', 'autres services') : ''), ton: oc ? 'attente' : 'ok' }

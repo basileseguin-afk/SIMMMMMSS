@@ -34,7 +34,9 @@
 
   const NIVEAUX = [
     { id: 'bloquant', nom: 'Bloquant', un: 'bloquant', plusieurs: 'bloquants', ico: 'alerte', ton: 'retard', probleme: true,
-      dit: 'Le calcul ne se fait pas, ou une commande n’est préparée par personne.' },
+      // Évolution 55 (d) : une commande jamais finie est bloquante ; le calcul, lui, s'est fait (r.ok) — la barre du haut et
+      // « Contrôles » le disent d'après le calcul, jamais d'après ce niveau.
+      dit: 'Le calcul ne se fait pas, ou une commande n’est préparée par personne, ou n’est jamais finie.' },
     { id: 'corriger', nom: 'À corriger', un: 'à corriger', plusieurs: 'à corriger', ico: 'curseurs', ton: 'attente', probleme: true,
       dit: 'Le calcul se fait, mais il est faux pour une part.' },
     { id: 'information', nom: 'Information', un: 'information', plusieurs: 'informations', ico: 'info', ton: '', probleme: false,
@@ -146,7 +148,8 @@
     const lib = typeof s.libelle === 'function' ? s.libelle : (c => c), noms = p.commandes.map(c => String(lib(c)));
     const vols = (p.vols || []).length, phrase = t => { const x = String(clair(t) || '').trim(); return x && !/[.!?…]$/.test(x) ? x + '.' : x; };
     const dits = (p.dit || []).map(x => phrase(x.message)).filter(Boolean), attendent = (p.attendent || []).map(x => phrase(x.message)).filter(Boolean);
-    return { niveau: 'corriger', cle: 'jamais-finie:' + p.equipe,
+    // Évolution 55 (d) : bloquant (il remplace « à corriger », évolution 54 c) — le résultat est faux pour ces commandes.
+    return { niveau: 'bloquant', cle: 'jamais-finie:' + p.equipe,
       titre: (p.nom || p.equipe) + ' ne finit jamais ' + nommer(noms, 3) + (vols ? ' (' + pl(vols, 'vol') + ')' : ''),
       detail: dits.concat(attendent.length ? ['Attendue aussi : ' + attendent.join(' ')] : []).join(' '),
       page: 'mu-services', aussi: ['mu-pas'], equipe: p.equipe, ...(p.service ? { service: p.service } : {}),
@@ -233,7 +236,7 @@
         detail: (cite ? cite + ' le citent encore. ' : '') + 'Effacez-le partout, ou faites passer son travail dans un autre service.',
         page: 'mu-services', aussi: ['mu-pas'], fantome: f.id });
     }
-    // Évolution 54 (c) : une commande jamais finie est « à corriger » — un point par équipe qui la laisse ; ce que le calcul
+    // Évolution 54 (c) : une commande jamais finie a son point — bloquant depuis l'évolution 55 (d) —, un par équipe qui la laisse ; ce que le calcul
     // en disait, et les équipes d'après qui l'attendent, n'ont plus de point à eux : ils sont cités dans le sien.
     const jamais = Array.isArray(s.jamaisFinies) ? s.jamaisFinies.filter(p => p && p.equipe && (p.commandes || []).length) : [];
     const cleDit = a => a.code + '|' + a.atelier + '|' + String(a.message || '');

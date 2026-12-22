@@ -49,7 +49,7 @@ const POINTS=[
   ['corriger','3 étapes de chemin n’ont aucune équipe.',3],
   ['corriger','Montage bis a une commande hors de son chemin.',1],
   ['corriger','6 services ont un point à corriger.',1],
-  ['information','2 tâches finissent après la fin du poste.',2],
+  ['information','2 tâches s’arrêtent à la fin du poste, avant d’être finies.',2],
   ['information','Quais charge des vols en retard.',1],
   ['information','Plonge soir ne lave pas tous les vols à temps.',1],
   ['information','Du matériel revient après la fermeture de la plonge.',1]];
