@@ -43,9 +43,11 @@
   /* ---- « Vue d'ensemble » (évolution 39 c) --------------------------------------------------------------- */
 
   /** Un chiffre : une marque de sa couleur, son nom, le nombre et son unité, une ligne de contexte, et une ligne de plus. */
-  const chiffre = (code, nom, valeur, unite, contexte, plus = '') => `<div class="pv-chiffre" data-chiffre="${code}">
+  /** Évolution 54 (d) : un total d'heures sup est indicatif ; le mot le suit, dans l'encre secondaire (periode.css). */
+  const INDICATIF = '<span class="pv-indicatif">indicatif</span>';
+  const chiffre = (code, nom, valeur, unite, contexte, plus = '', indicatif = false) => `<div class="pv-chiffre" data-chiffre="${code}">
       <p class="pv-ch-nom"><span class="pv-marque pv-m-${code}" aria-hidden="true"></span>${esc(nom)}</p>
-      <p class="pv-ch-valeur"><b class="pv-ch-nombre">${esc(valeur)}</b> <span class="pv-ch-unite">${esc(unite)}</span></p>
+      <p class="pv-ch-valeur"><b class="pv-ch-nombre">${esc(valeur)}</b> <span class="pv-ch-unite">${esc(unite)}</span>${indicatif ? ' ' + INDICATIF : ''}</p>
       <p class="pv-ch-contexte">${esc(contexte)}</p>${plus}</div>`;
   /** « de 3 à 5 », « chaque jour » : la plage d'une suite de personnes ({ min, max }). */
   const plage = p => (p.min === p.max ? 'chaque jour' : 'de ' + p.min + ' à ' + p.max);
@@ -77,7 +79,7 @@
       chiffre('personnes', 'Personnes par jour', nombre(p.moyenne, 0), 'personnes', p.min === null ? 'aucun jour complet' : p.min === p.max ? 'chaque jour' : plage(p) + ' selon le jour',
         o.calage && ch.cale ? ligneDuCale(ch.cale, o.couverture) : ''),
       chiffre('pic', 'Jour le plus chargé', pic ? nombre(pic.personnes, 0) : '—', 'personnes', pic ? jourCourt(pic.date) + (fini(pic.vols) ? ', ' + pluriel(pic.vols, 'vol', 'vols') : '') : 'aucun jour complet'),
-      chiffre('heures-sup', 'Heures sup', ...PG().enDeux(ch.heuresSup.total), surJours(ch.heuresSup.jours)),
+      chiffre('heures-sup', 'Heures sup', ...PG().enDeux(ch.heuresSup.total), surJours(ch.heuresSup.jours), '', true),
       chiffre('retards', 'Commandes en retard', nombre(ch.retards.total, 0), ch.retards.total >= 2 ? 'commandes' : 'commande', surJours(ch.retards.jours))].join('')}</div>`;
   }
 
@@ -209,7 +211,7 @@
       <div class="pv-services-cadre"><table class="svc-table pv-services" data-mesure="${m.id}">
         <caption>${esc(lequel)} : ${pluriel(ps.complets, 'jour complet', 'jours complets')} ; les jours incomplets, hors des totaux.</caption>
         <thead><tr><th scope="col">Service</th><th scope="col">Jour par jour</th><th scope="col" class="pv-n">Moyenne par jour</th>${m.personnes ? '' : '<th scope="col" class="pv-n">Total</th>'}
-          <th scope="col" class="pv-n">Jour le plus chargé</th><th scope="col" class="pv-n">Heures sup</th><th scope="col" class="pv-n">Commandes en retard</th></tr></thead>
+          <th scope="col" class="pv-n">Jour le plus chargé</th><th scope="col" class="pv-n">Heures sup <span class="pv-indicatif">indicatif</span></th><th scope="col" class="pv-n">Commandes en retard</th></tr></thead>
         <tbody>${[ps.unite, ...ps.services].map(r => rangeeDuService(r, o)).join('')}</tbody></table></div>`;
   }
   /* ---- « Jour par jour » (évolution 39 e) --------------------------------------------------------------- */
@@ -254,7 +256,7 @@
         <span class="pv-marque pv-m-dessous" aria-hidden="true"></span>en dessous${cale ? '<span class="pv-l-fourchette">(… à …) : fourchette, 8 jours sur 10</span>' : ''}</p>`}</div>
       <table class="svc-table pv-jours"${cale ? ' data-cale' : ''}>
         <thead><tr><th scope="col">Jour</th><th scope="col" class="pv-n">Vols</th><th scope="col" class="pv-n">Personnes</th>${cale ? '<th scope="col" class="pv-n pv-th-cale"><span class="pv-marque pv-m-cale" aria-hidden="true"></span>D’après les heures réelles (ETP)</th>' : ''}
-          <th scope="col" class="pv-n">Heures sup</th><th scope="col">Commandes</th><th scope="col"><span class="sr-only">Sa journée</span></th></tr></thead>
+          <th scope="col" class="pv-n">Heures sup <span class="pv-indicatif">indicatif</span></th><th scope="col">Commandes</th><th scope="col"><span class="sr-only">Sa journée</span></th></tr></thead>
         <tbody>${jp.lignes.length ? jp.lignes.map(l => rangeeDuJour(l, cale)).join('') : `<tr class="pv-vide"><td colspan="${cale ? 7 : 6}">${esc(vide)}</td></tr>`}</tbody></table>`;
   }
 

@@ -4311,7 +4311,8 @@ function majCompare() {
     if (l.groupe !== groupe) { groupe = l.groupe; html += '<tr class="compare-groupe"><th colspan="4" scope="colgroup">' + escapeHTML(groupe) + '</th></tr>'; }
     const sens = l.verdict === 'mieux' ? 'mieux' : l.verdict ? 'moins-bien' : '';
     const cls = [l.diff ? 'diff' : '', sens].filter(Boolean).join(' ');
-    html += '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + escapeHTML(l.lib) + '</td><td>' + escapeHTML(l.a)
+    // Évolution 54 (d) : un chiffre indicatif (les heures sup) le dit dans la case de son intitulé, pas dans celles des valeurs.
+    html += '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + escapeHTML(l.lib) + (l.indicatif ? ' <span class="cmp-indicatif">indicatif</span>' : '') + '</td><td>' + escapeHTML(l.a)
       + '</td><td>' + escapeHTML(l.b) + '</td><td class="compare-ecart">'
       + (l.ecart ? '<span class="ecart' + (sens ? ' ' + sens : '') + '"><span aria-hidden="true">' + l.ecart.fleche + '</span> ' + escapeHTML(l.ecart.texte) + '</span>' : '')
       + (l.verdict ? ' <small>' + escapeHTML(l.verdict) + '</small>' : '') + '</td></tr>';

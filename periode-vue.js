@@ -749,6 +749,8 @@
             + p('« Avant et après calage » : ce que le calage utilisé change, jour par jour et par groupe, et son verdict sur vos mois passés.'))
           + (L && L.calage ? bloc('Les deux nombres de personnes', deuxNombres(L.couverture).map(t => p(esc(t))).join('')) : '')
           + (L && !L.calage && this.reelSansCalage() ? bloc('Le calcul et le réel des mois passés', p(esc(CALCUL_ET_REEL))) : '')
+          // Évolution 54 (d) : les mêmes deux phrases que le « ? » de la Synthèse et de « Comparer ».
+          + bloc('Les heures sup', p('Les heures sup sont indicatives : elles montrent une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni les imprévus.'))
           + bloc('Les courbes', p('Les flèches gauche et droite lisent un jour ; la bulle dit ses valeurs.'))
           + (m ? bloc('La mesure : ' + m.nom, m.note ? `<p class="pv-p-texte pv-note-mesure">${esc(m.note)}</p>` : p('Le choix « Mesure » de « Par service » change la petite courbe, la moyenne et le jour le plus chargé.')) : '') };
     }
@@ -781,7 +783,7 @@
             <td class="pv-n">${duree(c.retardMax)}</td></tr>`;
       return `<div class="pv-detail-corps"><div class="table-scroll"><table class="svc-table pv-equipes"><caption>Par équipe</caption>
           <thead><tr><th scope="col">Équipe</th><th scope="col">Vols du</th><th scope="col">Personnes</th>
-            <th scope="col">Homme-heures</th><th scope="col">Heures sup (heures × personnes)</th><th scope="col">Retard</th></tr></thead>
+            <th scope="col">Homme-heures</th><th scope="col">Heures sup (heures × personnes) <span class="pv-indicatif">indicatif</span></th><th scope="col">Retard</th></tr></thead>
           ${parService(eq, ns, 6, equipe)}</table></div>
         <div class="table-scroll"><table class="svc-table pv-compagnies"><caption>Par compagnie</caption>
           <thead><tr><th scope="col">Compagnie</th><th scope="col">Commandes</th><th scope="col">Vols</th><th scope="col">Passagers</th>

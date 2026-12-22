@@ -44,6 +44,8 @@
 .sy-service:focus-visible{box-shadow:var(--ds-focus);border-radius:var(--ds-r-1)}
 .sy-jour{display:inline-block;margin-left:var(--ds-e-1);padding:0 6px;border-radius:999px;background:var(--ds-surface-2);color:var(--ds-texte-3);font-size:var(--ds-t-11)}
 .sy-sur{color:var(--ds-texte-3)}
+/* Évolution 54 (d) : « indicatif », à côté du total des heures sup : l'encre secondaire, jamais la couleur d'un état. */
+.sy-indicatif{color:var(--ds-texte-3);font-size:var(--ds-t-13);font-weight:var(--ds-g-normal)}
 .sy-vide{color:var(--ds-texte-3)}
 /* Correction 17 (c) : un poste fixe n'a pas de besoin calculé ; la note dit ce qu'une ligne ne compte pas. */
 .sy-fixe{color:var(--ds-texte-3)}

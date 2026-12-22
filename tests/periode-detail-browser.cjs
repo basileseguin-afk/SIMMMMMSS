@@ -15,7 +15,7 @@
 const assert = require('node:assert/strict');
 const { lancer, ouvrir, simuler, vue } = require('./periode-vues-page.cjs');
 
-const EQUIPES = ['Équipe', 'Vols du', 'Personnes', 'Homme-heures', 'Heures sup (heures × personnes)', 'Retard'];
+const EQUIPES = ['Équipe', 'Vols du', 'Personnes', 'Homme-heures', 'Heures sup (heures × personnes) indicatif', 'Retard'];
 const COMPAGNIES = ['Compagnie', 'Commandes', 'Vols', 'Passagers', 'Homme-heures', 'Retard max'];
 
 /** Le panneau d'un jour, lu dans la page : ses deux tableaux, groupe par groupe ; ce qui déborde sur le côté. */

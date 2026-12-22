@@ -2996,7 +2996,7 @@
  "comparer": {
   "_": "La page Comparer à la base : le texte de son « ? » et son nom, la note avant A, après A, après B, et le tableau A contre B de la journée telle qu’elle est. Une rangée s’écrit en une ligne, ses cases séparées par « | ».",
   "fictive": {
-   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.",
+   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.Les heures sup sont indicatives : elles montrent une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni les imprévus.",
    "resume": "Comparer deux scénarios",
    "note0": "Retenez la journée telle qu’elle est : ce sera l’essai A.",
    "note1": "Changez une équipe, un temps par vol ou un horaire, puis retenez l’essai B.",
@@ -3020,7 +3020,7 @@
     "Attente de matériel propre | 0 min | 0 min | ",
     "Plus longue attente à la plonge | 45 min | 45 min | ",
     "3. À quelle heure chaque service finit-il ?",
-    "Heures sup (personnes × heures) | 0 min | 0 min | ",
+    "Heures sup (personnes × heures) indicatif | 0 min | 0 min | ",
     "Dernière commande prête | 09:12 | 09:12 | ",
     "Matériel revenu des vols | 3847 u | 3847 u | ",
     "Sale non lavé en fin de journée | 479 u | 479 u | ",
@@ -3035,7 +3035,7 @@
    ]
   },
   "grande": {
-   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.",
+   "aide": "Retenez la journée telle qu’elle est (essai A). Changez une équipe, un temps par vol ou un horaire, puis retenez-la à nouveau (essai B) : le tableau dit ce qui a bougé, et si c’est mieux ou moins bien.Le calcul n’a aucun hasard : toute différence vient de ce que vous avez changé.Les heures sup sont indicatives : elles montrent une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni les imprévus.",
    "resume": "Comparer deux scénarios",
    "note0": "Retenez la journée telle qu’elle est : ce sera l’essai A.",
    "note1": "Changez une équipe, un temps par vol ou un horaire, puis retenez l’essai B.",
@@ -3059,7 +3059,7 @@
     "Attente de matériel propre | 0 min | 0 min | ",
     "Plus longue attente à la plonge | 2 h 00 | 2 h 00 | ",
     "3. À quelle heure chaque service finit-il ?",
-    "Heures sup (personnes × heures) | 0 min | 0 min | ",
+    "Heures sup (personnes × heures) indicatif | 0 min | 0 min | ",
     "Dernière commande prête | 09:12 | 09:12 | ",
     "Matériel revenu des vols | 7327 u | 7327 u | ",
     "Sale non lavé en fin de journée | 983 u | 983 u | ",

@@ -529,3 +529,6 @@ body.avec-regles-import #workspace.app,body.avec-rapport-import #workspace.app{g
 @media (max-width:860px){body.avec-page-aide #workspace.app,body.avec-regles-import #workspace.app,body.avec-rapport-import #workspace.app{grid-template-columns:minmax(0,1fr)}}
 /* « Détails › Vols » (prompt 45b c) : la ligne du handling, ses chiffres l'un après l'autre. */
 .vh-ligne{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+/* Évolution 54 (d) : « Comparer », « indicatif » dans la case de l'intitulé des heures sup — l'encre secondaire, jamais la
+   couleur d'un état (le verdict de la rangée reste à sa case). */
+.compare-tab .cmp-indicatif{color:var(--ds-texte-3);font-size:var(--ds-t-13);font-weight:var(--ds-g-normal)}

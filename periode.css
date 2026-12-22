@@ -247,6 +247,10 @@ body[data-sous="j-periode"] #journee-periode>.page-zone.pv-avec-panneau.pv-panne
 .pv-ch-valeur{margin-top:2px;white-space:nowrap}
 .pv-ch-nombre{font-size:var(--ds-t-24);line-height:1.2;font-weight:var(--ds-g-fort);color:var(--ds-texte-1);font-variant-numeric:tabular-nums}
 .pv-ch-unite{color:var(--ds-texte-2)}
+/* Évolution 54 (d) : « indicatif », à côté du total des heures sup, et sous l'en-tête de leur colonne : l'encre secondaire,
+   jamais la couleur d'un état. */
+.pv-indicatif{color:var(--ds-texte-3);font-size:var(--ds-t-13);font-weight:var(--ds-g-normal)}
+th>.pv-indicatif{display:block}
 .pv-ch-contexte{color:var(--ds-texte-3);overflow-wrap:anywhere}
 /* Les marques : une forme par sens (un trait, un rond, une barre, un cercle), celle de son graphique. */
 .pv-marque{flex:none;display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:2px;background:var(--ds-texte-3)}

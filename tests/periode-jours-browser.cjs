@@ -58,7 +58,7 @@ const NOMS = { dessus: 'au-dessus de la moyenne', dessous: 'en dessous de la moy
 async function contre(page, U, o) {
   const A = await page.evaluate(ATTENDU, o), L = await page.evaluate(LU), garde = o.montrer === 'retards' ? j => j.retards > 0 : o.montrer === 'heures-sup' ? j => j.heuresSup > 0 : () => true;
   const cale = !!o.calage && !o.service, quoi = U + (o.service || 'unité') + ', ' + (o.montrer || 'tous') + ' : ';
-  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles (ETP)'] : []), 'Heures sup', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
+  assert.deepEqual(L.colonnes, ['Jour', 'Vols', 'Personnes', ...(cale ? ['D’après les heures réelles (ETP)'] : []), 'Heures sup indicatif', 'Commandes', 'Sa journée'], quoi + 'les colonnes');
   assert.ok(L.colonnes.length <= 7, quoi + 'sept colonnes au plus');
   assert.equal(L.cale, cale, quoi + 'le prévu calé, avec un calage et pour l’unité seulement');
   const jours = A.jours.filter(garde);

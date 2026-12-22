@@ -38,7 +38,7 @@ const PANNEAU = () => {
 /**
  * Évolution 44 (e) : le détail d'un jour de la base, à la forme d'après — le service, un groupe de rangées (sa ligne de
  * tête) ; ni « Besoin exact », ni « Charge (ETP) » ; « Lots en retard » et « Retard max » dans une case, « Retard ».
- * Toute autre valeur, celle de la base.
+ * Évolution 54 (d) : l'en-tête des heures sup porte « indicatif ». Toute autre valeur, celle de la base.
  */
 function commeApres(t, equipes) {
   const l = t.lignes.map(x => x.split(' | ')), out = [];
@@ -49,7 +49,7 @@ function commeApres(t, equipes) {
     const [, equipe, vols, personnes, , , hh, hs, lots, max] = c, n = +lots, long = max === '—' ? '' : 'jusqu’à ' + max;
     out.push([equipe, vols, personnes, hh, hs, n > 0 ? n + (n >= 2 ? ' lots' : ' lot') + (long ? ', ' + long : '') : long || '—'].join(' | '));
   }
-  const colonnes = equipes ? 'Équipe | Vols du | Personnes | Homme-heures | Heures sup (heures × personnes) | Retard' : t.colonnes.split(' | ').slice(1).join(' | ');
+  const colonnes = equipes ? 'Équipe | Vols du | Personnes | Homme-heures | Heures sup (heures × personnes) indicatif | Retard' : t.colonnes.split(' | ').slice(1).join(' | ');
   return { caption: t.caption, colonnes, lignes: out };
 }
 /** Le détail d'un jour dans le panneau : ses deux tableaux, la phrase d'un jour incomplet, le lien vers sa journée. */

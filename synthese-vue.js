@@ -597,6 +597,12 @@
 
   /* ---- les quatre chiffres (évolution 29 a) ------------------------------------------------ */
 
+  /**
+   * Évolution 54 (d) : un total d'heures sup est indicatif. Le mot, à côté du chiffre (l'encre secondaire, sans couleur
+   * d'alerte : synthese-vue.css) ; et pourquoi, en deux phrases, les mêmes dans le « ? » de « Période » et de « Comparer ».
+   */
+  const INDICATIF = '<span class="sy-indicatif">indicatif</span>';
+  const HEURES_SUP_INDICATIVES = 'Les heures sup sont indicatives : elles montrent une équipe trop chargée pour sa présence. Elles ne montrent ni les absences ni les imprévus.';
   /** Les heures sup de la journée : la somme des lignes (personnes × heures), et le nombre de lignes qui en ont. */
   function heuresSup(rep) {
     const ls = ((rep.fins || {}).services || []).filter(s => s.heuresSup && s.heuresSup.total > EPS);
@@ -631,7 +637,8 @@
         precision: retards.length ? retards.join(' et ') + ' en retard' : 'rien ne part en retard', ton: retards.length ? 'retard' : 'ok' },
       { cle: 'personnes', titre: 'Personnes dans la journée', valeur: esc(nombre(t.presents)) + (sa ? '<span class="sy-sur"> (' + esc(nombre(sa.presents) + ' ' + sa.mot) + ')</span>' : ''),
         precision: 'il en faut ' + nombre(t.besoin) + (t.fixes > EPS ? ' ; ' + nombre(t.fixes) + ' en ' + motsHorsBesoin(t.fixes, t.nonMesures) : ''), ton: null },
-      { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: esc(hs.total > EPS ? duree(hs.total) : 'aucune'),
+      // Évolution 54 (d) : un total d'heures sup est indicatif ; le mot le suit, dans l'encre secondaire (« aucune » reste seul).
+      { cle: 'heures-sup', titre: 'Heures supplémentaires', valeur: hs.total > EPS ? esc(duree(hs.total)) + ' ' + INDICATIF : 'aucune',
         precision: hs.total > EPS ? 'en personnes × heures, ' + pluriel(hs.lignes, 'service', 'services') : 'tout finit dans l’horaire', ton: hs.total > EPS ? 'attente' : 'ok' },
       { cle: 'coince', titre: 'Où ça coince', valeur: oc ? esc(oc.g.nom) + (mot ? ' <span class="sy-jour">' + esc(mot) + '</span>' : '') : 'rien ne coince',
         precision: !oc ? 'ni retard ni dépassement d’horaire' : (att ? 'attente la plus longue : ' + duree(att) : 'aucun arrivage n’y attend')
@@ -652,7 +659,7 @@
     return (intro ? '<p class="mini-note">' + esc(intro) + '</p>' : '') + '<dl class="sy-p-aide">'
       + d('Vols chargés à l’heure', 'Les vols que le handling charge avant leur limite, sur ceux qu’il suit ; les départs des commandes fixes n’y comptent pas. Dessous : ce qui part en retard.')
       + d('Personnes dans la journée', 'Les présents de l’unité, en équivalents temps plein. « Il en faut » : la charge du jour ÷ un poste, sans les postes fixes ni les postes non mesurés.')
-      + d('Heures supplémentaires', 'Le travail fait après l’horaire des équipes, en personnes × heures, sur toute la journée.')
+      + d('Heures supplémentaires', 'Le travail fait après l’horaire des équipes, en personnes × heures, sur toute la journée. ' + HEURES_SUP_INDICATIVES)
       + d('Où ça coince', 'Parmi les services qui finissent au moins ' + duree(REP().DEPASSEMENT_MIN) + ' après leur horaire ou font partir une commande ou un vol en retard, celui dont un arrivage attend le plus longtemps.')
       + '</dl>';
   }
@@ -870,7 +877,7 @@
   }
 
   const api = { nombre, motDuJour, motsDeLAttendu, motsDeLaCause, motsDeLEquipe, consequences, motsDeLException, heure, duree, pluriel, phrases, compteRetards, sansDepartsFixes, motsDesComptes, listeDesComptes, lignes, tons, tableau, creneauxDeLUnite, departs, points, decrire, courbe, bulle,
-    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail,
+    carteCoince, carteRetard, carteEssai, rendre, COLONNES, chiffres, aideDesChiffres, ouCaCoince, heuresSup, sansTravail, arrivage, aideDuTableau, panneauService, panneauDetail,
     motSansAide };
   if (enNode) module.exports = api;
   else root.OrlySyntheseVue = api;

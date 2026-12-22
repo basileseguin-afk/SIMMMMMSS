@@ -52,7 +52,7 @@ const LU = () => {
 /** Le tableau contre le bilan, pour la mesure et le mois choisis. */
 async function contre(page, U, mesure, mois) {
   const A = await page.evaluate(ATTENDU, { mesure, mois }), L = await page.evaluate(LU);
-  const cols = ['Service', 'Jour par jour', 'Moyenne par jour', ...(A.personnes ? [] : ['Total']), 'Jour le plus chargé', 'Heures sup', 'Commandes en retard'];
+  const cols = ['Service', 'Jour par jour', 'Moyenne par jour', ...(A.personnes ? [] : ['Total']), 'Jour le plus chargé', 'Heures sup indicatif', 'Commandes en retard'];
   assert.deepEqual(L.colonnes, cols, U + mesure + ' : les colonnes');
   assert.ok(cols.length <= 7, U + 'sept colonnes au plus');
   assert.equal(L.mesure, mesure, U + 'la mesure choisie');
