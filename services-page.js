@@ -890,6 +890,17 @@
       if (exemple) section('', '', '', 'Ce sont des temps par vol d’exemple, pas ceux de l’unité : saisissez les vôtres, ou importez votre étude depuis « Fichiers ».');
       const bareme = rg ? exemple + rg.ficheTemps(s.id) : '';
       if (nature === 'manuel') return section('temps', TITRES_TEMPS.manuel, exemple + corpsDe(avant), 'le temps d’une seule personne, pour une compagnie dans une classe', false);
+      // Évolution 54 (e) : un service où ne travaillent que des robots. Son onglet dit ce que règle le débit (la durée de la
+      // ligne) et ce que règlent ses temps par vol (le nombre de personnes) : une rangée par commande de ses robots
+      // (robot-temps.js). Un service qui mêle robots et équipes manuelles garde le barème d'avant : ses temps par vol y
+      // sont aussi les heures de ses équipes.
+      const RT = root.OrlyRobotTemps, robots = equipes.filter(a => a.type === 'robot');
+      if (nature === 'robot' && RT && rg && rg.etat && robots.length && !equipes.some(a => !a.type || a.type === 'manuel')) {
+        const lignes = (rg.etat.bareme || {})[s.id] || rg.baremeComplet()[s.id] || {};
+        return section('temps', TITRES_TEMPS.robot, exemple + RT.html({ service: s.id, nomService: s.nom, robots, classes: this.at.classes || [],
+          bareme: lignes, parCompagnie: (rg.etat.detail || {})[s.id] === 'compagnie', calcule: id => this.at.robotCalcule(robots.find(a => a.id === id)),
+          verrou: this.a.verrou ? !!this.a.verrou() : false }), '', false);
+      }
       if (nature === 'robot') return section('temps', TITRES_TEMPS.robot, bareme
         + `<p class="mini-note">Le débit de la ligne (plateaux par heure) se règle dans la fiche de chaque équipe robot.</p><p class="se-vers">${vers(equipes.filter(a => a.type === 'robot'))}</p>`, '', false);
       if (nature === 'lavage') return section('temps', 'Ses temps par classe et ses débits', bareme

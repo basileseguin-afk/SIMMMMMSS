@@ -15,6 +15,8 @@
   'use strict';
   const NODE = typeof module !== 'undefined' && module.exports && typeof window === 'undefined';
   const P = () => (NODE ? require('./moteur/production.js') : root.MoteurProduction);
+  // Les mots d'un robot (évolution 54 e) : ceux de l'onglet « Temps par vol » de son service (robot-temps.js).
+  const MR = () => ((NODE ? require('./robot-temps.js') : root.OrlyRobotTemps) || {}).MOTS || {};
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nomCabine = c => ((P().NOM_CABINE || {})[c] || c);
@@ -61,16 +63,18 @@
     if (c.source === 'robot') {
       return `<td class="rgr robot g${c.debitPropre ? ' propre' : ''}"><input type="number" min="1" step="10" value="${c.debitPropre ? c.debit : ''}" placeholder="${esc(c.debitRobot)}"
         data-rg-champ="recap-debit" data-atelier="${esc(c.equipe.id)}" data-classe="${esc(l.classe.id)}"
-        aria-label="Débit, en plateaux par heure : ${esc(lib)}" title="${esc(lib)} — vide : le débit du robot (${esc(c.debitRobot)} pl/h)"${verrou}> <small>pl/h</small></td>`;
+        aria-label="${esc((MR().debit || 'Débit, plateaux / h') + ' : ' + lib)}" title="${esc(lib)} — ${esc(MR().debitDit || 'le débit donne la durée de la ligne')} ; vide : le débit du robot (${esc(c.debitRobot)} pl/h)"${verrou}> <small>pl/h</small></td>`;
     }
     // Une valeur fixée dans une équipe : elle se lit ici, elle se change dans sa fiche.
     if (c.source === 'case') return `<td class="rgr ${c.source} g" title="Fixée dans l’équipe « ${esc(c.atelier)} » : elle se change dans sa fiche">${hv(c.parVol)}</td>`;
     // Saisi, repris (règle 14) : sa valeur, dans le champ ; celle de toutes les compagnies de sa classe, reprise, en
     // italique gris — le champ vide la suit, comme avant.
-    const propre = c.source === 'propre';
+    // Un robot dont l'effectif se calcule (évolution 54 e) : ses temps par vol donnent ses personnes, pas sa durée.
+    const propre = c.source === 'propre', robot = !!(c.equipe && c.equipe.type === 'robot');
     return `<td class="rgr ${c.source} g"><input type="number" min="0" step="any" value="${propre && c.parVol != null ? P().versHeures(c.parVol) : ''}"
       placeholder="${c.source === 'commun' ? hv(c.parVol) : c.source === 'manque' ? 'à saisir' : ''}" data-rg-champ="recap" data-service="${esc(sv.id)}" data-classe="${esc(l.classe.id)}"
-      aria-label="Temps par vol, en heures : ${esc(lib)}" title="${esc(lib)} — ${propre ? 'sa valeur' : c.source === 'commun' ? 'la valeur de toutes les compagnies ; vide, elle la suit' : 'à renseigner'}"${verrou}></td>`;
+      aria-label="${robot ? esc((MR().temps || 'Temps par vol des personnes, en heures') + ' : ' + lib) : 'Temps par vol, en heures : ' + esc(lib)}" title="${esc(lib)} — ${
+        robot ? esc(MR().tempsDit || 'le temps par vol des personnes donne leur nombre') + ' ; ' : ''}${propre ? 'sa valeur' : c.source === 'commun' ? 'la valeur de toutes les compagnies ; vide, elle la suit' : 'à renseigner'}"${verrou}></td>`;
   }
 
   /**
