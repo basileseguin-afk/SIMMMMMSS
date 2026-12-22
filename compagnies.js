@@ -487,7 +487,37 @@
     return { sauvegarde: { ...sauvegarde, contenu: { ...c, 'ory-ateliers-v1': { ...brut, exclues: eff.exclues, ajoutees: eff.ajoutees, ...ateliers } } }, vols: v };
   }
 
-  const api = { MAX_COMPAGNIES, DELAI_MAX, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, lireDelais, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde };
+  /**
+   * Évolution 55 (f) : les repas d'une classe que sa compagnie n'a pas cochée — ils sortent du calcul. Par compagnie de la
+   * liste (une compagnie aux commandes fixes n'en a pas : ses vols sont ses commandes fixes), chaque classe hors de ses
+   * classes cochées, et qui n'est pas retirée (une classe retirée, ou dite voulue, est dans `etat.exclues`) : ses repas et
+   * ses vols au départ, dans `vols` (la journée du programme préparé). Ne comptent pas : les vols de `o.ignores` (les vols
+   * fictifs de l'import, leurs identifiants). Un repas spécial réuni à sa cabine par les règles d'import est compté dans
+   * sa cabine : il n'est pas un repas spécial du vol. Sans liste, aucune.
+   * @returns {Array<{cie:string, classes:Array<{cabine:string, repas:number, vols:number}>, repas:number, vols:number}>}
+   */
+  function classesNonCochees(etat, vols, o = {}) {
+    if (!etat || !Array.isArray(etat.compagnies)) return [];
+    const X = new Set((Array.isArray(etat.exclues) ? etat.exclues : []).map(String)), ignores = enSet(o.ignores);
+    const par = new Map(etat.compagnies.filter(c => c && !c.fixe).map(c => [c.nom, { c, classes: new Map(), vols: new Set() }]));
+    for (const v of Array.isArray(vols) ? vols : []) {
+      if (!v || (v.sens || 'DEP') !== 'DEP' || ignores.has(String(v.id))) continue;
+      const x = par.get(normaliser(v.cie));
+      if (!x) continue;
+      for (const cab of P().CABINES) {
+        const n = Number(v[CHAMP_PAX[cab]]) || 0;
+        if (n <= 0 || x.c.classes.includes(cab) || X.has(P().idClasse(x.c.nom, cab))) continue;
+        const k = x.classes.get(cab) || { cabine: cab, repas: 0, vols: 0 };
+        k.repas += n; k.vols++; x.classes.set(cab, k); x.vols.add(String(v.id));
+      }
+    }
+    return [...par.values()].filter(x => x.classes.size).map(x => {
+      const classes = P().CABINES.filter(c => x.classes.has(c)).map(c => x.classes.get(c));
+      return { cie: x.c.nom, classes, repas: classes.reduce((n, k) => n + k.repas, 0), vols: x.vols.size };
+    });
+  }
+
+  const api = { MAX_COMPAGNIES, DELAI_MAX, JOURS, HEURE_FIXE, normaliser, lire, lireFixe, lireDelais, camionsDecoches, idsDeLaListe, idsDuProgramme, compagniesDuProgramme, etatEffectif, sansVol, listeDesVols, commandesDesReglages, listeDesReglages, listeApresClasseur, rattacher, preparerVols, idsDesDepartsFixes, preparerSauvegarde, classesNonCochees };
   if (enNode) module.exports = api;
   else root.OrlyCompagnies = api;
 })(typeof window !== 'undefined' ? window : globalThis);

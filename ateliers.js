@@ -781,7 +781,10 @@
      * Évolution 41 (PROMPT 45g a) : une commande retirée qui reste déclarée à la main se lit aussi les jours où aucun vol
      * ne la porte. Elle s'y lisait, déclarée, avant d'être retirée : sans cela, ce jour-là, elle disparaîtrait sans trace. */
     get retirees() {
-      const exclues = new Set(this.etatPourLeCalcul().exclues || []);
+      // Évolution 55 (f) : avec la liste, seulement celles que l'utilisateur a retirées (ou dites voulues) : une classe que
+      // sa compagnie n'a jamais cochée n'est pas retirée — « Contrôles » dit ses repas (sim.js, `pointsDesCompagnies`).
+      const eff = this.etatPourLeCalcul(), retirees = new Set(this.state.exclues || []);
+      const exclues = new Set(eff === this.state ? eff.exclues || [] : (eff.exclues || []).filter(x => retirees.has(x)));
       const duJour = (this.a.classes() || []).filter(c => exclues.has(c.id)), vues = new Set(duJour.map(c => c.id));
       const declarees = (this.state.ajoutees || []).filter(c => { const id = P.idClasse(c.cie, c.cabine); return exclues.has(id) && !vues.has(id); });
       return declarees.length ? [...duJour, ...J().classesDuProgramme([], { ajoutees: declarees })] : duJour;
@@ -2137,6 +2140,19 @@
         else this.state.exclues = [...new Set([...(this.state.exclues || []), id])];
         this.classeDansLaListe(id, false);
       }, message);
+    }
+
+    /**
+     * Évolution 55 (f) : « C'est voulu », dans « Contrôles » — les repas d'une classe que la compagnie n'a pas cochée
+     * restent hors du calcul, et le point ne revient plus : ces classes sont retirées (`exclues`), comme par « Retirer du
+     * programme » ; elles se lisent dans « Retirées du programme », et « La remettre au programme » les ramène.
+     */
+    classesVoulues(cie, ids) {
+      const l = (ids || []).map(String).filter(id => !(this.state.exclues || []).includes(id));
+      if (!l.length) return false;
+      this.changer(() => { this.state.exclues = [...new Set([...(this.state.exclues || []), ...l])]; },
+        cie + ' : ces repas restent hors du calcul, c’est voulu.');
+      return true;
     }
 
     retablirClasse(id) {

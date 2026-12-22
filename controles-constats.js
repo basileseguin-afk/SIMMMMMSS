@@ -225,6 +225,10 @@
     import: { objet: 'import', un: c => 'La compagnie ' + c + ' de l’import n’est pas dans votre liste.',
       compte: n => pl(n, 'compagnie de l’import n’est', 'compagnies de l’import ne sont') + ' pas dans votre liste.',
       conseil: 'Leurs vols ne comptent pas tant qu’aucune compagnie de la liste ne les prend. Ajoutez la compagnie, rattachez-la à une compagnie de la liste, ou ignorez-la.' },
+    // Évolution 55 (f) : les repas d'une classe que la compagnie n'a pas cochée ; le constat nomme les repas s'il tient.
+    'non-cochee': { objet: 'compagnie', un: (c, p) => court(p.titre, c + ' : ' + (p.repas || 0) + ' repas hors des classes cochées ne comptent pas.'),
+      compte: n => pl(n, 'compagnie a', 'compagnies ont') + ' des repas hors des classes cochées.',
+      conseil: 'Un vol porte des repas d’une classe que sa compagnie n’a pas cochée : ils sortent du calcul. Cochez la classe dans la fiche de la compagnie ; si c’est voulu, dites-le : le point ne revient plus.' },
     pret: { fixe: () => 'Le site est prêt : il ne manque que les vols.',
       conseil: 'Chaque commande a son chemin, ses équipes et ses temps. Importez votre programme dans « Programme des vols ».' },
     // ---- les horaires des vols (horaires-vols.js) ------------------------------------------------------------------------------
@@ -293,6 +297,7 @@
       case 'absentes': return (p.absentes || []).map(String);
       case 'voulu': return un(p.voulu);
       case 'import': return un(p.importCode);
+      case 'compagnie': return un(p.compagnie);
       case 'prefixe': return un(prefixe(p.titre));
       case 'guillemets': return un(entreGuillemets(p.titre));
       case 'doublon': return un(String(p.titre || '').split(' est préparée deux fois')[0]);

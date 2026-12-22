@@ -1201,6 +1201,15 @@ function pointsDesCompagnies(){
       detail:'C’est une commande fixe : donnez-lui une quantité par jour et au moins un jour coché.',
       page:'mu-commandes'});
   }
+  // Évolution 55 (f) : les repas d'une classe que sa compagnie n'a pas cochée (un vol importé, ce jour-là) : un point par
+  // compagnie, « À corriger » ; son bouton ouvre la fiche de la compagnie, où la classe se coche ; « C'est voulu ».
+  for(const x of nonCocheesDuJour()){
+    const repas=x.classes.map(k=>k.repas+' repas '+(k.cabine==='SPML'?'spéciaux':P.NOM_CABINE[k.cabine])).join(' et ');
+    out.push({niveau:'corriger',cle:'non-cochee:'+x.cie,compagnie:x.cie,repas:x.repas,classes:x.classes.map(k=>P.idClasse(x.cie,k.cabine)),
+      titre:x.cie+' : '+repas+(x.repas>1?' ne comptent pas':' ne compte pas')+' ('+x.vols+(x.vols>1?' vols)':' vol)'),
+      detail:(x.classes.length>1?'Ces classes ne sont pas cochées':'Cette classe n’est pas cochée')+' dans la fiche de la compagnie : cochez-'+(x.classes.length>1?'les':'la')+' dans « Commandes », ou dites que c’est voulu.',
+      page:'mu-commandes',gestes:[{action:'voulu-classes',valeur:x.cie,texte:'C’est voulu'}]});
+  }
   // Les vols de l'import qu'aucune compagnie de la liste ne prend (évolution 26 e) : un point par code, trois gestes.
   // « La rattacher à… » et « L'ignorer » écrivent une règle de tri, que la notification montre.
   const ra=rattachementDeLImport(),noms=(at.compagnies||[]).map(c=>c.nom);
@@ -1215,6 +1224,20 @@ function pointsDesCompagnies(){
   }
   return out;
 }
+/** Évolution 55 (f) : les repas du jour d'une classe non cochée, par compagnie (compagnies.js, `classesNonCochees`) : un
+ *  programme importé seulement (les vols d'exemple ne sont pas un fichier) ; ni les départs des commandes fixes, ni les
+ *  vols fictifs de l'import (leurs repas se comptent ailleurs). Sans liste, aucun. */
+function nonCocheesDuJour(){
+  const at=Sim.ateliers;
+  if(!at||!window.OrlyCompagnies||!Array.isArray(at.state.compagnies)||origineVols!=='importe')return [];
+  const lues=window.OrlyWinrest?reglesWinrest().regles:null,fictifs=((lues&&lues.fictifs)||[]).map(f=>f.volId);
+  return OrlyCompagnies.classesNonCochees(at.state,flights,{ignores:[...fictifs,...departsFixesDuJour()]});
+}
+/** « C'est voulu » : les classes non cochées d'une compagnie restent hors du calcul (ateliers.js, `classesVoulues`). */
+function classesVoulues(cie){
+  const x=nonCocheesDuJour().find(y=>y.cie===cie);
+  return !!(x&&Sim.ateliers&&!lectureSeule&&Sim.ateliers.classesVoulues(cie,x.classes.map(k=>MoteurProduction.idClasse(cie,k.cabine))));
+}
 /** Un geste fait dans « Contrôles » (évolution 26). Rend vrai s'il a été fait. */
 function gesteControles(action,valeur,p){return unGeste(()=>gesteControlesSeul(action,valeur,p));}
 function gesteControlesSeul(action,valeur,p){
@@ -1223,6 +1246,7 @@ function gesteControlesSeul(action,valeur,p){
   if(action==='ajouter-cie')return ajouterDepuisLImport(valeur);
   if(action==='rattacher')return rattacherCode(p&&p.importCode,valeur);
   if(action==='ignorer')return ignorerCode(valeur);
+  if(action==='voulu-classes')return classesVoulues(valeur);
   // PROMPT 45c (e) : les gestes des points de l'organisation d'avant, ceux de « Points à regarder ici » (ateliers.js).
   if(GESTES_ANCIENS.has(action)&&Sim.ateliers&&!lectureSeule){Sim.ateliers.action(action,null,{service:valeur});return true;}
   return false;
@@ -1399,7 +1423,9 @@ function gesteSurLaListe(etat,bareme,phrase,couleurs){
   const rg=Sim.reglages;
   if(bareme&&rg&&JSON.stringify(bareme)!==JSON.stringify(rg.etat.bareme))rg.changer(()=>{rg.etat.bareme=bareme;},'');
   garderLesCouleurs(couleurs);
-  Sim.ateliers.changer(()=>{Sim.ateliers.state=OrlyCompagniesGestes.aligner(etat,idsDuBrut());},phrase);
+  // Évolution 55 (f) : l'état d'avant le geste dit les classes que ce geste ôte de la liste (les seules retirées).
+  const avant=avecLaListe();
+  Sim.ateliers.changer(()=>{Sim.ateliers.state=OrlyCompagniesGestes.aligner(etat,idsDuBrut(),avant);},phrase);
   return '';
 }
 /** « Ajouter les 3 commandes » : une phrase d'erreur quand le geste est refusé, sinon rien. */
@@ -1460,8 +1486,8 @@ function classeCompagnie(nom,cabine,dedans){
   const at=Sim.ateliers,G=window.OrlyCompagniesGestes,P=MoteurProduction;
   if(!at||!G||lectureSeule)return 'Paramétrage verrouillé.';
   const lib=P.libelleClasse(P.idClasse(nom,cabine));
-  const etat=G.classe(avecLaListe(),programmeImporte(),nom,cabine,dedans);
-  Sim.ateliers.changer(()=>{Sim.ateliers.state=G.aligner(etat,idsDuBrut());},lib+(dedans?' ajoutée.':' ôtée de la liste.'));
+  const avant=avecLaListe(),etat=G.classe(avant,programmeImporte(),nom,cabine,dedans);
+  Sim.ateliers.changer(()=>{Sim.ateliers.state=G.aligner(etat,idsDuBrut(),avant);},lib+(dedans?' ajoutée.':' ôtée de la liste.'));
   return '';
 }
 /** « Avec des vols » ou « Fixe, sans vol » (évolution 26 d). */

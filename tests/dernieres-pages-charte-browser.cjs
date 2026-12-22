@@ -650,6 +650,9 @@ function uniteExceptions() {
   st.parcours.push(aPart, { ...copie('sans-cuisine'), id: 'sans-commande', nom: 'Sans commande', type: true });
   st.parcoursClasse['RIVE/BC'] = aPart.id;
   for (const c of st.compagnies) if (['LAC', 'MONT', 'PIC', 'VAL', 'RIVE'].includes(c.nom)) c.classes = c.classes.filter(k => k !== 'SPML');
+  // Évolution 55 (f) : retirées comme la page les retire (ôtées de la liste et écrites parmi les retirées) ; ôtées de la
+  // liste seulement, elles ne seraient que « non cochées », pas « Retirées du programme ».
+  st.exclues = [...new Set([...(st.exclues || []), ...['LAC', 'MONT', 'PIC', 'VAL', 'RIVE'].map(c => c + '/SPML')])];
   return s;
 }
 
