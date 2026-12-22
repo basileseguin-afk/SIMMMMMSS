@@ -621,6 +621,10 @@
       .map(([k, x]) => [k, [...new Set(x.filter(v => typeof v === 'string' && v && v.length <= 160))].slice(0, 300)]));
   }
 
+  /** Un objet écrit clés triées : deux états égaux à l'ordre des clés près s'écrivent pareil (évolution 55 b). */
+  const canonique = x => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v));
+
   /** 420 → « 7 h », 60 → « 1 h », 15 → « 15 min », 495 → « 8 h 15 ». */
   const dureeLue = m => { m = Math.round(m || 0); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
 
@@ -666,6 +670,11 @@
      */
     constructor(a) {
       this.a = a;
+      // Évolution 55 (b) : pendant l'ouverture de la page (`a.ouverture`), rien ne s'écrit — ni l'effectif calculé reporté
+      // sur des données encore partielles, ni les mises à niveau ; `finirOuverture` écrit une fois, à la fin, et seulement
+      // si l'état diffère vraiment de celui qui est gardé.
+      this.ouverture = !!a.ouverture;
+      this.aEnregistrer = false;
       this.state = vide();
       this.ouvert = null;         // atelier en cours d'édition
       this.resultat = null;
@@ -1417,6 +1426,7 @@
     }
 
     enregistrer() {
+      if (this.ouverture) { this.aEnregistrer = true; return; }
       // Les shifts des équipes Robot (évolution 47) ont leur entrée (shifts.js) : l'entrée des équipes reste celle d'avant.
       try {
         const { shifts, ...equipes } = this.state;
@@ -1424,6 +1434,26 @@
         if (SH()) SH().ecrire(localStorage, shifts || {});
       }
       catch { this.a.notify('Enregistrement impossible : exportez vos équipes.'); }
+    }
+
+    /**
+     * La fin de l'ouverture de la page (évolution 55 b) : ce qu'elle a changé d'elle-même s'écrit maintenant, en une fois —
+     * une mise à niveau d'une sauvegarde d'avant, un effectif calculé qui a vraiment changé. Un état égal à celui qui est
+     * gardé, à l'ordre des clés près, ne s'écrit pas : la révision du stockage ne bouge pas, un autre onglet n'est pas
+     * averti. Rend vrai si l'entrée des équipes a été écrite.
+     */
+    finirOuverture() {
+      if (!this.ouverture) return false;
+      this.ouverture = false;
+      if (!this.aEnregistrer) return false;
+      this.aEnregistrer = false;
+      let garde = null;
+      try { garde = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { garde = null; }
+      const { shifts, ...equipes } = this.state;
+      const shiftsGardes = SH() ? SH().lire(localStorage).equipes : {};
+      if (garde && canonique(garde) === canonique(JSON.parse(JSON.stringify(equipes))) && canonique(shiftsGardes) === canonique(shifts || {})) return false;
+      this.enregistrer();
+      return true;
     }
 
     /**

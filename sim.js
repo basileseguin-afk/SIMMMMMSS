@@ -818,6 +818,8 @@ function lectureDuGraphe(){
 }
 function initAteliers(){
   Sim.ateliers=new OrlyAteliers.CentreAteliers({
+    // Évolution 55 (b) : rien ne s'écrit avant la fin du démarrage (Sim.ateliers.finirOuverture, plus bas).
+    ouverture:true,
     hote:()=>document.getElementById('view-ateliers'),
     services:servicesDisponibles,
     vols:()=>flights,
@@ -5740,6 +5742,9 @@ etape('lecture seule',initLectureSeule);
 etape('couleurs des compagnies',initPastilles);
 etape('état de sauvegarde',initEtatSauvegarde);
 etape('affichage',()=>{majHorloge();majPlan();majDashboard();majStocks();});
+// Évolution 55 (b) : ce que l'ouverture a changé dans les équipes s'écrit maintenant, une fois, et seulement si l'état
+// diffère vraiment de celui qui est gardé — ouvrir une unité à jour n'écrit rien, et la révision ne bouge pas.
+etape('enregistrement des équipes',()=>{if(Sim.ateliers&&Sim.ateliers.finirOuverture)Sim.ateliers.finirOuverture();});
 // Le démarrage est allé au bout : la marque s'efface.
 try{localStorage.removeItem(CLE_DEMARRAGE);}catch(e){/* rien */}
 // Ce que la page a écrit en s'ouvrant n'était pas un geste : les changements se comptent à partir d'ici (correction 24 b).
